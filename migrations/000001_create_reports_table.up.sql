@@ -5,8 +5,8 @@ CREATE TABLE IF NOT EXISTS reports (
     category TEXT,
     severity INTEGER,
     payload TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    reviewed_at TEXT,
-    resolved_at TEXT,
+    created_at DATETIME NOT NULL,
+    reviewed_at DATETIME,
+    resolved_at DATETIME,
     status INTEGER
 );
