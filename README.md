@@ -1,6 +1,6 @@
 # modlet
 
-From the middle english suffix *-let*, a *modlet* is a small moderator. It is a small piece of software that performs moderation on the platform, and can also reward those who report bad content. It is a small, lightweight, and easy-to-use tool that can be used to help keep the platform safe and enjoyable for everyone.
+From the middle english suffix *-let*, a *modlet* is a small moderator. Because of its nature, it can perform moderation on any platform - given the platform can make HTTPS calls.
 
 Did I forget saying it's packed with agentic AI functionality?
 
