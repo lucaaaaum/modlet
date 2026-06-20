@@ -54,7 +54,7 @@ func NewReport(sourceId uuid.UUID, sourceRef string, payload json.RawMessage) (*
 		SourceId:  sourceId,
 		SourceRef: sourceRef,
 		Payload:   payload,
-		CreatedAt: time.Now(),
+		CreatedAt: time.Now().UTC(),
 		Status:    ReportStatusPending,
 	}, nil
 }
@@ -66,7 +66,7 @@ func (r *Report) MarkAsReviewed(category string, severity ReportSeverity) error 
 	r.Status = ReportStatusReviewed
 	r.Category = category
 	r.Severity = severity
-	now := time.Now()
+	now := time.Now().UTC()
 	r.ReviewdAt = &now
 	return nil
 }
@@ -76,7 +76,7 @@ func (r *Report) MarkAsResolved() error {
 		return fmt.Errorf("cannot mark report at status %d as resolved", r.Status)
 	}
 	r.Status = ReportStatusResolved
-	now := time.Now()
+	now := time.Now().UTC()
 	r.ResolvedAt = &now
 	return nil
 }
