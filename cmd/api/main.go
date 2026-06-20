@@ -7,7 +7,6 @@ import (
 
 	scalar "github.com/MarceloPetrucio/go-scalar-api-reference"
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 )
 
 // @title Modlet API Reference
@@ -51,26 +50,7 @@ func main() {
 
 	reports.POST("/", reportHandler.HandleRegisterReport)
 
-	reports.GET("/:id", func(ctx *gin.Context) {
-		idString := ctx.Param("id")
-		parsedId, err := uuid.Parse(idString)
-		if err != nil {
-			ctx.JSON(400, gin.H{"error": "invalid report ID"})
-			return
-		}
-		report, err := reportRepository.GetReportById(ctx, parsedId)
-		if err != nil {
-			ctx.JSON(500, gin.H{"error": "failed to retrieve report: " + err.Error()})
-			return
-		}
-
-		if report == nil {
-			ctx.JSON(404, gin.H{"error": "report not found"})
-			return
-		}
-
-		ctx.JSON(200, report)
-	})
+	reports.GET("/:id", reportHandler.HandleGetRegisterById)
 
 	log.Fatal(r.Run())
 }
