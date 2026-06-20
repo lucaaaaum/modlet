@@ -1,0 +1,141 @@
+basePath: /
+definitions:
+  handlers.RegisterReportRequest:
+    properties:
+      payload:
+        type: object
+      source_id:
+        type: string
+      source_ref:
+        type: string
+    required:
+    - payload
+    - source_id
+    - source_ref
+    type: object
+  report.ReportDto:
+    properties:
+      category:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      payload:
+        type: object
+      resolved_at:
+        type: string
+      reviewed_at:
+        type: string
+      severity:
+        $ref: '#/definitions/report.ReportSeverity'
+      source_id:
+        type: string
+      source_ref:
+        type: string
+      status:
+        $ref: '#/definitions/report.ReportStatus'
+    type: object
+  report.ReportSeverity:
+    enum:
+    - 0
+    - 1
+    - 2
+    - 3
+    type: integer
+    x-enum-varnames:
+    - ReportSeverityLow
+    - ReportSeverityMedium
+    - ReportSeverityHigh
+    - ReportSeverityExtreme
+  report.ReportStatus:
+    enum:
+    - 0
+    - 1
+    - 2
+    - 3
+    type: integer
+    x-enum-varnames:
+    - ReportStatusPending
+    - ReportStatusReviewed
+    - ReportStatusResolved
+    - ReportStatusCanceled
+info:
+  contact: {}
+  title: Modlet API Reference
+  version: 0.0.0-alfa
+paths:
+  /reports:
+    post:
+      consumes:
+      - application/json
+      description: Registers a new report in the system.
+      parameters:
+      - description: Report to register
+        in: body
+        name: report
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.RegisterReportRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/report.ReportDto'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Register a new report
+      tags:
+      - reports
+  /reports/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves a report by its unique identifier.
+      parameters:
+      - description: Report ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/report.ReportDto'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Get a report by ID
+      tags:
+      - reports
+swagger: "2.0"
