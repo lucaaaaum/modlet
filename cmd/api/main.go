@@ -2,8 +2,7 @@ package main
 
 import (
 	"log"
-	"modlet/cmd/api/requests/moderation"
-	"modlet/internal/domain/moderation/report"
+	"modlet/cmd/api/handlers"
 	"modlet/internal/infrastructure"
 
 	scalar "github.com/MarceloPetrucio/go-scalar-api-reference"
@@ -11,13 +10,16 @@ import (
 	"github.com/google/uuid"
 )
 
+// @title Modlet API Reference
+// @version 0.0.0-alfa
+// @BasePath /
 func main() {
 	r := gin.Default()
 
-	r.StaticFile("/openapi.json", "./openapi.json")
+	r.StaticFile("/openapi.json", "./docs/swagger.json")
 	r.GET("/scalar", func(ctx *gin.Context) {
 		htmlContent, err := scalar.ApiReferenceHTML(&scalar.Options{
-			SpecURL: "/openapi.json",
+			SpecURL: "./docs/swagger.json",
 			CustomOptions: scalar.CustomOptions{
 				PageTitle: "Modlet API Reference",
 			},
@@ -45,27 +47,9 @@ func main() {
 
 	reportRepository := infrastructure.NewReportRepo(db)
 
-	reports.POST("/", func(ctx *gin.Context) {
-		var request moderation.RegisterReportCommand
-		if err := ctx.ShouldBindJSON(&request); err != nil {
-			ctx.JSON(400, gin.H{"error": "invalid request: " + err.Error()})
-			return
-		}
+	reportHandler := handlers.NewReportHandler(reportRepository)
 
-		report, err := report.NewReport(request.SourceId, request.SourceRef, request.Payload)
-		if err != nil {
-			ctx.JSON(400, gin.H{"error": "failed to create report: " + err.Error()})
-			return
-		}
-
-		err = reportRepository.AddReport(ctx, report)
-		if err != nil {
-			ctx.JSON(500, gin.H{"error": "failed to create report: " + err.Error()})
-			return
-		}
-
-		ctx.JSON(201, report)
-	})
+	reports.POST("/", reportHandler.HandleRegisterReport)
 
 	reports.GET("/:id", func(ctx *gin.Context) {
 		idString := ctx.Param("id")
