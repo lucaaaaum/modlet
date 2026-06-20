@@ -16,11 +16,21 @@ const (
 	ReportStatusResolved
 )
 
+type ReportSeverity int
+
+const (
+	ReportSeverityLow ReportSeverity = iota
+	ReportSeverityMedium
+	ReportSeverityHigh
+	ReportSeverityExtreme
+)
+
 type Report struct {
 	Id         uuid.UUID
 	SourceId   uuid.UUID
 	SourceRef  string
-	CategoryId uuid.UUID
+	Category   string
+	Severity   ReportSeverity
 	Payload    json.RawMessage
 	CreatedAt  time.Time
 	ReviewdAt  *time.Time
@@ -28,13 +38,13 @@ type Report struct {
 	Status     ReportStatus
 }
 
-func NewReport(sourceId uuid.UUID, sourceRef string, categoryId uuid.UUID, payload json.RawMessage) (*Report, error) {
+func NewReport(sourceId uuid.UUID, sourceRef string, category string, severity ReportSeverity, payload json.RawMessage) (*Report, error) {
 	id, err := uuid.NewV7()
 	if err != nil {
 		return nil, err
 	}
 
-	if payload == nil || len(payload) == 0 {
+	if len(payload) == 0 {
 		return nil, fmt.Errorf("payload cannot be nil or empty")
 	}
 
@@ -42,7 +52,8 @@ func NewReport(sourceId uuid.UUID, sourceRef string, categoryId uuid.UUID, paylo
 		Id:         id,
 		SourceId:   sourceId,
 		SourceRef:  sourceRef,
-		CategoryId: categoryId,
+		Category: category,
+		Severity: severity,
 		Payload:    payload,
 		CreatedAt:  time.Now(),
 		Status:     ReportStatusPending,
