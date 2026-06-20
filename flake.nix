@@ -38,6 +38,7 @@
             gopls
             gotools
             go-tools
+            go-swag
           ];
         };
       }
