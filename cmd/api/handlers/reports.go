@@ -2,26 +2,25 @@ package handlers
 
 import (
 	"encoding/json"
+	"modlet/ent"
 	application "modlet/internal/application/moderation/report"
-	"modlet/internal/domain/moderation/report"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
 
 type RegisterReportRequest struct {
-	SourceId  uuid.UUID       `json:"source_id" binding:"required"`
-	SourceRef string          `json:"source_ref" binding:"required"`
-	Payload   json.RawMessage `json:"payload" binding:"required" swaggertype:"object"`
+	MCPServers []uuid.UUID     `json:"mcp_servers" binding:"required"`
+	Payload    json.RawMessage `json:"payload" binding:"required" swaggertype:"object"`
 }
 
 type ReportHandler struct {
-	reportRepository report.ReportRepository
+	client *ent.Client
 }
 
-func NewReportHandler(reportRepository report.ReportRepository) *ReportHandler {
+func NewReportHandler(client *ent.Client) *ReportHandler {
 	return &ReportHandler{
-		reportRepository: reportRepository,
+		client: client,
 	}
 }
 
@@ -43,14 +42,13 @@ func (h *ReportHandler) HandleRegisterReport(ctx *gin.Context) {
 		return
 	}
 
-	newReport, err := report.NewReport(request.SourceId, request.SourceRef, request.Payload)
+	newReport, err := h.client.Report.Create().
+		SetPayload(request.Payload).
+		AddMcpServerIDs(request.MCPServers...).
+		Save(ctx)
+
 	if err != nil {
 		ctx.JSON(400, gin.H{"error": err.Error()})
-		return
-	}
-
-	if err := h.reportRepository.AddReport(ctx, newReport); err != nil {
-		ctx.JSON(500, gin.H{"error": err.Error()})
 		return
 	}
 
@@ -77,11 +75,7 @@ func (h *ReportHandler) HandleGetRegisterById(ctx *gin.Context) {
 		return
 	}
 
-	reportEntity, err := h.reportRepository.GetReportById(ctx, parsedId)
-	if err != nil {
-		ctx.JSON(500, gin.H{"error": "failed to retrieve report: " + err.Error()})
-		return
-	}
+	reportEntity := h.client.Report.GetX(ctx, parsedId)
 
 	if reportEntity == nil {
 		ctx.JSON(404, gin.H{"error": "report not found"})
