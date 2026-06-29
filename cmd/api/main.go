@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"log"
 	"modlet/cmd/api/handlers"
-	"modlet/internal/infrastructure"
+	"modlet/ent"
 
 	scalar "github.com/MarceloPetrucio/go-scalar-api-reference"
 	"github.com/gin-gonic/gin"
+	_ "github.com/mattn/go-sqlite3"
 )
 
 // @title Modlet API Reference
@@ -39,14 +41,17 @@ func main() {
 
 	reports := r.Group("reports")
 
-	db, err := infrastructure.NewSqliteDatabase("reports.db")
+	client, err := ent.Open("sqlite3", "file:ent?mode=memory&cache=shared&_fk=1")
 	if err != nil {
-		log.Fatal("failed to initialize database: " + err.Error())
+		log.Fatal("failed to connect to database: " + err.Error())
+	}
+	defer client.Close()
+
+	if err := client.Schema.Create(context.Background()); err != nil {
+		log.Fatal("failed to create schema resources: " + err.Error())
 	}
 
-	reportRepository := infrastructure.NewReportRepo(db)
-
-	reportHandler := handlers.NewReportHandler(reportRepository)
+	reportHandler := handlers.NewReportHandler(client)
 
 	reports.POST("/", reportHandler.HandleRegisterReport)
 
