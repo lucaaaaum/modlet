@@ -34,7 +34,7 @@
       in
       {
         packages.default = pkgs.buildGoModule {
-          pname = "rosetta";
+          pname = "modlet";
           version = "0.0.0-alfa";
           src = ./.;
           vendorHash = null;
