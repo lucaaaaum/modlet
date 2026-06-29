@@ -28,8 +28,7 @@ const (
 
 type Report struct {
 	Id         uuid.UUID       `db:"id"`
-	SourceId   uuid.UUID       `db:"source_id"`
-	SourceRef  string          `db:"source_ref"`
+	MCPServers []string        `db:"mcp_servers"`
 	Category   string          `db:"category"`
 	Severity   ReportSeverity  `db:"severity"`
 	Payload    json.RawMessage `db:"payload"`
@@ -37,9 +36,10 @@ type Report struct {
 	ReviewdAt  *time.Time      `db:"reviewed_at"`
 	ResolvedAt *time.Time      `db:"resolved_at"`
 	Status     ReportStatus    `db:"status"`
+	ReviewId   *uuid.UUID      `db:"review_id"`
 }
 
-func NewReport(sourceId uuid.UUID, sourceRef string, payload json.RawMessage) (*Report, error) {
+func NewReport(mcpServers []string, payload json.RawMessage) (*Report, error) {
 	id, err := uuid.NewV7()
 	if err != nil {
 		return nil, err
@@ -50,12 +50,11 @@ func NewReport(sourceId uuid.UUID, sourceRef string, payload json.RawMessage) (*
 	}
 
 	return &Report{
-		Id:        id,
-		SourceId:  sourceId,
-		SourceRef: sourceRef,
-		Payload:   payload,
-		CreatedAt: time.Now().UTC(),
-		Status:    ReportStatusPending,
+		Id:         id,
+		MCPServers: mcpServers,
+		Payload:    payload,
+		CreatedAt:  time.Now().UTC(),
+		Status:     ReportStatusPending,
 	}, nil
 }
 
