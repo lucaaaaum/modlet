@@ -53,6 +53,7 @@
             go-tools
             go-swag
             go-migrate-sqlite
+            ent-go
           ];
         };
       }
