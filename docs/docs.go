@@ -131,19 +131,18 @@ const docTemplate = `{
         "handlers.RegisterReportRequest": {
             "type": "object",
             "required": [
-                "payload",
-                "source_id",
-                "source_ref"
+                "mcp_servers",
+                "payload"
             ],
             "properties": {
+                "mcp_servers": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "payload": {
                     "type": "object"
-                },
-                "source_id": {
-                    "type": "string"
-                },
-                "source_ref": {
-                    "type": "string"
                 }
             }
         },
@@ -169,7 +168,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "severity": {
-                    "$ref": "#/definitions/report.ReportSeverity"
+                    "$ref": "#/definitions/report.Severity"
                 },
                 "source_id": {
                     "type": "string"
@@ -178,38 +177,42 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/report.ReportStatus"
+                    "$ref": "#/definitions/report.Status"
                 }
             }
         },
-        "report.ReportSeverity": {
-            "type": "integer",
+        "report.Severity": {
+            "type": "string",
             "enum": [
-                0,
-                1,
-                2,
-                3
+                "medium",
+                "low",
+                "medium",
+                "high",
+                "extreme"
             ],
             "x-enum-varnames": [
-                "ReportSeverityLow",
-                "ReportSeverityMedium",
-                "ReportSeverityHigh",
-                "ReportSeverityExtreme"
+                "DefaultSeverity",
+                "SeverityLow",
+                "SeverityMedium",
+                "SeverityHigh",
+                "SeverityExtreme"
             ]
         },
-        "report.ReportStatus": {
-            "type": "integer",
+        "report.Status": {
+            "type": "string",
             "enum": [
-                0,
-                1,
-                2,
-                3
+                "pending",
+                "pending",
+                "reviewed",
+                "resolved",
+                "canceled"
             ],
             "x-enum-varnames": [
-                "ReportStatusPending",
-                "ReportStatusReviewed",
-                "ReportStatusResolved",
-                "ReportStatusCanceled"
+                "DefaultStatus",
+                "StatusPending",
+                "StatusReviewed",
+                "StatusResolved",
+                "StatusCanceled"
             ]
         }
     }

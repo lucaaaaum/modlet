@@ -2,16 +2,15 @@ basePath: /
 definitions:
   handlers.RegisterReportRequest:
     properties:
+      mcp_servers:
+        items:
+          type: string
+        type: array
       payload:
         type: object
-      source_id:
-        type: string
-      source_ref:
-        type: string
     required:
+    - mcp_servers
     - payload
-    - source_id
-    - source_ref
     type: object
   report.ReportDto:
     properties:
@@ -28,38 +27,42 @@ definitions:
       reviewed_at:
         type: string
       severity:
-        $ref: '#/definitions/report.ReportSeverity'
+        $ref: '#/definitions/report.Severity'
       source_id:
         type: string
       source_ref:
         type: string
       status:
-        $ref: '#/definitions/report.ReportStatus'
+        $ref: '#/definitions/report.Status'
     type: object
-  report.ReportSeverity:
+  report.Severity:
     enum:
-    - 0
-    - 1
-    - 2
-    - 3
-    type: integer
+    - medium
+    - low
+    - medium
+    - high
+    - extreme
+    type: string
     x-enum-varnames:
-    - ReportSeverityLow
-    - ReportSeverityMedium
-    - ReportSeverityHigh
-    - ReportSeverityExtreme
-  report.ReportStatus:
+    - DefaultSeverity
+    - SeverityLow
+    - SeverityMedium
+    - SeverityHigh
+    - SeverityExtreme
+  report.Status:
     enum:
-    - 0
-    - 1
-    - 2
-    - 3
-    type: integer
+    - pending
+    - pending
+    - reviewed
+    - resolved
+    - canceled
+    type: string
     x-enum-varnames:
-    - ReportStatusPending
-    - ReportStatusReviewed
-    - ReportStatusResolved
-    - ReportStatusCanceled
+    - DefaultStatus
+    - StatusPending
+    - StatusReviewed
+    - StatusResolved
+    - StatusCanceled
 info:
   contact: {}
   title: Modlet API Reference
