@@ -6,6 +6,7 @@ import (
 	"modlet/ent/predicate"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -292,6 +293,29 @@ func StatusIn(vs ...Status) predicate.MCPServer {
 // StatusNotIn applies the NotIn predicate on the "status" field.
 func StatusNotIn(vs ...Status) predicate.MCPServer {
 	return predicate.MCPServer(sql.FieldNotIn(FieldStatus, vs...))
+}
+
+// HasReport applies the HasEdge predicate on the "report" edge.
+func HasReport() predicate.MCPServer {
+	return predicate.MCPServer(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, ReportTable, ReportPrimaryKey...),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasReportWith applies the HasEdge predicate on the "report" edge with a given conditions (other predicates).
+func HasReportWith(preds ...predicate.Report) predicate.MCPServer {
+	return predicate.MCPServer(func(s *sql.Selector) {
+		step := newReportStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

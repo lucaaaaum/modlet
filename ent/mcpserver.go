@@ -24,9 +24,29 @@ type MCPServer struct {
 	// URL holds the value of the "url" field.
 	URL string `json:"url,omitempty"`
 	// Status holds the value of the "status" field.
-	Status             mcpserver.Status `json:"status,omitempty"`
-	report_mcp_servers *uuid.UUID
-	selectValues       sql.SelectValues
+	Status mcpserver.Status `json:"status,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the MCPServerQuery when eager-loading is set.
+	Edges        MCPServerEdges `json:"edges"`
+	selectValues sql.SelectValues
+}
+
+// MCPServerEdges holds the relations/edges for other nodes in the graph.
+type MCPServerEdges struct {
+	// Report holds the value of the report edge.
+	Report []*Report `json:"report,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [1]bool
+}
+
+// ReportOrErr returns the Report value or an error if the edge
+// was not loaded in eager-loading.
+func (e MCPServerEdges) ReportOrErr() ([]*Report, error) {
+	if e.loadedTypes[0] {
+		return e.Report, nil
+	}
+	return nil, &NotLoadedError{edge: "report"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -38,8 +58,6 @@ func (*MCPServer) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullString)
 		case mcpserver.FieldID:
 			values[i] = new(uuid.UUID)
-		case mcpserver.ForeignKeys[0]: // report_mcp_servers
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -85,13 +103,6 @@ func (_m *MCPServer) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Status = mcpserver.Status(value.String)
 			}
-		case mcpserver.ForeignKeys[0]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field report_mcp_servers", values[i])
-			} else if value.Valid {
-				_m.report_mcp_servers = new(uuid.UUID)
-				*_m.report_mcp_servers = *value.S.(*uuid.UUID)
-			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -103,6 +114,11 @@ func (_m *MCPServer) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *MCPServer) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryReport queries the "report" edge of the MCPServer entity.
+func (_m *MCPServer) QueryReport() *ReportQuery {
+	return NewMCPServerClient(_m.config).QueryReport(_m)
 }
 
 // Update returns a builder for updating this MCPServer.

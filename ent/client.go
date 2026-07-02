@@ -337,6 +337,22 @@ func (c *MCPServerClient) GetX(ctx context.Context, id uuid.UUID) *MCPServer {
 	return obj
 }
 
+// QueryReport queries the report edge of a MCPServer.
+func (c *MCPServerClient) QueryReport(_m *MCPServer) *ReportQuery {
+	query := (&ReportClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(mcpserver.Table, mcpserver.FieldID, id),
+			sqlgraph.To(report.Table, report.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, mcpserver.ReportTable, mcpserver.ReportPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *MCPServerClient) Hooks() []Hook {
 	return c.hooks.MCPServer
@@ -510,7 +526,7 @@ func (c *ReportClient) QueryMcpServers(_m *Report) *MCPServerQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(report.Table, report.FieldID, id),
 			sqlgraph.To(mcpserver.Table, mcpserver.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, report.McpServersTable, report.McpServersColumn),
+			sqlgraph.Edge(sqlgraph.M2M, false, report.McpServersTable, report.McpServersPrimaryKey...),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil

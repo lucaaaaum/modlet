@@ -152,6 +152,14 @@ func (_u *ReportUpdate) SetCategoryID(id uuid.UUID) *ReportUpdate {
 	return _u
 }
 
+// SetNillableCategoryID sets the "category" edge to the ReportCategory entity by ID if the given value is not nil.
+func (_u *ReportUpdate) SetNillableCategoryID(id *uuid.UUID) *ReportUpdate {
+	if id != nil {
+		_u = _u.SetCategoryID(*id)
+	}
+	return _u
+}
+
 // SetCategory sets the "category" edge to the ReportCategory entity.
 func (_u *ReportUpdate) SetCategory(v *ReportCategory) *ReportUpdate {
 	return _u.SetCategoryID(v.ID)
@@ -248,9 +256,6 @@ func (_u *ReportUpdate) check() error {
 		if err := report.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
-	}
-	if _u.mutation.CategoryCleared() && len(_u.mutation.CategoryIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Report.category"`)
 	}
 	return nil
 }
@@ -356,10 +361,10 @@ func (_u *ReportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.McpServersCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
+			Rel:     sqlgraph.M2M,
 			Inverse: false,
 			Table:   report.McpServersTable,
-			Columns: []string{report.McpServersColumn},
+			Columns: report.McpServersPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
@@ -369,10 +374,10 @@ func (_u *ReportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if nodes := _u.mutation.RemovedMcpServersIDs(); len(nodes) > 0 && !_u.mutation.McpServersCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
+			Rel:     sqlgraph.M2M,
 			Inverse: false,
 			Table:   report.McpServersTable,
-			Columns: []string{report.McpServersColumn},
+			Columns: report.McpServersPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
@@ -385,10 +390,10 @@ func (_u *ReportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if nodes := _u.mutation.McpServersIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
+			Rel:     sqlgraph.M2M,
 			Inverse: false,
 			Table:   report.McpServersTable,
-			Columns: []string{report.McpServersColumn},
+			Columns: report.McpServersPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
@@ -538,6 +543,14 @@ func (_u *ReportUpdateOne) SetCategoryID(id uuid.UUID) *ReportUpdateOne {
 	return _u
 }
 
+// SetNillableCategoryID sets the "category" edge to the ReportCategory entity by ID if the given value is not nil.
+func (_u *ReportUpdateOne) SetNillableCategoryID(id *uuid.UUID) *ReportUpdateOne {
+	if id != nil {
+		_u = _u.SetCategoryID(*id)
+	}
+	return _u
+}
+
 // SetCategory sets the "category" edge to the ReportCategory entity.
 func (_u *ReportUpdateOne) SetCategory(v *ReportCategory) *ReportUpdateOne {
 	return _u.SetCategoryID(v.ID)
@@ -647,9 +660,6 @@ func (_u *ReportUpdateOne) check() error {
 		if err := report.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
-	}
-	if _u.mutation.CategoryCleared() && len(_u.mutation.CategoryIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Report.category"`)
 	}
 	return nil
 }
@@ -772,10 +782,10 @@ func (_u *ReportUpdateOne) sqlSave(ctx context.Context) (_node *Report, err erro
 	}
 	if _u.mutation.McpServersCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
+			Rel:     sqlgraph.M2M,
 			Inverse: false,
 			Table:   report.McpServersTable,
-			Columns: []string{report.McpServersColumn},
+			Columns: report.McpServersPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
@@ -785,10 +795,10 @@ func (_u *ReportUpdateOne) sqlSave(ctx context.Context) (_node *Report, err erro
 	}
 	if nodes := _u.mutation.RemovedMcpServersIDs(); len(nodes) > 0 && !_u.mutation.McpServersCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
+			Rel:     sqlgraph.M2M,
 			Inverse: false,
 			Table:   report.McpServersTable,
-			Columns: []string{report.McpServersColumn},
+			Columns: report.McpServersPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
@@ -801,10 +811,10 @@ func (_u *ReportUpdateOne) sqlSave(ctx context.Context) (_node *Report, err erro
 	}
 	if nodes := _u.mutation.McpServersIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
+			Rel:     sqlgraph.M2M,
 			Inverse: false,
 			Table:   report.McpServersTable,
-			Columns: []string{report.McpServersColumn},
+			Columns: report.McpServersPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),

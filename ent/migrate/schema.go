@@ -15,21 +15,12 @@ var (
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "url", Type: field.TypeString, Unique: true, Size: 200},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
-		{Name: "report_mcp_servers", Type: field.TypeUUID, Nullable: true},
 	}
 	// McpServersTable holds the schema information for the "mcp_servers" table.
 	McpServersTable = &schema.Table{
 		Name:       "mcp_servers",
 		Columns:    McpServersColumns,
 		PrimaryKey: []*schema.Column{McpServersColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "mcp_servers_reports_mcp_servers",
-				Columns:    []*schema.Column{McpServersColumns[5]},
-				RefColumns: []*schema.Column{ReportsColumns[0]},
-				OnDelete:   schema.SetNull,
-			},
-		},
 	}
 	// ReportsColumns holds the columns for the "reports" table.
 	ReportsColumns = []*schema.Column{
@@ -40,7 +31,7 @@ var (
 		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "resolved", "canceled"}, Default: "pending"},
-		{Name: "report_category", Type: field.TypeUUID},
+		{Name: "report_category", Type: field.TypeUUID, Nullable: true},
 	}
 	// ReportsTable holds the schema information for the "reports" table.
 	ReportsTable = &schema.Table{
@@ -52,7 +43,7 @@ var (
 				Symbol:     "reports_report_categories_category",
 				Columns:    []*schema.Column{ReportsColumns[7]},
 				RefColumns: []*schema.Column{ReportCategoriesColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.SetNull,
 			},
 		},
 	}
@@ -90,17 +81,44 @@ var (
 			},
 		},
 	}
+	// ReportMcpServersColumns holds the columns for the "report_mcp_servers" table.
+	ReportMcpServersColumns = []*schema.Column{
+		{Name: "report_id", Type: field.TypeUUID},
+		{Name: "mcp_server_id", Type: field.TypeUUID},
+	}
+	// ReportMcpServersTable holds the schema information for the "report_mcp_servers" table.
+	ReportMcpServersTable = &schema.Table{
+		Name:       "report_mcp_servers",
+		Columns:    ReportMcpServersColumns,
+		PrimaryKey: []*schema.Column{ReportMcpServersColumns[0], ReportMcpServersColumns[1]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "report_mcp_servers_report_id",
+				Columns:    []*schema.Column{ReportMcpServersColumns[0]},
+				RefColumns: []*schema.Column{ReportsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "report_mcp_servers_mcp_server_id",
+				Columns:    []*schema.Column{ReportMcpServersColumns[1]},
+				RefColumns: []*schema.Column{McpServersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		McpServersTable,
 		ReportsTable,
 		ReportCategoriesTable,
 		ReviewsTable,
+		ReportMcpServersTable,
 	}
 )
 
 func init() {
-	McpServersTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportsTable.ForeignKeys[0].RefTable = ReportCategoriesTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable
+	ReportMcpServersTable.ForeignKeys[0].RefTable = ReportsTable
+	ReportMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
 }
