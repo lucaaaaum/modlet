@@ -34,7 +34,7 @@ func (Report) Fields() []ent.Field {
 func (Report) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("review", Review.Type).Unique(),
-		edge.To("category", ReportCategory.Type).Unique().Required(),
+		edge.To("category", ReportCategory.Type).Unique(),
 		edge.To("mcp_servers", MCPServer.Type),
 	}
 }

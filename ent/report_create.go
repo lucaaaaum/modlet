@@ -139,6 +139,14 @@ func (_c *ReportCreate) SetCategoryID(id uuid.UUID) *ReportCreate {
 	return _c
 }
 
+// SetNillableCategoryID sets the "category" edge to the ReportCategory entity by ID if the given value is not nil.
+func (_c *ReportCreate) SetNillableCategoryID(id *uuid.UUID) *ReportCreate {
+	if id != nil {
+		_c = _c.SetCategoryID(*id)
+	}
+	return _c
+}
+
 // SetCategory sets the "category" edge to the ReportCategory entity.
 func (_c *ReportCreate) SetCategory(v *ReportCategory) *ReportCreate {
 	return _c.SetCategoryID(v.ID)
@@ -240,9 +248,6 @@ func (_c *ReportCreate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
 	}
-	if len(_c.mutation.CategoryIDs()) == 0 {
-		return &ValidationError{Name: "category", err: errors.New(`ent: missing required edge "Report.category"`)}
-	}
 	return nil
 }
 
@@ -337,10 +342,10 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 	}
 	if nodes := _c.mutation.McpServersIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
+			Rel:     sqlgraph.M2M,
 			Inverse: false,
 			Table:   report.McpServersTable,
-			Columns: []string{report.McpServersColumn},
+			Columns: report.McpServersPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),

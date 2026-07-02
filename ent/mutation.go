@@ -45,6 +45,9 @@ type MCPServerMutation struct {
 	url           *string
 	status        *mcpserver.Status
 	clearedFields map[string]struct{}
+	report        map[uuid.UUID]struct{}
+	removedreport map[uuid.UUID]struct{}
+	clearedreport bool
 	done          bool
 	oldValue      func(context.Context) (*MCPServer, error)
 	predicates    []predicate.MCPServer
@@ -311,6 +314,60 @@ func (m *MCPServerMutation) ResetStatus() {
 	m.status = nil
 }
 
+// AddReportIDs adds the "report" edge to the Report entity by ids.
+func (m *MCPServerMutation) AddReportIDs(ids ...uuid.UUID) {
+	if m.report == nil {
+		m.report = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.report[ids[i]] = struct{}{}
+	}
+}
+
+// ClearReport clears the "report" edge to the Report entity.
+func (m *MCPServerMutation) ClearReport() {
+	m.clearedreport = true
+}
+
+// ReportCleared reports if the "report" edge to the Report entity was cleared.
+func (m *MCPServerMutation) ReportCleared() bool {
+	return m.clearedreport
+}
+
+// RemoveReportIDs removes the "report" edge to the Report entity by IDs.
+func (m *MCPServerMutation) RemoveReportIDs(ids ...uuid.UUID) {
+	if m.removedreport == nil {
+		m.removedreport = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.report, ids[i])
+		m.removedreport[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedReport returns the removed IDs of the "report" edge to the Report entity.
+func (m *MCPServerMutation) RemovedReportIDs() (ids []uuid.UUID) {
+	for id := range m.removedreport {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ReportIDs returns the "report" edge IDs in the mutation.
+func (m *MCPServerMutation) ReportIDs() (ids []uuid.UUID) {
+	for id := range m.report {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetReport resets all changes to the "report" edge.
+func (m *MCPServerMutation) ResetReport() {
+	m.report = nil
+	m.clearedreport = false
+	m.removedreport = nil
+}
+
 // Where appends a list predicates to the MCPServerMutation builder.
 func (m *MCPServerMutation) Where(ps ...predicate.MCPServer) {
 	m.predicates = append(m.predicates, ps...)
@@ -504,49 +561,85 @@ func (m *MCPServerMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *MCPServerMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.report != nil {
+		edges = append(edges, mcpserver.EdgeReport)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *MCPServerMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case mcpserver.EdgeReport:
+		ids := make([]ent.Value, 0, len(m.report))
+		for id := range m.report {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *MCPServerMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.removedreport != nil {
+		edges = append(edges, mcpserver.EdgeReport)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *MCPServerMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case mcpserver.EdgeReport:
+		ids := make([]ent.Value, 0, len(m.removedreport))
+		for id := range m.removedreport {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *MCPServerMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.clearedreport {
+		edges = append(edges, mcpserver.EdgeReport)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *MCPServerMutation) EdgeCleared(name string) bool {
+	switch name {
+	case mcpserver.EdgeReport:
+		return m.clearedreport
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *MCPServerMutation) ClearEdge(name string) error {
+	switch name {
+	}
 	return fmt.Errorf("unknown MCPServer unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *MCPServerMutation) ResetEdge(name string) error {
+	switch name {
+	case mcpserver.EdgeReport:
+		m.ResetReport()
+		return nil
+	}
 	return fmt.Errorf("unknown MCPServer edge %s", name)
 }
 

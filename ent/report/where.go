@@ -302,7 +302,7 @@ func HasMcpServers() predicate.Report {
 	return predicate.Report(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, McpServersTable, McpServersColumn),
+			sqlgraph.Edge(sqlgraph.M2M, false, McpServersTable, McpServersPrimaryKey...),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})

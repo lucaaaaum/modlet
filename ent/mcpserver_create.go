@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"modlet/ent/mcpserver"
+	"modlet/ent/report"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
@@ -72,6 +73,21 @@ func (_c *MCPServerCreate) SetNillableID(v *uuid.UUID) *MCPServerCreate {
 		_c.SetID(*v)
 	}
 	return _c
+}
+
+// AddReportIDs adds the "report" edge to the Report entity by IDs.
+func (_c *MCPServerCreate) AddReportIDs(ids ...uuid.UUID) *MCPServerCreate {
+	_c.mutation.AddReportIDs(ids...)
+	return _c
+}
+
+// AddReport adds the "report" edges to the Report entity.
+func (_c *MCPServerCreate) AddReport(v ...*Report) *MCPServerCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddReportIDs(ids...)
 }
 
 // Mutation returns the MCPServerMutation object of the builder.
@@ -200,6 +216,22 @@ func (_c *MCPServerCreate) createSpec() (*MCPServer, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(mcpserver.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
+	}
+	if nodes := _c.mutation.ReportIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   mcpserver.ReportTable,
+			Columns: mcpserver.ReportPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }
