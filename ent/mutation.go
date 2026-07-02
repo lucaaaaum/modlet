@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
 	"modlet/ent/predicate"
 	"modlet/ent/report"
@@ -28,11 +29,763 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
+	TypeAIModel        = "AIModel"
 	TypeMCPServer      = "MCPServer"
 	TypeReport         = "Report"
 	TypeReportCategory = "ReportCategory"
 	TypeReview         = "Review"
 )
+
+// AIModelMutation represents an operation that mutates the AIModel nodes in the graph.
+type AIModelMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	provider      *aimodel.Provider
+	model         *string
+	version       *string
+	name          *string
+	description   *string
+	url           *string
+	supports_mcp  *bool
+	status        *aimodel.Status
+	clearedFields map[string]struct{}
+	done          bool
+	oldValue      func(context.Context) (*AIModel, error)
+	predicates    []predicate.AIModel
+}
+
+var _ ent.Mutation = (*AIModelMutation)(nil)
+
+// aimodelOption allows management of the mutation configuration using functional options.
+type aimodelOption func(*AIModelMutation)
+
+// newAIModelMutation creates new mutation for the AIModel entity.
+func newAIModelMutation(c config, op Op, opts ...aimodelOption) *AIModelMutation {
+	m := &AIModelMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAIModel,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAIModelID sets the ID field of the mutation.
+func withAIModelID(id uuid.UUID) aimodelOption {
+	return func(m *AIModelMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *AIModel
+		)
+		m.oldValue = func(ctx context.Context) (*AIModel, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().AIModel.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAIModel sets the old AIModel of the mutation.
+func withAIModel(node *AIModel) aimodelOption {
+	return func(m *AIModelMutation) {
+		m.oldValue = func(context.Context) (*AIModel, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AIModelMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AIModelMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of AIModel entities.
+func (m *AIModelMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AIModelMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AIModelMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().AIModel.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetProvider sets the "provider" field.
+func (m *AIModelMutation) SetProvider(a aimodel.Provider) {
+	m.provider = &a
+}
+
+// Provider returns the value of the "provider" field in the mutation.
+func (m *AIModelMutation) Provider() (r aimodel.Provider, exists bool) {
+	v := m.provider
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProvider returns the old "provider" field's value of the AIModel entity.
+// If the AIModel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AIModelMutation) OldProvider(ctx context.Context) (v aimodel.Provider, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProvider is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProvider requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProvider: %w", err)
+	}
+	return oldValue.Provider, nil
+}
+
+// ResetProvider resets all changes to the "provider" field.
+func (m *AIModelMutation) ResetProvider() {
+	m.provider = nil
+}
+
+// SetModel sets the "model" field.
+func (m *AIModelMutation) SetModel(s string) {
+	m.model = &s
+}
+
+// Model returns the value of the "model" field in the mutation.
+func (m *AIModelMutation) Model() (r string, exists bool) {
+	v := m.model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModel returns the old "model" field's value of the AIModel entity.
+// If the AIModel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AIModelMutation) OldModel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModel: %w", err)
+	}
+	return oldValue.Model, nil
+}
+
+// ResetModel resets all changes to the "model" field.
+func (m *AIModelMutation) ResetModel() {
+	m.model = nil
+}
+
+// SetVersion sets the "version" field.
+func (m *AIModelMutation) SetVersion(s string) {
+	m.version = &s
+}
+
+// Version returns the value of the "version" field in the mutation.
+func (m *AIModelMutation) Version() (r string, exists bool) {
+	v := m.version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVersion returns the old "version" field's value of the AIModel entity.
+// If the AIModel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AIModelMutation) OldVersion(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVersion: %w", err)
+	}
+	return oldValue.Version, nil
+}
+
+// ClearVersion clears the value of the "version" field.
+func (m *AIModelMutation) ClearVersion() {
+	m.version = nil
+	m.clearedFields[aimodel.FieldVersion] = struct{}{}
+}
+
+// VersionCleared returns if the "version" field was cleared in this mutation.
+func (m *AIModelMutation) VersionCleared() bool {
+	_, ok := m.clearedFields[aimodel.FieldVersion]
+	return ok
+}
+
+// ResetVersion resets all changes to the "version" field.
+func (m *AIModelMutation) ResetVersion() {
+	m.version = nil
+	delete(m.clearedFields, aimodel.FieldVersion)
+}
+
+// SetName sets the "name" field.
+func (m *AIModelMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *AIModelMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the AIModel entity.
+// If the AIModel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AIModelMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *AIModelMutation) ResetName() {
+	m.name = nil
+}
+
+// SetDescription sets the "description" field.
+func (m *AIModelMutation) SetDescription(s string) {
+	m.description = &s
+}
+
+// Description returns the value of the "description" field in the mutation.
+func (m *AIModelMutation) Description() (r string, exists bool) {
+	v := m.description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescription returns the old "description" field's value of the AIModel entity.
+// If the AIModel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AIModelMutation) OldDescription(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+	}
+	return oldValue.Description, nil
+}
+
+// ClearDescription clears the value of the "description" field.
+func (m *AIModelMutation) ClearDescription() {
+	m.description = nil
+	m.clearedFields[aimodel.FieldDescription] = struct{}{}
+}
+
+// DescriptionCleared returns if the "description" field was cleared in this mutation.
+func (m *AIModelMutation) DescriptionCleared() bool {
+	_, ok := m.clearedFields[aimodel.FieldDescription]
+	return ok
+}
+
+// ResetDescription resets all changes to the "description" field.
+func (m *AIModelMutation) ResetDescription() {
+	m.description = nil
+	delete(m.clearedFields, aimodel.FieldDescription)
+}
+
+// SetURL sets the "url" field.
+func (m *AIModelMutation) SetURL(s string) {
+	m.url = &s
+}
+
+// URL returns the value of the "url" field in the mutation.
+func (m *AIModelMutation) URL() (r string, exists bool) {
+	v := m.url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldURL returns the old "url" field's value of the AIModel entity.
+// If the AIModel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AIModelMutation) OldURL(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldURL: %w", err)
+	}
+	return oldValue.URL, nil
+}
+
+// ResetURL resets all changes to the "url" field.
+func (m *AIModelMutation) ResetURL() {
+	m.url = nil
+}
+
+// SetSupportsMcp sets the "supports_mcp" field.
+func (m *AIModelMutation) SetSupportsMcp(b bool) {
+	m.supports_mcp = &b
+}
+
+// SupportsMcp returns the value of the "supports_mcp" field in the mutation.
+func (m *AIModelMutation) SupportsMcp() (r bool, exists bool) {
+	v := m.supports_mcp
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSupportsMcp returns the old "supports_mcp" field's value of the AIModel entity.
+// If the AIModel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AIModelMutation) OldSupportsMcp(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSupportsMcp is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSupportsMcp requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSupportsMcp: %w", err)
+	}
+	return oldValue.SupportsMcp, nil
+}
+
+// ResetSupportsMcp resets all changes to the "supports_mcp" field.
+func (m *AIModelMutation) ResetSupportsMcp() {
+	m.supports_mcp = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *AIModelMutation) SetStatus(a aimodel.Status) {
+	m.status = &a
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *AIModelMutation) Status() (r aimodel.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the AIModel entity.
+// If the AIModel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AIModelMutation) OldStatus(ctx context.Context) (v aimodel.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *AIModelMutation) ResetStatus() {
+	m.status = nil
+}
+
+// Where appends a list predicates to the AIModelMutation builder.
+func (m *AIModelMutation) Where(ps ...predicate.AIModel) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AIModelMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AIModelMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AIModel, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AIModelMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AIModelMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (AIModel).
+func (m *AIModelMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AIModelMutation) Fields() []string {
+	fields := make([]string, 0, 8)
+	if m.provider != nil {
+		fields = append(fields, aimodel.FieldProvider)
+	}
+	if m.model != nil {
+		fields = append(fields, aimodel.FieldModel)
+	}
+	if m.version != nil {
+		fields = append(fields, aimodel.FieldVersion)
+	}
+	if m.name != nil {
+		fields = append(fields, aimodel.FieldName)
+	}
+	if m.description != nil {
+		fields = append(fields, aimodel.FieldDescription)
+	}
+	if m.url != nil {
+		fields = append(fields, aimodel.FieldURL)
+	}
+	if m.supports_mcp != nil {
+		fields = append(fields, aimodel.FieldSupportsMcp)
+	}
+	if m.status != nil {
+		fields = append(fields, aimodel.FieldStatus)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AIModelMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case aimodel.FieldProvider:
+		return m.Provider()
+	case aimodel.FieldModel:
+		return m.Model()
+	case aimodel.FieldVersion:
+		return m.Version()
+	case aimodel.FieldName:
+		return m.Name()
+	case aimodel.FieldDescription:
+		return m.Description()
+	case aimodel.FieldURL:
+		return m.URL()
+	case aimodel.FieldSupportsMcp:
+		return m.SupportsMcp()
+	case aimodel.FieldStatus:
+		return m.Status()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AIModelMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case aimodel.FieldProvider:
+		return m.OldProvider(ctx)
+	case aimodel.FieldModel:
+		return m.OldModel(ctx)
+	case aimodel.FieldVersion:
+		return m.OldVersion(ctx)
+	case aimodel.FieldName:
+		return m.OldName(ctx)
+	case aimodel.FieldDescription:
+		return m.OldDescription(ctx)
+	case aimodel.FieldURL:
+		return m.OldURL(ctx)
+	case aimodel.FieldSupportsMcp:
+		return m.OldSupportsMcp(ctx)
+	case aimodel.FieldStatus:
+		return m.OldStatus(ctx)
+	}
+	return nil, fmt.Errorf("unknown AIModel field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AIModelMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case aimodel.FieldProvider:
+		v, ok := value.(aimodel.Provider)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProvider(v)
+		return nil
+	case aimodel.FieldModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModel(v)
+		return nil
+	case aimodel.FieldVersion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVersion(v)
+		return nil
+	case aimodel.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case aimodel.FieldDescription:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescription(v)
+		return nil
+	case aimodel.FieldURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetURL(v)
+		return nil
+	case aimodel.FieldSupportsMcp:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSupportsMcp(v)
+		return nil
+	case aimodel.FieldStatus:
+		v, ok := value.(aimodel.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AIModel field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AIModelMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AIModelMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AIModelMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown AIModel numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AIModelMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(aimodel.FieldVersion) {
+		fields = append(fields, aimodel.FieldVersion)
+	}
+	if m.FieldCleared(aimodel.FieldDescription) {
+		fields = append(fields, aimodel.FieldDescription)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AIModelMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AIModelMutation) ClearField(name string) error {
+	switch name {
+	case aimodel.FieldVersion:
+		m.ClearVersion()
+		return nil
+	case aimodel.FieldDescription:
+		m.ClearDescription()
+		return nil
+	}
+	return fmt.Errorf("unknown AIModel nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AIModelMutation) ResetField(name string) error {
+	switch name {
+	case aimodel.FieldProvider:
+		m.ResetProvider()
+		return nil
+	case aimodel.FieldModel:
+		m.ResetModel()
+		return nil
+	case aimodel.FieldVersion:
+		m.ResetVersion()
+		return nil
+	case aimodel.FieldName:
+		m.ResetName()
+		return nil
+	case aimodel.FieldDescription:
+		m.ResetDescription()
+		return nil
+	case aimodel.FieldURL:
+		m.ResetURL()
+		return nil
+	case aimodel.FieldSupportsMcp:
+		m.ResetSupportsMcp()
+		return nil
+	case aimodel.FieldStatus:
+		m.ResetStatus()
+		return nil
+	}
+	return fmt.Errorf("unknown AIModel field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AIModelMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AIModelMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AIModelMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AIModelMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AIModelMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AIModelMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AIModelMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown AIModel unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AIModelMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown AIModel edge %s", name)
+}
 
 // MCPServerMutation represents an operation that mutates the MCPServer nodes in the graph.
 type MCPServerMutation struct {
