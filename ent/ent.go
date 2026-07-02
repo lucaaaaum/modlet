@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
@@ -76,6 +77,7 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
+			aimodel.Table:        aimodel.ValidColumn,
 			mcpserver.Table:      mcpserver.ValidColumn,
 			report.Table:         report.ValidColumn,
 			reportcategory.Table: reportcategory.ValidColumn,
