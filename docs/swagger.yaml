@@ -1,5 +1,53 @@
 basePath: /
 definitions:
+  aimodel.Provider:
+    enum:
+    - openai
+    - anthropic
+    - google
+    - ollama
+    - custom
+    type: string
+    x-enum-varnames:
+    - ProviderOpenai
+    - ProviderAnthropic
+    - ProviderGoogle
+    - ProviderOllama
+    - ProviderCustom
+  aimodel.Status:
+    enum:
+    - active
+    - active
+    - inactive
+    type: string
+    x-enum-varnames:
+    - DefaultStatus
+    - StatusActive
+    - StatusInactive
+  handlers.AddAIModelRequest:
+    properties:
+      description:
+        type: string
+      model:
+        type: string
+      name:
+        type: string
+      provider:
+        $ref: '#/definitions/aimodel.Provider'
+      status:
+        $ref: '#/definitions/aimodel.Status'
+      supports_mcp:
+        type: boolean
+      url:
+        type: string
+      version:
+        type: string
+    required:
+    - model
+    - name
+    - provider
+    - url
+    type: object
   handlers.AddMcpServerRequest:
     properties:
       description:
@@ -19,10 +67,13 @@ definitions:
         items:
           type: string
         type: array
+      model_id:
+        type: string
       payload:
         type: object
     required:
     - mcp_servers
+    - model_id
     - payload
     type: object
   mcp.McpServerDto:
@@ -48,8 +99,31 @@ definitions:
     - DefaultStatus
     - StatusActive
     - StatusInactive
+  models.AIModelDto:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      model:
+        type: string
+      name:
+        type: string
+      provider:
+        $ref: '#/definitions/aimodel.Provider'
+      status:
+        $ref: '#/definitions/aimodel.Status'
+      supports_mcp:
+        type: boolean
+      url:
+        type: string
+      version:
+        type: string
+    type: object
   report.ReportDto:
     properties:
+      ai_model:
+        $ref: '#/definitions/models.AIModelDto'
       category:
         type: string
       created_at:
@@ -100,7 +174,7 @@ info:
   title: Modlet API Reference
   version: 0.0.0-alfa
 paths:
-  /mcp:
+  /ai/mcp:
     get:
       consumes:
       - application/json
@@ -162,6 +236,40 @@ paths:
       summary: Add a new MCP server
       tags:
       - mcp
+  /ai/models:
+    post:
+      consumes:
+      - application/json
+      description: Registers a new AI model in the system to be used by the agent.
+      parameters:
+      - description: AI model information to register
+        in: body
+        name: report
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.AddAIModelRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.AIModelDto'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Add a new AI model
+      tags:
+      - models
   /reports:
     post:
       consumes:
