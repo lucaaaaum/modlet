@@ -28,6 +28,8 @@ const (
 	FieldResolvedAt = "resolved_at"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// EdgeAiModel holds the string denoting the ai_model edge name in mutations.
+	EdgeAiModel = "ai_model"
 	// EdgeReview holds the string denoting the review edge name in mutations.
 	EdgeReview = "review"
 	// EdgeCategory holds the string denoting the category edge name in mutations.
@@ -36,6 +38,13 @@ const (
 	EdgeMcpServers = "mcp_servers"
 	// Table holds the table name of the report in the database.
 	Table = "reports"
+	// AiModelTable is the table that holds the ai_model relation/edge.
+	AiModelTable = "reports"
+	// AiModelInverseTable is the table name for the AIModel entity.
+	// It exists in this package in order to avoid circular dependency with the "aimodel" package.
+	AiModelInverseTable = "ai_models"
+	// AiModelColumn is the table column denoting the ai_model relation/edge.
+	AiModelColumn = "report_ai_model"
 	// ReviewTable is the table that holds the review relation/edge.
 	ReviewTable = "reviews"
 	// ReviewInverseTable is the table name for the Review entity.
@@ -71,6 +80,7 @@ var Columns = []string{
 // ForeignKeys holds the SQL foreign-keys that are owned by the "reports"
 // table and are not defined as standalone fields in the schema.
 var ForeignKeys = []string{
+	"report_ai_model",
 	"report_category",
 }
 
@@ -193,6 +203,13 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
 }
 
+// ByAiModelField orders the results by ai_model field.
+func ByAiModelField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newAiModelStep(), sql.OrderByField(field, opts...))
+	}
+}
+
 // ByReviewField orders the results by review field.
 func ByReviewField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -219,6 +236,13 @@ func ByMcpServers(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newMcpServersStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
+}
+func newAiModelStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(AiModelInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, AiModelTable, AiModelColumn),
+	)
 }
 func newReviewStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(

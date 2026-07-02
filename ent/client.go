@@ -629,6 +629,22 @@ func (c *ReportClient) GetX(ctx context.Context, id uuid.UUID) *Report {
 	return obj
 }
 
+// QueryAiModel queries the ai_model edge of a Report.
+func (c *ReportClient) QueryAiModel(_m *Report) *AIModelQuery {
+	query := (&AIModelClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(report.Table, report.FieldID, id),
+			sqlgraph.To(aimodel.Table, aimodel.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, report.AiModelTable, report.AiModelColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryReview queries the review edge of a Report.
 func (c *ReportClient) QueryReview(_m *Report) *ReviewQuery {
 	query := (&ReviewClient{config: c.config}).Query()
