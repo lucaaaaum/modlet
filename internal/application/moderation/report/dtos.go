@@ -21,9 +21,16 @@ type ReportDto struct {
 }
 
 func FromEntity(r *ent.Report) *ReportDto {
+	category := r.Edges.Category
+	categoryName := ""
+
+	if category != nil {
+		categoryName = category.Name
+	}
+
 	return &ReportDto{
 		Id:         r.ID,
-		Category:   r.Edges.Category.Name,
+		Category:   categoryName,
 		Severity:   r.Severity,
 		Payload:    r.Payload,
 		CreatedAt:  r.CreatedAt,
