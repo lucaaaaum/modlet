@@ -39,8 +39,6 @@ func main() {
 		ctx.String(200, "pong")
 	})
 
-	reports := r.Group("reports")
-
 	client, err := ent.Open("sqlite3", "file:ent?mode=memory&cache=shared&_fk=1")
 	if err != nil {
 		log.Fatal("failed to connect to database: " + err.Error())
@@ -53,9 +51,14 @@ func main() {
 
 	reportHandler := handlers.NewReportHandler(client)
 
+	reports := r.Group("reports")
 	reports.POST("/", reportHandler.HandleRegisterReport)
-
 	reports.GET("/:id", reportHandler.HandleGetRegisterById)
+
+	mcpHandler := handlers.NewMcpHandler(client)
+	mcp := r.Group("mcp")
+	mcp.POST("/", mcpHandler.HandleAddMcpServer)
+	mcp.GET("/", mcpHandler.HandleListMcpServers)
 
 	log.Fatal(r.Run())
 }
