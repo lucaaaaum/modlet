@@ -10,6 +10,7 @@ import (
 )
 
 type RegisterReportRequest struct {
+	ModelId    uuid.UUID       `json:"model_id" binding:"required"`
 	MCPServers []uuid.UUID     `json:"mcp_servers" binding:"required"`
 	Payload    json.RawMessage `json:"payload" binding:"required" swaggertype:"object"`
 }
@@ -43,6 +44,7 @@ func (h *ReportHandler) HandleRegisterReport(ctx *gin.Context) {
 	}
 
 	newReport, err := h.client.Report.Create().
+		SetAiModelID(request.ModelId).
 		SetPayload(request.Payload).
 		AddMcpServerIDs(request.MCPServers...).
 		Save(ctx)
