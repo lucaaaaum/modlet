@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"modlet/ent"
+	"modlet/internal/application/ai/mcp"
 
 	"github.com/gin-gonic/gin"
 )
@@ -29,7 +30,7 @@ func NewMcpHandler(client *ent.Client) *McpHandler {
 // @Accept json
 // @Produce json
 // @Param report body AddMcpServerRequest true "MCP server to register"
-// @Success 201 {object} report.ReportDto
+// @Success 201 {object} mcp.McpServerDto
 // @Failure 400 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Router /mcp [post]
@@ -51,7 +52,7 @@ func (h *McpHandler) HandleAddMcpServer(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(201, mcpServer)
+	ctx.JSON(201, mcp.FromEntity(mcpServer))
 }
 
 // ListMcpServers godoc
@@ -60,11 +61,16 @@ func (h *McpHandler) HandleAddMcpServer(ctx *gin.Context) {
 // @Tags mcp
 // @Accept json
 // @Produce json
-// @Success 201 {object} report.ReportDto
+// @Success 201 {object} []mcp.McpServerDto
 // @Failure 400 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Router /mcp [get]
 func (h *McpHandler) HandleListMcpServers(ctx *gin.Context) {
 	mcpServers := h.client.MCPServer.Query().AllX(ctx)
-	ctx.JSON(200, mcpServers)
+	mcpServerDtos := make([]*mcp.McpServerDto, len(mcpServers))
+
+	for i, mcpServer := range mcpServers {
+		mcpServerDtos[i] = mcp.FromEntity(mcpServer)
+	}
+	ctx.JSON(200, mcpServerDtos)
 }
