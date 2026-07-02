@@ -15,8 +15,8 @@ type ReportDto struct {
 	Severity   report.Severity `json:"severity"`
 	Payload    json.RawMessage `json:"payload" swaggertype:"object"`
 	CreatedAt  time.Time       `json:"created_at"`
-	ReviewdAt  time.Time       `json:"reviewed_at,omitempty"`
-	ResolvedAt time.Time       `json:"resolved_at,omitempty"`
+	ReviewdAt  *time.Time      `json:"reviewed_at,omitempty"`
+	ResolvedAt *time.Time      `json:"resolved_at,omitempty"`
 	Status     report.Status   `json:"status"`
 }
 

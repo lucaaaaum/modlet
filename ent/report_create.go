@@ -297,11 +297,11 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 	}
 	if value, ok := _c.mutation.ReviewedAt(); ok {
 		_spec.SetField(report.FieldReviewedAt, field.TypeTime, value)
-		_node.ReviewedAt = value
+		_node.ReviewedAt = &value
 	}
 	if value, ok := _c.mutation.ResolvedAt(); ok {
 		_spec.SetField(report.FieldResolvedAt, field.TypeTime, value)
-		_node.ResolvedAt = value
+		_node.ResolvedAt = &value
 	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
