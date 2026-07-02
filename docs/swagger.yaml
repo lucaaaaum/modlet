@@ -25,6 +25,29 @@ definitions:
     - mcp_servers
     - payload
     type: object
+  mcp.McpServerDto:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        $ref: '#/definitions/mcpserver.Status'
+      url:
+        type: string
+    type: object
+  mcpserver.Status:
+    enum:
+    - active
+    - active
+    - inactive
+    type: string
+    x-enum-varnames:
+    - DefaultStatus
+    - StatusActive
+    - StatusInactive
   report.ReportDto:
     properties:
       category:
@@ -41,10 +64,6 @@ definitions:
         type: string
       severity:
         $ref: '#/definitions/report.Severity'
-      source_id:
-        type: string
-      source_ref:
-        type: string
       status:
         $ref: '#/definitions/report.Status'
     type: object
@@ -92,7 +111,9 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/report.ReportDto'
+            items:
+              $ref: '#/definitions/mcp.McpServerDto'
+            type: array
         "400":
           description: Bad Request
           schema:
@@ -125,7 +146,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/report.ReportDto'
+            $ref: '#/definitions/mcp.McpServerDto'
         "400":
           description: Bad Request
           schema:

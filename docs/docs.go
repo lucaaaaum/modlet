@@ -32,7 +32,10 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/report.ReportDto"
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/mcp.McpServerDto"
+                            }
                         }
                     },
                     "400": {
@@ -82,7 +85,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/report.ReportDto"
+                            "$ref": "#/definitions/mcp.McpServerDto"
                         }
                     },
                     "400": {
@@ -256,6 +259,39 @@ const docTemplate = `{
                 }
             }
         },
+        "mcp.McpServerDto": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/mcpserver.Status"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "mcpserver.Status": {
+            "type": "string",
+            "enum": [
+                "active",
+                "active",
+                "inactive"
+            ],
+            "x-enum-varnames": [
+                "DefaultStatus",
+                "StatusActive",
+                "StatusInactive"
+            ]
+        },
         "report.ReportDto": {
             "type": "object",
             "properties": {
@@ -279,12 +315,6 @@ const docTemplate = `{
                 },
                 "severity": {
                     "$ref": "#/definitions/report.Severity"
-                },
-                "source_id": {
-                    "type": "string"
-                },
-                "source_ref": {
-                    "type": "string"
                 },
                 "status": {
                     "$ref": "#/definitions/report.Status"
