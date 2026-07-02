@@ -1,18 +1,53 @@
 basePath: /
 definitions:
-  handlers.RegisterReportRequest:
+  handlers.AddMcpServerRequest:
     properties:
-      payload:
-        type: object
-      source_id:
+      description:
         type: string
-      source_ref:
+      name:
+        type: string
+      url:
         type: string
     required:
-    - payload
-    - source_id
-    - source_ref
+    - description
+    - name
+    - url
     type: object
+  handlers.RegisterReportRequest:
+    properties:
+      mcp_servers:
+        items:
+          type: string
+        type: array
+      payload:
+        type: object
+    required:
+    - mcp_servers
+    - payload
+    type: object
+  mcp.McpServerDto:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        $ref: '#/definitions/mcpserver.Status'
+      url:
+        type: string
+    type: object
+  mcpserver.Status:
+    enum:
+    - active
+    - active
+    - inactive
+    type: string
+    x-enum-varnames:
+    - DefaultStatus
+    - StatusActive
+    - StatusInactive
   report.ReportDto:
     properties:
       category:
@@ -28,43 +63,105 @@ definitions:
       reviewed_at:
         type: string
       severity:
-        $ref: '#/definitions/report.ReportSeverity'
-      source_id:
-        type: string
-      source_ref:
-        type: string
+        $ref: '#/definitions/report.Severity'
       status:
-        $ref: '#/definitions/report.ReportStatus'
+        $ref: '#/definitions/report.Status'
     type: object
-  report.ReportSeverity:
+  report.Severity:
     enum:
-    - 0
-    - 1
-    - 2
-    - 3
-    type: integer
+    - medium
+    - low
+    - medium
+    - high
+    - extreme
+    type: string
     x-enum-varnames:
-    - ReportSeverityLow
-    - ReportSeverityMedium
-    - ReportSeverityHigh
-    - ReportSeverityExtreme
-  report.ReportStatus:
+    - DefaultSeverity
+    - SeverityLow
+    - SeverityMedium
+    - SeverityHigh
+    - SeverityExtreme
+  report.Status:
     enum:
-    - 0
-    - 1
-    - 2
-    - 3
-    type: integer
+    - pending
+    - pending
+    - reviewed
+    - resolved
+    - canceled
+    type: string
     x-enum-varnames:
-    - ReportStatusPending
-    - ReportStatusReviewed
-    - ReportStatusResolved
-    - ReportStatusCanceled
+    - DefaultStatus
+    - StatusPending
+    - StatusReviewed
+    - StatusResolved
+    - StatusCanceled
 info:
   contact: {}
   title: Modlet API Reference
   version: 0.0.0-alfa
 paths:
+  /mcp:
+    get:
+      consumes:
+      - application/json
+      description: Lists all MCP servers registered in the system.
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            items:
+              $ref: '#/definitions/mcp.McpServerDto'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: List all MCP servers
+      tags:
+      - mcp
+    post:
+      consumes:
+      - application/json
+      description: Registers a new MCP server in the system to be used by the agent.
+      parameters:
+      - description: MCP server to register
+        in: body
+        name: report
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.AddMcpServerRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/mcp.McpServerDto'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Add a new MCP server
+      tags:
+      - mcp
   /reports:
     post:
       consumes:
