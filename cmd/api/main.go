@@ -55,10 +55,16 @@ func main() {
 	reports.POST("/", reportHandler.HandleRegisterReport)
 	reports.GET("/:id", reportHandler.HandleGetRegisterById)
 
+	ai := r.Group("ai")
+
 	mcpHandler := handlers.NewMcpHandler(client)
-	mcp := r.Group("mcp")
+	mcp := ai.Group("mcp")
 	mcp.POST("/", mcpHandler.HandleAddMcpServer)
 	mcp.GET("/", mcpHandler.HandleListMcpServers)
+
+	aiModelHandler := handlers.NewAIModelHandler(client)
+	aiModels := ai.Group("models")
+	aiModels.POST("/", aiModelHandler.HandleAddAIModel)
 
 	log.Fatal(r.Run())
 }

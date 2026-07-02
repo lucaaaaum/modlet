@@ -33,7 +33,7 @@ func NewMcpHandler(client *ent.Client) *McpHandler {
 // @Success 201 {object} mcp.McpServerDto
 // @Failure 400 {object} map[string]string
 // @Failure 500 {object} map[string]string
-// @Router /mcp [post]
+// @Router /ai/mcp [post]
 func (h *McpHandler) HandleAddMcpServer(ctx *gin.Context) {
 	var request AddMcpServerRequest
 	if err := ctx.ShouldBindJSON(&request); err != nil {
@@ -64,7 +64,7 @@ func (h *McpHandler) HandleAddMcpServer(ctx *gin.Context) {
 // @Success 201 {object} []mcp.McpServerDto
 // @Failure 400 {object} map[string]string
 // @Failure 500 {object} map[string]string
-// @Router /mcp [get]
+// @Router /ai/mcp [get]
 func (h *McpHandler) HandleListMcpServers(ctx *gin.Context) {
 	mcpServers := h.client.MCPServer.Query().AllX(ctx)
 	mcpServerDtos := make([]*mcp.McpServerDto, len(mcpServers))
