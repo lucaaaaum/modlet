@@ -913,7 +913,7 @@ func (m *ReportMutation) ReviewedAt() (r time.Time, exists bool) {
 // OldReviewedAt returns the old "reviewed_at" field's value of the Report entity.
 // If the Report object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReportMutation) OldReviewedAt(ctx context.Context) (v time.Time, err error) {
+func (m *ReportMutation) OldReviewedAt(ctx context.Context) (v *time.Time, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldReviewedAt is only allowed on UpdateOne operations")
 	}
@@ -962,7 +962,7 @@ func (m *ReportMutation) ResolvedAt() (r time.Time, exists bool) {
 // OldResolvedAt returns the old "resolved_at" field's value of the Report entity.
 // If the Report object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReportMutation) OldResolvedAt(ctx context.Context) (v time.Time, err error) {
+func (m *ReportMutation) OldResolvedAt(ctx context.Context) (v *time.Time, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldResolvedAt is only allowed on UpdateOne operations")
 	}

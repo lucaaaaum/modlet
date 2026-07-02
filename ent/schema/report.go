@@ -24,8 +24,8 @@ func (Report) Fields() []ent.Field {
 		field.Enum("severity").Values("low", "medium", "high", "extreme").Default("medium"),
 		field.JSON("payload", []byte{}).Default([]byte("{}")),
 		field.Time("created_at").Default(func() time.Time { return time.Now().UTC() }),
-		field.Time("reviewed_at").Optional(),
-		field.Time("resolved_at").Optional(),
+		field.Time("reviewed_at").Optional().Nillable(),
+		field.Time("resolved_at").Optional().Nillable(),
 		field.Enum("status").Values("pending", "reviewed", "resolved", "canceled").Default("pending"),
 	}
 }
