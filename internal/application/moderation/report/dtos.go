@@ -11,8 +11,6 @@ import (
 
 type ReportDto struct {
 	Id         uuid.UUID       `json:"id"`
-	SourceId   uuid.UUID       `json:"source_id"`
-	SourceRef  string          `json:"source_ref"`
 	Category   string          `json:"category"`
 	Severity   report.Severity `json:"severity"`
 	Payload    json.RawMessage `json:"payload" swaggertype:"object"`
