@@ -47,3 +47,19 @@ As other packages are added, the command may look different and you may need to 
 ```sh
 nix build .#modlet-subapp
 ```
+
+### Updating Swagger docs
+
+Assuming you have [swag](https://github.com/swaggo/swag) installed, you can use the following command:
+
+```sh
+swag init -g cmd/api/main.go --parseInternal --output ./docs
+```
+
+### Updating entities
+
+In order to update entities, you can change the `ent/schema` files and then run the following command to generate the code:
+
+```sh
+ent generate ./ent/schema
+```
