@@ -49,6 +49,7 @@ var (
 		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "resolved", "canceled"}, Default: "pending"},
+		{Name: "report_ai_model", Type: field.TypeUUID},
 		{Name: "report_category", Type: field.TypeUUID, Nullable: true},
 	}
 	// ReportsTable holds the schema information for the "reports" table.
@@ -58,8 +59,14 @@ var (
 		PrimaryKey: []*schema.Column{ReportsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "reports_report_categories_category",
+				Symbol:     "reports_ai_models_ai_model",
 				Columns:    []*schema.Column{ReportsColumns[7]},
+				RefColumns: []*schema.Column{AiModelsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "reports_report_categories_category",
+				Columns:    []*schema.Column{ReportsColumns[8]},
 				RefColumns: []*schema.Column{ReportCategoriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -136,7 +143,8 @@ var (
 )
 
 func init() {
-	ReportsTable.ForeignKeys[0].RefTable = ReportCategoriesTable
+	ReportsTable.ForeignKeys[0].RefTable = AiModelsTable
+	ReportsTable.ForeignKeys[1].RefTable = ReportCategoriesTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportMcpServersTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportMcpServersTable.ForeignKeys[1].RefTable = McpServersTable

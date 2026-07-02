@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
 	"modlet/ent/predicate"
 	"modlet/ent/report"
@@ -127,6 +128,17 @@ func (_u *ReportUpdate) SetNillableStatus(v *report.Status) *ReportUpdate {
 	return _u
 }
 
+// SetAiModelID sets the "ai_model" edge to the AIModel entity by ID.
+func (_u *ReportUpdate) SetAiModelID(id uuid.UUID) *ReportUpdate {
+	_u.mutation.SetAiModelID(id)
+	return _u
+}
+
+// SetAiModel sets the "ai_model" edge to the AIModel entity.
+func (_u *ReportUpdate) SetAiModel(v *AIModel) *ReportUpdate {
+	return _u.SetAiModelID(v.ID)
+}
+
 // SetReviewID sets the "review" edge to the Review entity by ID.
 func (_u *ReportUpdate) SetReviewID(id uuid.UUID) *ReportUpdate {
 	_u.mutation.SetReviewID(id)
@@ -183,6 +195,12 @@ func (_u *ReportUpdate) AddMcpServers(v ...*MCPServer) *ReportUpdate {
 // Mutation returns the ReportMutation object of the builder.
 func (_u *ReportUpdate) Mutation() *ReportMutation {
 	return _u.mutation
+}
+
+// ClearAiModel clears the "ai_model" edge to the AIModel entity.
+func (_u *ReportUpdate) ClearAiModel() *ReportUpdate {
+	_u.mutation.ClearAiModel()
+	return _u
 }
 
 // ClearReview clears the "review" edge to the Review entity.
@@ -257,6 +275,9 @@ func (_u *ReportUpdate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
 	}
+	if _u.mutation.AiModelCleared() && len(_u.mutation.AiModelIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Report.ai_model"`)
+	}
 	return nil
 }
 
@@ -300,6 +321,35 @@ func (_u *ReportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
+	}
+	if _u.mutation.AiModelCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   report.AiModelTable,
+			Columns: []string{report.AiModelColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(aimodel.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AiModelIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   report.AiModelTable,
+			Columns: []string{report.AiModelColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(aimodel.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ReviewCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -518,6 +568,17 @@ func (_u *ReportUpdateOne) SetNillableStatus(v *report.Status) *ReportUpdateOne 
 	return _u
 }
 
+// SetAiModelID sets the "ai_model" edge to the AIModel entity by ID.
+func (_u *ReportUpdateOne) SetAiModelID(id uuid.UUID) *ReportUpdateOne {
+	_u.mutation.SetAiModelID(id)
+	return _u
+}
+
+// SetAiModel sets the "ai_model" edge to the AIModel entity.
+func (_u *ReportUpdateOne) SetAiModel(v *AIModel) *ReportUpdateOne {
+	return _u.SetAiModelID(v.ID)
+}
+
 // SetReviewID sets the "review" edge to the Review entity by ID.
 func (_u *ReportUpdateOne) SetReviewID(id uuid.UUID) *ReportUpdateOne {
 	_u.mutation.SetReviewID(id)
@@ -574,6 +635,12 @@ func (_u *ReportUpdateOne) AddMcpServers(v ...*MCPServer) *ReportUpdateOne {
 // Mutation returns the ReportMutation object of the builder.
 func (_u *ReportUpdateOne) Mutation() *ReportMutation {
 	return _u.mutation
+}
+
+// ClearAiModel clears the "ai_model" edge to the AIModel entity.
+func (_u *ReportUpdateOne) ClearAiModel() *ReportUpdateOne {
+	_u.mutation.ClearAiModel()
+	return _u
 }
 
 // ClearReview clears the "review" edge to the Review entity.
@@ -661,6 +728,9 @@ func (_u *ReportUpdateOne) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
 	}
+	if _u.mutation.AiModelCleared() && len(_u.mutation.AiModelIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Report.ai_model"`)
+	}
 	return nil
 }
 
@@ -721,6 +791,35 @@ func (_u *ReportUpdateOne) sqlSave(ctx context.Context) (_node *Report, err erro
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
+	}
+	if _u.mutation.AiModelCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   report.AiModelTable,
+			Columns: []string{report.AiModelColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(aimodel.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AiModelIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   report.AiModelTable,
+			Columns: []string{report.AiModelColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(aimodel.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ReviewCleared() {
 		edge := &sqlgraph.EdgeSpec{
