@@ -235,6 +235,18 @@ github.com/klauspost/cpuid/v2
 ## explicit; go 1.18
 github.com/leodido/go-urn
 github.com/leodido/go-urn/scim/schema
+# github.com/lib/pq v1.12.3
+## explicit; go 1.21
+github.com/lib/pq
+github.com/lib/pq/internal/pgpass
+github.com/lib/pq/internal/pgservice
+github.com/lib/pq/internal/pqsql
+github.com/lib/pq/internal/pqtime
+github.com/lib/pq/internal/pqutil
+github.com/lib/pq/internal/proto
+github.com/lib/pq/oid
+github.com/lib/pq/pqerror
+github.com/lib/pq/scram
 # github.com/mailru/easyjson v0.7.7
 ## explicit; go 1.12
 github.com/mailru/easyjson/buffer
@@ -243,9 +255,6 @@ github.com/mailru/easyjson/jwriter
 # github.com/mattn/go-isatty v0.0.20
 ## explicit; go 1.15
 github.com/mattn/go-isatty
-# github.com/mattn/go-sqlite3 v1.14.28
-## explicit; go 1.19
-github.com/mattn/go-sqlite3
 # github.com/mitchellh/go-wordwrap v1.0.1
 ## explicit; go 1.14
 github.com/mitchellh/go-wordwrap
@@ -327,17 +336,24 @@ github.com/riverqueue/river/internal/rivercommon
 github.com/riverqueue/river/internal/rivermiddleware
 github.com/riverqueue/river/internal/util/chanutil
 github.com/riverqueue/river/internal/workunit
+github.com/riverqueue/river/rivermigrate
 # github.com/riverqueue/river/riverdriver v0.39.0
 ## explicit; go 1.25.0
 github.com/riverqueue/river/riverdriver
+# github.com/riverqueue/river/riverdriver/riverpgxv5 v0.39.0
+## explicit; go 1.25.0
+github.com/riverqueue/river/riverdriver/riverpgxv5
+github.com/riverqueue/river/riverdriver/riverpgxv5/internal/dbsqlc
 # github.com/riverqueue/river/rivershared v0.39.0
 ## explicit; go 1.25.0
 github.com/riverqueue/river/rivershared/baseservice
 github.com/riverqueue/river/rivershared/circuitbreaker
+github.com/riverqueue/river/rivershared/levenshtein
 github.com/riverqueue/river/rivershared/riverpilot
 github.com/riverqueue/river/rivershared/riversharedmaintenance
 github.com/riverqueue/river/rivershared/riversharedtest
 github.com/riverqueue/river/rivershared/slogtest
+github.com/riverqueue/river/rivershared/sqlctemplate
 github.com/riverqueue/river/rivershared/startstop
 github.com/riverqueue/river/rivershared/structtag
 github.com/riverqueue/river/rivershared/testsignal
