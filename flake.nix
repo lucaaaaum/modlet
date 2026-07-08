@@ -42,6 +42,7 @@
           go-swag
           go-migrate-sqlite
           ent-go
+          postgresql
         ];
       in
       {
