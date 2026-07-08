@@ -4,11 +4,20 @@ import (
 	"context"
 	"log"
 	"modlet/cmd/api/handlers"
+	"modlet/cmd/api/workers"
 	"modlet/ent"
+	"net/http"
+	"net/url"
+	"time"
 
 	scalar "github.com/MarceloPetrucio/go-scalar-api-reference"
 	"github.com/gin-gonic/gin"
-	_ "github.com/mattn/go-sqlite3"
+	"github.com/jackc/pgx/v5/pgxpool"
+	_ "github.com/lib/pq"
+	"github.com/ollama/ollama/api"
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/riverdriver/riverpgxv5"
+	"github.com/riverqueue/river/rivermigrate"
 )
 
 // @title Modlet API Reference
@@ -39,7 +48,7 @@ func main() {
 		ctx.String(200, "pong")
 	})
 
-	client, err := ent.Open("sqlite3", "file:ent?mode=memory&cache=shared&_fk=1")
+	client, err := ent.Open("postgres", "postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable")
 	if err != nil {
 		log.Fatal("failed to connect to database: " + err.Error())
 	}
@@ -49,7 +58,55 @@ func main() {
 		log.Fatal("failed to create schema resources: " + err.Error())
 	}
 
-	reportHandler := handlers.NewReportHandler(client)
+	ollamaUrl, err := url.Parse("http://localhost:11434")
+	if err != nil {
+		log.Fatal("failed to parse ollama url: " + err.Error())
+	}
+	ollamaHttpClient := &http.Client{
+		Timeout: 5 * time.Minute,
+	}
+	ollamaClient := api.NewClient(ollamaUrl, ollamaHttpClient)
+
+	w := river.NewWorkers()
+	if err := river.AddWorkerSafely(w, workers.NewModerationWorker(*ollamaClient, client)); err != nil {
+		log.Fatal("failed to add moderation worker: " + err.Error())
+	}
+
+	dbPool, err := pgxpool.New(context.Background(), "postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable")
+	if err != nil {
+		log.Fatal("failed to create database pool: " + err.Error())
+	}
+	defer dbPool.Close()
+
+	migrator, err := rivermigrate.New(riverpgxv5.New(dbPool), nil)
+	if err != nil {
+		log.Fatal("failed to create river migrator: " + err.Error())
+	}
+
+	res, err := migrator.Migrate(context.Background(), rivermigrate.DirectionUp, nil)
+	if err != nil {
+		log.Fatal("failed to migrate river: " + err.Error())
+	}
+
+	log.Printf("migrated river to %v", res.Versions)
+
+	riverClient, err := river.NewClient(riverpgxv5.New(dbPool), &river.Config{
+		Queues: map[string]river.QueueConfig{
+			river.QueueDefault: {MaxWorkers: 10},
+		},
+		Workers: w,
+	})
+
+	if err != nil {
+		log.Fatal("failed to create river client: " + err.Error())
+	}
+
+	if err := riverClient.Start(context.Background()); err != nil {
+		log.Fatal("failed to start river client: " + err.Error())
+	}
+	defer riverClient.Stop(context.Background())
+
+	reportHandler := handlers.NewReportHandler(client, riverClient)
 
 	reports := r.Group("reports")
 	reports.POST("/", reportHandler.HandleRegisterReport)
