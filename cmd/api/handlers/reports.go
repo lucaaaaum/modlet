@@ -2,11 +2,15 @@ package handlers
 
 import (
 	"encoding/json"
+	"modlet/cmd/api/workers"
 	"modlet/ent"
+	"modlet/ent/report"
 	application "modlet/internal/application/moderation/report"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/riverqueue/river"
 )
 
 type RegisterReportRequest struct {
@@ -16,12 +20,14 @@ type RegisterReportRequest struct {
 }
 
 type ReportHandler struct {
-	client *ent.Client
+	client      *ent.Client
+	riverClient *river.Client[pgx.Tx]
 }
 
-func NewReportHandler(client *ent.Client) *ReportHandler {
+func NewReportHandler(client *ent.Client, riverClient *river.Client[pgx.Tx]) *ReportHandler {
 	return &ReportHandler{
-		client: client,
+		client:      client,
+		riverClient: riverClient,
 	}
 }
 
@@ -54,7 +60,23 @@ func (h *ReportHandler) HandleRegisterReport(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(201, application.FromEntity(newReport))
+	report := h.client.Report.
+		Query().
+		Where(report.ID(newReport.ID)).
+		WithCategory().
+		WithAiModel().
+		OnlyX(ctx)
+
+	_, err = h.riverClient.Insert(ctx, workers.ModerationArgs{
+		ReportId: report.ID,
+	}, nil)
+
+	if err != nil {
+		ctx.JSON(500, gin.H{"error": "failed to enqueue report for moderation"})
+		return
+	}
+
+	ctx.JSON(201, application.FromEntity(report))
 }
 
 // GetReportById godoc
@@ -77,7 +99,12 @@ func (h *ReportHandler) HandleGetRegisterById(ctx *gin.Context) {
 		return
 	}
 
-	reportEntity := h.client.Report.GetX(ctx, parsedId)
+	reportEntity := h.client.Report.
+		Query().
+		Where(report.ID(parsedId)).
+		WithCategory().
+		WithAiModel().
+		OnlyX(ctx)
 
 	if reportEntity == nil {
 		ctx.JSON(404, gin.H{"error": "report not found"})
