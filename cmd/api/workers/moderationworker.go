@@ -23,20 +23,33 @@ func (ModerationArgs) Kind() string {
 }
 
 type ModerationWorker struct {
-	ollama         api.Client
-	client         *ent.Client
-	openedSessions map[uuid.UUID]*mcp.ClientSession
+	ollama api.Client
+	client *ent.Client
 	river.WorkerDefaults[ModerationArgs]
 }
 
-func NewModerationWorker(client *ent.Client) *ModerationWorker {
+func NewModerationWorker(ollama api.Client, client *ent.Client) *ModerationWorker {
 	return &ModerationWorker{
+		ollama: ollama,
 		client: client,
 	}
 }
 
 func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationArgs]) error {
-	report := w.client.Report.GetX(ctx, job.Args.ReportId)
+	fmt.Printf("starting job %v with args: %+v\n", job.ID, job.Args)
+
+	// local, per-job map — not shared across concurrent Work() calls
+	openedSessions := make(map[uuid.UUID]*mcp.ClientSession)
+	defer func() {
+		for _, s := range openedSessions {
+			_ = s.Close()
+		}
+	}()
+
+	report, err := w.client.Report.Get(ctx, job.Args.ReportId)
+	if err != nil {
+		return fmt.Errorf("loading report %s: %w", job.Args.ReportId, err)
+	}
 
 	reviewSchema := json.RawMessage(`{
 	  "type": "object",
@@ -54,17 +67,19 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 		transport := &mcp.StreamableClientTransport{Endpoint: mcpServer.URL}
 		session, err := mcpClient.Connect(ctx, transport, nil)
 		if err != nil {
-			return err
+			return fmt.Errorf("connecting to mcp server %s: %w", mcpServer.ID, err)
 		}
 
-		w.openedSessions[mcpServer.ID] = session
+		openedSessions[mcpServer.ID] = session
 
 		result, err := session.ListTools(ctx, &mcp.ListToolsParams{})
 		if err != nil {
-			return err
+			return fmt.Errorf("listing tools for mcp server %s: %w", mcpServer.ID, err)
 		}
 
-		tools = append(tools, toOllamaTools(result.Tools)...)
+		// prefix each tool name with its owning server's ID so we can route
+		// tool calls back to the right session later
+		tools = append(tools, toOllamaTools(mcpServer.ID, result.Tools)...)
 	}
 
 	messages := []api.Message{
@@ -72,12 +87,15 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 		{Role: "user", Content: string(report.Payload)},
 	}
 
-	for i := 0; i < 10; i++ {
-		final := i == 9
+	for i := range 1 {
+		println("Moderation iteration", i+1)
+		final := true
 
+		falsePtr := false
 		request := &api.ChatRequest{
 			Model:    "gemma4",
 			Messages: messages,
+			Stream:   &falsePtr,
 		}
 
 		if final {
@@ -93,29 +111,56 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 		})
 
 		if err != nil {
-			return err
+			return fmt.Errorf("ollama chat: %w", err)
 		}
 
 		messages = append(messages, response.Message)
 
 		if len(response.Message.ToolCalls) == 0 {
 			var review ollamaReview
-			err := json.Unmarshal([]byte(response.Message.Content), &review)
-			if err != nil {
-				return err
+			if err := json.Unmarshal([]byte(response.Message.Content), &review); err != nil {
+				return fmt.Errorf("parsing model output %q: %w", response.Message.Content, err)
 			}
-			reviewEntity := w.client.Review.Create().
+
+			reviewEntity, err := w.client.Review.Create().
 				SetReportID(report.ID).
 				SetReportSummary(review.ReportSummary).
 				SetReviewSummary(review.ReviewSummary).
 				SetStatus(review.Status).
-				SaveX(ctx)
-			report.Update().SetReviewID(reviewEntity.ID).SaveX(ctx)
+				Save(ctx)
+			if err != nil {
+				return fmt.Errorf("saving review for report %s: %w", report.ID, err)
+			}
+
+			if _, err := report.Update().SetReviewID(reviewEntity.ID).Save(ctx); err != nil {
+				return fmt.Errorf("linking review %s to report %s: %w", reviewEntity.ID, report.ID, err)
+			}
+
 			return nil
 		}
 
 		for _, tc := range response.Message.ToolCalls {
-			session, ok := w.openedSessions[report.Edges.McpServers[0].ID]
+			// tool name is "<serverID>__<realToolName>" — route to that server's session
+			parts := strings.SplitN(tc.Function.Name, "__", 2)
+			if len(parts) != 2 {
+				messages = append(messages, api.Message{
+					Role:    "tool",
+					Content: fmt.Sprintf(`{"error": "malformed tool name %s"}`, tc.Function.Name),
+				})
+				continue
+			}
+
+			serverID, err := uuid.Parse(parts[0])
+			if err != nil {
+				messages = append(messages, api.Message{
+					Role:    "tool",
+					Content: fmt.Sprintf(`{"error": "invalid server id in tool name %s"}`, tc.Function.Name),
+				})
+				continue
+			}
+			realName := parts[1]
+
+			session, ok := openedSessions[serverID]
 			if !ok {
 				messages = append(messages, api.Message{
 					Role:    "tool",
@@ -123,9 +168,6 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 				})
 				continue
 			}
-
-			// strip server-id prefix before calling MCP
-			realName := strings.SplitN(tc.Function.Name, "__", 2)[1]
 
 			result, err := session.CallTool(ctx, &mcp.CallToolParams{
 				Name:      realName,
@@ -146,7 +188,7 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 	return nil
 }
 
-func toOllamaTools(tools []*mcp.Tool) []api.Tool {
+func toOllamaTools(serverID uuid.UUID, tools []*mcp.Tool) []api.Tool {
 	out := make([]api.Tool, 0, len(tools))
 	for _, t := range tools {
 		schemaBytes, _ := json.Marshal(t.InputSchema)
@@ -156,7 +198,7 @@ func toOllamaTools(tools []*mcp.Tool) []api.Tool {
 		out = append(out, api.Tool{
 			Type: "function",
 			Function: api.ToolFunction{
-				Name:        t.Name,
+				Name:        fmt.Sprintf("%s__%s", serverID.String(), t.Name),
 				Description: t.Description,
 				Parameters:  params,
 			},
