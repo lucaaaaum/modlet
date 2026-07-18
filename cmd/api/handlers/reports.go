@@ -5,7 +5,7 @@ import (
 	"modlet/cmd/api/workers"
 	"modlet/ent"
 	"modlet/ent/report"
-	application "modlet/internal/application/moderation/report"
+	"modlet/internal/application/moderation"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -38,7 +38,7 @@ func NewReportHandler(client *ent.Client, riverClient *river.Client[pgx.Tx]) *Re
 // @Accept json
 // @Produce json
 // @Param report body RegisterReportRequest true "Report to register"
-// @Success 201 {object} report.ReportDto
+// @Success 201 {object} moderation.ReportDto
 // @Failure 400 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Router /reports [post]
@@ -76,7 +76,7 @@ func (h *ReportHandler) HandleRegisterReport(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(201, application.FromEntity(report))
+	ctx.JSON(201, moderation.FromEntity(report))
 }
 
 // GetReportById godoc
@@ -86,7 +86,7 @@ func (h *ReportHandler) HandleRegisterReport(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param id path string true "Report ID"
-// @Success 200 {object} report.ReportDto
+// @Success 200 {object} moderation.ReportDto
 // @Failure 400 {object} map[string]string
 // @Failure 404 {object} map[string]string
 // @Failure 500 {object} map[string]string
@@ -111,5 +111,5 @@ func (h *ReportHandler) HandleGetRegisterById(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(200, application.FromEntity(reportEntity))
+	ctx.JSON(200, moderation.FromEntity(reportEntity))
 }

@@ -34,7 +34,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/mcp.McpServerDto"
+                                "$ref": "#/definitions/ai.McpServerDto"
                             }
                         }
                     },
@@ -85,7 +85,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/mcp.McpServerDto"
+                            "$ref": "#/definitions/ai.McpServerDto"
                         }
                     },
                     "400": {
@@ -110,6 +110,48 @@ const docTemplate = `{
             }
         },
         "/ai/models": {
+            "get": {
+                "description": "Lists all AI Models registered in the system.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "models"
+                ],
+                "summary": "List all AI Models",
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/ai.AIModelDto"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
             "post": {
                 "description": "Registers a new AI model in the system to be used by the agent.",
                 "consumes": [
@@ -137,7 +179,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/models.AIModelDto"
+                            "$ref": "#/definitions/ai.AIModelDto"
                         }
                     },
                     "400": {
@@ -189,7 +231,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/report.ReportDto"
+                            "$ref": "#/definitions/moderation.ReportDto"
                         }
                     },
                     "400": {
@@ -239,7 +281,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/report.ReportDto"
+                            "$ref": "#/definitions/moderation.ReportDto"
                         }
                     },
                     "400": {
@@ -274,6 +316,58 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "ai.AIModelDto": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "provider": {
+                    "$ref": "#/definitions/aimodel.Provider"
+                },
+                "status": {
+                    "$ref": "#/definitions/aimodel.Status"
+                },
+                "supports_mcp": {
+                    "type": "boolean"
+                },
+                "url": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "ai.McpServerDto": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/mcpserver.Status"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
         "aimodel.Provider": {
             "type": "string",
             "enum": [
@@ -380,26 +474,6 @@ const docTemplate = `{
                 }
             }
         },
-        "mcp.McpServerDto": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "status": {
-                    "$ref": "#/definitions/mcpserver.Status"
-                },
-                "url": {
-                    "type": "string"
-                }
-            }
-        },
         "mcpserver.Status": {
             "type": "string",
             "enum": [
@@ -413,43 +487,11 @@ const docTemplate = `{
                 "StatusInactive"
             ]
         },
-        "models.AIModelDto": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "model": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "provider": {
-                    "$ref": "#/definitions/aimodel.Provider"
-                },
-                "status": {
-                    "$ref": "#/definitions/aimodel.Status"
-                },
-                "supports_mcp": {
-                    "type": "boolean"
-                },
-                "url": {
-                    "type": "string"
-                },
-                "version": {
-                    "type": "string"
-                }
-            }
-        },
-        "report.ReportDto": {
+        "moderation.ReportDto": {
             "type": "object",
             "properties": {
                 "ai_model": {
-                    "$ref": "#/definitions/models.AIModelDto"
+                    "$ref": "#/definitions/ai.AIModelDto"
                 },
                 "category": {
                     "type": "string"

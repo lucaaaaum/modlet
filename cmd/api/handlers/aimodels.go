@@ -3,7 +3,7 @@ package handlers
 import (
 	"modlet/ent"
 	"modlet/ent/aimodel"
-	"modlet/internal/application/ai/models"
+	"modlet/internal/application/ai"
 
 	"github.com/gin-gonic/gin"
 )
@@ -36,7 +36,7 @@ type AddAIModelRequest struct {
 // @Accept json
 // @Produce json
 // @Param report body AddAIModelRequest true "AI model information to register"
-// @Success 201 {object} models.AIModelDto
+// @Success 201 {object} ai.AIModelDto
 // @Failure 400 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Router /ai/models [post]
@@ -63,5 +63,25 @@ func (h *AIModelHandler) HandleAddAIModel(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(201, models.FromEntity(newAIModel))
+	ctx.JSON(201, ai.ToAIModelDto(newAIModel))
+}
+
+// ListAIModels godoc
+// @Summary List all AI Models
+// @Description Lists all AI Models registered in the system.
+// @Tags models
+// @Accept json
+// @Produce json
+// @Success 201 {object} []ai.AIModelDto
+// @Failure 400 {object} map[string]string
+// @Failure 500 {object} map[string]string
+// @Router /ai/models [get]
+func (h *AIModelHandler) HandleListAIModels(ctx *gin.Context) {
+	aiModels := h.client.AIModel.Query().AllX(ctx)
+	aiModelDtos := make([]*ai.AIModelDto, len(aiModels))
+
+	for i, aiModel := range aiModels {
+		aiModelDtos[i] = ai.ToAIModelDto(aiModel)
+	}
+	ctx.JSON(200, aiModelDtos)
 }

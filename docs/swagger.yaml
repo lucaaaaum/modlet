@@ -1,5 +1,39 @@
 basePath: /
 definitions:
+  ai.AIModelDto:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      model:
+        type: string
+      name:
+        type: string
+      provider:
+        $ref: '#/definitions/aimodel.Provider'
+      status:
+        $ref: '#/definitions/aimodel.Status'
+      supports_mcp:
+        type: boolean
+      url:
+        type: string
+      version:
+        type: string
+    type: object
+  ai.McpServerDto:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        $ref: '#/definitions/mcpserver.Status'
+      url:
+        type: string
+    type: object
   aimodel.Provider:
     enum:
     - openai
@@ -76,19 +110,6 @@ definitions:
     - model_id
     - payload
     type: object
-  mcp.McpServerDto:
-    properties:
-      description:
-        type: string
-      id:
-        type: string
-      name:
-        type: string
-      status:
-        $ref: '#/definitions/mcpserver.Status'
-      url:
-        type: string
-    type: object
   mcpserver.Status:
     enum:
     - active
@@ -99,31 +120,10 @@ definitions:
     - DefaultStatus
     - StatusActive
     - StatusInactive
-  models.AIModelDto:
-    properties:
-      description:
-        type: string
-      id:
-        type: string
-      model:
-        type: string
-      name:
-        type: string
-      provider:
-        $ref: '#/definitions/aimodel.Provider'
-      status:
-        $ref: '#/definitions/aimodel.Status'
-      supports_mcp:
-        type: boolean
-      url:
-        type: string
-      version:
-        type: string
-    type: object
-  report.ReportDto:
+  moderation.ReportDto:
     properties:
       ai_model:
-        $ref: '#/definitions/models.AIModelDto'
+        $ref: '#/definitions/ai.AIModelDto'
       category:
         type: string
       created_at:
@@ -186,7 +186,7 @@ paths:
           description: Created
           schema:
             items:
-              $ref: '#/definitions/mcp.McpServerDto'
+              $ref: '#/definitions/ai.McpServerDto'
             type: array
         "400":
           description: Bad Request
@@ -220,7 +220,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/mcp.McpServerDto'
+            $ref: '#/definitions/ai.McpServerDto'
         "400":
           description: Bad Request
           schema:
@@ -237,6 +237,34 @@ paths:
       tags:
       - mcp
   /ai/models:
+    get:
+      consumes:
+      - application/json
+      description: Lists all AI Models registered in the system.
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            items:
+              $ref: '#/definitions/ai.AIModelDto'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: List all AI Models
+      tags:
+      - models
     post:
       consumes:
       - application/json
@@ -254,7 +282,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/models.AIModelDto'
+            $ref: '#/definitions/ai.AIModelDto'
         "400":
           description: Bad Request
           schema:
@@ -288,7 +316,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/report.ReportDto'
+            $ref: '#/definitions/moderation.ReportDto'
         "400":
           description: Bad Request
           schema:
@@ -321,7 +349,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/report.ReportDto'
+            $ref: '#/definitions/moderation.ReportDto'
         "400":
           description: Bad Request
           schema:

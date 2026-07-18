@@ -1,0 +1,90 @@
+package workers
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"modlet/ent"
+	"modlet/ent/aimodel"
+	"modlet/ent/report"
+	"modlet/internal/domain/moderation"
+	"modlet/internal/infrastructure"
+	"net/http"
+	"net/url"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/ollama/ollama/api"
+	"github.com/riverqueue/river"
+)
+
+type ModerationArgs struct {
+	ReportId uuid.UUID `json:"report_id" binding:"required"`
+}
+
+func (ModerationArgs) Kind() string {
+	return "moderation"
+}
+
+type ModerationWorker struct {
+	client *ent.Client
+	river.WorkerDefaults[ModerationArgs]
+}
+
+func NewModerationWorker(client *ent.Client) *ModerationWorker {
+	return &ModerationWorker{
+		client: client,
+	}
+}
+
+func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationArgs]) error {
+	fmt.Printf("starting job %v with args: %+v\n", job.ID, job.Args)
+
+	reportEntity := w.client.Report.Query().Where(report.ID(job.Args.ReportId)).WithAiModel().OnlyX(ctx)
+	if reportEntity == nil {
+		return fmt.Errorf("report %s not found", job.Args.ReportId)
+	}
+
+	var moderator moderation.Moderator
+	if reportEntity.Edges.AiModel.Provider == aimodel.ProviderOllama {
+		ollamaUrl, err := url.Parse("http://localhost:11434")
+		if err != nil {
+			return fmt.Errorf("parsing ollama url: %w", err)
+		}
+		ollamaHttpClient := &http.Client{
+			Timeout: 5 * time.Minute,
+		}
+		ollamaClient := api.NewClient(ollamaUrl, ollamaHttpClient)
+		moderator = infrastructure.NewOllamaModerator(*ollamaClient, reportEntity.Edges.AiModel.Model)
+	} else {
+		return fmt.Errorf("unsupported AI model provider: %s", reportEntity.Edges.AiModel.Provider)
+	}
+
+	response, err := moderator.Moderate(ctx, moderation.ModerationRequest{
+		Payload: reportEntity.Payload,
+	})
+	if err != nil {
+		return fmt.Errorf("moderating report %s: %w", reportEntity.ID, err)
+	}
+
+	reviewEntity, err := w.client.Review.Create().
+		SetReportID(reportEntity.ID).
+		SetReportSummary(response.ReportSummary).
+		SetReviewSummary(response.ReviewSummary).
+		SetStatus(response.Status).
+		Save(ctx)
+	if err != nil {
+		log.Printf("error creating review for report %s: %v\n", reportEntity.ID, err)
+		return fmt.Errorf("creating review for report %s: %w", reportEntity.ID, err)
+	}
+
+	if _, err := reportEntity.Update().
+		SetStatus(report.StatusReviewed).
+		SetReviewedAt(time.Now().UTC()).
+		Save(ctx); err != nil {
+		return fmt.Errorf("linking review %s to report %s: %w", reviewEntity.ID, reportEntity.ID, err)
+	}
+	log.Printf("finished job %v with args: %+v\n", job.ID, job.Args)
+
+	return nil
+}
