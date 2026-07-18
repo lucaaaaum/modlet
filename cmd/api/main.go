@@ -6,15 +6,12 @@ import (
 	"modlet/cmd/api/handlers"
 	"modlet/cmd/api/workers"
 	"modlet/ent"
-	"net/http"
-	"net/url"
 	"time"
 
 	scalar "github.com/MarceloPetrucio/go-scalar-api-reference"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/lib/pq"
-	"github.com/ollama/ollama/api"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivermigrate"
@@ -58,17 +55,8 @@ func main() {
 		log.Fatal("failed to create schema resources: " + err.Error())
 	}
 
-	ollamaUrl, err := url.Parse("http://localhost:11434")
-	if err != nil {
-		log.Fatal("failed to parse ollama url: " + err.Error())
-	}
-	ollamaHttpClient := &http.Client{
-		Timeout: 5 * time.Minute,
-	}
-	ollamaClient := api.NewClient(ollamaUrl, ollamaHttpClient)
-
 	w := river.NewWorkers()
-	if err := river.AddWorkerSafely(w, workers.NewModerationWorker(*ollamaClient, client)); err != nil {
+	if err := river.AddWorkerSafely(w, workers.NewModerationWorker(client)); err != nil {
 		log.Fatal("failed to add moderation worker: " + err.Error())
 	}
 
@@ -94,7 +82,8 @@ func main() {
 		Queues: map[string]river.QueueConfig{
 			river.QueueDefault: {MaxWorkers: 10},
 		},
-		Workers: w,
+		Workers:    w,
+		JobTimeout: 10 * time.Minute,
 	})
 
 	if err != nil {
@@ -122,6 +111,7 @@ func main() {
 	aiModelHandler := handlers.NewAIModelHandler(client)
 	aiModels := ai.Group("models")
 	aiModels.POST("/", aiModelHandler.HandleAddAIModel)
+	aiModels.GET("/", aiModelHandler.HandleListAIModels)
 
 	log.Fatal(r.Run())
 }

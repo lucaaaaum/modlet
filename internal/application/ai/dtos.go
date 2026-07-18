@@ -1,8 +1,9 @@
-package models
+package ai
 
 import (
 	"modlet/ent"
 	"modlet/ent/aimodel"
+	"modlet/ent/mcpserver"
 
 	"github.com/google/uuid"
 )
@@ -19,7 +20,7 @@ type AIModelDto struct {
 	Status      aimodel.Status   `json:"status"`
 }
 
-func FromEntity(entity *ent.AIModel) *AIModelDto {
+func ToAIModelDto(entity *ent.AIModel) *AIModelDto {
 	return &AIModelDto{
 		Id:          entity.ID,
 		Provider:    entity.Provider,
@@ -30,5 +31,23 @@ func FromEntity(entity *ent.AIModel) *AIModelDto {
 		URL:         entity.URL,
 		SupportsMcp: entity.SupportsMcp,
 		Status:      entity.Status,
+	}
+}
+
+type McpServerDto struct {
+	Id          uuid.UUID        `json:"id"`
+	Name        string           `json:"name"`
+	Description string           `json:"description"`
+	URL         string           `json:"url"`
+	Status      mcpserver.Status `json:"status"`
+}
+
+func ToMCPServerDto(m *ent.MCPServer) *McpServerDto {
+	return &McpServerDto{
+		Id:          m.ID,
+		Name:        m.Name,
+		Description: m.Description,
+		URL:         m.URL,
+		Status:      m.Status,
 	}
 }
