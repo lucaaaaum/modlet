@@ -30,6 +30,8 @@ const (
 	FieldSupportsMcp = "supports_mcp"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldAPIKey holds the string denoting the api_key field in the database.
+	FieldAPIKey = "api_key"
 	// Table holds the table name of the aimodel in the database.
 	Table = "ai_models"
 )
@@ -45,6 +47,7 @@ var Columns = []string{
 	FieldURL,
 	FieldSupportsMcp,
 	FieldStatus,
+	FieldAPIKey,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -168,4 +171,9 @@ func BySupportsMcp(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// ByAPIKey orders the results by the api_key field.
+func ByAPIKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAPIKey, opts...).ToFunc()
 }

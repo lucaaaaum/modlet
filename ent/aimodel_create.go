@@ -100,6 +100,20 @@ func (_c *AIModelCreate) SetNillableStatus(v *aimodel.Status) *AIModelCreate {
 	return _c
 }
 
+// SetAPIKey sets the "api_key" field.
+func (_c *AIModelCreate) SetAPIKey(v string) *AIModelCreate {
+	_c.mutation.SetAPIKey(v)
+	return _c
+}
+
+// SetNillableAPIKey sets the "api_key" field if the given value is not nil.
+func (_c *AIModelCreate) SetNillableAPIKey(v *string) *AIModelCreate {
+	if v != nil {
+		_c.SetAPIKey(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *AIModelCreate) SetID(v uuid.UUID) *AIModelCreate {
 	_c.mutation.SetID(v)
@@ -274,6 +288,10 @@ func (_c *AIModelCreate) createSpec() (*AIModel, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(aimodel.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
+	}
+	if value, ok := _c.mutation.APIKey(); ok {
+		_spec.SetField(aimodel.FieldAPIKey, field.TypeString, value)
+		_node.APIKey = value
 	}
 	return _node, _spec
 }

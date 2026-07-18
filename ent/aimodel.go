@@ -32,7 +32,9 @@ type AIModel struct {
 	// SupportsMcp holds the value of the "supports_mcp" field.
 	SupportsMcp bool `json:"supports_mcp,omitempty"`
 	// Status holds the value of the "status" field.
-	Status       aimodel.Status `json:"status,omitempty"`
+	Status aimodel.Status `json:"status,omitempty"`
+	// APIKey holds the value of the "api_key" field.
+	APIKey       string `json:"api_key,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -43,7 +45,7 @@ func (*AIModel) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case aimodel.FieldSupportsMcp:
 			values[i] = new(sql.NullBool)
-		case aimodel.FieldProvider, aimodel.FieldModel, aimodel.FieldVersion, aimodel.FieldName, aimodel.FieldDescription, aimodel.FieldURL, aimodel.FieldStatus:
+		case aimodel.FieldProvider, aimodel.FieldModel, aimodel.FieldVersion, aimodel.FieldName, aimodel.FieldDescription, aimodel.FieldURL, aimodel.FieldStatus, aimodel.FieldAPIKey:
 			values[i] = new(sql.NullString)
 		case aimodel.FieldID:
 			values[i] = new(uuid.UUID)
@@ -116,6 +118,12 @@ func (_m *AIModel) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Status = aimodel.Status(value.String)
 			}
+		case aimodel.FieldAPIKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field api_key", values[i])
+			} else if value.Valid {
+				_m.APIKey = value.String
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -175,6 +183,9 @@ func (_m *AIModel) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	builder.WriteString("api_key=")
+	builder.WriteString(_m.APIKey)
 	builder.WriteByte(')')
 	return builder.String()
 }
