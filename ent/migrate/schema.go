@@ -8,6 +8,25 @@ import (
 )
 
 var (
+	// AiModelsColumns holds the columns for the "ai_models" table.
+	AiModelsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "provider", Type: field.TypeEnum, Enums: []string{"openai", "anthropic", "google", "ollama", "custom"}},
+		{Name: "model", Type: field.TypeString},
+		{Name: "version", Type: field.TypeString, Nullable: true},
+		{Name: "name", Type: field.TypeString, Unique: true},
+		{Name: "description", Type: field.TypeString, Nullable: true},
+		{Name: "url", Type: field.TypeString, Unique: true},
+		{Name: "supports_mcp", Type: field.TypeBool, Default: false},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
+		{Name: "api_key", Type: field.TypeString, Nullable: true},
+	}
+	// AiModelsTable holds the schema information for the "ai_models" table.
+	AiModelsTable = &schema.Table{
+		Name:       "ai_models",
+		Columns:    AiModelsColumns,
+		PrimaryKey: []*schema.Column{AiModelsColumns[0]},
+	}
 	// McpServersColumns holds the columns for the "mcp_servers" table.
 	McpServersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -31,6 +50,7 @@ var (
 		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "resolved", "canceled"}, Default: "pending"},
+		{Name: "report_ai_model", Type: field.TypeUUID},
 		{Name: "report_category", Type: field.TypeUUID, Nullable: true},
 	}
 	// ReportsTable holds the schema information for the "reports" table.
@@ -40,8 +60,14 @@ var (
 		PrimaryKey: []*schema.Column{ReportsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "reports_report_categories_category",
+				Symbol:     "reports_ai_models_ai_model",
 				Columns:    []*schema.Column{ReportsColumns[7]},
+				RefColumns: []*schema.Column{AiModelsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "reports_report_categories_category",
+				Columns:    []*schema.Column{ReportsColumns[8]},
 				RefColumns: []*schema.Column{ReportCategoriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -108,6 +134,7 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		AiModelsTable,
 		McpServersTable,
 		ReportsTable,
 		ReportCategoriesTable,
@@ -117,7 +144,8 @@ var (
 )
 
 func init() {
-	ReportsTable.ForeignKeys[0].RefTable = ReportCategoriesTable
+	ReportsTable.ForeignKeys[0].RefTable = AiModelsTable
+	ReportsTable.ForeignKeys[1].RefTable = ReportCategoriesTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportMcpServersTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
