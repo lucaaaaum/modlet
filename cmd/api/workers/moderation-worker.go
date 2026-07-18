@@ -8,13 +8,16 @@ import (
 	"modlet/ent/aimodel"
 	"modlet/ent/report"
 	"modlet/internal/domain/moderation"
-	"modlet/internal/infrastructure"
+	"modlet/internal/infrastructure/ollama"
+	"modlet/internal/infrastructure/openai"
 	"net/http"
 	"net/url"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/ollama/ollama/api"
+	openaisdk "github.com/openai/openai-go/v3"
+	openaisdkOption "github.com/openai/openai-go/v3/option"
 	"github.com/riverqueue/river"
 )
 
@@ -44,9 +47,10 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 	if reportEntity == nil {
 		return fmt.Errorf("report %s not found", job.Args.ReportId)
 	}
+	model := reportEntity.Edges.AiModel
 
 	var moderator moderation.Moderator
-	if reportEntity.Edges.AiModel.Provider == aimodel.ProviderOllama {
+	if model.Provider == aimodel.ProviderOllama {
 		ollamaUrl, err := url.Parse("http://localhost:11434")
 		if err != nil {
 			return fmt.Errorf("parsing ollama url: %w", err)
@@ -55,7 +59,10 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 			Timeout: 5 * time.Minute,
 		}
 		ollamaClient := api.NewClient(ollamaUrl, ollamaHttpClient)
-		moderator = infrastructure.NewOllamaModerator(*ollamaClient, reportEntity.Edges.AiModel.Model)
+		moderator = ollama.NewOllamaModerator(*ollamaClient, reportEntity.Edges.AiModel.Model)
+	} else if model.Provider == aimodel.ProviderOpenai {
+		client := openaisdk.NewClient(openaisdkOption.WithAPIKey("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"/* model.APIKey */))
+		moderator = openai.NewOpenAIModerator(client, model.Model)
 	} else {
 		return fmt.Errorf("unsupported AI model provider: %s", reportEntity.Edges.AiModel.Provider)
 	}
