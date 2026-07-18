@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
@@ -112,6 +113,17 @@ func (_c *ReportCreate) SetNillableID(v *uuid.UUID) *ReportCreate {
 		_c.SetID(*v)
 	}
 	return _c
+}
+
+// SetAiModelID sets the "ai_model" edge to the AIModel entity by ID.
+func (_c *ReportCreate) SetAiModelID(id uuid.UUID) *ReportCreate {
+	_c.mutation.SetAiModelID(id)
+	return _c
+}
+
+// SetAiModel sets the "ai_model" edge to the AIModel entity.
+func (_c *ReportCreate) SetAiModel(v *AIModel) *ReportCreate {
+	return _c.SetAiModelID(v.ID)
 }
 
 // SetReviewID sets the "review" edge to the Review entity by ID.
@@ -248,6 +260,9 @@ func (_c *ReportCreate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
 	}
+	if len(_c.mutation.AiModelIDs()) == 0 {
+		return &ValidationError{Name: "ai_model", err: errors.New(`ent: missing required edge "Report.ai_model"`)}
+	}
 	return nil
 }
 
@@ -306,6 +321,23 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
+	}
+	if nodes := _c.mutation.AiModelIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   report.AiModelTable,
+			Columns: []string{report.AiModelColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(aimodel.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.report_ai_model = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ReviewIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

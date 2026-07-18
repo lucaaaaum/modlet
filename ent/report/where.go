@@ -251,6 +251,29 @@ func StatusNotIn(vs ...Status) predicate.Report {
 	return predicate.Report(sql.FieldNotIn(FieldStatus, vs...))
 }
 
+// HasAiModel applies the HasEdge predicate on the "ai_model" edge.
+func HasAiModel() predicate.Report {
+	return predicate.Report(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, AiModelTable, AiModelColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasAiModelWith applies the HasEdge predicate on the "ai_model" edge with a given conditions (other predicates).
+func HasAiModelWith(preds ...predicate.AIModel) predicate.Report {
+	return predicate.Report(func(s *sql.Selector) {
+		step := newAiModelStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasReview applies the HasEdge predicate on the "review" edge.
 func HasReview() predicate.Report {
 	return predicate.Report(func(s *sql.Selector) {

@@ -5,6 +5,7 @@ package ent
 import (
 	"encoding/json"
 	"fmt"
+	"modlet/ent/aimodel"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 	"modlet/ent/review"
@@ -36,12 +37,15 @@ type Report struct {
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ReportQuery when eager-loading is set.
 	Edges           ReportEdges `json:"edges"`
+	report_ai_model *uuid.UUID
 	report_category *uuid.UUID
 	selectValues    sql.SelectValues
 }
 
 // ReportEdges holds the relations/edges for other nodes in the graph.
 type ReportEdges struct {
+	// AiModel holds the value of the ai_model edge.
+	AiModel *AIModel `json:"ai_model,omitempty"`
 	// Review holds the value of the review edge.
 	Review *Review `json:"review,omitempty"`
 	// Category holds the value of the category edge.
@@ -50,7 +54,18 @@ type ReportEdges struct {
 	McpServers []*MCPServer `json:"mcp_servers,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [3]bool
+	loadedTypes [4]bool
+}
+
+// AiModelOrErr returns the AiModel value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ReportEdges) AiModelOrErr() (*AIModel, error) {
+	if e.AiModel != nil {
+		return e.AiModel, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: aimodel.Label}
+	}
+	return nil, &NotLoadedError{edge: "ai_model"}
 }
 
 // ReviewOrErr returns the Review value or an error if the edge
@@ -58,7 +73,7 @@ type ReportEdges struct {
 func (e ReportEdges) ReviewOrErr() (*Review, error) {
 	if e.Review != nil {
 		return e.Review, nil
-	} else if e.loadedTypes[0] {
+	} else if e.loadedTypes[1] {
 		return nil, &NotFoundError{label: review.Label}
 	}
 	return nil, &NotLoadedError{edge: "review"}
@@ -69,7 +84,7 @@ func (e ReportEdges) ReviewOrErr() (*Review, error) {
 func (e ReportEdges) CategoryOrErr() (*ReportCategory, error) {
 	if e.Category != nil {
 		return e.Category, nil
-	} else if e.loadedTypes[1] {
+	} else if e.loadedTypes[2] {
 		return nil, &NotFoundError{label: reportcategory.Label}
 	}
 	return nil, &NotLoadedError{edge: "category"}
@@ -78,7 +93,7 @@ func (e ReportEdges) CategoryOrErr() (*ReportCategory, error) {
 // McpServersOrErr returns the McpServers value or an error if the edge
 // was not loaded in eager-loading.
 func (e ReportEdges) McpServersOrErr() ([]*MCPServer, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[3] {
 		return e.McpServers, nil
 	}
 	return nil, &NotLoadedError{edge: "mcp_servers"}
@@ -97,7 +112,9 @@ func (*Report) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullTime)
 		case report.FieldID:
 			values[i] = new(uuid.UUID)
-		case report.ForeignKeys[0]: // report_category
+		case report.ForeignKeys[0]: // report_ai_model
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case report.ForeignKeys[1]: // report_category
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
@@ -162,6 +179,13 @@ func (_m *Report) assignValues(columns []string, values []any) error {
 			}
 		case report.ForeignKeys[0]:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field report_ai_model", values[i])
+			} else if value.Valid {
+				_m.report_ai_model = new(uuid.UUID)
+				*_m.report_ai_model = *value.S.(*uuid.UUID)
+			}
+		case report.ForeignKeys[1]:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field report_category", values[i])
 			} else if value.Valid {
 				_m.report_category = new(uuid.UUID)
@@ -178,6 +202,11 @@ func (_m *Report) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Report) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryAiModel queries the "ai_model" edge of the Report entity.
+func (_m *Report) QueryAiModel() *AIModelQuery {
+	return NewReportClient(_m.config).QueryAiModel(_m)
 }
 
 // QueryReview queries the "review" edge of the Report entity.

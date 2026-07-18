@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
@@ -17,6 +18,28 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	aimodelFields := schema.AIModel{}.Fields()
+	_ = aimodelFields
+	// aimodelDescModel is the schema descriptor for model field.
+	aimodelDescModel := aimodelFields[2].Descriptor()
+	// aimodel.ModelValidator is a validator for the "model" field. It is called by the builders before save.
+	aimodel.ModelValidator = aimodelDescModel.Validators[0].(func(string) error)
+	// aimodelDescName is the schema descriptor for name field.
+	aimodelDescName := aimodelFields[4].Descriptor()
+	// aimodel.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	aimodel.NameValidator = aimodelDescName.Validators[0].(func(string) error)
+	// aimodelDescURL is the schema descriptor for url field.
+	aimodelDescURL := aimodelFields[6].Descriptor()
+	// aimodel.URLValidator is a validator for the "url" field. It is called by the builders before save.
+	aimodel.URLValidator = aimodelDescURL.Validators[0].(func(string) error)
+	// aimodelDescSupportsMcp is the schema descriptor for supports_mcp field.
+	aimodelDescSupportsMcp := aimodelFields[7].Descriptor()
+	// aimodel.DefaultSupportsMcp holds the default value on creation for the supports_mcp field.
+	aimodel.DefaultSupportsMcp = aimodelDescSupportsMcp.Default.(bool)
+	// aimodelDescID is the schema descriptor for id field.
+	aimodelDescID := aimodelFields[0].Descriptor()
+	// aimodel.DefaultID holds the default value on creation for the id field.
+	aimodel.DefaultID = aimodelDescID.Default.(func() uuid.UUID)
 	mcpserverFields := schema.MCPServer{}.Fields()
 	_ = mcpserverFields
 	// mcpserverDescName is the schema descriptor for name field.

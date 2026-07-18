@@ -2,25 +2,32 @@ package handlers
 
 import (
 	"encoding/json"
+	"modlet/cmd/api/workers"
 	"modlet/ent"
-	application "modlet/internal/application/moderation/report"
+	"modlet/ent/report"
+	"modlet/internal/application/moderation"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/riverqueue/river"
 )
 
 type RegisterReportRequest struct {
+	ModelId    uuid.UUID       `json:"model_id" binding:"required"`
 	MCPServers []uuid.UUID     `json:"mcp_servers" binding:"required"`
 	Payload    json.RawMessage `json:"payload" binding:"required" swaggertype:"object"`
 }
 
 type ReportHandler struct {
-	client *ent.Client
+	client      *ent.Client
+	riverClient *river.Client[pgx.Tx]
 }
 
-func NewReportHandler(client *ent.Client) *ReportHandler {
+func NewReportHandler(client *ent.Client, riverClient *river.Client[pgx.Tx]) *ReportHandler {
 	return &ReportHandler{
-		client: client,
+		client:      client,
+		riverClient: riverClient,
 	}
 }
 
@@ -31,7 +38,7 @@ func NewReportHandler(client *ent.Client) *ReportHandler {
 // @Accept json
 // @Produce json
 // @Param report body RegisterReportRequest true "Report to register"
-// @Success 201 {object} report.ReportDto
+// @Success 201 {object} moderation.ReportDto
 // @Failure 400 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Router /reports [post]
@@ -43,6 +50,7 @@ func (h *ReportHandler) HandleRegisterReport(ctx *gin.Context) {
 	}
 
 	newReport, err := h.client.Report.Create().
+		SetAiModelID(request.ModelId).
 		SetPayload(request.Payload).
 		AddMcpServerIDs(request.MCPServers...).
 		Save(ctx)
@@ -52,7 +60,23 @@ func (h *ReportHandler) HandleRegisterReport(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(201, application.FromEntity(newReport))
+	report := h.client.Report.
+		Query().
+		Where(report.ID(newReport.ID)).
+		WithCategory().
+		WithAiModel().
+		OnlyX(ctx)
+
+	_, err = h.riverClient.Insert(ctx, workers.ModerationArgs{
+		ReportId: report.ID,
+	}, nil)
+
+	if err != nil {
+		ctx.JSON(500, gin.H{"error": "failed to enqueue report for moderation"})
+		return
+	}
+
+	ctx.JSON(201, moderation.FromEntity(report))
 }
 
 // GetReportById godoc
@@ -62,7 +86,7 @@ func (h *ReportHandler) HandleRegisterReport(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param id path string true "Report ID"
-// @Success 200 {object} report.ReportDto
+// @Success 200 {object} moderation.ReportDto
 // @Failure 400 {object} map[string]string
 // @Failure 404 {object} map[string]string
 // @Failure 500 {object} map[string]string
@@ -75,12 +99,17 @@ func (h *ReportHandler) HandleGetRegisterById(ctx *gin.Context) {
 		return
 	}
 
-	reportEntity := h.client.Report.GetX(ctx, parsedId)
+	reportEntity := h.client.Report.
+		Query().
+		Where(report.ID(parsedId)).
+		WithCategory().
+		WithAiModel().
+		OnlyX(ctx)
 
 	if reportEntity == nil {
 		ctx.JSON(404, gin.H{"error": "report not found"})
 		return
 	}
 
-	ctx.JSON(200, application.FromEntity(reportEntity))
+	ctx.JSON(200, moderation.FromEntity(reportEntity))
 }

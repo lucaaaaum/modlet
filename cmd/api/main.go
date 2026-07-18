@@ -4,11 +4,17 @@ import (
 	"context"
 	"log"
 	"modlet/cmd/api/handlers"
+	"modlet/cmd/api/workers"
 	"modlet/ent"
+	"time"
 
 	scalar "github.com/MarceloPetrucio/go-scalar-api-reference"
 	"github.com/gin-gonic/gin"
-	_ "github.com/mattn/go-sqlite3"
+	"github.com/jackc/pgx/v5/pgxpool"
+	_ "github.com/lib/pq"
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/riverdriver/riverpgxv5"
+	"github.com/riverqueue/river/rivermigrate"
 )
 
 // @title Modlet API Reference
@@ -39,7 +45,7 @@ func main() {
 		ctx.String(200, "pong")
 	})
 
-	client, err := ent.Open("sqlite3", "file:ent?mode=memory&cache=shared&_fk=1")
+	client, err := ent.Open("postgres", "postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable")
 	if err != nil {
 		log.Fatal("failed to connect to database: " + err.Error())
 	}
@@ -49,16 +55,63 @@ func main() {
 		log.Fatal("failed to create schema resources: " + err.Error())
 	}
 
-	reportHandler := handlers.NewReportHandler(client)
+	w := river.NewWorkers()
+	if err := river.AddWorkerSafely(w, workers.NewModerationWorker(client)); err != nil {
+		log.Fatal("failed to add moderation worker: " + err.Error())
+	}
+
+	dbPool, err := pgxpool.New(context.Background(), "postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable")
+	if err != nil {
+		log.Fatal("failed to create database pool: " + err.Error())
+	}
+	defer dbPool.Close()
+
+	migrator, err := rivermigrate.New(riverpgxv5.New(dbPool), nil)
+	if err != nil {
+		log.Fatal("failed to create river migrator: " + err.Error())
+	}
+
+	res, err := migrator.Migrate(context.Background(), rivermigrate.DirectionUp, nil)
+	if err != nil {
+		log.Fatal("failed to migrate river: " + err.Error())
+	}
+
+	log.Printf("migrated river to %v", res.Versions)
+
+	riverClient, err := river.NewClient(riverpgxv5.New(dbPool), &river.Config{
+		Queues: map[string]river.QueueConfig{
+			river.QueueDefault: {MaxWorkers: 10},
+		},
+		Workers:    w,
+		JobTimeout: 10 * time.Minute,
+	})
+
+	if err != nil {
+		log.Fatal("failed to create river client: " + err.Error())
+	}
+
+	if err := riverClient.Start(context.Background()); err != nil {
+		log.Fatal("failed to start river client: " + err.Error())
+	}
+	defer riverClient.Stop(context.Background())
+
+	reportHandler := handlers.NewReportHandler(client, riverClient)
 
 	reports := r.Group("reports")
 	reports.POST("/", reportHandler.HandleRegisterReport)
 	reports.GET("/:id", reportHandler.HandleGetRegisterById)
 
+	ai := r.Group("ai")
+
 	mcpHandler := handlers.NewMcpHandler(client)
-	mcp := r.Group("mcp")
+	mcp := ai.Group("mcp")
 	mcp.POST("/", mcpHandler.HandleAddMcpServer)
 	mcp.GET("/", mcpHandler.HandleListMcpServers)
+
+	aiModelHandler := handlers.NewAIModelHandler(client)
+	aiModels := ai.Group("models")
+	aiModels.POST("/", aiModelHandler.HandleAddAIModel)
+	aiModels.GET("/", aiModelHandler.HandleListAIModels)
 
 	log.Fatal(r.Run())
 }
