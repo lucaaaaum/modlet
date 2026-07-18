@@ -50,6 +50,7 @@ type AIModelMutation struct {
 	url           *string
 	supports_mcp  *bool
 	status        *aimodel.Status
+	api_key       *string
 	clearedFields map[string]struct{}
 	done          bool
 	oldValue      func(context.Context) (*AIModel, error)
@@ -474,6 +475,55 @@ func (m *AIModelMutation) ResetStatus() {
 	m.status = nil
 }
 
+// SetAPIKey sets the "api_key" field.
+func (m *AIModelMutation) SetAPIKey(s string) {
+	m.api_key = &s
+}
+
+// APIKey returns the value of the "api_key" field in the mutation.
+func (m *AIModelMutation) APIKey() (r string, exists bool) {
+	v := m.api_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAPIKey returns the old "api_key" field's value of the AIModel entity.
+// If the AIModel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AIModelMutation) OldAPIKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAPIKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAPIKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAPIKey: %w", err)
+	}
+	return oldValue.APIKey, nil
+}
+
+// ClearAPIKey clears the value of the "api_key" field.
+func (m *AIModelMutation) ClearAPIKey() {
+	m.api_key = nil
+	m.clearedFields[aimodel.FieldAPIKey] = struct{}{}
+}
+
+// APIKeyCleared returns if the "api_key" field was cleared in this mutation.
+func (m *AIModelMutation) APIKeyCleared() bool {
+	_, ok := m.clearedFields[aimodel.FieldAPIKey]
+	return ok
+}
+
+// ResetAPIKey resets all changes to the "api_key" field.
+func (m *AIModelMutation) ResetAPIKey() {
+	m.api_key = nil
+	delete(m.clearedFields, aimodel.FieldAPIKey)
+}
+
 // Where appends a list predicates to the AIModelMutation builder.
 func (m *AIModelMutation) Where(ps ...predicate.AIModel) {
 	m.predicates = append(m.predicates, ps...)
@@ -508,7 +558,7 @@ func (m *AIModelMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AIModelMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 9)
 	if m.provider != nil {
 		fields = append(fields, aimodel.FieldProvider)
 	}
@@ -532,6 +582,9 @@ func (m *AIModelMutation) Fields() []string {
 	}
 	if m.status != nil {
 		fields = append(fields, aimodel.FieldStatus)
+	}
+	if m.api_key != nil {
+		fields = append(fields, aimodel.FieldAPIKey)
 	}
 	return fields
 }
@@ -557,6 +610,8 @@ func (m *AIModelMutation) Field(name string) (ent.Value, bool) {
 		return m.SupportsMcp()
 	case aimodel.FieldStatus:
 		return m.Status()
+	case aimodel.FieldAPIKey:
+		return m.APIKey()
 	}
 	return nil, false
 }
@@ -582,6 +637,8 @@ func (m *AIModelMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldSupportsMcp(ctx)
 	case aimodel.FieldStatus:
 		return m.OldStatus(ctx)
+	case aimodel.FieldAPIKey:
+		return m.OldAPIKey(ctx)
 	}
 	return nil, fmt.Errorf("unknown AIModel field %s", name)
 }
@@ -647,6 +704,13 @@ func (m *AIModelMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetStatus(v)
 		return nil
+	case aimodel.FieldAPIKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAPIKey(v)
+		return nil
 	}
 	return fmt.Errorf("unknown AIModel field %s", name)
 }
@@ -683,6 +747,9 @@ func (m *AIModelMutation) ClearedFields() []string {
 	if m.FieldCleared(aimodel.FieldDescription) {
 		fields = append(fields, aimodel.FieldDescription)
 	}
+	if m.FieldCleared(aimodel.FieldAPIKey) {
+		fields = append(fields, aimodel.FieldAPIKey)
+	}
 	return fields
 }
 
@@ -702,6 +769,9 @@ func (m *AIModelMutation) ClearField(name string) error {
 		return nil
 	case aimodel.FieldDescription:
 		m.ClearDescription()
+		return nil
+	case aimodel.FieldAPIKey:
+		m.ClearAPIKey()
 		return nil
 	}
 	return fmt.Errorf("unknown AIModel nullable field %s", name)
@@ -734,6 +804,9 @@ func (m *AIModelMutation) ResetField(name string) error {
 		return nil
 	case aimodel.FieldStatus:
 		m.ResetStatus()
+		return nil
+	case aimodel.FieldAPIKey:
+		m.ResetAPIKey()
 		return nil
 	}
 	return fmt.Errorf("unknown AIModel field %s", name)

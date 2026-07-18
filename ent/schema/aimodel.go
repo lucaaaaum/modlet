@@ -26,6 +26,7 @@ func (AIModel) Fields() []ent.Field {
 		field.String("url").NotEmpty().Unique(),
 		field.Bool("supports_mcp").Default(false),
 		field.Enum("status").Values("active", "inactive").Default("active"),
+		field.String("api_key").Optional(),
 	}
 }
 

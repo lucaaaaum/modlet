@@ -19,6 +19,7 @@ var (
 		{Name: "url", Type: field.TypeString, Unique: true},
 		{Name: "supports_mcp", Type: field.TypeBool, Default: false},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
+		{Name: "api_key", Type: field.TypeString, Nullable: true},
 	}
 	// AiModelsTable holds the schema information for the "ai_models" table.
 	AiModelsTable = &schema.Table{

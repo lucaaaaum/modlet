@@ -151,6 +151,26 @@ func (_u *AIModelUpdate) SetNillableStatus(v *aimodel.Status) *AIModelUpdate {
 	return _u
 }
 
+// SetAPIKey sets the "api_key" field.
+func (_u *AIModelUpdate) SetAPIKey(v string) *AIModelUpdate {
+	_u.mutation.SetAPIKey(v)
+	return _u
+}
+
+// SetNillableAPIKey sets the "api_key" field if the given value is not nil.
+func (_u *AIModelUpdate) SetNillableAPIKey(v *string) *AIModelUpdate {
+	if v != nil {
+		_u.SetAPIKey(*v)
+	}
+	return _u
+}
+
+// ClearAPIKey clears the value of the "api_key" field.
+func (_u *AIModelUpdate) ClearAPIKey() *AIModelUpdate {
+	_u.mutation.ClearAPIKey()
+	return _u
+}
+
 // Mutation returns the AIModelMutation object of the builder.
 func (_u *AIModelUpdate) Mutation() *AIModelMutation {
 	return _u.mutation
@@ -254,6 +274,12 @@ func (_u *AIModelUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(aimodel.FieldStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.APIKey(); ok {
+		_spec.SetField(aimodel.FieldAPIKey, field.TypeString, value)
+	}
+	if _u.mutation.APIKeyCleared() {
+		_spec.ClearField(aimodel.FieldAPIKey, field.TypeString)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -399,6 +425,26 @@ func (_u *AIModelUpdateOne) SetNillableStatus(v *aimodel.Status) *AIModelUpdateO
 	return _u
 }
 
+// SetAPIKey sets the "api_key" field.
+func (_u *AIModelUpdateOne) SetAPIKey(v string) *AIModelUpdateOne {
+	_u.mutation.SetAPIKey(v)
+	return _u
+}
+
+// SetNillableAPIKey sets the "api_key" field if the given value is not nil.
+func (_u *AIModelUpdateOne) SetNillableAPIKey(v *string) *AIModelUpdateOne {
+	if v != nil {
+		_u.SetAPIKey(*v)
+	}
+	return _u
+}
+
+// ClearAPIKey clears the value of the "api_key" field.
+func (_u *AIModelUpdateOne) ClearAPIKey() *AIModelUpdateOne {
+	_u.mutation.ClearAPIKey()
+	return _u
+}
+
 // Mutation returns the AIModelMutation object of the builder.
 func (_u *AIModelUpdateOne) Mutation() *AIModelMutation {
 	return _u.mutation
@@ -532,6 +578,12 @@ func (_u *AIModelUpdateOne) sqlSave(ctx context.Context) (_node *AIModel, err er
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(aimodel.FieldStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.APIKey(); ok {
+		_spec.SetField(aimodel.FieldAPIKey, field.TypeString, value)
+	}
+	if _u.mutation.APIKeyCleared() {
+		_spec.ClearField(aimodel.FieldAPIKey, field.TypeString)
 	}
 	_node = &AIModel{config: _u.config}
 	_spec.Assign = _node.assignValues
