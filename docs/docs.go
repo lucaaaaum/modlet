@@ -313,6 +313,117 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/reviews": {
+            "get": {
+                "description": "Lists all reviews registered in the system, optionally filtered by report.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reviews"
+                ],
+                "summary": "List all reviews",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter reviews by report ID",
+                        "name": "report_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/moderation.ReviewDto"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/reviews/{id}": {
+            "get": {
+                "description": "Retrieves a review by its unique identifier.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reviews"
+                ],
+                "summary": "Get a review by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Review ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moderation.ReviewDto"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -344,7 +455,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "version": {
-                    "type": "string"
+                    "type": "integer"
                 }
             }
         },
@@ -403,8 +514,7 @@ const docTemplate = `{
             "required": [
                 "model",
                 "name",
-                "provider",
-                "url"
+                "provider"
             ],
             "properties": {
                 "description": {
@@ -429,7 +539,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "version": {
-                    "type": "string"
+                    "type": "integer"
                 }
             }
         },
@@ -519,6 +629,29 @@ const docTemplate = `{
                 }
             }
         },
+        "moderation.ReviewDto": {
+            "type": "object",
+            "properties": {
+                "ai_model": {
+                    "$ref": "#/definitions/ai.AIModelDto"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "report_id": {
+                    "type": "string"
+                },
+                "report_summary": {
+                    "type": "string"
+                },
+                "review_summary": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/review.Status"
+                }
+            }
+        },
         "report.Severity": {
             "type": "string",
             "enum": [
@@ -551,6 +684,21 @@ const docTemplate = `{
                 "StatusReviewed",
                 "StatusResolved",
                 "StatusCanceled"
+            ]
+        },
+        "review.Status": {
+            "type": "string",
+            "enum": [
+                "inconclusive",
+                "inconclusive",
+                "positive",
+                "negative"
+            ],
+            "x-enum-varnames": [
+                "DefaultStatus",
+                "StatusInconclusive",
+                "StatusPositive",
+                "StatusNegative"
             ]
         }
     }
