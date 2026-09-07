@@ -4,9 +4,11 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 	"modlet/ent/predicate"
+	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 
 	"entgo.io/ent"
@@ -23,6 +25,7 @@ type ReportCategoryQuery struct {
 	order      []reportcategory.OrderOption
 	inters     []Interceptor
 	predicates []predicate.ReportCategory
+	withReport *ReportQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -57,6 +60,28 @@ func (_q *ReportCategoryQuery) Unique(unique bool) *ReportCategoryQuery {
 func (_q *ReportCategoryQuery) Order(o ...reportcategory.OrderOption) *ReportCategoryQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryReport chains the current query on the "report" edge.
+func (_q *ReportCategoryQuery) QueryReport() *ReportQuery {
+	query := (&ReportClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(reportcategory.Table, reportcategory.FieldID, selector),
+			sqlgraph.To(report.Table, report.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, reportcategory.ReportTable, reportcategory.ReportColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // First returns the first ReportCategory entity from the query.
@@ -251,10 +276,22 @@ func (_q *ReportCategoryQuery) Clone() *ReportCategoryQuery {
 		order:      append([]reportcategory.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.ReportCategory{}, _q.predicates...),
+		withReport: _q.withReport.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
+}
+
+// WithReport tells the query-builder to eager-load the nodes that are connected to
+// the "report" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ReportCategoryQuery) WithReport(opts ...func(*ReportQuery)) *ReportCategoryQuery {
+	query := (&ReportClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withReport = query
+	return _q
 }
 
 // GroupBy is used to group vertices by one or more fields/columns.
@@ -333,8 +370,11 @@ func (_q *ReportCategoryQuery) prepareQuery(ctx context.Context) error {
 
 func (_q *ReportCategoryQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*ReportCategory, error) {
 	var (
-		nodes = []*ReportCategory{}
-		_spec = _q.querySpec()
+		nodes       = []*ReportCategory{}
+		_spec       = _q.querySpec()
+		loadedTypes = [1]bool{
+			_q.withReport != nil,
+		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*ReportCategory).scanValues(nil, columns)
@@ -342,6 +382,7 @@ func (_q *ReportCategoryQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	_spec.Assign = func(columns []string, values []any) error {
 		node := &ReportCategory{config: _q.config}
 		nodes = append(nodes, node)
+		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
 	}
 	for i := range hooks {
@@ -353,7 +394,46 @@ func (_q *ReportCategoryQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withReport; query != nil {
+		if err := _q.loadReport(ctx, query, nodes,
+			func(n *ReportCategory) { n.Edges.Report = []*Report{} },
+			func(n *ReportCategory, e *Report) { n.Edges.Report = append(n.Edges.Report, e) }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
+}
+
+func (_q *ReportCategoryQuery) loadReport(ctx context.Context, query *ReportQuery, nodes []*ReportCategory, init func(*ReportCategory), assign func(*ReportCategory, *Report)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*ReportCategory)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	query.withFKs = true
+	query.Where(predicate.Report(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(reportcategory.ReportColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.report_category
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "report_category" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "report_category" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
 }
 
 func (_q *ReportCategoryQuery) sqlCount(ctx context.Context) (int, error) {

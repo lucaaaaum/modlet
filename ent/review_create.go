@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"modlet/ent/aimodel"
 	"modlet/ent/report"
 	"modlet/ent/review"
 
@@ -70,6 +71,17 @@ func (_c *ReviewCreate) SetReportID(id uuid.UUID) *ReviewCreate {
 // SetReport sets the "report" edge to the Report entity.
 func (_c *ReviewCreate) SetReport(v *Report) *ReviewCreate {
 	return _c.SetReportID(v.ID)
+}
+
+// SetAiModelID sets the "ai_model" edge to the AIModel entity by ID.
+func (_c *ReviewCreate) SetAiModelID(id uuid.UUID) *ReviewCreate {
+	_c.mutation.SetAiModelID(id)
+	return _c
+}
+
+// SetAiModel sets the "ai_model" edge to the AIModel entity.
+func (_c *ReviewCreate) SetAiModel(v *AIModel) *ReviewCreate {
+	return _c.SetAiModelID(v.ID)
 }
 
 // Mutation returns the ReviewMutation object of the builder.
@@ -146,6 +158,9 @@ func (_c *ReviewCreate) check() error {
 	if len(_c.mutation.ReportIDs()) == 0 {
 		return &ValidationError{Name: "report", err: errors.New(`ent: missing required edge "Review.report"`)}
 	}
+	if len(_c.mutation.AiModelIDs()) == 0 {
+		return &ValidationError{Name: "ai_model", err: errors.New(`ent: missing required edge "Review.ai_model"`)}
+	}
 	return nil
 }
 
@@ -195,7 +210,7 @@ func (_c *ReviewCreate) createSpec() (*Review, *sqlgraph.CreateSpec) {
 	}
 	if nodes := _c.mutation.ReportIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.M2O,
 			Inverse: true,
 			Table:   review.ReportTable,
 			Columns: []string{review.ReportColumn},
@@ -207,7 +222,24 @@ func (_c *ReviewCreate) createSpec() (*Review, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.report_review = &nodes[0]
+		_node.report_reviews = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.AiModelIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   review.AiModelTable,
+			Columns: []string{review.AiModelColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(aimodel.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.review_ai_model = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
