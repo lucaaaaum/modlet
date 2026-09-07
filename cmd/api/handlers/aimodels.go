@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"modlet/ent"
 	"modlet/ent/aimodel"
 	"modlet/internal/application/ai"
@@ -80,8 +81,22 @@ func (h *AIModelHandler) HandleListAIModels(ctx *gin.Context) {
 	aiModels := h.client.AIModel.Query().AllX(ctx)
 	aiModelDtos := make([]*ai.AIModelDto, len(aiModels))
 
+	ListHandler(func(ctx context.Context, opts ListOptions) ([]*ai.AIModelDto, int, error) {
+		aiModels := h.client.AIModel.
+			Query().
+			Offset(opts.Page * opts.Limit).
+			Limit(opts.Limit).
+			AllX(ctx)
+		aiModelDtos := make([]*ai.AIModelDto, len(aiModels))
+		for i, aiModel := range aiModels {
+			aiModelDtos[i] = ai.ToAIModelDto(aiModel)
+		}
+		return aiModelDtos, len(aiModelDtos), nil
+	})
+
 	for i, aiModel := range aiModels {
 		aiModelDtos[i] = ai.ToAIModelDto(aiModel)
 	}
+
 	ctx.JSON(200, aiModelDtos)
 }
