@@ -8,6 +8,7 @@ import (
 	"modlet/ent/aimodel"
 	"modlet/ent/report"
 	"modlet/internal/domain/moderation"
+	"modlet/internal/infrastructure/config"
 	"modlet/internal/infrastructure/ollama"
 	"modlet/internal/infrastructure/openai"
 	"net/http"
@@ -32,12 +33,14 @@ func (ModerationArgs) Kind() string {
 
 type ModerationWorker struct {
 	client *ent.Client
+	cfg    config.Config
 	river.WorkerDefaults[ModerationArgs]
 }
 
-func NewModerationWorker(client *ent.Client) *ModerationWorker {
+func NewModerationWorker(client *ent.Client, cfg config.Config) *ModerationWorker {
 	return &ModerationWorker{
 		client: client,
+		cfg:    cfg,
 	}
 }
 
@@ -58,7 +61,7 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 
 	var moderator moderation.Moderator
 	if model.Provider == aimodel.ProviderOllama {
-		ollamaUrl, err := url.Parse("http://localhost:11434")
+		ollamaUrl, err := url.Parse(w.cfg.OllamaHost)
 		if err != nil {
 			return fmt.Errorf("parsing ollama url: %w", err)
 		}
@@ -68,7 +71,10 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 		ollamaClient := api.NewClient(ollamaUrl, ollamaHttpClient)
 		moderator = ollama.NewOllamaModerator(*ollamaClient, model.Model)
 	} else if model.Provider == aimodel.ProviderOpenai {
-		client := openaisdk.NewClient(openaisdkOption.WithAPIKey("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" /* model.APIKey */))
+		if w.cfg.OpenAIAPIKey == "" {
+			return fmt.Errorf("OPENAI_API_KEY is not configured")
+		}
+		client := openaisdk.NewClient(openaisdkOption.WithAPIKey(w.cfg.OpenAIAPIKey))
 		moderator = openai.NewOpenAIModerator(client, model.Model)
 	} else {
 		return fmt.Errorf("unsupported AI model provider: %s", model.Provider)
@@ -83,6 +89,7 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 
 	reviewEntity, err := w.client.Review.Create().
 		SetReportID(reportEntity.ID).
+		SetAiModelID(model.ID).
 		SetReportSummary(response.ReportSummary).
 		SetReviewSummary(response.ReviewSummary).
 		SetStatus(response.Status).

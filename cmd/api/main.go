@@ -6,6 +6,7 @@ import (
 	"modlet/cmd/api/handlers"
 	"modlet/cmd/api/workers"
 	"modlet/ent"
+	"modlet/internal/infrastructure/config"
 	"time"
 
 	scalar "github.com/MarceloPetrucio/go-scalar-api-reference"
@@ -21,6 +22,8 @@ import (
 // @version 0.0.0-alfa
 // @BasePath /
 func main() {
+	cfg := config.Load()
+
 	r := gin.Default()
 
 	r.StaticFile("/openapi.json", "./docs/swagger.json")
@@ -45,7 +48,7 @@ func main() {
 		ctx.String(200, "pong")
 	})
 
-	client, err := ent.Open("postgres", "postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable")
+	client, err := ent.Open("postgres", cfg.DatabaseURL)
 	if err != nil {
 		log.Fatal("failed to connect to database: " + err.Error())
 	}
@@ -56,11 +59,11 @@ func main() {
 	}
 
 	w := river.NewWorkers()
-	if err := river.AddWorkerSafely(w, workers.NewModerationWorker(client)); err != nil {
+	if err := river.AddWorkerSafely(w, workers.NewModerationWorker(client, cfg)); err != nil {
 		log.Fatal("failed to add moderation worker: " + err.Error())
 	}
 
-	dbPool, err := pgxpool.New(context.Background(), "postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable")
+	dbPool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
 	if err != nil {
 		log.Fatal("failed to create database pool: " + err.Error())
 	}
