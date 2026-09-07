@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
@@ -115,34 +114,19 @@ func (_c *ReportCreate) SetNillableID(v *uuid.UUID) *ReportCreate {
 	return _c
 }
 
-// SetAiModelID sets the "ai_model" edge to the AIModel entity by ID.
-func (_c *ReportCreate) SetAiModelID(id uuid.UUID) *ReportCreate {
-	_c.mutation.SetAiModelID(id)
+// AddMcpServerIDs adds the "mcp_servers" edge to the MCPServer entity by IDs.
+func (_c *ReportCreate) AddMcpServerIDs(ids ...uuid.UUID) *ReportCreate {
+	_c.mutation.AddMcpServerIDs(ids...)
 	return _c
 }
 
-// SetAiModel sets the "ai_model" edge to the AIModel entity.
-func (_c *ReportCreate) SetAiModel(v *AIModel) *ReportCreate {
-	return _c.SetAiModelID(v.ID)
-}
-
-// SetReviewID sets the "review" edge to the Review entity by ID.
-func (_c *ReportCreate) SetReviewID(id uuid.UUID) *ReportCreate {
-	_c.mutation.SetReviewID(id)
-	return _c
-}
-
-// SetNillableReviewID sets the "review" edge to the Review entity by ID if the given value is not nil.
-func (_c *ReportCreate) SetNillableReviewID(id *uuid.UUID) *ReportCreate {
-	if id != nil {
-		_c = _c.SetReviewID(*id)
+// AddMcpServers adds the "mcp_servers" edges to the MCPServer entity.
+func (_c *ReportCreate) AddMcpServers(v ...*MCPServer) *ReportCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
 	}
-	return _c
-}
-
-// SetReview sets the "review" edge to the Review entity.
-func (_c *ReportCreate) SetReview(v *Review) *ReportCreate {
-	return _c.SetReviewID(v.ID)
+	return _c.AddMcpServerIDs(ids...)
 }
 
 // SetCategoryID sets the "category" edge to the ReportCategory entity by ID.
@@ -164,19 +148,19 @@ func (_c *ReportCreate) SetCategory(v *ReportCategory) *ReportCreate {
 	return _c.SetCategoryID(v.ID)
 }
 
-// AddMcpServerIDs adds the "mcp_servers" edge to the MCPServer entity by IDs.
-func (_c *ReportCreate) AddMcpServerIDs(ids ...uuid.UUID) *ReportCreate {
-	_c.mutation.AddMcpServerIDs(ids...)
+// AddReviewIDs adds the "reviews" edge to the Review entity by IDs.
+func (_c *ReportCreate) AddReviewIDs(ids ...uuid.UUID) *ReportCreate {
+	_c.mutation.AddReviewIDs(ids...)
 	return _c
 }
 
-// AddMcpServers adds the "mcp_servers" edges to the MCPServer entity.
-func (_c *ReportCreate) AddMcpServers(v ...*MCPServer) *ReportCreate {
+// AddReviews adds the "reviews" edges to the Review entity.
+func (_c *ReportCreate) AddReviews(v ...*Review) *ReportCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddMcpServerIDs(ids...)
+	return _c.AddReviewIDs(ids...)
 }
 
 // Mutation returns the ReportMutation object of the builder.
@@ -260,9 +244,6 @@ func (_c *ReportCreate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
 	}
-	if len(_c.mutation.AiModelIDs()) == 0 {
-		return &ValidationError{Name: "ai_model", err: errors.New(`ent: missing required edge "Report.ai_model"`)}
-	}
 	return nil
 }
 
@@ -322,32 +303,15 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
 	}
-	if nodes := _c.mutation.AiModelIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.McpServersIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
+			Rel:     sqlgraph.M2M,
 			Inverse: false,
-			Table:   report.AiModelTable,
-			Columns: []string{report.AiModelColumn},
+			Table:   report.McpServersTable,
+			Columns: report.McpServersPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(aimodel.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.report_ai_model = &nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ReviewIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   report.ReviewTable,
-			Columns: []string{report.ReviewColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -372,15 +336,15 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 		_node.report_category = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.McpServersIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.ReviewsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2M,
+			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   report.McpServersTable,
-			Columns: report.McpServersPrimaryKey,
+			Table:   report.ReviewsTable,
+			Columns: []string{report.ReviewsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

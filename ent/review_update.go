@@ -7,13 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"modlet/ent/predicate"
-	"modlet/ent/report"
 	"modlet/ent/review"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/google/uuid"
 )
 
 // ReviewUpdate is the builder for updating Review entities.
@@ -29,68 +27,9 @@ func (_u *ReviewUpdate) Where(ps ...predicate.Review) *ReviewUpdate {
 	return _u
 }
 
-// SetReportSummary sets the "report_summary" field.
-func (_u *ReviewUpdate) SetReportSummary(v string) *ReviewUpdate {
-	_u.mutation.SetReportSummary(v)
-	return _u
-}
-
-// SetNillableReportSummary sets the "report_summary" field if the given value is not nil.
-func (_u *ReviewUpdate) SetNillableReportSummary(v *string) *ReviewUpdate {
-	if v != nil {
-		_u.SetReportSummary(*v)
-	}
-	return _u
-}
-
-// SetReviewSummary sets the "review_summary" field.
-func (_u *ReviewUpdate) SetReviewSummary(v string) *ReviewUpdate {
-	_u.mutation.SetReviewSummary(v)
-	return _u
-}
-
-// SetNillableReviewSummary sets the "review_summary" field if the given value is not nil.
-func (_u *ReviewUpdate) SetNillableReviewSummary(v *string) *ReviewUpdate {
-	if v != nil {
-		_u.SetReviewSummary(*v)
-	}
-	return _u
-}
-
-// SetStatus sets the "status" field.
-func (_u *ReviewUpdate) SetStatus(v review.Status) *ReviewUpdate {
-	_u.mutation.SetStatus(v)
-	return _u
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *ReviewUpdate) SetNillableStatus(v *review.Status) *ReviewUpdate {
-	if v != nil {
-		_u.SetStatus(*v)
-	}
-	return _u
-}
-
-// SetReportID sets the "report" edge to the Report entity by ID.
-func (_u *ReviewUpdate) SetReportID(id uuid.UUID) *ReviewUpdate {
-	_u.mutation.SetReportID(id)
-	return _u
-}
-
-// SetReport sets the "report" edge to the Report entity.
-func (_u *ReviewUpdate) SetReport(v *Report) *ReviewUpdate {
-	return _u.SetReportID(v.ID)
-}
-
 // Mutation returns the ReviewMutation object of the builder.
 func (_u *ReviewUpdate) Mutation() *ReviewMutation {
 	return _u.mutation
-}
-
-// ClearReport clears the "report" edge to the Report entity.
-func (_u *ReviewUpdate) ClearReport() *ReviewUpdate {
-	_u.mutation.ClearReport()
-	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -122,23 +61,11 @@ func (_u *ReviewUpdate) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ReviewUpdate) check() error {
-	if v, ok := _u.mutation.ReportSummary(); ok {
-		if err := review.ReportSummaryValidator(v); err != nil {
-			return &ValidationError{Name: "report_summary", err: fmt.Errorf(`ent: validator failed for field "Review.report_summary": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.ReviewSummary(); ok {
-		if err := review.ReviewSummaryValidator(v); err != nil {
-			return &ValidationError{Name: "review_summary", err: fmt.Errorf(`ent: validator failed for field "Review.review_summary": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Status(); ok {
-		if err := review.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Review.status": %w`, err)}
-		}
-	}
 	if _u.mutation.ReportCleared() && len(_u.mutation.ReportIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Review.report"`)
+	}
+	if _u.mutation.AiModelCleared() && len(_u.mutation.AiModelIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Review.ai_model"`)
 	}
 	return nil
 }
@@ -154,44 +81,6 @@ func (_u *ReviewUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 				ps[i](selector)
 			}
 		}
-	}
-	if value, ok := _u.mutation.ReportSummary(); ok {
-		_spec.SetField(review.FieldReportSummary, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.ReviewSummary(); ok {
-		_spec.SetField(review.FieldReviewSummary, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(review.FieldStatus, field.TypeEnum, value)
-	}
-	if _u.mutation.ReportCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: true,
-			Table:   review.ReportTable,
-			Columns: []string{review.ReportColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ReportIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: true,
-			Table:   review.ReportTable,
-			Columns: []string{review.ReportColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -213,68 +102,9 @@ type ReviewUpdateOne struct {
 	mutation *ReviewMutation
 }
 
-// SetReportSummary sets the "report_summary" field.
-func (_u *ReviewUpdateOne) SetReportSummary(v string) *ReviewUpdateOne {
-	_u.mutation.SetReportSummary(v)
-	return _u
-}
-
-// SetNillableReportSummary sets the "report_summary" field if the given value is not nil.
-func (_u *ReviewUpdateOne) SetNillableReportSummary(v *string) *ReviewUpdateOne {
-	if v != nil {
-		_u.SetReportSummary(*v)
-	}
-	return _u
-}
-
-// SetReviewSummary sets the "review_summary" field.
-func (_u *ReviewUpdateOne) SetReviewSummary(v string) *ReviewUpdateOne {
-	_u.mutation.SetReviewSummary(v)
-	return _u
-}
-
-// SetNillableReviewSummary sets the "review_summary" field if the given value is not nil.
-func (_u *ReviewUpdateOne) SetNillableReviewSummary(v *string) *ReviewUpdateOne {
-	if v != nil {
-		_u.SetReviewSummary(*v)
-	}
-	return _u
-}
-
-// SetStatus sets the "status" field.
-func (_u *ReviewUpdateOne) SetStatus(v review.Status) *ReviewUpdateOne {
-	_u.mutation.SetStatus(v)
-	return _u
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *ReviewUpdateOne) SetNillableStatus(v *review.Status) *ReviewUpdateOne {
-	if v != nil {
-		_u.SetStatus(*v)
-	}
-	return _u
-}
-
-// SetReportID sets the "report" edge to the Report entity by ID.
-func (_u *ReviewUpdateOne) SetReportID(id uuid.UUID) *ReviewUpdateOne {
-	_u.mutation.SetReportID(id)
-	return _u
-}
-
-// SetReport sets the "report" edge to the Report entity.
-func (_u *ReviewUpdateOne) SetReport(v *Report) *ReviewUpdateOne {
-	return _u.SetReportID(v.ID)
-}
-
 // Mutation returns the ReviewMutation object of the builder.
 func (_u *ReviewUpdateOne) Mutation() *ReviewMutation {
 	return _u.mutation
-}
-
-// ClearReport clears the "report" edge to the Report entity.
-func (_u *ReviewUpdateOne) ClearReport() *ReviewUpdateOne {
-	_u.mutation.ClearReport()
-	return _u
 }
 
 // Where appends a list predicates to the ReviewUpdate builder.
@@ -319,23 +149,11 @@ func (_u *ReviewUpdateOne) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ReviewUpdateOne) check() error {
-	if v, ok := _u.mutation.ReportSummary(); ok {
-		if err := review.ReportSummaryValidator(v); err != nil {
-			return &ValidationError{Name: "report_summary", err: fmt.Errorf(`ent: validator failed for field "Review.report_summary": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.ReviewSummary(); ok {
-		if err := review.ReviewSummaryValidator(v); err != nil {
-			return &ValidationError{Name: "review_summary", err: fmt.Errorf(`ent: validator failed for field "Review.review_summary": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Status(); ok {
-		if err := review.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Review.status": %w`, err)}
-		}
-	}
 	if _u.mutation.ReportCleared() && len(_u.mutation.ReportIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Review.report"`)
+	}
+	if _u.mutation.AiModelCleared() && len(_u.mutation.AiModelIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Review.ai_model"`)
 	}
 	return nil
 }
@@ -368,44 +186,6 @@ func (_u *ReviewUpdateOne) sqlSave(ctx context.Context) (_node *Review, err erro
 				ps[i](selector)
 			}
 		}
-	}
-	if value, ok := _u.mutation.ReportSummary(); ok {
-		_spec.SetField(review.FieldReportSummary, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.ReviewSummary(); ok {
-		_spec.SetField(review.FieldReviewSummary, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(review.FieldStatus, field.TypeEnum, value)
-	}
-	if _u.mutation.ReportCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: true,
-			Table:   review.ReportTable,
-			Columns: []string{review.ReportColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ReportIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: true,
-			Table:   review.ReportTable,
-			Columns: []string{review.ReportColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &Review{config: _u.config}
 	_spec.Assign = _node.assignValues

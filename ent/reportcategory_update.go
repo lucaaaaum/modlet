@@ -7,11 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"modlet/ent/predicate"
+	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 )
 
 // ReportCategoryUpdate is the builder for updating ReportCategory entities.
@@ -61,9 +63,45 @@ func (_u *ReportCategoryUpdate) ClearDescription() *ReportCategoryUpdate {
 	return _u
 }
 
+// AddReportIDs adds the "report" edge to the Report entity by IDs.
+func (_u *ReportCategoryUpdate) AddReportIDs(ids ...uuid.UUID) *ReportCategoryUpdate {
+	_u.mutation.AddReportIDs(ids...)
+	return _u
+}
+
+// AddReport adds the "report" edges to the Report entity.
+func (_u *ReportCategoryUpdate) AddReport(v ...*Report) *ReportCategoryUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReportIDs(ids...)
+}
+
 // Mutation returns the ReportCategoryMutation object of the builder.
 func (_u *ReportCategoryUpdate) Mutation() *ReportCategoryMutation {
 	return _u.mutation
+}
+
+// ClearReport clears all "report" edges to the Report entity.
+func (_u *ReportCategoryUpdate) ClearReport() *ReportCategoryUpdate {
+	_u.mutation.ClearReport()
+	return _u
+}
+
+// RemoveReportIDs removes the "report" edge to Report entities by IDs.
+func (_u *ReportCategoryUpdate) RemoveReportIDs(ids ...uuid.UUID) *ReportCategoryUpdate {
+	_u.mutation.RemoveReportIDs(ids...)
+	return _u
+}
+
+// RemoveReport removes "report" edges to Report entities.
+func (_u *ReportCategoryUpdate) RemoveReport(v ...*Report) *ReportCategoryUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReportIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -129,6 +167,51 @@ func (_u *ReportCategoryUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(reportcategory.FieldDescription, field.TypeString)
 	}
+	if _u.mutation.ReportCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   reportcategory.ReportTable,
+			Columns: []string{reportcategory.ReportColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReportIDs(); len(nodes) > 0 && !_u.mutation.ReportCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   reportcategory.ReportTable,
+			Columns: []string{reportcategory.ReportColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReportIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   reportcategory.ReportTable,
+			Columns: []string{reportcategory.ReportColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{reportcategory.Label}
@@ -183,9 +266,45 @@ func (_u *ReportCategoryUpdateOne) ClearDescription() *ReportCategoryUpdateOne {
 	return _u
 }
 
+// AddReportIDs adds the "report" edge to the Report entity by IDs.
+func (_u *ReportCategoryUpdateOne) AddReportIDs(ids ...uuid.UUID) *ReportCategoryUpdateOne {
+	_u.mutation.AddReportIDs(ids...)
+	return _u
+}
+
+// AddReport adds the "report" edges to the Report entity.
+func (_u *ReportCategoryUpdateOne) AddReport(v ...*Report) *ReportCategoryUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReportIDs(ids...)
+}
+
 // Mutation returns the ReportCategoryMutation object of the builder.
 func (_u *ReportCategoryUpdateOne) Mutation() *ReportCategoryMutation {
 	return _u.mutation
+}
+
+// ClearReport clears all "report" edges to the Report entity.
+func (_u *ReportCategoryUpdateOne) ClearReport() *ReportCategoryUpdateOne {
+	_u.mutation.ClearReport()
+	return _u
+}
+
+// RemoveReportIDs removes the "report" edge to Report entities by IDs.
+func (_u *ReportCategoryUpdateOne) RemoveReportIDs(ids ...uuid.UUID) *ReportCategoryUpdateOne {
+	_u.mutation.RemoveReportIDs(ids...)
+	return _u
+}
+
+// RemoveReport removes "report" edges to Report entities.
+func (_u *ReportCategoryUpdateOne) RemoveReport(v ...*Report) *ReportCategoryUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReportIDs(ids...)
 }
 
 // Where appends a list predicates to the ReportCategoryUpdate builder.
@@ -280,6 +399,51 @@ func (_u *ReportCategoryUpdateOne) sqlSave(ctx context.Context) (_node *ReportCa
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(reportcategory.FieldDescription, field.TypeString)
+	}
+	if _u.mutation.ReportCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   reportcategory.ReportTable,
+			Columns: []string{reportcategory.ReportColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReportIDs(); len(nodes) > 0 && !_u.mutation.ReportCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   reportcategory.ReportTable,
+			Columns: []string{reportcategory.ReportColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReportIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   reportcategory.ReportTable,
+			Columns: []string{reportcategory.ReportColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &ReportCategory{config: _u.config}
 	_spec.Assign = _node.assignValues
