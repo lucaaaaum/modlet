@@ -21,10 +21,10 @@ func NewAIModelHandler(client *ent.Client) *AIModelHandler {
 type AddAIModelRequest struct {
 	Provider    aimodel.Provider `json:"provider" binding:"required"`
 	Model       string           `json:"model" binding:"required"`
-	Version     string           `json:"version"`
+	Version     int              `json:"version"`
 	Name        string           `json:"name" binding:"required"`
 	Description string           `json:"description"`
-	URL         string           `json:"url" binding:"required"`
+	URL         string           `json:"url"`
 	SupportsMcp bool             `json:"supports_mcp"`
 	Status      aimodel.Status   `json:"status"`
 }

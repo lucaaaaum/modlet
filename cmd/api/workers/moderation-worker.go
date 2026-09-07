@@ -22,7 +22,8 @@ import (
 )
 
 type ModerationArgs struct {
-	ReportId uuid.UUID `json:"report_id" binding:"required"`
+	ReportId  uuid.UUID `json:"report_id" binding:"required"`
+	AIModelId uuid.UUID `json:"ai_model_id" binding:"required"`
 }
 
 func (ModerationArgs) Kind() string {
@@ -43,11 +44,17 @@ func NewModerationWorker(client *ent.Client) *ModerationWorker {
 func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationArgs]) error {
 	fmt.Printf("starting job %v with args: %+v\n", job.ID, job.Args)
 
-	reportEntity := w.client.Report.Query().Where(report.ID(job.Args.ReportId)).WithAiModel().OnlyX(ctx)
+	reportEntity := w.client.Report.Query().Where(report.ID(job.Args.ReportId)).OnlyX(ctx)
 	if reportEntity == nil {
 		return fmt.Errorf("report %s not found", job.Args.ReportId)
 	}
-	model := reportEntity.Edges.AiModel
+	model := w.client.AIModel.Query().Where(aimodel.ID(job.Args.AIModelId)).OnlyX(ctx)
+	if model == nil {
+		return fmt.Errorf("AI model %s not found", job.Args.AIModelId)
+	}
+	if model.Status == aimodel.StatusInactive {
+		return fmt.Errorf("AI model %s is inactive", job.Args.AIModelId)
+	}
 
 	var moderator moderation.Moderator
 	if model.Provider == aimodel.ProviderOllama {
@@ -59,12 +66,12 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 			Timeout: 5 * time.Minute,
 		}
 		ollamaClient := api.NewClient(ollamaUrl, ollamaHttpClient)
-		moderator = ollama.NewOllamaModerator(*ollamaClient, reportEntity.Edges.AiModel.Model)
+		moderator = ollama.NewOllamaModerator(*ollamaClient, model.Model)
 	} else if model.Provider == aimodel.ProviderOpenai {
-		client := openaisdk.NewClient(openaisdkOption.WithAPIKey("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"/* model.APIKey */))
+		client := openaisdk.NewClient(openaisdkOption.WithAPIKey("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" /* model.APIKey */))
 		moderator = openai.NewOpenAIModerator(client, model.Model)
 	} else {
-		return fmt.Errorf("unsupported AI model provider: %s", reportEntity.Edges.AiModel.Provider)
+		return fmt.Errorf("unsupported AI model provider: %s", model.Provider)
 	}
 
 	response, err := moderator.Moderate(ctx, moderation.ModerationRequest{
