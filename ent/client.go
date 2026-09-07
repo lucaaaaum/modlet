@@ -13,6 +13,8 @@ import (
 
 	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
+	"modlet/ent/mcptool"
+	"modlet/ent/mcptoolcall"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 	"modlet/ent/review"
@@ -33,6 +35,10 @@ type Client struct {
 	AIModel *AIModelClient
 	// MCPServer is the client for interacting with the MCPServer builders.
 	MCPServer *MCPServerClient
+	// MCPTool is the client for interacting with the MCPTool builders.
+	MCPTool *MCPToolClient
+	// MCPToolCall is the client for interacting with the MCPToolCall builders.
+	MCPToolCall *MCPToolCallClient
 	// Report is the client for interacting with the Report builders.
 	Report *ReportClient
 	// ReportCategory is the client for interacting with the ReportCategory builders.
@@ -52,6 +58,8 @@ func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
 	c.AIModel = NewAIModelClient(c.config)
 	c.MCPServer = NewMCPServerClient(c.config)
+	c.MCPTool = NewMCPToolClient(c.config)
+	c.MCPToolCall = NewMCPToolCallClient(c.config)
 	c.Report = NewReportClient(c.config)
 	c.ReportCategory = NewReportCategoryClient(c.config)
 	c.Review = NewReviewClient(c.config)
@@ -149,6 +157,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		config:         cfg,
 		AIModel:        NewAIModelClient(cfg),
 		MCPServer:      NewMCPServerClient(cfg),
+		MCPTool:        NewMCPToolClient(cfg),
+		MCPToolCall:    NewMCPToolCallClient(cfg),
 		Report:         NewReportClient(cfg),
 		ReportCategory: NewReportCategoryClient(cfg),
 		Review:         NewReviewClient(cfg),
@@ -173,6 +183,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		config:         cfg,
 		AIModel:        NewAIModelClient(cfg),
 		MCPServer:      NewMCPServerClient(cfg),
+		MCPTool:        NewMCPToolClient(cfg),
+		MCPToolCall:    NewMCPToolCallClient(cfg),
 		Report:         NewReportClient(cfg),
 		ReportCategory: NewReportCategoryClient(cfg),
 		Review:         NewReviewClient(cfg),
@@ -204,21 +216,23 @@ func (c *Client) Close() error {
 // Use adds the mutation hooks to all the entity clients.
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
-	c.AIModel.Use(hooks...)
-	c.MCPServer.Use(hooks...)
-	c.Report.Use(hooks...)
-	c.ReportCategory.Use(hooks...)
-	c.Review.Use(hooks...)
+	for _, n := range []interface{ Use(...Hook) }{
+		c.AIModel, c.MCPServer, c.MCPTool, c.MCPToolCall, c.Report, c.ReportCategory,
+		c.Review,
+	} {
+		n.Use(hooks...)
+	}
 }
 
 // Intercept adds the query interceptors to all the entity clients.
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
-	c.AIModel.Intercept(interceptors...)
-	c.MCPServer.Intercept(interceptors...)
-	c.Report.Intercept(interceptors...)
-	c.ReportCategory.Intercept(interceptors...)
-	c.Review.Intercept(interceptors...)
+	for _, n := range []interface{ Intercept(...Interceptor) }{
+		c.AIModel, c.MCPServer, c.MCPTool, c.MCPToolCall, c.Report, c.ReportCategory,
+		c.Review,
+	} {
+		n.Intercept(interceptors...)
+	}
 }
 
 // Mutate implements the ent.Mutator interface.
@@ -228,6 +242,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.AIModel.mutate(ctx, m)
 	case *MCPServerMutation:
 		return c.MCPServer.mutate(ctx, m)
+	case *MCPToolMutation:
+		return c.MCPTool.mutate(ctx, m)
+	case *MCPToolCallMutation:
+		return c.MCPToolCall.mutate(ctx, m)
 	case *ReportMutation:
 		return c.Report.mutate(ctx, m)
 	case *ReportCategoryMutation:
@@ -496,6 +514,22 @@ func (c *MCPServerClient) QueryReport(_m *MCPServer) *ReportQuery {
 	return query
 }
 
+// QueryMcpTool queries the mcp_tool edge of a MCPServer.
+func (c *MCPServerClient) QueryMcpTool(_m *MCPServer) *MCPToolQuery {
+	query := (&MCPToolClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(mcpserver.Table, mcpserver.FieldID, id),
+			sqlgraph.To(mcptool.Table, mcptool.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, mcpserver.McpToolTable, mcpserver.McpToolColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *MCPServerClient) Hooks() []Hook {
 	return c.hooks.MCPServer
@@ -518,6 +552,320 @@ func (c *MCPServerClient) mutate(ctx context.Context, m *MCPServerMutation) (Val
 		return (&MCPServerDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown MCPServer mutation op: %q", m.Op())
+	}
+}
+
+// MCPToolClient is a client for the MCPTool schema.
+type MCPToolClient struct {
+	config
+}
+
+// NewMCPToolClient returns a client for the MCPTool from the given config.
+func NewMCPToolClient(c config) *MCPToolClient {
+	return &MCPToolClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `mcptool.Hooks(f(g(h())))`.
+func (c *MCPToolClient) Use(hooks ...Hook) {
+	c.hooks.MCPTool = append(c.hooks.MCPTool, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `mcptool.Intercept(f(g(h())))`.
+func (c *MCPToolClient) Intercept(interceptors ...Interceptor) {
+	c.inters.MCPTool = append(c.inters.MCPTool, interceptors...)
+}
+
+// Create returns a builder for creating a MCPTool entity.
+func (c *MCPToolClient) Create() *MCPToolCreate {
+	mutation := newMCPToolMutation(c.config, OpCreate)
+	return &MCPToolCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of MCPTool entities.
+func (c *MCPToolClient) CreateBulk(builders ...*MCPToolCreate) *MCPToolCreateBulk {
+	return &MCPToolCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *MCPToolClient) MapCreateBulk(slice any, setFunc func(*MCPToolCreate, int)) *MCPToolCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &MCPToolCreateBulk{err: fmt.Errorf("calling to MCPToolClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*MCPToolCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &MCPToolCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for MCPTool.
+func (c *MCPToolClient) Update() *MCPToolUpdate {
+	mutation := newMCPToolMutation(c.config, OpUpdate)
+	return &MCPToolUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *MCPToolClient) UpdateOne(_m *MCPTool) *MCPToolUpdateOne {
+	mutation := newMCPToolMutation(c.config, OpUpdateOne, withMCPTool(_m))
+	return &MCPToolUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *MCPToolClient) UpdateOneID(id uuid.UUID) *MCPToolUpdateOne {
+	mutation := newMCPToolMutation(c.config, OpUpdateOne, withMCPToolID(id))
+	return &MCPToolUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for MCPTool.
+func (c *MCPToolClient) Delete() *MCPToolDelete {
+	mutation := newMCPToolMutation(c.config, OpDelete)
+	return &MCPToolDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *MCPToolClient) DeleteOne(_m *MCPTool) *MCPToolDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *MCPToolClient) DeleteOneID(id uuid.UUID) *MCPToolDeleteOne {
+	builder := c.Delete().Where(mcptool.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &MCPToolDeleteOne{builder}
+}
+
+// Query returns a query builder for MCPTool.
+func (c *MCPToolClient) Query() *MCPToolQuery {
+	return &MCPToolQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeMCPTool},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a MCPTool entity by its id.
+func (c *MCPToolClient) Get(ctx context.Context, id uuid.UUID) (*MCPTool, error) {
+	return c.Query().Where(mcptool.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *MCPToolClient) GetX(ctx context.Context, id uuid.UUID) *MCPTool {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryMcpServer queries the mcp_server edge of a MCPTool.
+func (c *MCPToolClient) QueryMcpServer(_m *MCPTool) *MCPServerQuery {
+	query := (&MCPServerClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(mcptool.Table, mcptool.FieldID, id),
+			sqlgraph.To(mcpserver.Table, mcpserver.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, mcptool.McpServerTable, mcptool.McpServerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryMcpToolCall queries the mcp_tool_call edge of a MCPTool.
+func (c *MCPToolClient) QueryMcpToolCall(_m *MCPTool) *MCPToolCallQuery {
+	query := (&MCPToolCallClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(mcptool.Table, mcptool.FieldID, id),
+			sqlgraph.To(mcptoolcall.Table, mcptoolcall.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, mcptool.McpToolCallTable, mcptool.McpToolCallColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *MCPToolClient) Hooks() []Hook {
+	return c.hooks.MCPTool
+}
+
+// Interceptors returns the client interceptors.
+func (c *MCPToolClient) Interceptors() []Interceptor {
+	return c.inters.MCPTool
+}
+
+func (c *MCPToolClient) mutate(ctx context.Context, m *MCPToolMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&MCPToolCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&MCPToolUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&MCPToolUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&MCPToolDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown MCPTool mutation op: %q", m.Op())
+	}
+}
+
+// MCPToolCallClient is a client for the MCPToolCall schema.
+type MCPToolCallClient struct {
+	config
+}
+
+// NewMCPToolCallClient returns a client for the MCPToolCall from the given config.
+func NewMCPToolCallClient(c config) *MCPToolCallClient {
+	return &MCPToolCallClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `mcptoolcall.Hooks(f(g(h())))`.
+func (c *MCPToolCallClient) Use(hooks ...Hook) {
+	c.hooks.MCPToolCall = append(c.hooks.MCPToolCall, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `mcptoolcall.Intercept(f(g(h())))`.
+func (c *MCPToolCallClient) Intercept(interceptors ...Interceptor) {
+	c.inters.MCPToolCall = append(c.inters.MCPToolCall, interceptors...)
+}
+
+// Create returns a builder for creating a MCPToolCall entity.
+func (c *MCPToolCallClient) Create() *MCPToolCallCreate {
+	mutation := newMCPToolCallMutation(c.config, OpCreate)
+	return &MCPToolCallCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of MCPToolCall entities.
+func (c *MCPToolCallClient) CreateBulk(builders ...*MCPToolCallCreate) *MCPToolCallCreateBulk {
+	return &MCPToolCallCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *MCPToolCallClient) MapCreateBulk(slice any, setFunc func(*MCPToolCallCreate, int)) *MCPToolCallCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &MCPToolCallCreateBulk{err: fmt.Errorf("calling to MCPToolCallClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*MCPToolCallCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &MCPToolCallCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for MCPToolCall.
+func (c *MCPToolCallClient) Update() *MCPToolCallUpdate {
+	mutation := newMCPToolCallMutation(c.config, OpUpdate)
+	return &MCPToolCallUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *MCPToolCallClient) UpdateOne(_m *MCPToolCall) *MCPToolCallUpdateOne {
+	mutation := newMCPToolCallMutation(c.config, OpUpdateOne, withMCPToolCall(_m))
+	return &MCPToolCallUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *MCPToolCallClient) UpdateOneID(id uuid.UUID) *MCPToolCallUpdateOne {
+	mutation := newMCPToolCallMutation(c.config, OpUpdateOne, withMCPToolCallID(id))
+	return &MCPToolCallUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for MCPToolCall.
+func (c *MCPToolCallClient) Delete() *MCPToolCallDelete {
+	mutation := newMCPToolCallMutation(c.config, OpDelete)
+	return &MCPToolCallDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *MCPToolCallClient) DeleteOne(_m *MCPToolCall) *MCPToolCallDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *MCPToolCallClient) DeleteOneID(id uuid.UUID) *MCPToolCallDeleteOne {
+	builder := c.Delete().Where(mcptoolcall.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &MCPToolCallDeleteOne{builder}
+}
+
+// Query returns a query builder for MCPToolCall.
+func (c *MCPToolCallClient) Query() *MCPToolCallQuery {
+	return &MCPToolCallQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeMCPToolCall},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a MCPToolCall entity by its id.
+func (c *MCPToolCallClient) Get(ctx context.Context, id uuid.UUID) (*MCPToolCall, error) {
+	return c.Query().Where(mcptoolcall.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *MCPToolCallClient) GetX(ctx context.Context, id uuid.UUID) *MCPToolCall {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryMcpTool queries the mcp_tool edge of a MCPToolCall.
+func (c *MCPToolCallClient) QueryMcpTool(_m *MCPToolCall) *MCPToolQuery {
+	query := (&MCPToolClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(mcptoolcall.Table, mcptoolcall.FieldID, id),
+			sqlgraph.To(mcptool.Table, mcptool.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, mcptoolcall.McpToolTable, mcptoolcall.McpToolColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *MCPToolCallClient) Hooks() []Hook {
+	return c.hooks.MCPToolCall
+}
+
+// Interceptors returns the client interceptors.
+func (c *MCPToolCallClient) Interceptors() []Interceptor {
+	return c.inters.MCPToolCall
+}
+
+func (c *MCPToolCallClient) mutate(ctx context.Context, m *MCPToolCallMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&MCPToolCallCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&MCPToolCallUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&MCPToolCallUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&MCPToolCallDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown MCPToolCall mutation op: %q", m.Op())
 	}
 }
 
@@ -629,31 +977,15 @@ func (c *ReportClient) GetX(ctx context.Context, id uuid.UUID) *Report {
 	return obj
 }
 
-// QueryAiModel queries the ai_model edge of a Report.
-func (c *ReportClient) QueryAiModel(_m *Report) *AIModelQuery {
-	query := (&AIModelClient{config: c.config}).Query()
+// QueryMcpServers queries the mcp_servers edge of a Report.
+func (c *ReportClient) QueryMcpServers(_m *Report) *MCPServerQuery {
+	query := (&MCPServerClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(report.Table, report.FieldID, id),
-			sqlgraph.To(aimodel.Table, aimodel.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, report.AiModelTable, report.AiModelColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryReview queries the review edge of a Report.
-func (c *ReportClient) QueryReview(_m *Report) *ReviewQuery {
-	query := (&ReviewClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(report.Table, report.FieldID, id),
-			sqlgraph.To(review.Table, review.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, report.ReviewTable, report.ReviewColumn),
+			sqlgraph.To(mcpserver.Table, mcpserver.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, false, report.McpServersTable, report.McpServersPrimaryKey...),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -677,15 +1009,15 @@ func (c *ReportClient) QueryCategory(_m *Report) *ReportCategoryQuery {
 	return query
 }
 
-// QueryMcpServers queries the mcp_servers edge of a Report.
-func (c *ReportClient) QueryMcpServers(_m *Report) *MCPServerQuery {
-	query := (&MCPServerClient{config: c.config}).Query()
+// QueryReviews queries the reviews edge of a Report.
+func (c *ReportClient) QueryReviews(_m *Report) *ReviewQuery {
+	query := (&ReviewClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(report.Table, report.FieldID, id),
-			sqlgraph.To(mcpserver.Table, mcpserver.FieldID),
-			sqlgraph.Edge(sqlgraph.M2M, false, report.McpServersTable, report.McpServersPrimaryKey...),
+			sqlgraph.To(review.Table, review.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, report.ReviewsTable, report.ReviewsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -824,6 +1156,22 @@ func (c *ReportCategoryClient) GetX(ctx context.Context, id uuid.UUID) *ReportCa
 		panic(err)
 	}
 	return obj
+}
+
+// QueryReport queries the report edge of a ReportCategory.
+func (c *ReportCategoryClient) QueryReport(_m *ReportCategory) *ReportQuery {
+	query := (&ReportClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(reportcategory.Table, reportcategory.FieldID, id),
+			sqlgraph.To(report.Table, report.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, reportcategory.ReportTable, reportcategory.ReportColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
 }
 
 // Hooks returns the client hooks.
@@ -967,7 +1315,23 @@ func (c *ReviewClient) QueryReport(_m *Review) *ReportQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(review.Table, review.FieldID, id),
 			sqlgraph.To(report.Table, report.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, true, review.ReportTable, review.ReportColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, review.ReportTable, review.ReportColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAiModel queries the ai_model edge of a Review.
+func (c *ReviewClient) QueryAiModel(_m *Review) *AIModelQuery {
+	query := (&AIModelClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(review.Table, review.FieldID, id),
+			sqlgraph.To(aimodel.Table, aimodel.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, review.AiModelTable, review.AiModelColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -1003,9 +1367,11 @@ func (c *ReviewClient) mutate(ctx context.Context, m *ReviewMutation) (Value, er
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		AIModel, MCPServer, Report, ReportCategory, Review []ent.Hook
+		AIModel, MCPServer, MCPTool, MCPToolCall, Report, ReportCategory,
+		Review []ent.Hook
 	}
 	inters struct {
-		AIModel, MCPServer, Report, ReportCategory, Review []ent.Interceptor
+		AIModel, MCPServer, MCPTool, MCPToolCall, Report, ReportCategory,
+		Review []ent.Interceptor
 	}
 )
