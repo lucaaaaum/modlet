@@ -59,8 +59,13 @@ func Model(v string) predicate.AIModel {
 	return predicate.AIModel(sql.FieldEQ(FieldModel, v))
 }
 
+// ModelTag applies equality check predicate on the "model_tag" field. It's identical to ModelTagEQ.
+func ModelTag(v string) predicate.AIModel {
+	return predicate.AIModel(sql.FieldEQ(FieldModelTag, v))
+}
+
 // Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v string) predicate.AIModel {
+func Version(v int) predicate.AIModel {
 	return predicate.AIModel(sql.FieldEQ(FieldVersion, v))
 }
 
@@ -174,79 +179,119 @@ func ModelContainsFold(v string) predicate.AIModel {
 	return predicate.AIModel(sql.FieldContainsFold(FieldModel, v))
 }
 
+// ModelTagEQ applies the EQ predicate on the "model_tag" field.
+func ModelTagEQ(v string) predicate.AIModel {
+	return predicate.AIModel(sql.FieldEQ(FieldModelTag, v))
+}
+
+// ModelTagNEQ applies the NEQ predicate on the "model_tag" field.
+func ModelTagNEQ(v string) predicate.AIModel {
+	return predicate.AIModel(sql.FieldNEQ(FieldModelTag, v))
+}
+
+// ModelTagIn applies the In predicate on the "model_tag" field.
+func ModelTagIn(vs ...string) predicate.AIModel {
+	return predicate.AIModel(sql.FieldIn(FieldModelTag, vs...))
+}
+
+// ModelTagNotIn applies the NotIn predicate on the "model_tag" field.
+func ModelTagNotIn(vs ...string) predicate.AIModel {
+	return predicate.AIModel(sql.FieldNotIn(FieldModelTag, vs...))
+}
+
+// ModelTagGT applies the GT predicate on the "model_tag" field.
+func ModelTagGT(v string) predicate.AIModel {
+	return predicate.AIModel(sql.FieldGT(FieldModelTag, v))
+}
+
+// ModelTagGTE applies the GTE predicate on the "model_tag" field.
+func ModelTagGTE(v string) predicate.AIModel {
+	return predicate.AIModel(sql.FieldGTE(FieldModelTag, v))
+}
+
+// ModelTagLT applies the LT predicate on the "model_tag" field.
+func ModelTagLT(v string) predicate.AIModel {
+	return predicate.AIModel(sql.FieldLT(FieldModelTag, v))
+}
+
+// ModelTagLTE applies the LTE predicate on the "model_tag" field.
+func ModelTagLTE(v string) predicate.AIModel {
+	return predicate.AIModel(sql.FieldLTE(FieldModelTag, v))
+}
+
+// ModelTagContains applies the Contains predicate on the "model_tag" field.
+func ModelTagContains(v string) predicate.AIModel {
+	return predicate.AIModel(sql.FieldContains(FieldModelTag, v))
+}
+
+// ModelTagHasPrefix applies the HasPrefix predicate on the "model_tag" field.
+func ModelTagHasPrefix(v string) predicate.AIModel {
+	return predicate.AIModel(sql.FieldHasPrefix(FieldModelTag, v))
+}
+
+// ModelTagHasSuffix applies the HasSuffix predicate on the "model_tag" field.
+func ModelTagHasSuffix(v string) predicate.AIModel {
+	return predicate.AIModel(sql.FieldHasSuffix(FieldModelTag, v))
+}
+
+// ModelTagIsNil applies the IsNil predicate on the "model_tag" field.
+func ModelTagIsNil() predicate.AIModel {
+	return predicate.AIModel(sql.FieldIsNull(FieldModelTag))
+}
+
+// ModelTagNotNil applies the NotNil predicate on the "model_tag" field.
+func ModelTagNotNil() predicate.AIModel {
+	return predicate.AIModel(sql.FieldNotNull(FieldModelTag))
+}
+
+// ModelTagEqualFold applies the EqualFold predicate on the "model_tag" field.
+func ModelTagEqualFold(v string) predicate.AIModel {
+	return predicate.AIModel(sql.FieldEqualFold(FieldModelTag, v))
+}
+
+// ModelTagContainsFold applies the ContainsFold predicate on the "model_tag" field.
+func ModelTagContainsFold(v string) predicate.AIModel {
+	return predicate.AIModel(sql.FieldContainsFold(FieldModelTag, v))
+}
+
 // VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v string) predicate.AIModel {
+func VersionEQ(v int) predicate.AIModel {
 	return predicate.AIModel(sql.FieldEQ(FieldVersion, v))
 }
 
 // VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v string) predicate.AIModel {
+func VersionNEQ(v int) predicate.AIModel {
 	return predicate.AIModel(sql.FieldNEQ(FieldVersion, v))
 }
 
 // VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...string) predicate.AIModel {
+func VersionIn(vs ...int) predicate.AIModel {
 	return predicate.AIModel(sql.FieldIn(FieldVersion, vs...))
 }
 
 // VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...string) predicate.AIModel {
+func VersionNotIn(vs ...int) predicate.AIModel {
 	return predicate.AIModel(sql.FieldNotIn(FieldVersion, vs...))
 }
 
 // VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v string) predicate.AIModel {
+func VersionGT(v int) predicate.AIModel {
 	return predicate.AIModel(sql.FieldGT(FieldVersion, v))
 }
 
 // VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v string) predicate.AIModel {
+func VersionGTE(v int) predicate.AIModel {
 	return predicate.AIModel(sql.FieldGTE(FieldVersion, v))
 }
 
 // VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v string) predicate.AIModel {
+func VersionLT(v int) predicate.AIModel {
 	return predicate.AIModel(sql.FieldLT(FieldVersion, v))
 }
 
 // VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v string) predicate.AIModel {
+func VersionLTE(v int) predicate.AIModel {
 	return predicate.AIModel(sql.FieldLTE(FieldVersion, v))
-}
-
-// VersionContains applies the Contains predicate on the "version" field.
-func VersionContains(v string) predicate.AIModel {
-	return predicate.AIModel(sql.FieldContains(FieldVersion, v))
-}
-
-// VersionHasPrefix applies the HasPrefix predicate on the "version" field.
-func VersionHasPrefix(v string) predicate.AIModel {
-	return predicate.AIModel(sql.FieldHasPrefix(FieldVersion, v))
-}
-
-// VersionHasSuffix applies the HasSuffix predicate on the "version" field.
-func VersionHasSuffix(v string) predicate.AIModel {
-	return predicate.AIModel(sql.FieldHasSuffix(FieldVersion, v))
-}
-
-// VersionIsNil applies the IsNil predicate on the "version" field.
-func VersionIsNil() predicate.AIModel {
-	return predicate.AIModel(sql.FieldIsNull(FieldVersion))
-}
-
-// VersionNotNil applies the NotNil predicate on the "version" field.
-func VersionNotNil() predicate.AIModel {
-	return predicate.AIModel(sql.FieldNotNull(FieldVersion))
-}
-
-// VersionEqualFold applies the EqualFold predicate on the "version" field.
-func VersionEqualFold(v string) predicate.AIModel {
-	return predicate.AIModel(sql.FieldEqualFold(FieldVersion, v))
-}
-
-// VersionContainsFold applies the ContainsFold predicate on the "version" field.
-func VersionContainsFold(v string) predicate.AIModel {
-	return predicate.AIModel(sql.FieldContainsFold(FieldVersion, v))
 }
 
 // NameEQ applies the EQ predicate on the "name" field.
@@ -444,6 +489,16 @@ func URLHasSuffix(v string) predicate.AIModel {
 	return predicate.AIModel(sql.FieldHasSuffix(FieldURL, v))
 }
 
+// URLIsNil applies the IsNil predicate on the "url" field.
+func URLIsNil() predicate.AIModel {
+	return predicate.AIModel(sql.FieldIsNull(FieldURL))
+}
+
+// URLNotNil applies the NotNil predicate on the "url" field.
+func URLNotNil() predicate.AIModel {
+	return predicate.AIModel(sql.FieldNotNull(FieldURL))
+}
+
 // URLEqualFold applies the EqualFold predicate on the "url" field.
 func URLEqualFold(v string) predicate.AIModel {
 	return predicate.AIModel(sql.FieldEqualFold(FieldURL, v))
@@ -462,26 +517,6 @@ func SupportsMcpEQ(v bool) predicate.AIModel {
 // SupportsMcpNEQ applies the NEQ predicate on the "supports_mcp" field.
 func SupportsMcpNEQ(v bool) predicate.AIModel {
 	return predicate.AIModel(sql.FieldNEQ(FieldSupportsMcp, v))
-}
-
-// StatusEQ applies the EQ predicate on the "status" field.
-func StatusEQ(v Status) predicate.AIModel {
-	return predicate.AIModel(sql.FieldEQ(FieldStatus, v))
-}
-
-// StatusNEQ applies the NEQ predicate on the "status" field.
-func StatusNEQ(v Status) predicate.AIModel {
-	return predicate.AIModel(sql.FieldNEQ(FieldStatus, v))
-}
-
-// StatusIn applies the In predicate on the "status" field.
-func StatusIn(vs ...Status) predicate.AIModel {
-	return predicate.AIModel(sql.FieldIn(FieldStatus, vs...))
-}
-
-// StatusNotIn applies the NotIn predicate on the "status" field.
-func StatusNotIn(vs ...Status) predicate.AIModel {
-	return predicate.AIModel(sql.FieldNotIn(FieldStatus, vs...))
 }
 
 // APIKeyEQ applies the EQ predicate on the "api_key" field.
@@ -557,6 +592,26 @@ func APIKeyEqualFold(v string) predicate.AIModel {
 // APIKeyContainsFold applies the ContainsFold predicate on the "api_key" field.
 func APIKeyContainsFold(v string) predicate.AIModel {
 	return predicate.AIModel(sql.FieldContainsFold(FieldAPIKey, v))
+}
+
+// StatusEQ applies the EQ predicate on the "status" field.
+func StatusEQ(v Status) predicate.AIModel {
+	return predicate.AIModel(sql.FieldEQ(FieldStatus, v))
+}
+
+// StatusNEQ applies the NEQ predicate on the "status" field.
+func StatusNEQ(v Status) predicate.AIModel {
+	return predicate.AIModel(sql.FieldNEQ(FieldStatus, v))
+}
+
+// StatusIn applies the In predicate on the "status" field.
+func StatusIn(vs ...Status) predicate.AIModel {
+	return predicate.AIModel(sql.FieldIn(FieldStatus, vs...))
+}
+
+// StatusNotIn applies the NotIn predicate on the "status" field.
+func StatusNotIn(vs ...Status) predicate.AIModel {
+	return predicate.AIModel(sql.FieldNotIn(FieldStatus, vs...))
 }
 
 // And groups predicates with the AND operator between them.

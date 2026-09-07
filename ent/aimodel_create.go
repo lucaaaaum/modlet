@@ -32,14 +32,28 @@ func (_c *AIModelCreate) SetModel(v string) *AIModelCreate {
 	return _c
 }
 
+// SetModelTag sets the "model_tag" field.
+func (_c *AIModelCreate) SetModelTag(v string) *AIModelCreate {
+	_c.mutation.SetModelTag(v)
+	return _c
+}
+
+// SetNillableModelTag sets the "model_tag" field if the given value is not nil.
+func (_c *AIModelCreate) SetNillableModelTag(v *string) *AIModelCreate {
+	if v != nil {
+		_c.SetModelTag(*v)
+	}
+	return _c
+}
+
 // SetVersion sets the "version" field.
-func (_c *AIModelCreate) SetVersion(v string) *AIModelCreate {
+func (_c *AIModelCreate) SetVersion(v int) *AIModelCreate {
 	_c.mutation.SetVersion(v)
 	return _c
 }
 
 // SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *AIModelCreate) SetNillableVersion(v *string) *AIModelCreate {
+func (_c *AIModelCreate) SetNillableVersion(v *int) *AIModelCreate {
 	if v != nil {
 		_c.SetVersion(*v)
 	}
@@ -72,6 +86,14 @@ func (_c *AIModelCreate) SetURL(v string) *AIModelCreate {
 	return _c
 }
 
+// SetNillableURL sets the "url" field if the given value is not nil.
+func (_c *AIModelCreate) SetNillableURL(v *string) *AIModelCreate {
+	if v != nil {
+		_c.SetURL(*v)
+	}
+	return _c
+}
+
 // SetSupportsMcp sets the "supports_mcp" field.
 func (_c *AIModelCreate) SetSupportsMcp(v bool) *AIModelCreate {
 	_c.mutation.SetSupportsMcp(v)
@@ -86,20 +108,6 @@ func (_c *AIModelCreate) SetNillableSupportsMcp(v *bool) *AIModelCreate {
 	return _c
 }
 
-// SetStatus sets the "status" field.
-func (_c *AIModelCreate) SetStatus(v aimodel.Status) *AIModelCreate {
-	_c.mutation.SetStatus(v)
-	return _c
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_c *AIModelCreate) SetNillableStatus(v *aimodel.Status) *AIModelCreate {
-	if v != nil {
-		_c.SetStatus(*v)
-	}
-	return _c
-}
-
 // SetAPIKey sets the "api_key" field.
 func (_c *AIModelCreate) SetAPIKey(v string) *AIModelCreate {
 	_c.mutation.SetAPIKey(v)
@@ -110,6 +118,20 @@ func (_c *AIModelCreate) SetAPIKey(v string) *AIModelCreate {
 func (_c *AIModelCreate) SetNillableAPIKey(v *string) *AIModelCreate {
 	if v != nil {
 		_c.SetAPIKey(*v)
+	}
+	return _c
+}
+
+// SetStatus sets the "status" field.
+func (_c *AIModelCreate) SetStatus(v aimodel.Status) *AIModelCreate {
+	_c.mutation.SetStatus(v)
+	return _c
+}
+
+// SetNillableStatus sets the "status" field if the given value is not nil.
+func (_c *AIModelCreate) SetNillableStatus(v *aimodel.Status) *AIModelCreate {
+	if v != nil {
+		_c.SetStatus(*v)
 	}
 	return _c
 }
@@ -163,6 +185,10 @@ func (_c *AIModelCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *AIModelCreate) defaults() {
+	if _, ok := _c.mutation.Version(); !ok {
+		v := aimodel.DefaultVersion
+		_c.mutation.SetVersion(v)
+	}
 	if _, ok := _c.mutation.SupportsMcp(); !ok {
 		v := aimodel.DefaultSupportsMcp
 		_c.mutation.SetSupportsMcp(v)
@@ -195,20 +221,15 @@ func (_c *AIModelCreate) check() error {
 			return &ValidationError{Name: "model", err: fmt.Errorf(`ent: validator failed for field "AIModel.model": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`ent: missing required field "AIModel.version"`)}
+	}
 	if _, ok := _c.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "AIModel.name"`)}
 	}
 	if v, ok := _c.mutation.Name(); ok {
 		if err := aimodel.NameValidator(v); err != nil {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "AIModel.name": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.URL(); !ok {
-		return &ValidationError{Name: "url", err: errors.New(`ent: missing required field "AIModel.url"`)}
-	}
-	if v, ok := _c.mutation.URL(); ok {
-		if err := aimodel.URLValidator(v); err != nil {
-			return &ValidationError{Name: "url", err: fmt.Errorf(`ent: validator failed for field "AIModel.url": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.SupportsMcp(); !ok {
@@ -265,8 +286,12 @@ func (_c *AIModelCreate) createSpec() (*AIModel, *sqlgraph.CreateSpec) {
 		_spec.SetField(aimodel.FieldModel, field.TypeString, value)
 		_node.Model = value
 	}
+	if value, ok := _c.mutation.ModelTag(); ok {
+		_spec.SetField(aimodel.FieldModelTag, field.TypeString, value)
+		_node.ModelTag = value
+	}
 	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(aimodel.FieldVersion, field.TypeString, value)
+		_spec.SetField(aimodel.FieldVersion, field.TypeInt, value)
 		_node.Version = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
@@ -285,13 +310,13 @@ func (_c *AIModelCreate) createSpec() (*AIModel, *sqlgraph.CreateSpec) {
 		_spec.SetField(aimodel.FieldSupportsMcp, field.TypeBool, value)
 		_node.SupportsMcp = value
 	}
-	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(aimodel.FieldStatus, field.TypeEnum, value)
-		_node.Status = value
-	}
 	if value, ok := _c.mutation.APIKey(); ok {
 		_spec.SetField(aimodel.FieldAPIKey, field.TypeString, value)
 		_node.APIKey = value
+	}
+	if value, ok := _c.mutation.Status(); ok {
+		_spec.SetField(aimodel.FieldStatus, field.TypeEnum, value)
+		_node.Status = value
 	}
 	return _node, _spec
 }

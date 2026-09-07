@@ -27,116 +27,6 @@ func (_u *AIModelUpdate) Where(ps ...predicate.AIModel) *AIModelUpdate {
 	return _u
 }
 
-// SetProvider sets the "provider" field.
-func (_u *AIModelUpdate) SetProvider(v aimodel.Provider) *AIModelUpdate {
-	_u.mutation.SetProvider(v)
-	return _u
-}
-
-// SetNillableProvider sets the "provider" field if the given value is not nil.
-func (_u *AIModelUpdate) SetNillableProvider(v *aimodel.Provider) *AIModelUpdate {
-	if v != nil {
-		_u.SetProvider(*v)
-	}
-	return _u
-}
-
-// SetModel sets the "model" field.
-func (_u *AIModelUpdate) SetModel(v string) *AIModelUpdate {
-	_u.mutation.SetModel(v)
-	return _u
-}
-
-// SetNillableModel sets the "model" field if the given value is not nil.
-func (_u *AIModelUpdate) SetNillableModel(v *string) *AIModelUpdate {
-	if v != nil {
-		_u.SetModel(*v)
-	}
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *AIModelUpdate) SetVersion(v string) *AIModelUpdate {
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *AIModelUpdate) SetNillableVersion(v *string) *AIModelUpdate {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// ClearVersion clears the value of the "version" field.
-func (_u *AIModelUpdate) ClearVersion() *AIModelUpdate {
-	_u.mutation.ClearVersion()
-	return _u
-}
-
-// SetName sets the "name" field.
-func (_u *AIModelUpdate) SetName(v string) *AIModelUpdate {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *AIModelUpdate) SetNillableName(v *string) *AIModelUpdate {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
-// SetDescription sets the "description" field.
-func (_u *AIModelUpdate) SetDescription(v string) *AIModelUpdate {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *AIModelUpdate) SetNillableDescription(v *string) *AIModelUpdate {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *AIModelUpdate) ClearDescription() *AIModelUpdate {
-	_u.mutation.ClearDescription()
-	return _u
-}
-
-// SetURL sets the "url" field.
-func (_u *AIModelUpdate) SetURL(v string) *AIModelUpdate {
-	_u.mutation.SetURL(v)
-	return _u
-}
-
-// SetNillableURL sets the "url" field if the given value is not nil.
-func (_u *AIModelUpdate) SetNillableURL(v *string) *AIModelUpdate {
-	if v != nil {
-		_u.SetURL(*v)
-	}
-	return _u
-}
-
-// SetSupportsMcp sets the "supports_mcp" field.
-func (_u *AIModelUpdate) SetSupportsMcp(v bool) *AIModelUpdate {
-	_u.mutation.SetSupportsMcp(v)
-	return _u
-}
-
-// SetNillableSupportsMcp sets the "supports_mcp" field if the given value is not nil.
-func (_u *AIModelUpdate) SetNillableSupportsMcp(v *bool) *AIModelUpdate {
-	if v != nil {
-		_u.SetSupportsMcp(*v)
-	}
-	return _u
-}
-
 // SetStatus sets the "status" field.
 func (_u *AIModelUpdate) SetStatus(v aimodel.Status) *AIModelUpdate {
 	_u.mutation.SetStatus(v)
@@ -148,26 +38,6 @@ func (_u *AIModelUpdate) SetNillableStatus(v *aimodel.Status) *AIModelUpdate {
 	if v != nil {
 		_u.SetStatus(*v)
 	}
-	return _u
-}
-
-// SetAPIKey sets the "api_key" field.
-func (_u *AIModelUpdate) SetAPIKey(v string) *AIModelUpdate {
-	_u.mutation.SetAPIKey(v)
-	return _u
-}
-
-// SetNillableAPIKey sets the "api_key" field if the given value is not nil.
-func (_u *AIModelUpdate) SetNillableAPIKey(v *string) *AIModelUpdate {
-	if v != nil {
-		_u.SetAPIKey(*v)
-	}
-	return _u
-}
-
-// ClearAPIKey clears the value of the "api_key" field.
-func (_u *AIModelUpdate) ClearAPIKey() *AIModelUpdate {
-	_u.mutation.ClearAPIKey()
 	return _u
 }
 
@@ -205,26 +75,6 @@ func (_u *AIModelUpdate) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *AIModelUpdate) check() error {
-	if v, ok := _u.mutation.Provider(); ok {
-		if err := aimodel.ProviderValidator(v); err != nil {
-			return &ValidationError{Name: "provider", err: fmt.Errorf(`ent: validator failed for field "AIModel.provider": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Model(); ok {
-		if err := aimodel.ModelValidator(v); err != nil {
-			return &ValidationError{Name: "model", err: fmt.Errorf(`ent: validator failed for field "AIModel.model": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Name(); ok {
-		if err := aimodel.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "AIModel.name": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.URL(); ok {
-		if err := aimodel.URLValidator(v); err != nil {
-			return &ValidationError{Name: "url", err: fmt.Errorf(`ent: validator failed for field "AIModel.url": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := aimodel.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "AIModel.status": %w`, err)}
@@ -245,41 +95,20 @@ func (_u *AIModelUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			}
 		}
 	}
-	if value, ok := _u.mutation.Provider(); ok {
-		_spec.SetField(aimodel.FieldProvider, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.Model(); ok {
-		_spec.SetField(aimodel.FieldModel, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(aimodel.FieldVersion, field.TypeString, value)
-	}
-	if _u.mutation.VersionCleared() {
-		_spec.ClearField(aimodel.FieldVersion, field.TypeString)
-	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(aimodel.FieldName, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(aimodel.FieldDescription, field.TypeString, value)
+	if _u.mutation.ModelTagCleared() {
+		_spec.ClearField(aimodel.FieldModelTag, field.TypeString)
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(aimodel.FieldDescription, field.TypeString)
 	}
-	if value, ok := _u.mutation.URL(); ok {
-		_spec.SetField(aimodel.FieldURL, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.SupportsMcp(); ok {
-		_spec.SetField(aimodel.FieldSupportsMcp, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(aimodel.FieldStatus, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.APIKey(); ok {
-		_spec.SetField(aimodel.FieldAPIKey, field.TypeString, value)
+	if _u.mutation.URLCleared() {
+		_spec.ClearField(aimodel.FieldURL, field.TypeString)
 	}
 	if _u.mutation.APIKeyCleared() {
 		_spec.ClearField(aimodel.FieldAPIKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.Status(); ok {
+		_spec.SetField(aimodel.FieldStatus, field.TypeEnum, value)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -301,116 +130,6 @@ type AIModelUpdateOne struct {
 	mutation *AIModelMutation
 }
 
-// SetProvider sets the "provider" field.
-func (_u *AIModelUpdateOne) SetProvider(v aimodel.Provider) *AIModelUpdateOne {
-	_u.mutation.SetProvider(v)
-	return _u
-}
-
-// SetNillableProvider sets the "provider" field if the given value is not nil.
-func (_u *AIModelUpdateOne) SetNillableProvider(v *aimodel.Provider) *AIModelUpdateOne {
-	if v != nil {
-		_u.SetProvider(*v)
-	}
-	return _u
-}
-
-// SetModel sets the "model" field.
-func (_u *AIModelUpdateOne) SetModel(v string) *AIModelUpdateOne {
-	_u.mutation.SetModel(v)
-	return _u
-}
-
-// SetNillableModel sets the "model" field if the given value is not nil.
-func (_u *AIModelUpdateOne) SetNillableModel(v *string) *AIModelUpdateOne {
-	if v != nil {
-		_u.SetModel(*v)
-	}
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *AIModelUpdateOne) SetVersion(v string) *AIModelUpdateOne {
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *AIModelUpdateOne) SetNillableVersion(v *string) *AIModelUpdateOne {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// ClearVersion clears the value of the "version" field.
-func (_u *AIModelUpdateOne) ClearVersion() *AIModelUpdateOne {
-	_u.mutation.ClearVersion()
-	return _u
-}
-
-// SetName sets the "name" field.
-func (_u *AIModelUpdateOne) SetName(v string) *AIModelUpdateOne {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *AIModelUpdateOne) SetNillableName(v *string) *AIModelUpdateOne {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
-// SetDescription sets the "description" field.
-func (_u *AIModelUpdateOne) SetDescription(v string) *AIModelUpdateOne {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *AIModelUpdateOne) SetNillableDescription(v *string) *AIModelUpdateOne {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *AIModelUpdateOne) ClearDescription() *AIModelUpdateOne {
-	_u.mutation.ClearDescription()
-	return _u
-}
-
-// SetURL sets the "url" field.
-func (_u *AIModelUpdateOne) SetURL(v string) *AIModelUpdateOne {
-	_u.mutation.SetURL(v)
-	return _u
-}
-
-// SetNillableURL sets the "url" field if the given value is not nil.
-func (_u *AIModelUpdateOne) SetNillableURL(v *string) *AIModelUpdateOne {
-	if v != nil {
-		_u.SetURL(*v)
-	}
-	return _u
-}
-
-// SetSupportsMcp sets the "supports_mcp" field.
-func (_u *AIModelUpdateOne) SetSupportsMcp(v bool) *AIModelUpdateOne {
-	_u.mutation.SetSupportsMcp(v)
-	return _u
-}
-
-// SetNillableSupportsMcp sets the "supports_mcp" field if the given value is not nil.
-func (_u *AIModelUpdateOne) SetNillableSupportsMcp(v *bool) *AIModelUpdateOne {
-	if v != nil {
-		_u.SetSupportsMcp(*v)
-	}
-	return _u
-}
-
 // SetStatus sets the "status" field.
 func (_u *AIModelUpdateOne) SetStatus(v aimodel.Status) *AIModelUpdateOne {
 	_u.mutation.SetStatus(v)
@@ -422,26 +141,6 @@ func (_u *AIModelUpdateOne) SetNillableStatus(v *aimodel.Status) *AIModelUpdateO
 	if v != nil {
 		_u.SetStatus(*v)
 	}
-	return _u
-}
-
-// SetAPIKey sets the "api_key" field.
-func (_u *AIModelUpdateOne) SetAPIKey(v string) *AIModelUpdateOne {
-	_u.mutation.SetAPIKey(v)
-	return _u
-}
-
-// SetNillableAPIKey sets the "api_key" field if the given value is not nil.
-func (_u *AIModelUpdateOne) SetNillableAPIKey(v *string) *AIModelUpdateOne {
-	if v != nil {
-		_u.SetAPIKey(*v)
-	}
-	return _u
-}
-
-// ClearAPIKey clears the value of the "api_key" field.
-func (_u *AIModelUpdateOne) ClearAPIKey() *AIModelUpdateOne {
-	_u.mutation.ClearAPIKey()
 	return _u
 }
 
@@ -492,26 +191,6 @@ func (_u *AIModelUpdateOne) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *AIModelUpdateOne) check() error {
-	if v, ok := _u.mutation.Provider(); ok {
-		if err := aimodel.ProviderValidator(v); err != nil {
-			return &ValidationError{Name: "provider", err: fmt.Errorf(`ent: validator failed for field "AIModel.provider": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Model(); ok {
-		if err := aimodel.ModelValidator(v); err != nil {
-			return &ValidationError{Name: "model", err: fmt.Errorf(`ent: validator failed for field "AIModel.model": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Name(); ok {
-		if err := aimodel.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "AIModel.name": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.URL(); ok {
-		if err := aimodel.URLValidator(v); err != nil {
-			return &ValidationError{Name: "url", err: fmt.Errorf(`ent: validator failed for field "AIModel.url": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := aimodel.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "AIModel.status": %w`, err)}
@@ -549,41 +228,20 @@ func (_u *AIModelUpdateOne) sqlSave(ctx context.Context) (_node *AIModel, err er
 			}
 		}
 	}
-	if value, ok := _u.mutation.Provider(); ok {
-		_spec.SetField(aimodel.FieldProvider, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.Model(); ok {
-		_spec.SetField(aimodel.FieldModel, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(aimodel.FieldVersion, field.TypeString, value)
-	}
-	if _u.mutation.VersionCleared() {
-		_spec.ClearField(aimodel.FieldVersion, field.TypeString)
-	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(aimodel.FieldName, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(aimodel.FieldDescription, field.TypeString, value)
+	if _u.mutation.ModelTagCleared() {
+		_spec.ClearField(aimodel.FieldModelTag, field.TypeString)
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(aimodel.FieldDescription, field.TypeString)
 	}
-	if value, ok := _u.mutation.URL(); ok {
-		_spec.SetField(aimodel.FieldURL, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.SupportsMcp(); ok {
-		_spec.SetField(aimodel.FieldSupportsMcp, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(aimodel.FieldStatus, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.APIKey(); ok {
-		_spec.SetField(aimodel.FieldAPIKey, field.TypeString, value)
+	if _u.mutation.URLCleared() {
+		_spec.ClearField(aimodel.FieldURL, field.TypeString)
 	}
 	if _u.mutation.APIKeyCleared() {
 		_spec.ClearField(aimodel.FieldAPIKey, field.TypeString)
+	}
+	if value, ok := _u.mutation.Status(); ok {
+		_spec.SetField(aimodel.FieldStatus, field.TypeEnum, value)
 	}
 	_node = &AIModel{config: _u.config}
 	_spec.Assign = _node.assignValues
