@@ -2700,6 +2700,8 @@ type ReportMutation struct {
 	reviews            map[uuid.UUID]struct{}
 	removedreviews     map[uuid.UUID]struct{}
 	clearedreviews     bool
+	ai_model           *uuid.UUID
+	clearedai_model    bool
 	done               bool
 	oldValue           func(context.Context) (*Report, error)
 	predicates         []predicate.Report
@@ -3213,6 +3215,45 @@ func (m *ReportMutation) ResetReviews() {
 	m.removedreviews = nil
 }
 
+// SetAiModelID sets the "ai_model" edge to the AIModel entity by id.
+func (m *ReportMutation) SetAiModelID(id uuid.UUID) {
+	m.ai_model = &id
+}
+
+// ClearAiModel clears the "ai_model" edge to the AIModel entity.
+func (m *ReportMutation) ClearAiModel() {
+	m.clearedai_model = true
+}
+
+// AiModelCleared reports if the "ai_model" edge to the AIModel entity was cleared.
+func (m *ReportMutation) AiModelCleared() bool {
+	return m.clearedai_model
+}
+
+// AiModelID returns the "ai_model" edge ID in the mutation.
+func (m *ReportMutation) AiModelID() (id uuid.UUID, exists bool) {
+	if m.ai_model != nil {
+		return *m.ai_model, true
+	}
+	return
+}
+
+// AiModelIDs returns the "ai_model" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AiModelID instead. It exists only for internal usage by the builders.
+func (m *ReportMutation) AiModelIDs() (ids []uuid.UUID) {
+	if id := m.ai_model; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAiModel resets all changes to the "ai_model" edge.
+func (m *ReportMutation) ResetAiModel() {
+	m.ai_model = nil
+	m.clearedai_model = false
+}
+
 // Where appends a list predicates to the ReportMutation builder.
 func (m *ReportMutation) Where(ps ...predicate.Report) {
 	m.predicates = append(m.predicates, ps...)
@@ -3446,7 +3487,7 @@ func (m *ReportMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ReportMutation) AddedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.mcp_servers != nil {
 		edges = append(edges, report.EdgeMcpServers)
 	}
@@ -3455,6 +3496,9 @@ func (m *ReportMutation) AddedEdges() []string {
 	}
 	if m.reviews != nil {
 		edges = append(edges, report.EdgeReviews)
+	}
+	if m.ai_model != nil {
+		edges = append(edges, report.EdgeAiModel)
 	}
 	return edges
 }
@@ -3479,13 +3523,17 @@ func (m *ReportMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case report.EdgeAiModel:
+		if id := m.ai_model; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ReportMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.removedmcp_servers != nil {
 		edges = append(edges, report.EdgeMcpServers)
 	}
@@ -3517,7 +3565,7 @@ func (m *ReportMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ReportMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.clearedmcp_servers {
 		edges = append(edges, report.EdgeMcpServers)
 	}
@@ -3526,6 +3574,9 @@ func (m *ReportMutation) ClearedEdges() []string {
 	}
 	if m.clearedreviews {
 		edges = append(edges, report.EdgeReviews)
+	}
+	if m.clearedai_model {
+		edges = append(edges, report.EdgeAiModel)
 	}
 	return edges
 }
@@ -3540,6 +3591,8 @@ func (m *ReportMutation) EdgeCleared(name string) bool {
 		return m.clearedcategory
 	case report.EdgeReviews:
 		return m.clearedreviews
+	case report.EdgeAiModel:
+		return m.clearedai_model
 	}
 	return false
 }
@@ -3550,6 +3603,9 @@ func (m *ReportMutation) ClearEdge(name string) error {
 	switch name {
 	case report.EdgeCategory:
 		m.ClearCategory()
+		return nil
+	case report.EdgeAiModel:
+		m.ClearAiModel()
 		return nil
 	}
 	return fmt.Errorf("unknown Report unique edge %s", name)
@@ -3567,6 +3623,9 @@ func (m *ReportMutation) ResetEdge(name string) error {
 		return nil
 	case report.EdgeReviews:
 		m.ResetReviews()
+		return nil
+	case report.EdgeAiModel:
+		m.ResetAiModel()
 		return nil
 	}
 	return fmt.Errorf("unknown Report edge %s", name)

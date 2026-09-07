@@ -15,7 +15,7 @@ var (
 		{Name: "model", Type: field.TypeString},
 		{Name: "model_tag", Type: field.TypeString, Nullable: true},
 		{Name: "version", Type: field.TypeInt, Default: 1},
-		{Name: "name", Type: field.TypeString, Unique: true},
+		{Name: "name", Type: field.TypeString},
 		{Name: "description", Type: field.TypeString, Nullable: true},
 		{Name: "url", Type: field.TypeString, Nullable: true},
 		{Name: "supports_mcp", Type: field.TypeBool, Default: false},
@@ -94,6 +94,7 @@ var (
 		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "resolved", "canceled"}, Default: "pending"},
 		{Name: "report_category", Type: field.TypeUUID, Nullable: true},
+		{Name: "report_ai_model", Type: field.TypeUUID},
 	}
 	// ReportsTable holds the schema information for the "reports" table.
 	ReportsTable = &schema.Table{
@@ -106,6 +107,12 @@ var (
 				Columns:    []*schema.Column{ReportsColumns[7]},
 				RefColumns: []*schema.Column{ReportCategoriesColumns[0]},
 				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "reports_ai_models_ai_model",
+				Columns:    []*schema.Column{ReportsColumns[8]},
+				RefColumns: []*schema.Column{AiModelsColumns[0]},
+				OnDelete:   schema.NoAction,
 			},
 		},
 	}
@@ -192,6 +199,7 @@ func init() {
 	McpToolsTable.ForeignKeys[0].RefTable = McpServersTable
 	McpToolCallsTable.ForeignKeys[0].RefTable = McpToolsTable
 	ReportsTable.ForeignKeys[0].RefTable = ReportCategoriesTable
+	ReportsTable.ForeignKeys[1].RefTable = AiModelsTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable
 	ReviewsTable.ForeignKeys[1].RefTable = AiModelsTable
 	ReportMcpServersTable.ForeignKeys[0].RefTable = ReportsTable

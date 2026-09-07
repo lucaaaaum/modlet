@@ -5,6 +5,6 @@ package runtime
 // The schema-stitching logic is generated in modlet/ent/runtime.go
 
 const (
-	Version = "0.14.6"                                              // Version of ent codegen.
-	Sum     = "sha256-pkD8MYyinvuKCtSpHGfFE9y8GRP40qdeyjhB32yeiK4=" // Sum of ent codegen.
+	Version = "v0.14.6"                                         // Version of ent codegen.
+	Sum     = "h1:/f2696BpwuWAEEG6PVGWflg6+Inrpq4pRWuNlWz/Skk=" // Sum of ent codegen.
 )

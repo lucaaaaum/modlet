@@ -5,6 +5,7 @@ package ent
 import (
 	"encoding/json"
 	"fmt"
+	"modlet/ent/aimodel"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 	"strings"
@@ -36,6 +37,7 @@ type Report struct {
 	// The values are being populated by the ReportQuery when eager-loading is set.
 	Edges           ReportEdges `json:"edges"`
 	report_category *uuid.UUID
+	report_ai_model *uuid.UUID
 	selectValues    sql.SelectValues
 }
 
@@ -47,9 +49,11 @@ type ReportEdges struct {
 	Category *ReportCategory `json:"category,omitempty"`
 	// Reviews holds the value of the reviews edge.
 	Reviews []*Review `json:"reviews,omitempty"`
+	// AiModel holds the value of the ai_model edge.
+	AiModel *AIModel `json:"ai_model,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [3]bool
+	loadedTypes [4]bool
 }
 
 // McpServersOrErr returns the McpServers value or an error if the edge
@@ -81,6 +85,17 @@ func (e ReportEdges) ReviewsOrErr() ([]*Review, error) {
 	return nil, &NotLoadedError{edge: "reviews"}
 }
 
+// AiModelOrErr returns the AiModel value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ReportEdges) AiModelOrErr() (*AIModel, error) {
+	if e.AiModel != nil {
+		return e.AiModel, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: aimodel.Label}
+	}
+	return nil, &NotLoadedError{edge: "ai_model"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Report) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
@@ -95,6 +110,8 @@ func (*Report) scanValues(columns []string) ([]any, error) {
 		case report.FieldID:
 			values[i] = new(uuid.UUID)
 		case report.ForeignKeys[0]: // report_category
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case report.ForeignKeys[1]: // report_ai_model
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
@@ -164,6 +181,13 @@ func (_m *Report) assignValues(columns []string, values []any) error {
 				_m.report_category = new(uuid.UUID)
 				*_m.report_category = *value.S.(*uuid.UUID)
 			}
+		case report.ForeignKeys[1]:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field report_ai_model", values[i])
+			} else if value.Valid {
+				_m.report_ai_model = new(uuid.UUID)
+				*_m.report_ai_model = *value.S.(*uuid.UUID)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -190,6 +214,11 @@ func (_m *Report) QueryCategory() *ReportCategoryQuery {
 // QueryReviews queries the "reviews" edge of the Report entity.
 func (_m *Report) QueryReviews() *ReviewQuery {
 	return NewReportClient(_m.config).QueryReviews(_m)
+}
+
+// QueryAiModel queries the "ai_model" edge of the Report entity.
+func (_m *Report) QueryAiModel() *AIModelQuery {
+	return NewReportClient(_m.config).QueryAiModel(_m)
 }
 
 // Update returns a builder for updating this Report.
