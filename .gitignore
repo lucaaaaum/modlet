@@ -1,4 +1,5 @@
 *.db
+.env
 
 # Created by https://www.toptal.com/developers/gitignore/api/go,goland+all,git,direnv
 # Edit at https://www.toptal.com/developers/gitignore?templates=go,goland+all,git,direnv
