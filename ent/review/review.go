@@ -23,6 +23,8 @@ const (
 	FieldStatus = "status"
 	// EdgeReport holds the string denoting the report edge name in mutations.
 	EdgeReport = "report"
+	// EdgeAiModel holds the string denoting the ai_model edge name in mutations.
+	EdgeAiModel = "ai_model"
 	// Table holds the table name of the review in the database.
 	Table = "reviews"
 	// ReportTable is the table that holds the report relation/edge.
@@ -31,7 +33,14 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "report" package.
 	ReportInverseTable = "reports"
 	// ReportColumn is the table column denoting the report relation/edge.
-	ReportColumn = "report_review"
+	ReportColumn = "report_reviews"
+	// AiModelTable is the table that holds the ai_model relation/edge.
+	AiModelTable = "reviews"
+	// AiModelInverseTable is the table name for the AIModel entity.
+	// It exists in this package in order to avoid circular dependency with the "aimodel" package.
+	AiModelInverseTable = "ai_models"
+	// AiModelColumn is the table column denoting the ai_model relation/edge.
+	AiModelColumn = "review_ai_model"
 )
 
 // Columns holds all SQL columns for review fields.
@@ -45,7 +54,8 @@ var Columns = []string{
 // ForeignKeys holds the SQL foreign-keys that are owned by the "reviews"
 // table and are not defined as standalone fields in the schema.
 var ForeignKeys = []string{
-	"report_review",
+	"report_reviews",
+	"review_ai_model",
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -128,10 +138,24 @@ func ByReportField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newReportStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByAiModelField orders the results by ai_model field.
+func ByAiModelField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newAiModelStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newReportStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ReportInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2O, true, ReportTable, ReportColumn),
+		sqlgraph.Edge(sqlgraph.M2O, true, ReportTable, ReportColumn),
+	)
+}
+func newAiModelStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(AiModelInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, AiModelTable, AiModelColumn),
 	)
 }

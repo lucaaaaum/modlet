@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"modlet/ent/mcpserver"
+	"modlet/ent/mcptool"
 	"modlet/ent/report"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -88,6 +89,21 @@ func (_c *MCPServerCreate) AddReport(v ...*Report) *MCPServerCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddReportIDs(ids...)
+}
+
+// AddMcpToolIDs adds the "mcp_tool" edge to the MCPTool entity by IDs.
+func (_c *MCPServerCreate) AddMcpToolIDs(ids ...uuid.UUID) *MCPServerCreate {
+	_c.mutation.AddMcpToolIDs(ids...)
+	return _c
+}
+
+// AddMcpTool adds the "mcp_tool" edges to the MCPTool entity.
+func (_c *MCPServerCreate) AddMcpTool(v ...*MCPTool) *MCPServerCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddMcpToolIDs(ids...)
 }
 
 // Mutation returns the MCPServerMutation object of the builder.
@@ -226,6 +242,22 @@ func (_c *MCPServerCreate) createSpec() (*MCPServer, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.McpToolIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   mcpserver.McpToolTable,
+			Columns: []string{mcpserver.McpToolColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(mcptool.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

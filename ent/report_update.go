@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
 	"modlet/ent/predicate"
 	"modlet/ent/report"
@@ -128,34 +127,19 @@ func (_u *ReportUpdate) SetNillableStatus(v *report.Status) *ReportUpdate {
 	return _u
 }
 
-// SetAiModelID sets the "ai_model" edge to the AIModel entity by ID.
-func (_u *ReportUpdate) SetAiModelID(id uuid.UUID) *ReportUpdate {
-	_u.mutation.SetAiModelID(id)
+// AddMcpServerIDs adds the "mcp_servers" edge to the MCPServer entity by IDs.
+func (_u *ReportUpdate) AddMcpServerIDs(ids ...uuid.UUID) *ReportUpdate {
+	_u.mutation.AddMcpServerIDs(ids...)
 	return _u
 }
 
-// SetAiModel sets the "ai_model" edge to the AIModel entity.
-func (_u *ReportUpdate) SetAiModel(v *AIModel) *ReportUpdate {
-	return _u.SetAiModelID(v.ID)
-}
-
-// SetReviewID sets the "review" edge to the Review entity by ID.
-func (_u *ReportUpdate) SetReviewID(id uuid.UUID) *ReportUpdate {
-	_u.mutation.SetReviewID(id)
-	return _u
-}
-
-// SetNillableReviewID sets the "review" edge to the Review entity by ID if the given value is not nil.
-func (_u *ReportUpdate) SetNillableReviewID(id *uuid.UUID) *ReportUpdate {
-	if id != nil {
-		_u = _u.SetReviewID(*id)
+// AddMcpServers adds the "mcp_servers" edges to the MCPServer entity.
+func (_u *ReportUpdate) AddMcpServers(v ...*MCPServer) *ReportUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
 	}
-	return _u
-}
-
-// SetReview sets the "review" edge to the Review entity.
-func (_u *ReportUpdate) SetReview(v *Review) *ReportUpdate {
-	return _u.SetReviewID(v.ID)
+	return _u.AddMcpServerIDs(ids...)
 }
 
 // SetCategoryID sets the "category" edge to the ReportCategory entity by ID.
@@ -177,42 +161,24 @@ func (_u *ReportUpdate) SetCategory(v *ReportCategory) *ReportUpdate {
 	return _u.SetCategoryID(v.ID)
 }
 
-// AddMcpServerIDs adds the "mcp_servers" edge to the MCPServer entity by IDs.
-func (_u *ReportUpdate) AddMcpServerIDs(ids ...uuid.UUID) *ReportUpdate {
-	_u.mutation.AddMcpServerIDs(ids...)
+// AddReviewIDs adds the "reviews" edge to the Review entity by IDs.
+func (_u *ReportUpdate) AddReviewIDs(ids ...uuid.UUID) *ReportUpdate {
+	_u.mutation.AddReviewIDs(ids...)
 	return _u
 }
 
-// AddMcpServers adds the "mcp_servers" edges to the MCPServer entity.
-func (_u *ReportUpdate) AddMcpServers(v ...*MCPServer) *ReportUpdate {
+// AddReviews adds the "reviews" edges to the Review entity.
+func (_u *ReportUpdate) AddReviews(v ...*Review) *ReportUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddMcpServerIDs(ids...)
+	return _u.AddReviewIDs(ids...)
 }
 
 // Mutation returns the ReportMutation object of the builder.
 func (_u *ReportUpdate) Mutation() *ReportMutation {
 	return _u.mutation
-}
-
-// ClearAiModel clears the "ai_model" edge to the AIModel entity.
-func (_u *ReportUpdate) ClearAiModel() *ReportUpdate {
-	_u.mutation.ClearAiModel()
-	return _u
-}
-
-// ClearReview clears the "review" edge to the Review entity.
-func (_u *ReportUpdate) ClearReview() *ReportUpdate {
-	_u.mutation.ClearReview()
-	return _u
-}
-
-// ClearCategory clears the "category" edge to the ReportCategory entity.
-func (_u *ReportUpdate) ClearCategory() *ReportUpdate {
-	_u.mutation.ClearCategory()
-	return _u
 }
 
 // ClearMcpServers clears all "mcp_servers" edges to the MCPServer entity.
@@ -234,6 +200,33 @@ func (_u *ReportUpdate) RemoveMcpServers(v ...*MCPServer) *ReportUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveMcpServerIDs(ids...)
+}
+
+// ClearCategory clears the "category" edge to the ReportCategory entity.
+func (_u *ReportUpdate) ClearCategory() *ReportUpdate {
+	_u.mutation.ClearCategory()
+	return _u
+}
+
+// ClearReviews clears all "reviews" edges to the Review entity.
+func (_u *ReportUpdate) ClearReviews() *ReportUpdate {
+	_u.mutation.ClearReviews()
+	return _u
+}
+
+// RemoveReviewIDs removes the "reviews" edge to Review entities by IDs.
+func (_u *ReportUpdate) RemoveReviewIDs(ids ...uuid.UUID) *ReportUpdate {
+	_u.mutation.RemoveReviewIDs(ids...)
+	return _u
+}
+
+// RemoveReviews removes "reviews" edges to Review entities.
+func (_u *ReportUpdate) RemoveReviews(v ...*Review) *ReportUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReviewIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -274,9 +267,6 @@ func (_u *ReportUpdate) check() error {
 		if err := report.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
-	}
-	if _u.mutation.AiModelCleared() && len(_u.mutation.AiModelIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Report.ai_model"`)
 	}
 	return nil
 }
@@ -322,93 +312,6 @@ func (_u *ReportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
 	}
-	if _u.mutation.AiModelCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   report.AiModelTable,
-			Columns: []string{report.AiModelColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(aimodel.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.AiModelIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   report.AiModelTable,
-			Columns: []string{report.AiModelColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(aimodel.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ReviewCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   report.ReviewTable,
-			Columns: []string{report.ReviewColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ReviewIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   report.ReviewTable,
-			Columns: []string{report.ReviewColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.CategoryCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   report.CategoryTable,
-			Columns: []string{report.CategoryColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(reportcategory.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.CategoryIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   report.CategoryTable,
-			Columns: []string{report.CategoryColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(reportcategory.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	if _u.mutation.McpServersCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
@@ -447,6 +350,80 @@ func (_u *ReportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CategoryCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   report.CategoryTable,
+			Columns: []string{report.CategoryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportcategory.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CategoryIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   report.CategoryTable,
+			Columns: []string{report.CategoryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportcategory.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReviewsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   report.ReviewsTable,
+			Columns: []string{report.ReviewsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReviewsIDs(); len(nodes) > 0 && !_u.mutation.ReviewsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   report.ReviewsTable,
+			Columns: []string{report.ReviewsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReviewsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   report.ReviewsTable,
+			Columns: []string{report.ReviewsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -568,34 +545,19 @@ func (_u *ReportUpdateOne) SetNillableStatus(v *report.Status) *ReportUpdateOne 
 	return _u
 }
 
-// SetAiModelID sets the "ai_model" edge to the AIModel entity by ID.
-func (_u *ReportUpdateOne) SetAiModelID(id uuid.UUID) *ReportUpdateOne {
-	_u.mutation.SetAiModelID(id)
+// AddMcpServerIDs adds the "mcp_servers" edge to the MCPServer entity by IDs.
+func (_u *ReportUpdateOne) AddMcpServerIDs(ids ...uuid.UUID) *ReportUpdateOne {
+	_u.mutation.AddMcpServerIDs(ids...)
 	return _u
 }
 
-// SetAiModel sets the "ai_model" edge to the AIModel entity.
-func (_u *ReportUpdateOne) SetAiModel(v *AIModel) *ReportUpdateOne {
-	return _u.SetAiModelID(v.ID)
-}
-
-// SetReviewID sets the "review" edge to the Review entity by ID.
-func (_u *ReportUpdateOne) SetReviewID(id uuid.UUID) *ReportUpdateOne {
-	_u.mutation.SetReviewID(id)
-	return _u
-}
-
-// SetNillableReviewID sets the "review" edge to the Review entity by ID if the given value is not nil.
-func (_u *ReportUpdateOne) SetNillableReviewID(id *uuid.UUID) *ReportUpdateOne {
-	if id != nil {
-		_u = _u.SetReviewID(*id)
+// AddMcpServers adds the "mcp_servers" edges to the MCPServer entity.
+func (_u *ReportUpdateOne) AddMcpServers(v ...*MCPServer) *ReportUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
 	}
-	return _u
-}
-
-// SetReview sets the "review" edge to the Review entity.
-func (_u *ReportUpdateOne) SetReview(v *Review) *ReportUpdateOne {
-	return _u.SetReviewID(v.ID)
+	return _u.AddMcpServerIDs(ids...)
 }
 
 // SetCategoryID sets the "category" edge to the ReportCategory entity by ID.
@@ -617,42 +579,24 @@ func (_u *ReportUpdateOne) SetCategory(v *ReportCategory) *ReportUpdateOne {
 	return _u.SetCategoryID(v.ID)
 }
 
-// AddMcpServerIDs adds the "mcp_servers" edge to the MCPServer entity by IDs.
-func (_u *ReportUpdateOne) AddMcpServerIDs(ids ...uuid.UUID) *ReportUpdateOne {
-	_u.mutation.AddMcpServerIDs(ids...)
+// AddReviewIDs adds the "reviews" edge to the Review entity by IDs.
+func (_u *ReportUpdateOne) AddReviewIDs(ids ...uuid.UUID) *ReportUpdateOne {
+	_u.mutation.AddReviewIDs(ids...)
 	return _u
 }
 
-// AddMcpServers adds the "mcp_servers" edges to the MCPServer entity.
-func (_u *ReportUpdateOne) AddMcpServers(v ...*MCPServer) *ReportUpdateOne {
+// AddReviews adds the "reviews" edges to the Review entity.
+func (_u *ReportUpdateOne) AddReviews(v ...*Review) *ReportUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddMcpServerIDs(ids...)
+	return _u.AddReviewIDs(ids...)
 }
 
 // Mutation returns the ReportMutation object of the builder.
 func (_u *ReportUpdateOne) Mutation() *ReportMutation {
 	return _u.mutation
-}
-
-// ClearAiModel clears the "ai_model" edge to the AIModel entity.
-func (_u *ReportUpdateOne) ClearAiModel() *ReportUpdateOne {
-	_u.mutation.ClearAiModel()
-	return _u
-}
-
-// ClearReview clears the "review" edge to the Review entity.
-func (_u *ReportUpdateOne) ClearReview() *ReportUpdateOne {
-	_u.mutation.ClearReview()
-	return _u
-}
-
-// ClearCategory clears the "category" edge to the ReportCategory entity.
-func (_u *ReportUpdateOne) ClearCategory() *ReportUpdateOne {
-	_u.mutation.ClearCategory()
-	return _u
 }
 
 // ClearMcpServers clears all "mcp_servers" edges to the MCPServer entity.
@@ -674,6 +618,33 @@ func (_u *ReportUpdateOne) RemoveMcpServers(v ...*MCPServer) *ReportUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveMcpServerIDs(ids...)
+}
+
+// ClearCategory clears the "category" edge to the ReportCategory entity.
+func (_u *ReportUpdateOne) ClearCategory() *ReportUpdateOne {
+	_u.mutation.ClearCategory()
+	return _u
+}
+
+// ClearReviews clears all "reviews" edges to the Review entity.
+func (_u *ReportUpdateOne) ClearReviews() *ReportUpdateOne {
+	_u.mutation.ClearReviews()
+	return _u
+}
+
+// RemoveReviewIDs removes the "reviews" edge to Review entities by IDs.
+func (_u *ReportUpdateOne) RemoveReviewIDs(ids ...uuid.UUID) *ReportUpdateOne {
+	_u.mutation.RemoveReviewIDs(ids...)
+	return _u
+}
+
+// RemoveReviews removes "reviews" edges to Review entities.
+func (_u *ReportUpdateOne) RemoveReviews(v ...*Review) *ReportUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReviewIDs(ids...)
 }
 
 // Where appends a list predicates to the ReportUpdate builder.
@@ -727,9 +698,6 @@ func (_u *ReportUpdateOne) check() error {
 		if err := report.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
-	}
-	if _u.mutation.AiModelCleared() && len(_u.mutation.AiModelIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Report.ai_model"`)
 	}
 	return nil
 }
@@ -792,93 +760,6 @@ func (_u *ReportUpdateOne) sqlSave(ctx context.Context) (_node *Report, err erro
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
 	}
-	if _u.mutation.AiModelCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   report.AiModelTable,
-			Columns: []string{report.AiModelColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(aimodel.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.AiModelIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   report.AiModelTable,
-			Columns: []string{report.AiModelColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(aimodel.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ReviewCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   report.ReviewTable,
-			Columns: []string{report.ReviewColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ReviewIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   report.ReviewTable,
-			Columns: []string{report.ReviewColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.CategoryCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   report.CategoryTable,
-			Columns: []string{report.CategoryColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(reportcategory.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.CategoryIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   report.CategoryTable,
-			Columns: []string{report.CategoryColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(reportcategory.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	if _u.mutation.McpServersCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
@@ -917,6 +798,80 @@ func (_u *ReportUpdateOne) sqlSave(ctx context.Context) (_node *Report, err erro
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CategoryCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   report.CategoryTable,
+			Columns: []string{report.CategoryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportcategory.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CategoryIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   report.CategoryTable,
+			Columns: []string{report.CategoryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportcategory.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReviewsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   report.ReviewsTable,
+			Columns: []string{report.ReviewsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReviewsIDs(); len(nodes) > 0 && !_u.mutation.ReviewsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   report.ReviewsTable,
+			Columns: []string{report.ReviewsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReviewsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   report.ReviewsTable,
+			Columns: []string{report.ReviewsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

@@ -5,6 +5,8 @@ package ent
 import (
 	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
+	"modlet/ent/mcptool"
+	"modlet/ent/mcptoolcall"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 	"modlet/ent/review"
@@ -24,16 +26,16 @@ func init() {
 	aimodelDescModel := aimodelFields[2].Descriptor()
 	// aimodel.ModelValidator is a validator for the "model" field. It is called by the builders before save.
 	aimodel.ModelValidator = aimodelDescModel.Validators[0].(func(string) error)
+	// aimodelDescVersion is the schema descriptor for version field.
+	aimodelDescVersion := aimodelFields[4].Descriptor()
+	// aimodel.DefaultVersion holds the default value on creation for the version field.
+	aimodel.DefaultVersion = aimodelDescVersion.Default.(int)
 	// aimodelDescName is the schema descriptor for name field.
-	aimodelDescName := aimodelFields[4].Descriptor()
+	aimodelDescName := aimodelFields[5].Descriptor()
 	// aimodel.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	aimodel.NameValidator = aimodelDescName.Validators[0].(func(string) error)
-	// aimodelDescURL is the schema descriptor for url field.
-	aimodelDescURL := aimodelFields[6].Descriptor()
-	// aimodel.URLValidator is a validator for the "url" field. It is called by the builders before save.
-	aimodel.URLValidator = aimodelDescURL.Validators[0].(func(string) error)
 	// aimodelDescSupportsMcp is the schema descriptor for supports_mcp field.
-	aimodelDescSupportsMcp := aimodelFields[7].Descriptor()
+	aimodelDescSupportsMcp := aimodelFields[8].Descriptor()
 	// aimodel.DefaultSupportsMcp holds the default value on creation for the supports_mcp field.
 	aimodel.DefaultSupportsMcp = aimodelDescSupportsMcp.Default.(bool)
 	// aimodelDescID is the schema descriptor for id field.
@@ -58,6 +60,62 @@ func init() {
 	mcpserverDescID := mcpserverFields[0].Descriptor()
 	// mcpserver.DefaultID holds the default value on creation for the id field.
 	mcpserver.DefaultID = mcpserverDescID.Default.(func() uuid.UUID)
+	mcptoolFields := schema.MCPTool{}.Fields()
+	_ = mcptoolFields
+	// mcptoolDescName is the schema descriptor for name field.
+	mcptoolDescName := mcptoolFields[1].Descriptor()
+	// mcptool.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	mcptool.NameValidator = func() func(string) error {
+		validators := mcptoolDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// mcptoolDescDescription is the schema descriptor for description field.
+	mcptoolDescDescription := mcptoolFields[2].Descriptor()
+	// mcptool.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
+	mcptool.DescriptionValidator = mcptoolDescDescription.Validators[0].(func(string) error)
+	// mcptoolDescVersion is the schema descriptor for version field.
+	mcptoolDescVersion := mcptoolFields[3].Descriptor()
+	// mcptool.VersionValidator is a validator for the "version" field. It is called by the builders before save.
+	mcptool.VersionValidator = func() func(string) error {
+		validators := mcptoolDescVersion.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(version string) error {
+			for _, fn := range fns {
+				if err := fn(version); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// mcptoolDescID is the schema descriptor for id field.
+	mcptoolDescID := mcptoolFields[0].Descriptor()
+	// mcptool.DefaultID holds the default value on creation for the id field.
+	mcptool.DefaultID = mcptoolDescID.Default.(func() uuid.UUID)
+	mcptoolcallFields := schema.MCPToolCall{}.Fields()
+	_ = mcptoolcallFields
+	// mcptoolcallDescTimestamp is the schema descriptor for timestamp field.
+	mcptoolcallDescTimestamp := mcptoolcallFields[1].Descriptor()
+	// mcptoolcall.DefaultTimestamp holds the default value on creation for the timestamp field.
+	mcptoolcall.DefaultTimestamp = mcptoolcallDescTimestamp.Default.(func() time.Time)
+	// mcptoolcallDescID is the schema descriptor for id field.
+	mcptoolcallDescID := mcptoolcallFields[0].Descriptor()
+	// mcptoolcall.DefaultID holds the default value on creation for the id field.
+	mcptoolcall.DefaultID = mcptoolcallDescID.Default.(func() uuid.UUID)
 	reportFields := schema.Report{}.Fields()
 	_ = reportFields
 	// reportDescPayload is the schema descriptor for payload field.

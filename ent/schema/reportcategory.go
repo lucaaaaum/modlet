@@ -1,7 +1,10 @@
 package schema
 
 import (
+	"modlet/internal/infrastructure/persistence"
+
 	"entgo.io/ent"
+	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 )
@@ -14,10 +17,7 @@ type ReportCategory struct {
 // Fields of the ReportCategory.
 func (ReportCategory) Fields() []ent.Field {
 	return []ent.Field{
-		field.UUID("id", uuid.UUID{}).Default(func() uuid.UUID {
-			id, _ := uuid.NewV7()
-			return id
-		}),
+		field.UUID("id", uuid.UUID{}).Default(persistence.GenerateId),
 		field.String("name").MaxLen(100).Unique(),
 		field.String("description").MaxLen(500).Optional(),
 	}
@@ -25,5 +25,7 @@ func (ReportCategory) Fields() []ent.Field {
 
 // Edges of the ReportCategory.
 func (ReportCategory) Edges() []ent.Edge {
-	return nil
+	return []ent.Edge{
+		edge.From("report", Report.Type).Ref("category"),
+	}
 }

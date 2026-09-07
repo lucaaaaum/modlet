@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"modlet/ent/mcpserver"
+	"modlet/ent/mcptool"
 	"modlet/ent/predicate"
 	"modlet/ent/report"
 
@@ -21,11 +22,12 @@ import (
 // MCPServerQuery is the builder for querying MCPServer entities.
 type MCPServerQuery struct {
 	config
-	ctx        *QueryContext
-	order      []mcpserver.OrderOption
-	inters     []Interceptor
-	predicates []predicate.MCPServer
-	withReport *ReportQuery
+	ctx         *QueryContext
+	order       []mcpserver.OrderOption
+	inters      []Interceptor
+	predicates  []predicate.MCPServer
+	withReport  *ReportQuery
+	withMcpTool *MCPToolQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -77,6 +79,28 @@ func (_q *MCPServerQuery) QueryReport() *ReportQuery {
 			sqlgraph.From(mcpserver.Table, mcpserver.FieldID, selector),
 			sqlgraph.To(report.Table, report.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, true, mcpserver.ReportTable, mcpserver.ReportPrimaryKey...),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryMcpTool chains the current query on the "mcp_tool" edge.
+func (_q *MCPServerQuery) QueryMcpTool() *MCPToolQuery {
+	query := (&MCPToolClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(mcpserver.Table, mcpserver.FieldID, selector),
+			sqlgraph.To(mcptool.Table, mcptool.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, mcpserver.McpToolTable, mcpserver.McpToolColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -271,12 +295,13 @@ func (_q *MCPServerQuery) Clone() *MCPServerQuery {
 		return nil
 	}
 	return &MCPServerQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]mcpserver.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.MCPServer{}, _q.predicates...),
-		withReport: _q.withReport.Clone(),
+		config:      _q.config,
+		ctx:         _q.ctx.Clone(),
+		order:       append([]mcpserver.OrderOption{}, _q.order...),
+		inters:      append([]Interceptor{}, _q.inters...),
+		predicates:  append([]predicate.MCPServer{}, _q.predicates...),
+		withReport:  _q.withReport.Clone(),
+		withMcpTool: _q.withMcpTool.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -291,6 +316,17 @@ func (_q *MCPServerQuery) WithReport(opts ...func(*ReportQuery)) *MCPServerQuery
 		opt(query)
 	}
 	_q.withReport = query
+	return _q
+}
+
+// WithMcpTool tells the query-builder to eager-load the nodes that are connected to
+// the "mcp_tool" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *MCPServerQuery) WithMcpTool(opts ...func(*MCPToolQuery)) *MCPServerQuery {
+	query := (&MCPToolClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withMcpTool = query
 	return _q
 }
 
@@ -372,8 +408,9 @@ func (_q *MCPServerQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*MC
 	var (
 		nodes       = []*MCPServer{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
 			_q.withReport != nil,
+			_q.withMcpTool != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -398,6 +435,13 @@ func (_q *MCPServerQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*MC
 		if err := _q.loadReport(ctx, query, nodes,
 			func(n *MCPServer) { n.Edges.Report = []*Report{} },
 			func(n *MCPServer, e *Report) { n.Edges.Report = append(n.Edges.Report, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withMcpTool; query != nil {
+		if err := _q.loadMcpTool(ctx, query, nodes,
+			func(n *MCPServer) { n.Edges.McpTool = []*MCPTool{} },
+			func(n *MCPServer, e *MCPTool) { n.Edges.McpTool = append(n.Edges.McpTool, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -462,6 +506,37 @@ func (_q *MCPServerQuery) loadReport(ctx context.Context, query *ReportQuery, no
 		for kn := range nodes {
 			assign(kn, n)
 		}
+	}
+	return nil
+}
+func (_q *MCPServerQuery) loadMcpTool(ctx context.Context, query *MCPToolQuery, nodes []*MCPServer, init func(*MCPServer), assign func(*MCPServer, *MCPTool)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*MCPServer)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	query.withFKs = true
+	query.Where(predicate.MCPTool(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(mcpserver.McpToolColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.mcp_tool_mcp_server
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "mcp_tool_mcp_server" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "mcp_tool_mcp_server" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }

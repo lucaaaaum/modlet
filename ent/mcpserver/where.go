@@ -318,6 +318,29 @@ func HasReportWith(preds ...predicate.Report) predicate.MCPServer {
 	})
 }
 
+// HasMcpTool applies the HasEdge predicate on the "mcp_tool" edge.
+func HasMcpTool() predicate.MCPServer {
+	return predicate.MCPServer(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, McpToolTable, McpToolColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasMcpToolWith applies the HasEdge predicate on the "mcp_tool" edge with a given conditions (other predicates).
+func HasMcpToolWith(preds ...predicate.MCPTool) predicate.MCPServer {
+	return predicate.MCPServer(func(s *sql.Selector) {
+		step := newMcpToolStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.MCPServer) predicate.MCPServer {
 	return predicate.MCPServer(sql.AndPredicates(predicates...))

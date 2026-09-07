@@ -13,13 +13,14 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "provider", Type: field.TypeEnum, Enums: []string{"openai", "anthropic", "google", "ollama", "custom"}},
 		{Name: "model", Type: field.TypeString},
-		{Name: "version", Type: field.TypeString, Nullable: true},
+		{Name: "model_tag", Type: field.TypeString, Nullable: true},
+		{Name: "version", Type: field.TypeInt, Default: 1},
 		{Name: "name", Type: field.TypeString, Unique: true},
 		{Name: "description", Type: field.TypeString, Nullable: true},
-		{Name: "url", Type: field.TypeString, Unique: true},
+		{Name: "url", Type: field.TypeString, Nullable: true},
 		{Name: "supports_mcp", Type: field.TypeBool, Default: false},
-		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
 		{Name: "api_key", Type: field.TypeString, Nullable: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
 	}
 	// AiModelsTable holds the schema information for the "ai_models" table.
 	AiModelsTable = &schema.Table{
@@ -41,6 +42,48 @@ var (
 		Columns:    McpServersColumns,
 		PrimaryKey: []*schema.Column{McpServersColumns[0]},
 	}
+	// McpToolsColumns holds the columns for the "mcp_tools" table.
+	McpToolsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "name", Type: field.TypeString, Unique: true, Size: 250},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "version", Type: field.TypeString, Size: 50},
+		{Name: "mcp_tool_mcp_server", Type: field.TypeUUID},
+	}
+	// McpToolsTable holds the schema information for the "mcp_tools" table.
+	McpToolsTable = &schema.Table{
+		Name:       "mcp_tools",
+		Columns:    McpToolsColumns,
+		PrimaryKey: []*schema.Column{McpToolsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "mcp_tools_mcp_servers_mcp_server",
+				Columns:    []*schema.Column{McpToolsColumns[4]},
+				RefColumns: []*schema.Column{McpServersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+	}
+	// McpToolCallsColumns holds the columns for the "mcp_tool_calls" table.
+	McpToolCallsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "timestamp", Type: field.TypeTime},
+		{Name: "mcp_tool_call_mcp_tool", Type: field.TypeUUID},
+	}
+	// McpToolCallsTable holds the schema information for the "mcp_tool_calls" table.
+	McpToolCallsTable = &schema.Table{
+		Name:       "mcp_tool_calls",
+		Columns:    McpToolCallsColumns,
+		PrimaryKey: []*schema.Column{McpToolCallsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "mcp_tool_calls_mcp_tools_mcp_tool",
+				Columns:    []*schema.Column{McpToolCallsColumns[2]},
+				RefColumns: []*schema.Column{McpToolsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+	}
 	// ReportsColumns holds the columns for the "reports" table.
 	ReportsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -50,7 +93,6 @@ var (
 		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "resolved", "canceled"}, Default: "pending"},
-		{Name: "report_ai_model", Type: field.TypeUUID},
 		{Name: "report_category", Type: field.TypeUUID, Nullable: true},
 	}
 	// ReportsTable holds the schema information for the "reports" table.
@@ -60,14 +102,8 @@ var (
 		PrimaryKey: []*schema.Column{ReportsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "reports_ai_models_ai_model",
-				Columns:    []*schema.Column{ReportsColumns[7]},
-				RefColumns: []*schema.Column{AiModelsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
 				Symbol:     "reports_report_categories_category",
-				Columns:    []*schema.Column{ReportsColumns[8]},
+				Columns:    []*schema.Column{ReportsColumns[7]},
 				RefColumns: []*schema.Column{ReportCategoriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -91,7 +127,8 @@ var (
 		{Name: "report_summary", Type: field.TypeString, Size: 500},
 		{Name: "review_summary", Type: field.TypeString, Size: 500},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"inconclusive", "positive", "negative"}, Default: "inconclusive"},
-		{Name: "report_review", Type: field.TypeUUID, Unique: true},
+		{Name: "report_reviews", Type: field.TypeUUID},
+		{Name: "review_ai_model", Type: field.TypeUUID},
 	}
 	// ReviewsTable holds the schema information for the "reviews" table.
 	ReviewsTable = &schema.Table{
@@ -100,9 +137,15 @@ var (
 		PrimaryKey: []*schema.Column{ReviewsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "reviews_reports_review",
+				Symbol:     "reviews_reports_reviews",
 				Columns:    []*schema.Column{ReviewsColumns[4]},
 				RefColumns: []*schema.Column{ReportsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "reviews_ai_models_ai_model",
+				Columns:    []*schema.Column{ReviewsColumns[5]},
+				RefColumns: []*schema.Column{AiModelsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 		},
@@ -136,6 +179,8 @@ var (
 	Tables = []*schema.Table{
 		AiModelsTable,
 		McpServersTable,
+		McpToolsTable,
+		McpToolCallsTable,
 		ReportsTable,
 		ReportCategoriesTable,
 		ReviewsTable,
@@ -144,9 +189,11 @@ var (
 )
 
 func init() {
-	ReportsTable.ForeignKeys[0].RefTable = AiModelsTable
-	ReportsTable.ForeignKeys[1].RefTable = ReportCategoriesTable
+	McpToolsTable.ForeignKeys[0].RefTable = McpServersTable
+	McpToolCallsTable.ForeignKeys[0].RefTable = McpToolsTable
+	ReportsTable.ForeignKeys[0].RefTable = ReportCategoriesTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable
+	ReviewsTable.ForeignKeys[1].RefTable = AiModelsTable
 	ReportMcpServersTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
 }

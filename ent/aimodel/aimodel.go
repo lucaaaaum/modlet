@@ -18,6 +18,8 @@ const (
 	FieldProvider = "provider"
 	// FieldModel holds the string denoting the model field in the database.
 	FieldModel = "model"
+	// FieldModelTag holds the string denoting the model_tag field in the database.
+	FieldModelTag = "model_tag"
 	// FieldVersion holds the string denoting the version field in the database.
 	FieldVersion = "version"
 	// FieldName holds the string denoting the name field in the database.
@@ -28,10 +30,10 @@ const (
 	FieldURL = "url"
 	// FieldSupportsMcp holds the string denoting the supports_mcp field in the database.
 	FieldSupportsMcp = "supports_mcp"
-	// FieldStatus holds the string denoting the status field in the database.
-	FieldStatus = "status"
 	// FieldAPIKey holds the string denoting the api_key field in the database.
 	FieldAPIKey = "api_key"
+	// FieldStatus holds the string denoting the status field in the database.
+	FieldStatus = "status"
 	// Table holds the table name of the aimodel in the database.
 	Table = "ai_models"
 )
@@ -41,13 +43,14 @@ var Columns = []string{
 	FieldID,
 	FieldProvider,
 	FieldModel,
+	FieldModelTag,
 	FieldVersion,
 	FieldName,
 	FieldDescription,
 	FieldURL,
 	FieldSupportsMcp,
-	FieldStatus,
 	FieldAPIKey,
+	FieldStatus,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -63,10 +66,10 @@ func ValidColumn(column string) bool {
 var (
 	// ModelValidator is a validator for the "model" field. It is called by the builders before save.
 	ModelValidator func(string) error
+	// DefaultVersion holds the default value on creation for the "version" field.
+	DefaultVersion int
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
-	// URLValidator is a validator for the "url" field. It is called by the builders before save.
-	URLValidator func(string) error
 	// DefaultSupportsMcp holds the default value on creation for the "supports_mcp" field.
 	DefaultSupportsMcp bool
 	// DefaultID holds the default value on creation for the "id" field.
@@ -143,6 +146,11 @@ func ByModel(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldModel, opts...).ToFunc()
 }
 
+// ByModelTag orders the results by the model_tag field.
+func ByModelTag(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldModelTag, opts...).ToFunc()
+}
+
 // ByVersion orders the results by the version field.
 func ByVersion(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldVersion, opts...).ToFunc()
@@ -168,12 +176,12 @@ func BySupportsMcp(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSupportsMcp, opts...).ToFunc()
 }
 
-// ByStatus orders the results by the status field.
-func ByStatus(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldStatus, opts...).ToFunc()
-}
-
 // ByAPIKey orders the results by the api_key field.
 func ByAPIKey(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAPIKey, opts...).ToFunc()
+}
+
+// ByStatus orders the results by the status field.
+func ByStatus(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStatus, opts...).ToFunc()
 }

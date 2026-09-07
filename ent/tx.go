@@ -16,6 +16,10 @@ type Tx struct {
 	AIModel *AIModelClient
 	// MCPServer is the client for interacting with the MCPServer builders.
 	MCPServer *MCPServerClient
+	// MCPTool is the client for interacting with the MCPTool builders.
+	MCPTool *MCPToolClient
+	// MCPToolCall is the client for interacting with the MCPToolCall builders.
+	MCPToolCall *MCPToolCallClient
 	// Report is the client for interacting with the Report builders.
 	Report *ReportClient
 	// ReportCategory is the client for interacting with the ReportCategory builders.
@@ -155,6 +159,8 @@ func (tx *Tx) Client() *Client {
 func (tx *Tx) init() {
 	tx.AIModel = NewAIModelClient(tx.config)
 	tx.MCPServer = NewMCPServerClient(tx.config)
+	tx.MCPTool = NewMCPToolClient(tx.config)
+	tx.MCPToolCall = NewMCPToolCallClient(tx.config)
 	tx.Report = NewReportClient(tx.config)
 	tx.ReportCategory = NewReportCategoryClient(tx.config)
 	tx.Review = NewReviewClient(tx.config)

@@ -251,44 +251,21 @@ func StatusNotIn(vs ...Status) predicate.Report {
 	return predicate.Report(sql.FieldNotIn(FieldStatus, vs...))
 }
 
-// HasAiModel applies the HasEdge predicate on the "ai_model" edge.
-func HasAiModel() predicate.Report {
+// HasMcpServers applies the HasEdge predicate on the "mcp_servers" edge.
+func HasMcpServers() predicate.Report {
 	return predicate.Report(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, AiModelTable, AiModelColumn),
+			sqlgraph.Edge(sqlgraph.M2M, false, McpServersTable, McpServersPrimaryKey...),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasAiModelWith applies the HasEdge predicate on the "ai_model" edge with a given conditions (other predicates).
-func HasAiModelWith(preds ...predicate.AIModel) predicate.Report {
+// HasMcpServersWith applies the HasEdge predicate on the "mcp_servers" edge with a given conditions (other predicates).
+func HasMcpServersWith(preds ...predicate.MCPServer) predicate.Report {
 	return predicate.Report(func(s *sql.Selector) {
-		step := newAiModelStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasReview applies the HasEdge predicate on the "review" edge.
-func HasReview() predicate.Report {
-	return predicate.Report(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, ReviewTable, ReviewColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasReviewWith applies the HasEdge predicate on the "review" edge with a given conditions (other predicates).
-func HasReviewWith(preds ...predicate.Review) predicate.Report {
-	return predicate.Report(func(s *sql.Selector) {
-		step := newReviewStep()
+		step := newMcpServersStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -320,21 +297,21 @@ func HasCategoryWith(preds ...predicate.ReportCategory) predicate.Report {
 	})
 }
 
-// HasMcpServers applies the HasEdge predicate on the "mcp_servers" edge.
-func HasMcpServers() predicate.Report {
+// HasReviews applies the HasEdge predicate on the "reviews" edge.
+func HasReviews() predicate.Report {
 	return predicate.Report(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2M, false, McpServersTable, McpServersPrimaryKey...),
+			sqlgraph.Edge(sqlgraph.O2M, false, ReviewsTable, ReviewsColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasMcpServersWith applies the HasEdge predicate on the "mcp_servers" edge with a given conditions (other predicates).
-func HasMcpServersWith(preds ...predicate.MCPServer) predicate.Report {
+// HasReviewsWith applies the HasEdge predicate on the "reviews" edge with a given conditions (other predicates).
+func HasReviewsWith(preds ...predicate.Review) predicate.Report {
 	return predicate.Report(func(s *sql.Selector) {
-		step := newMcpServersStep()
+		step := newReviewsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"modlet/ent/mcpserver"
+	"modlet/ent/mcptool"
 	"modlet/ent/predicate"
 	"modlet/ent/report"
 
@@ -106,6 +107,21 @@ func (_u *MCPServerUpdate) AddReport(v ...*Report) *MCPServerUpdate {
 	return _u.AddReportIDs(ids...)
 }
 
+// AddMcpToolIDs adds the "mcp_tool" edge to the MCPTool entity by IDs.
+func (_u *MCPServerUpdate) AddMcpToolIDs(ids ...uuid.UUID) *MCPServerUpdate {
+	_u.mutation.AddMcpToolIDs(ids...)
+	return _u
+}
+
+// AddMcpTool adds the "mcp_tool" edges to the MCPTool entity.
+func (_u *MCPServerUpdate) AddMcpTool(v ...*MCPTool) *MCPServerUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddMcpToolIDs(ids...)
+}
+
 // Mutation returns the MCPServerMutation object of the builder.
 func (_u *MCPServerUpdate) Mutation() *MCPServerMutation {
 	return _u.mutation
@@ -130,6 +146,27 @@ func (_u *MCPServerUpdate) RemoveReport(v ...*Report) *MCPServerUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveReportIDs(ids...)
+}
+
+// ClearMcpTool clears all "mcp_tool" edges to the MCPTool entity.
+func (_u *MCPServerUpdate) ClearMcpTool() *MCPServerUpdate {
+	_u.mutation.ClearMcpTool()
+	return _u
+}
+
+// RemoveMcpToolIDs removes the "mcp_tool" edge to MCPTool entities by IDs.
+func (_u *MCPServerUpdate) RemoveMcpToolIDs(ids ...uuid.UUID) *MCPServerUpdate {
+	_u.mutation.RemoveMcpToolIDs(ids...)
+	return _u
+}
+
+// RemoveMcpTool removes "mcp_tool" edges to MCPTool entities.
+func (_u *MCPServerUpdate) RemoveMcpTool(v ...*MCPTool) *MCPServerUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveMcpToolIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -256,6 +293,51 @@ func (_u *MCPServerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.McpToolCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   mcpserver.McpToolTable,
+			Columns: []string{mcpserver.McpToolColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(mcptool.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedMcpToolIDs(); len(nodes) > 0 && !_u.mutation.McpToolCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   mcpserver.McpToolTable,
+			Columns: []string{mcpserver.McpToolColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(mcptool.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.McpToolIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   mcpserver.McpToolTable,
+			Columns: []string{mcpserver.McpToolColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(mcptool.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{mcpserver.Label}
@@ -353,6 +435,21 @@ func (_u *MCPServerUpdateOne) AddReport(v ...*Report) *MCPServerUpdateOne {
 	return _u.AddReportIDs(ids...)
 }
 
+// AddMcpToolIDs adds the "mcp_tool" edge to the MCPTool entity by IDs.
+func (_u *MCPServerUpdateOne) AddMcpToolIDs(ids ...uuid.UUID) *MCPServerUpdateOne {
+	_u.mutation.AddMcpToolIDs(ids...)
+	return _u
+}
+
+// AddMcpTool adds the "mcp_tool" edges to the MCPTool entity.
+func (_u *MCPServerUpdateOne) AddMcpTool(v ...*MCPTool) *MCPServerUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddMcpToolIDs(ids...)
+}
+
 // Mutation returns the MCPServerMutation object of the builder.
 func (_u *MCPServerUpdateOne) Mutation() *MCPServerMutation {
 	return _u.mutation
@@ -377,6 +474,27 @@ func (_u *MCPServerUpdateOne) RemoveReport(v ...*Report) *MCPServerUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveReportIDs(ids...)
+}
+
+// ClearMcpTool clears all "mcp_tool" edges to the MCPTool entity.
+func (_u *MCPServerUpdateOne) ClearMcpTool() *MCPServerUpdateOne {
+	_u.mutation.ClearMcpTool()
+	return _u
+}
+
+// RemoveMcpToolIDs removes the "mcp_tool" edge to MCPTool entities by IDs.
+func (_u *MCPServerUpdateOne) RemoveMcpToolIDs(ids ...uuid.UUID) *MCPServerUpdateOne {
+	_u.mutation.RemoveMcpToolIDs(ids...)
+	return _u
+}
+
+// RemoveMcpTool removes "mcp_tool" edges to MCPTool entities.
+func (_u *MCPServerUpdateOne) RemoveMcpTool(v ...*MCPTool) *MCPServerUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveMcpToolIDs(ids...)
 }
 
 // Where appends a list predicates to the MCPServerUpdate builder.
@@ -526,6 +644,51 @@ func (_u *MCPServerUpdateOne) sqlSave(ctx context.Context) (_node *MCPServer, er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.McpToolCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   mcpserver.McpToolTable,
+			Columns: []string{mcpserver.McpToolColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(mcptool.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedMcpToolIDs(); len(nodes) > 0 && !_u.mutation.McpToolCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   mcpserver.McpToolTable,
+			Columns: []string{mcpserver.McpToolColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(mcptool.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.McpToolIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   mcpserver.McpToolTable,
+			Columns: []string{mcpserver.McpToolColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(mcptool.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

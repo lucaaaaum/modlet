@@ -35,9 +35,11 @@ type MCPServer struct {
 type MCPServerEdges struct {
 	// Report holds the value of the report edge.
 	Report []*Report `json:"report,omitempty"`
+	// McpTool holds the value of the mcp_tool edge.
+	McpTool []*MCPTool `json:"mcp_tool,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // ReportOrErr returns the Report value or an error if the edge
@@ -47,6 +49,15 @@ func (e MCPServerEdges) ReportOrErr() ([]*Report, error) {
 		return e.Report, nil
 	}
 	return nil, &NotLoadedError{edge: "report"}
+}
+
+// McpToolOrErr returns the McpTool value or an error if the edge
+// was not loaded in eager-loading.
+func (e MCPServerEdges) McpToolOrErr() ([]*MCPTool, error) {
+	if e.loadedTypes[1] {
+		return e.McpTool, nil
+	}
+	return nil, &NotLoadedError{edge: "mcp_tool"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -119,6 +130,11 @@ func (_m *MCPServer) Value(name string) (ent.Value, error) {
 // QueryReport queries the "report" edge of the MCPServer entity.
 func (_m *MCPServer) QueryReport() *ReportQuery {
 	return NewMCPServerClient(_m.config).QueryReport(_m)
+}
+
+// QueryMcpTool queries the "mcp_tool" edge of the MCPServer entity.
+func (_m *MCPServer) QueryMcpTool() *MCPToolQuery {
+	return NewMCPServerClient(_m.config).QueryMcpTool(_m)
 }
 
 // Update returns a builder for updating this MCPServer.

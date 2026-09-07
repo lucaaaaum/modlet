@@ -1,6 +1,8 @@
 package schema
 
 import (
+	"modlet/internal/infrastructure/persistence"
+
 	"entgo.io/ent"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
@@ -14,19 +16,17 @@ type AIModel struct {
 // Fields of the AIModel.
 func (AIModel) Fields() []ent.Field {
 	return []ent.Field{
-		field.UUID("id", uuid.UUID{}).Default(func() uuid.UUID {
-			id, _ := uuid.NewV7()
-			return id
-		}),
-		field.Enum("provider").Values("openai", "anthropic", "google", "ollama", "custom"),
-		field.String("model").NotEmpty(),
-		field.String("version").Optional(),
-		field.String("name").NotEmpty().Unique(),
-		field.String("description").Optional(),
-		field.String("url").NotEmpty().Unique(),
-		field.Bool("supports_mcp").Default(false),
+		field.UUID("id", uuid.UUID{}).Default(persistence.GenerateId).Immutable(),
+		field.Enum("provider").Values("openai", "anthropic", "google", "ollama", "custom").Immutable(),
+		field.String("model").NotEmpty().Immutable(),
+		field.String("model_tag").Optional().Immutable(),
+		field.Int("version").Default(1).Immutable(),
+		field.String("name").NotEmpty().Immutable(),
+		field.String("description").Optional().Immutable(),
+		field.String("url").Optional().Immutable(),
+		field.Bool("supports_mcp").Default(false).Immutable(),
+		field.String("api_key").Optional().Immutable(),
 		field.Enum("status").Values("active", "inactive").Default("active"),
-		field.String("api_key").Optional(),
 	}
 }
 

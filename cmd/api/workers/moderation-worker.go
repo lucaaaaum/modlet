@@ -8,6 +8,7 @@ import (
 	"modlet/ent/aimodel"
 	"modlet/ent/report"
 	"modlet/internal/domain/moderation"
+	"modlet/internal/infrastructure/config"
 	"modlet/internal/infrastructure/ollama"
 	"modlet/internal/infrastructure/openai"
 	"net/http"
@@ -22,7 +23,8 @@ import (
 )
 
 type ModerationArgs struct {
-	ReportId uuid.UUID `json:"report_id" binding:"required"`
+	ReportId  uuid.UUID `json:"report_id" binding:"required"`
+	AIModelId uuid.UUID `json:"ai_model_id" binding:"required"`
 }
 
 func (ModerationArgs) Kind() string {
@@ -31,27 +33,35 @@ func (ModerationArgs) Kind() string {
 
 type ModerationWorker struct {
 	client *ent.Client
+	cfg    config.Config
 	river.WorkerDefaults[ModerationArgs]
 }
 
-func NewModerationWorker(client *ent.Client) *ModerationWorker {
+func NewModerationWorker(client *ent.Client, cfg config.Config) *ModerationWorker {
 	return &ModerationWorker{
 		client: client,
+		cfg:    cfg,
 	}
 }
 
 func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationArgs]) error {
 	fmt.Printf("starting job %v with args: %+v\n", job.ID, job.Args)
 
-	reportEntity := w.client.Report.Query().Where(report.ID(job.Args.ReportId)).WithAiModel().OnlyX(ctx)
+	reportEntity := w.client.Report.Query().Where(report.ID(job.Args.ReportId)).OnlyX(ctx)
 	if reportEntity == nil {
 		return fmt.Errorf("report %s not found", job.Args.ReportId)
 	}
-	model := reportEntity.Edges.AiModel
+	model := w.client.AIModel.Query().Where(aimodel.ID(job.Args.AIModelId)).OnlyX(ctx)
+	if model == nil {
+		return fmt.Errorf("AI model %s not found", job.Args.AIModelId)
+	}
+	if model.Status == aimodel.StatusInactive {
+		return fmt.Errorf("AI model %s is inactive", job.Args.AIModelId)
+	}
 
 	var moderator moderation.Moderator
 	if model.Provider == aimodel.ProviderOllama {
-		ollamaUrl, err := url.Parse("http://localhost:11434")
+		ollamaUrl, err := url.Parse(w.cfg.OllamaHost)
 		if err != nil {
 			return fmt.Errorf("parsing ollama url: %w", err)
 		}
@@ -59,12 +69,15 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 			Timeout: 5 * time.Minute,
 		}
 		ollamaClient := api.NewClient(ollamaUrl, ollamaHttpClient)
-		moderator = ollama.NewOllamaModerator(*ollamaClient, reportEntity.Edges.AiModel.Model)
+		moderator = ollama.NewOllamaModerator(*ollamaClient, model.Model)
 	} else if model.Provider == aimodel.ProviderOpenai {
-		client := openaisdk.NewClient(openaisdkOption.WithAPIKey("***REDACTED-OPENAI-KEY***"/* model.APIKey */))
+		if w.cfg.OpenAIAPIKey == "" {
+			return fmt.Errorf("OPENAI_API_KEY is not configured")
+		}
+		client := openaisdk.NewClient(openaisdkOption.WithAPIKey(w.cfg.OpenAIAPIKey))
 		moderator = openai.NewOpenAIModerator(client, model.Model)
 	} else {
-		return fmt.Errorf("unsupported AI model provider: %s", reportEntity.Edges.AiModel.Provider)
+		return fmt.Errorf("unsupported AI model provider: %s", model.Provider)
 	}
 
 	response, err := moderator.Moderate(ctx, moderation.ModerationRequest{
@@ -76,6 +89,7 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 
 	reviewEntity, err := w.client.Review.Create().
 		SetReportID(reportEntity.ID).
+		SetAiModelID(model.ID).
 		SetReportSummary(response.ReportSummary).
 		SetReviewSummary(response.ReviewSummary).
 		SetStatus(response.Status).

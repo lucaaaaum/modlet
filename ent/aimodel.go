@@ -21,8 +21,10 @@ type AIModel struct {
 	Provider aimodel.Provider `json:"provider,omitempty"`
 	// Model holds the value of the "model" field.
 	Model string `json:"model,omitempty"`
+	// ModelTag holds the value of the "model_tag" field.
+	ModelTag string `json:"model_tag,omitempty"`
 	// Version holds the value of the "version" field.
-	Version string `json:"version,omitempty"`
+	Version int `json:"version,omitempty"`
 	// Name holds the value of the "name" field.
 	Name string `json:"name,omitempty"`
 	// Description holds the value of the "description" field.
@@ -31,10 +33,10 @@ type AIModel struct {
 	URL string `json:"url,omitempty"`
 	// SupportsMcp holds the value of the "supports_mcp" field.
 	SupportsMcp bool `json:"supports_mcp,omitempty"`
-	// Status holds the value of the "status" field.
-	Status aimodel.Status `json:"status,omitempty"`
 	// APIKey holds the value of the "api_key" field.
-	APIKey       string `json:"api_key,omitempty"`
+	APIKey string `json:"api_key,omitempty"`
+	// Status holds the value of the "status" field.
+	Status       aimodel.Status `json:"status,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -45,7 +47,9 @@ func (*AIModel) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case aimodel.FieldSupportsMcp:
 			values[i] = new(sql.NullBool)
-		case aimodel.FieldProvider, aimodel.FieldModel, aimodel.FieldVersion, aimodel.FieldName, aimodel.FieldDescription, aimodel.FieldURL, aimodel.FieldStatus, aimodel.FieldAPIKey:
+		case aimodel.FieldVersion:
+			values[i] = new(sql.NullInt64)
+		case aimodel.FieldProvider, aimodel.FieldModel, aimodel.FieldModelTag, aimodel.FieldName, aimodel.FieldDescription, aimodel.FieldURL, aimodel.FieldAPIKey, aimodel.FieldStatus:
 			values[i] = new(sql.NullString)
 		case aimodel.FieldID:
 			values[i] = new(uuid.UUID)
@@ -82,11 +86,17 @@ func (_m *AIModel) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Model = value.String
 			}
-		case aimodel.FieldVersion:
+		case aimodel.FieldModelTag:
 			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field model_tag", values[i])
+			} else if value.Valid {
+				_m.ModelTag = value.String
+			}
+		case aimodel.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field version", values[i])
 			} else if value.Valid {
-				_m.Version = value.String
+				_m.Version = int(value.Int64)
 			}
 		case aimodel.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -112,17 +122,17 @@ func (_m *AIModel) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.SupportsMcp = value.Bool
 			}
-		case aimodel.FieldStatus:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field status", values[i])
-			} else if value.Valid {
-				_m.Status = aimodel.Status(value.String)
-			}
 		case aimodel.FieldAPIKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field api_key", values[i])
 			} else if value.Valid {
 				_m.APIKey = value.String
+			}
+		case aimodel.FieldStatus:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field status", values[i])
+			} else if value.Valid {
+				_m.Status = aimodel.Status(value.String)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -166,8 +176,11 @@ func (_m *AIModel) String() string {
 	builder.WriteString("model=")
 	builder.WriteString(_m.Model)
 	builder.WriteString(", ")
+	builder.WriteString("model_tag=")
+	builder.WriteString(_m.ModelTag)
+	builder.WriteString(", ")
 	builder.WriteString("version=")
-	builder.WriteString(_m.Version)
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
@@ -181,11 +194,11 @@ func (_m *AIModel) String() string {
 	builder.WriteString("supports_mcp=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SupportsMcp))
 	builder.WriteString(", ")
-	builder.WriteString("status=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Status))
-	builder.WriteString(", ")
 	builder.WriteString("api_key=")
 	builder.WriteString(_m.APIKey)
+	builder.WriteString(", ")
+	builder.WriteString("status=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Status))
 	builder.WriteByte(')')
 	return builder.String()
 }

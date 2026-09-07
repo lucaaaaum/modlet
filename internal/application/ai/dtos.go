@@ -12,7 +12,7 @@ type AIModelDto struct {
 	Id          uuid.UUID        `json:"id"`
 	Provider    aimodel.Provider `json:"provider"`
 	Model       string           `json:"model"`
-	Version     string           `json:"version"`
+	Version     int              `json:"version"`
 	Name        string           `json:"name"`
 	Description string           `json:"description"`
 	URL         string           `json:"url"`

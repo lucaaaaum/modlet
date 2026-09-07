@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -52,6 +53,21 @@ func (_c *ReportCategoryCreate) SetNillableID(v *uuid.UUID) *ReportCategoryCreat
 		_c.SetID(*v)
 	}
 	return _c
+}
+
+// AddReportIDs adds the "report" edge to the Report entity by IDs.
+func (_c *ReportCategoryCreate) AddReportIDs(ids ...uuid.UUID) *ReportCategoryCreate {
+	_c.mutation.AddReportIDs(ids...)
+	return _c
+}
+
+// AddReport adds the "report" edges to the Report entity.
+func (_c *ReportCategoryCreate) AddReport(v ...*Report) *ReportCategoryCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddReportIDs(ids...)
 }
 
 // Mutation returns the ReportCategoryMutation object of the builder.
@@ -152,6 +168,22 @@ func (_c *ReportCategoryCreate) createSpec() (*ReportCategory, *sqlgraph.CreateS
 	if value, ok := _c.mutation.Description(); ok {
 		_spec.SetField(reportcategory.FieldDescription, field.TypeString, value)
 		_node.Description = value
+	}
+	if nodes := _c.mutation.ReportIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   reportcategory.ReportTable,
+			Columns: []string{reportcategory.ReportColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

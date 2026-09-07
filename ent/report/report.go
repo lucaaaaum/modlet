@@ -28,30 +28,19 @@ const (
 	FieldResolvedAt = "resolved_at"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
-	// EdgeAiModel holds the string denoting the ai_model edge name in mutations.
-	EdgeAiModel = "ai_model"
-	// EdgeReview holds the string denoting the review edge name in mutations.
-	EdgeReview = "review"
-	// EdgeCategory holds the string denoting the category edge name in mutations.
-	EdgeCategory = "category"
 	// EdgeMcpServers holds the string denoting the mcp_servers edge name in mutations.
 	EdgeMcpServers = "mcp_servers"
+	// EdgeCategory holds the string denoting the category edge name in mutations.
+	EdgeCategory = "category"
+	// EdgeReviews holds the string denoting the reviews edge name in mutations.
+	EdgeReviews = "reviews"
 	// Table holds the table name of the report in the database.
 	Table = "reports"
-	// AiModelTable is the table that holds the ai_model relation/edge.
-	AiModelTable = "reports"
-	// AiModelInverseTable is the table name for the AIModel entity.
-	// It exists in this package in order to avoid circular dependency with the "aimodel" package.
-	AiModelInverseTable = "ai_models"
-	// AiModelColumn is the table column denoting the ai_model relation/edge.
-	AiModelColumn = "report_ai_model"
-	// ReviewTable is the table that holds the review relation/edge.
-	ReviewTable = "reviews"
-	// ReviewInverseTable is the table name for the Review entity.
-	// It exists in this package in order to avoid circular dependency with the "review" package.
-	ReviewInverseTable = "reviews"
-	// ReviewColumn is the table column denoting the review relation/edge.
-	ReviewColumn = "report_review"
+	// McpServersTable is the table that holds the mcp_servers relation/edge. The primary key declared below.
+	McpServersTable = "report_mcp_servers"
+	// McpServersInverseTable is the table name for the MCPServer entity.
+	// It exists in this package in order to avoid circular dependency with the "mcpserver" package.
+	McpServersInverseTable = "mcp_servers"
 	// CategoryTable is the table that holds the category relation/edge.
 	CategoryTable = "reports"
 	// CategoryInverseTable is the table name for the ReportCategory entity.
@@ -59,11 +48,13 @@ const (
 	CategoryInverseTable = "report_categories"
 	// CategoryColumn is the table column denoting the category relation/edge.
 	CategoryColumn = "report_category"
-	// McpServersTable is the table that holds the mcp_servers relation/edge. The primary key declared below.
-	McpServersTable = "report_mcp_servers"
-	// McpServersInverseTable is the table name for the MCPServer entity.
-	// It exists in this package in order to avoid circular dependency with the "mcpserver" package.
-	McpServersInverseTable = "mcp_servers"
+	// ReviewsTable is the table that holds the reviews relation/edge.
+	ReviewsTable = "reviews"
+	// ReviewsInverseTable is the table name for the Review entity.
+	// It exists in this package in order to avoid circular dependency with the "review" package.
+	ReviewsInverseTable = "reviews"
+	// ReviewsColumn is the table column denoting the reviews relation/edge.
+	ReviewsColumn = "report_reviews"
 )
 
 // Columns holds all SQL columns for report fields.
@@ -80,7 +71,6 @@ var Columns = []string{
 // ForeignKeys holds the SQL foreign-keys that are owned by the "reports"
 // table and are not defined as standalone fields in the schema.
 var ForeignKeys = []string{
-	"report_ai_model",
 	"report_category",
 }
 
@@ -203,27 +193,6 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
 }
 
-// ByAiModelField orders the results by ai_model field.
-func ByAiModelField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newAiModelStep(), sql.OrderByField(field, opts...))
-	}
-}
-
-// ByReviewField orders the results by review field.
-func ByReviewField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newReviewStep(), sql.OrderByField(field, opts...))
-	}
-}
-
-// ByCategoryField orders the results by category field.
-func ByCategoryField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newCategoryStep(), sql.OrderByField(field, opts...))
-	}
-}
-
 // ByMcpServersCount orders the results by mcp_servers count.
 func ByMcpServersCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -237,18 +206,32 @@ func ByMcpServers(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newMcpServersStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
-func newAiModelStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(AiModelInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, false, AiModelTable, AiModelColumn),
-	)
+
+// ByCategoryField orders the results by category field.
+func ByCategoryField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCategoryStep(), sql.OrderByField(field, opts...))
+	}
 }
-func newReviewStep() *sqlgraph.Step {
+
+// ByReviewsCount orders the results by reviews count.
+func ByReviewsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newReviewsStep(), opts...)
+	}
+}
+
+// ByReviews orders the results by reviews terms.
+func ByReviews(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newReviewsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+func newMcpServersStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ReviewInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2O, false, ReviewTable, ReviewColumn),
+		sqlgraph.To(McpServersInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2M, false, McpServersTable, McpServersPrimaryKey...),
 	)
 }
 func newCategoryStep() *sqlgraph.Step {
@@ -258,10 +241,10 @@ func newCategoryStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.M2O, false, CategoryTable, CategoryColumn),
 	)
 }
-func newMcpServersStep() *sqlgraph.Step {
+func newReviewsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(McpServersInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2M, false, McpServersTable, McpServersPrimaryKey...),
+		sqlgraph.To(ReviewsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ReviewsTable, ReviewsColumn),
 	)
 }

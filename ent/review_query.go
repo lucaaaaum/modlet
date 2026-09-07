@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"modlet/ent/aimodel"
 	"modlet/ent/predicate"
 	"modlet/ent/report"
 	"modlet/ent/review"
@@ -20,12 +21,13 @@ import (
 // ReviewQuery is the builder for querying Review entities.
 type ReviewQuery struct {
 	config
-	ctx        *QueryContext
-	order      []review.OrderOption
-	inters     []Interceptor
-	predicates []predicate.Review
-	withReport *ReportQuery
-	withFKs    bool
+	ctx         *QueryContext
+	order       []review.OrderOption
+	inters      []Interceptor
+	predicates  []predicate.Review
+	withReport  *ReportQuery
+	withAiModel *AIModelQuery
+	withFKs     bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -76,7 +78,29 @@ func (_q *ReviewQuery) QueryReport() *ReportQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(review.Table, review.FieldID, selector),
 			sqlgraph.To(report.Table, report.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, true, review.ReportTable, review.ReportColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, review.ReportTable, review.ReportColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryAiModel chains the current query on the "ai_model" edge.
+func (_q *ReviewQuery) QueryAiModel() *AIModelQuery {
+	query := (&AIModelClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(review.Table, review.FieldID, selector),
+			sqlgraph.To(aimodel.Table, aimodel.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, review.AiModelTable, review.AiModelColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -271,12 +295,13 @@ func (_q *ReviewQuery) Clone() *ReviewQuery {
 		return nil
 	}
 	return &ReviewQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]review.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.Review{}, _q.predicates...),
-		withReport: _q.withReport.Clone(),
+		config:      _q.config,
+		ctx:         _q.ctx.Clone(),
+		order:       append([]review.OrderOption{}, _q.order...),
+		inters:      append([]Interceptor{}, _q.inters...),
+		predicates:  append([]predicate.Review{}, _q.predicates...),
+		withReport:  _q.withReport.Clone(),
+		withAiModel: _q.withAiModel.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -291,6 +316,17 @@ func (_q *ReviewQuery) WithReport(opts ...func(*ReportQuery)) *ReviewQuery {
 		opt(query)
 	}
 	_q.withReport = query
+	return _q
+}
+
+// WithAiModel tells the query-builder to eager-load the nodes that are connected to
+// the "ai_model" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ReviewQuery) WithAiModel(opts ...func(*AIModelQuery)) *ReviewQuery {
+	query := (&AIModelClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withAiModel = query
 	return _q
 }
 
@@ -373,11 +409,12 @@ func (_q *ReviewQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Revie
 		nodes       = []*Review{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
 			_q.withReport != nil,
+			_q.withAiModel != nil,
 		}
 	)
-	if _q.withReport != nil {
+	if _q.withReport != nil || _q.withAiModel != nil {
 		withFKs = true
 	}
 	if withFKs {
@@ -407,6 +444,12 @@ func (_q *ReviewQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Revie
 			return nil, err
 		}
 	}
+	if query := _q.withAiModel; query != nil {
+		if err := _q.loadAiModel(ctx, query, nodes, nil,
+			func(n *Review, e *AIModel) { n.Edges.AiModel = e }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
 }
 
@@ -414,10 +457,10 @@ func (_q *ReviewQuery) loadReport(ctx context.Context, query *ReportQuery, nodes
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Review)
 	for i := range nodes {
-		if nodes[i].report_review == nil {
+		if nodes[i].report_reviews == nil {
 			continue
 		}
-		fk := *nodes[i].report_review
+		fk := *nodes[i].report_reviews
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -434,7 +477,39 @@ func (_q *ReviewQuery) loadReport(ctx context.Context, query *ReportQuery, nodes
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "report_review" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "report_reviews" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *ReviewQuery) loadAiModel(ctx context.Context, query *AIModelQuery, nodes []*Review, init func(*Review), assign func(*Review, *AIModel)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Review)
+	for i := range nodes {
+		if nodes[i].review_ai_model == nil {
+			continue
+		}
+		fk := *nodes[i].review_ai_model
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(aimodel.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "review_ai_model" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
