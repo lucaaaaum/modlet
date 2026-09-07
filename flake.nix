@@ -44,6 +44,16 @@
           ent-go
           postgresql
         ];
+        # Secrets (OPENAI_API_KEY, etc.) live in a gitignored .env at the repo
+        # root and are loaded into the shell here, so `nix develop` alone is
+        # enough to run modlet without hardcoding anything.
+        shellHook = ''
+          if [ -f .env ]; then
+            set -a
+            source .env
+            set +a
+          fi
+        '';
       in
       {
         packages.default = pkgs.buildGoModule {
@@ -61,12 +71,15 @@
         devShells = {
           default = pkgs.mkShell {
             buildInputs = shellPackages ++ [ ollama ];
+            inherit shellHook;
           };
           cuda = pkgs.mkShell {
             buildInputs = shellPackages ++ [ ollama-cuda ];
+            inherit shellHook;
           };
           rocm = pkgs.mkShell {
             buildInputs = shellPackages ++ [ ollama-rocm ];
+            inherit shellHook;
           };
         };
       }
