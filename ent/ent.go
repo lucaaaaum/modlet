@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
+	"modlet/ent/mcptool"
+	"modlet/ent/mcptoolcall"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 	"modlet/ent/review"
@@ -79,6 +81,8 @@ func checkColumn(t, c string) error {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			aimodel.Table:        aimodel.ValidColumn,
 			mcpserver.Table:      mcpserver.ValidColumn,
+			mcptool.Table:        mcptool.ValidColumn,
+			mcptoolcall.Table:    mcptoolcall.ValidColumn,
 			report.Table:         report.ValidColumn,
 			reportcategory.Table: reportcategory.ValidColumn,
 			review.Table:         review.ValidColumn,

@@ -12,6 +12,12 @@ type AIModel func(*sql.Selector)
 // MCPServer is the predicate function for mcpserver builders.
 type MCPServer func(*sql.Selector)
 
+// MCPTool is the predicate function for mcptool builders.
+type MCPTool func(*sql.Selector)
+
+// MCPToolCall is the predicate function for mcptoolcall builders.
+type MCPToolCall func(*sql.Selector)
+
 // Report is the predicate function for report builders.
 type Report func(*sql.Selector)
 
