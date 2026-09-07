@@ -9,21 +9,20 @@ import (
 	"modlet/internal/domain/moderation"
 
 	"charm.land/fantasy"
-	"charm.land/fantasy/providers/openrouter"
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type FantasyModerator struct {
+	provider        fantasy.Provider
 	model           string
-	credentials     string
 	mcpServers      []ai.McpServerDto
 	openConnections map[uuid.UUID]*mcp.ClientSession
 }
 
-func NewFantasyModerator(model string, credentials string, mcpServers []ai.McpServerDto) *FantasyModerator {
+func NewFantasyModerator(provider fantasy.Provider, model string, mcpServers []ai.McpServerDto) *FantasyModerator {
 	return &FantasyModerator{
-		credentials:     credentials,
+		provider:        provider,
 		model:           model,
 		mcpServers:      mcpServers,
 		openConnections: make(map[uuid.UUID]*mcp.ClientSession),
@@ -33,12 +32,7 @@ func NewFantasyModerator(model string, credentials string, mcpServers []ai.McpSe
 var defaultSystemMessage = "You are a content moderation assistant. You will be given a report and you will provide a summary of the report, a review of the report, and a status of the report. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."
 
 func (f FantasyModerator) Moderate(ctx context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, error) {
-	provider, err := openrouter.New(openrouter.WithAPIKey(f.credentials))
-	if err != nil {
-		return nil, err
-	}
-
-	model, err := provider.LanguageModel(ctx, f.model)
+	model, err := f.provider.LanguageModel(ctx, f.model)
 	if err != nil {
 		return nil, err
 	}
