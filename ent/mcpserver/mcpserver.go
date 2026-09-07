@@ -25,6 +25,8 @@ const (
 	FieldStatus = "status"
 	// EdgeReport holds the string denoting the report edge name in mutations.
 	EdgeReport = "report"
+	// EdgeMcpTool holds the string denoting the mcp_tool edge name in mutations.
+	EdgeMcpTool = "mcp_tool"
 	// Table holds the table name of the mcpserver in the database.
 	Table = "mcp_servers"
 	// ReportTable is the table that holds the report relation/edge. The primary key declared below.
@@ -32,6 +34,13 @@ const (
 	// ReportInverseTable is the table name for the Report entity.
 	// It exists in this package in order to avoid circular dependency with the "report" package.
 	ReportInverseTable = "reports"
+	// McpToolTable is the table that holds the mcp_tool relation/edge.
+	McpToolTable = "mcp_tools"
+	// McpToolInverseTable is the table name for the MCPTool entity.
+	// It exists in this package in order to avoid circular dependency with the "mcptool" package.
+	McpToolInverseTable = "mcp_tools"
+	// McpToolColumn is the table column denoting the mcp_tool relation/edge.
+	McpToolColumn = "mcp_tool_mcp_server"
 )
 
 // Columns holds all SQL columns for mcpserver fields.
@@ -137,10 +146,31 @@ func ByReport(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newReportStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByMcpToolCount orders the results by mcp_tool count.
+func ByMcpToolCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newMcpToolStep(), opts...)
+	}
+}
+
+// ByMcpTool orders the results by mcp_tool terms.
+func ByMcpTool(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newMcpToolStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newReportStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ReportInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2M, true, ReportTable, ReportPrimaryKey...),
+	)
+}
+func newMcpToolStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(McpToolInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, true, McpToolTable, McpToolColumn),
 	)
 }
