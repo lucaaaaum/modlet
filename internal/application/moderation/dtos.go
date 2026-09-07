@@ -30,7 +30,7 @@ func FromEntity(r *ent.Report) *ReportDto {
 		categoryName = category.Name
 	}
 
-	return &ReportDto{
+	dto := &ReportDto{
 		Id:         r.ID,
 		Category:   categoryName,
 		Severity:   r.Severity,
@@ -40,4 +40,10 @@ func FromEntity(r *ent.Report) *ReportDto {
 		ResolvedAt: r.ResolvedAt,
 		Status:     r.Status,
 	}
+
+	if r.Edges.AiModel != nil {
+		dto.AIModel = *ai.ToAIModelDto(r.Edges.AiModel)
+	}
+
+	return dto
 }
