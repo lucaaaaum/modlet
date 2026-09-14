@@ -2,13 +2,15 @@ package main
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"modlet/cmd/api/handlers"
 	"modlet/cmd/api/workers"
 	"modlet/ent"
 	"modlet/internal/infrastructure/config"
+	"strings"
 	"time"
 
+	"charm.land/log/v2"
 	scalar "github.com/MarceloPetrucio/go-scalar-api-reference"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
@@ -25,7 +27,11 @@ import (
 func main() {
 	cfg := config.Load()
 
-	r := gin.Default()
+	gin.DefaultWriter = ginDebugWriter{}
+	gin.DefaultErrorWriter = ginErrorWriter{}
+
+	r := gin.New()
+	r.Use(ginLogger(), gin.RecoveryWithWriter(ginErrorWriter{}))
 
 	mapStaticFiles(r)
 	mapScalar(r)
@@ -48,6 +54,49 @@ func main() {
 	mapAIEndpoints(r, entClient)
 
 	log.Fatal(r.Run())
+}
+
+type ginDebugWriter struct{}
+
+func (ginDebugWriter) Write(p []byte) (int, error) {
+	msg := strings.TrimSpace(strings.TrimPrefix(string(p), "[GIN-debug] "))
+	switch {
+	case strings.Contains(msg, "[WARNING]"):
+		log.Warn(strings.TrimSpace(strings.Replace(msg, "[WARNING]", "", 1)))
+	case msg != "":
+		log.Debug(msg)
+	}
+	return len(p), nil
+}
+
+type ginErrorWriter struct{}
+
+func (ginErrorWriter) Write(p []byte) (int, error) {
+	if msg := strings.TrimSpace(string(p)); msg != "" {
+		log.Error(msg)
+	}
+	return len(p), nil
+}
+
+func ginLogger() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		start := time.Now()
+		path := ctx.Request.URL.Path
+		if raw := ctx.Request.URL.RawQuery; raw != "" {
+			path += "?" + raw
+		}
+
+		ctx.Next()
+
+		log.Info("http request",
+			"status", ctx.Writer.Status(),
+			"method", ctx.Request.Method,
+			"path", path,
+			"latency", time.Since(start),
+			"client_ip", ctx.ClientIP(),
+			"errors", ctx.Errors.String(),
+		)
+	}
 }
 
 func mapStaticFiles(r *gin.Engine) {
@@ -89,7 +138,6 @@ func buildRiverClient(entClient *ent.Client, cfg config.Config) *river.Client[pg
 	if err != nil {
 		log.Fatal("failed to create database pool: " + err.Error())
 	}
-	defer dbPool.Close()
 
 	migrator, err := rivermigrate.New(riverpgxv5.New(dbPool), nil)
 	if err != nil {
@@ -109,6 +157,7 @@ func buildRiverClient(entClient *ent.Client, cfg config.Config) *river.Client[pg
 		},
 		Workers:    riverWorkers,
 		JobTimeout: 10 * time.Minute,
+		Logger:     slog.New(log.Default()),
 	})
 
 	if err != nil {
