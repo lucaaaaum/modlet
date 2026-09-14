@@ -34,5 +34,6 @@ func (Report) Edges() []ent.Edge {
 		edge.To("mcp_servers", MCPServer.Type),
 		edge.To("category", ReportCategory.Type).Unique(),
 		edge.To("reviews", Review.Type),
+		edge.To("ai_model", AIModel.Type).Unique().Required().Immutable(),
 	}
 }

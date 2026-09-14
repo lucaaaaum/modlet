@@ -9,16 +9,14 @@ import (
 	"modlet/ent/report"
 	"modlet/internal/domain/moderation"
 	"modlet/internal/infrastructure/config"
-	"modlet/internal/infrastructure/ollama"
-	"modlet/internal/infrastructure/openai"
+	fantasymoderator "modlet/internal/infrastructure/fantasy"
 	"net/http"
-	"net/url"
+	"strings"
 	"time"
 
+	"charm.land/fantasy"
+	fantasyopenai "charm.land/fantasy/providers/openai"
 	"github.com/google/uuid"
-	"github.com/ollama/ollama/api"
-	openaisdk "github.com/openai/openai-go/v3"
-	openaisdkOption "github.com/openai/openai-go/v3/option"
 	"github.com/riverqueue/river"
 )
 
@@ -59,26 +57,36 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 		return fmt.Errorf("AI model %s is inactive", job.Args.AIModelId)
 	}
 
-	var moderator moderation.Moderator
-	if model.Provider == aimodel.ProviderOllama {
-		ollamaUrl, err := url.Parse(w.cfg.OllamaHost)
-		if err != nil {
-			return fmt.Errorf("parsing ollama url: %w", err)
+	httpClient := &http.Client{Timeout: 5 * time.Minute}
+
+	var provider fantasy.Provider
+	var err error
+	switch model.Provider {
+	case aimodel.ProviderOllama:
+		provider, err = fantasyopenai.New(
+			fantasyopenai.WithBaseURL(strings.TrimSuffix(w.cfg.OllamaHost, "/")+"/v1"),
+			fantasyopenai.WithHTTPClient(httpClient),
+		)
+	case aimodel.ProviderOpenai:
+		apiKey := model.APIKey
+		if apiKey == "" {
+			apiKey = w.cfg.OpenAIAPIKey
 		}
-		ollamaHttpClient := &http.Client{
-			Timeout: 5 * time.Minute,
-		}
-		ollamaClient := api.NewClient(ollamaUrl, ollamaHttpClient)
-		moderator = ollama.NewOllamaModerator(*ollamaClient, model.Model)
-	} else if model.Provider == aimodel.ProviderOpenai {
-		if w.cfg.OpenAIAPIKey == "" {
+		if apiKey == "" {
 			return fmt.Errorf("OPENAI_API_KEY is not configured")
 		}
-		client := openaisdk.NewClient(openaisdkOption.WithAPIKey(w.cfg.OpenAIAPIKey))
-		moderator = openai.NewOpenAIModerator(client, model.Model)
-	} else {
+		provider, err = fantasyopenai.New(
+			fantasyopenai.WithAPIKey(apiKey),
+			fantasyopenai.WithHTTPClient(httpClient),
+		)
+	default:
 		return fmt.Errorf("unsupported AI model provider: %s", model.Provider)
 	}
+	if err != nil {
+		return fmt.Errorf("creating provider for AI model %s: %w", model.ID, err)
+	}
+
+	moderator := fantasymoderator.NewFantasyModerator(provider, model.Model, nil)
 
 	response, err := moderator.Moderate(ctx, moderation.ModerationRequest{
 		Payload: reportEntity.Payload,

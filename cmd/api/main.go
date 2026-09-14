@@ -104,6 +104,12 @@ func main() {
 	reports.POST("/", reportHandler.HandleRegisterReport)
 	reports.GET("/:id", reportHandler.HandleGetRegisterById)
 
+	reviewHandler := handlers.NewReviewHandler(client)
+
+	reviews := r.Group("reviews")
+	reviews.GET("/", reviewHandler.HandleListReviews)
+	reviews.GET("/:id", reviewHandler.HandleGetReviewById)
+
 	ai := r.Group("ai")
 
 	mcpHandler := handlers.NewMcpHandler(client)

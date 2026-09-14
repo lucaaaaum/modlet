@@ -268,6 +268,9 @@ func (_u *ReportUpdate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
 	}
+	if _u.mutation.AiModelCleared() && len(_u.mutation.AiModelIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Report.ai_model"`)
+	}
 	return nil
 }
 
@@ -698,6 +701,9 @@ func (_u *ReportUpdateOne) check() error {
 		if err := report.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
+	}
+	if _u.mutation.AiModelCleared() && len(_u.mutation.AiModelIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Report.ai_model"`)
 	}
 	return nil
 }

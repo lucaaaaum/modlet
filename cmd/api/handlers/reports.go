@@ -51,6 +51,7 @@ func (h *ReportHandler) HandleRegisterReport(ctx *gin.Context) {
 
 	newReport, err := h.client.Report.Create().
 		SetPayload(request.Payload).
+		SetAiModelID(request.ModelId).
 		AddMcpServerIDs(request.MCPServers...).
 		Save(ctx)
 
@@ -63,6 +64,7 @@ func (h *ReportHandler) HandleRegisterReport(ctx *gin.Context) {
 		Query().
 		Where(report.ID(newReport.ID)).
 		WithCategory().
+		WithAiModel().
 		OnlyX(ctx)
 
 	_, err = h.riverClient.Insert(ctx, workers.ModerationArgs{
@@ -102,6 +104,7 @@ func (h *ReportHandler) HandleGetRegisterById(ctx *gin.Context) {
 		Query().
 		Where(report.ID(parsedId)).
 		WithCategory().
+		WithAiModel().
 		OnlyX(ctx)
 
 	if reportEntity == nil {
