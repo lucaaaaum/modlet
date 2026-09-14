@@ -11,6 +11,7 @@ import (
 
 	scalar "github.com/MarceloPetrucio/go-scalar-api-reference"
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/lib/pq"
 	"github.com/riverqueue/river"
@@ -26,7 +27,34 @@ func main() {
 
 	r := gin.Default()
 
+	mapStaticFiles(r)
+	mapScalar(r)
+	mapPingPong(r)
+
+	entClient, err := ent.Open("postgres", cfg.DatabaseURL)
+	if err != nil {
+		log.Fatal("failed to connect to database: " + err.Error())
+	}
+	defer entClient.Close()
+	if err := entClient.Schema.Create(context.Background()); err != nil {
+		log.Fatal("failed to create schema resources: " + err.Error())
+	}
+
+	riverClient := buildRiverClient(entClient, cfg)
+	defer riverClient.Stop(context.Background())
+
+	mapReportEndpoints(entClient, riverClient, r)
+	mapReviewEndpoints(entClient, r)
+	mapAIEndpoints(r, entClient)
+
+	log.Fatal(r.Run())
+}
+
+func mapStaticFiles(r *gin.Engine) {
 	r.StaticFile("/openapi.json", "./docs/swagger.json")
+}
+
+func mapScalar(r *gin.Engine) {
 	r.GET("/scalar", func(ctx *gin.Context) {
 		htmlContent, err := scalar.ApiReferenceHTML(&scalar.Options{
 			SpecURL: "./docs/swagger.json",
@@ -43,23 +71,17 @@ func main() {
 
 		ctx.Data(200, "text/html; charset=utf-8", []byte(htmlContent))
 	})
+}
 
+func mapPingPong(r *gin.Engine) {
 	r.GET("ping", func(ctx *gin.Context) {
 		ctx.String(200, "pong")
 	})
+}
 
-	client, err := ent.Open("postgres", cfg.DatabaseURL)
-	if err != nil {
-		log.Fatal("failed to connect to database: " + err.Error())
-	}
-	defer client.Close()
-
-	if err := client.Schema.Create(context.Background()); err != nil {
-		log.Fatal("failed to create schema resources: " + err.Error())
-	}
-
-	w := river.NewWorkers()
-	if err := river.AddWorkerSafely(w, workers.NewModerationWorker(client, cfg)); err != nil {
+func buildRiverClient(entClient *ent.Client, cfg config.Config) *river.Client[pgx.Tx] {
+	riverWorkers := river.NewWorkers()
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(entClient, cfg)); err != nil {
 		log.Fatal("failed to add moderation worker: " + err.Error())
 	}
 
@@ -85,7 +107,7 @@ func main() {
 		Queues: map[string]river.QueueConfig{
 			river.QueueDefault: {MaxWorkers: 10},
 		},
-		Workers:    w,
+		Workers:    riverWorkers,
 		JobTimeout: 10 * time.Minute,
 	})
 
@@ -96,31 +118,33 @@ func main() {
 	if err := riverClient.Start(context.Background()); err != nil {
 		log.Fatal("failed to start river client: " + err.Error())
 	}
-	defer riverClient.Stop(context.Background())
+	return riverClient
+}
 
-	reportHandler := handlers.NewReportHandler(client, riverClient)
-
+func mapReportEndpoints(entClient *ent.Client, riverClient *river.Client[pgx.Tx], r *gin.Engine) {
+	reportHandler := handlers.NewReportHandler(entClient, riverClient)
 	reports := r.Group("reports")
 	reports.POST("/", reportHandler.HandleRegisterReport)
 	reports.GET("/:id", reportHandler.HandleGetRegisterById)
+}
 
-	reviewHandler := handlers.NewReviewHandler(client)
-
+func mapReviewEndpoints(entClient *ent.Client, r *gin.Engine) {
+	reviewHandler := handlers.NewReviewHandler(entClient)
 	reviews := r.Group("reviews")
 	reviews.GET("/", reviewHandler.HandleListReviews)
 	reviews.GET("/:id", reviewHandler.HandleGetReviewById)
+}
 
+func mapAIEndpoints(r *gin.Engine, entClient *ent.Client) {
 	ai := r.Group("ai")
 
-	mcpHandler := handlers.NewMcpHandler(client)
+	mcpHandler := handlers.NewMcpHandler(entClient)
 	mcp := ai.Group("mcp")
 	mcp.POST("/", mcpHandler.HandleAddMcpServer)
 	mcp.GET("/", mcpHandler.HandleListMcpServers)
 
-	aiModelHandler := handlers.NewAIModelHandler(client)
+	aiModelHandler := handlers.NewAIModelHandler(entClient)
 	aiModels := ai.Group("models")
 	aiModels.POST("/", aiModelHandler.HandleAddAIModel)
 	aiModels.GET("/", aiModelHandler.HandleListAIModels)
-
-	log.Fatal(r.Run())
 }
