@@ -149,7 +149,7 @@ func buildRiverClient(entClient *ent.Client, cfg config.Config) *river.Client[pg
 		log.Fatal("failed to migrate river: " + err.Error())
 	}
 
-	log.Printf("migrated river to %v", res.Versions)
+	log.Info("migrated river to versions", "versions", res.Versions)
 
 	riverClient, err := river.NewClient(riverpgxv5.New(dbPool), &river.Config{
 		Queues: map[string]river.QueueConfig{
