@@ -15,7 +15,7 @@ import (
 
 type RegisterReportRequest struct {
 	ModelId    uuid.UUID       `json:"model_id" binding:"required"`
-	MCPServers []uuid.UUID     `json:"mcp_servers" binding:"required"`
+	MCPServers []uuid.UUID     `json:"mcp_servers"`
 	Payload    json.RawMessage `json:"payload" binding:"required" swaggertype:"object"`
 }
 
