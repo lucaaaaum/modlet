@@ -7,6 +7,7 @@ import (
 	"modlet/ent/mcpserver"
 	"modlet/ent/mcptool"
 	"modlet/ent/mcptoolcall"
+	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 	"modlet/ent/review"
@@ -208,6 +209,55 @@ func init() {
 	mcptoolcallDescID := mcptoolcallMixinFields0[0].Descriptor()
 	// mcptoolcall.DefaultID holds the default value on creation for the id field.
 	mcptoolcall.DefaultID = mcptoolcallDescID.Default.(func() uuid.UUID)
+	providerMixin := schema.Provider{}.Mixin()
+	providerMixinFields0 := providerMixin[0].Fields()
+	_ = providerMixinFields0
+	providerFields := schema.Provider{}.Fields()
+	_ = providerFields
+	// providerDescCreatedAt is the schema descriptor for created_at field.
+	providerDescCreatedAt := providerMixinFields0[1].Descriptor()
+	// provider.DefaultCreatedAt holds the default value on creation for the created_at field.
+	provider.DefaultCreatedAt = providerDescCreatedAt.Default.(func() time.Time)
+	// providerDescUpdatedAt is the schema descriptor for updated_at field.
+	providerDescUpdatedAt := providerMixinFields0[2].Descriptor()
+	// provider.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	provider.DefaultUpdatedAt = providerDescUpdatedAt.Default.(func() time.Time)
+	// provider.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	provider.UpdateDefaultUpdatedAt = providerDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// providerDescName is the schema descriptor for name field.
+	providerDescName := providerFields[0].Descriptor()
+	// provider.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	provider.NameValidator = func() func(string) error {
+		validators := providerDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// providerDescDescription is the schema descriptor for description field.
+	providerDescDescription := providerFields[2].Descriptor()
+	// provider.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
+	provider.DescriptionValidator = providerDescDescription.Validators[0].(func(string) error)
+	// providerDescBaseURL is the schema descriptor for base_url field.
+	providerDescBaseURL := providerFields[3].Descriptor()
+	// provider.BaseURLValidator is a validator for the "base_url" field. It is called by the builders before save.
+	provider.BaseURLValidator = providerDescBaseURL.Validators[0].(func(string) error)
+	// providerDescAPIKey is the schema descriptor for api_key field.
+	providerDescAPIKey := providerFields[4].Descriptor()
+	// provider.APIKeyValidator is a validator for the "api_key" field. It is called by the builders before save.
+	provider.APIKeyValidator = providerDescAPIKey.Validators[0].(func(string) error)
+	// providerDescID is the schema descriptor for id field.
+	providerDescID := providerMixinFields0[0].Descriptor()
+	// provider.DefaultID holds the default value on creation for the id field.
+	provider.DefaultID = providerDescID.Default.(func() uuid.UUID)
 	reportMixin := schema.Report{}.Mixin()
 	reportMixinFields0 := reportMixin[0].Fields()
 	_ = reportMixinFields0

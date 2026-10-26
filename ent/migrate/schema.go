@@ -91,6 +91,24 @@ var (
 			},
 		},
 	}
+	// ProvidersColumns holds the columns for the "providers" table.
+	ProvidersColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Unique: true, Size: 50},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"openai", "anthropic", "google", "openrouter", "openai_compat", "ollama"}},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "base_url", Type: field.TypeString, Nullable: true, Size: 200},
+		{Name: "api_key", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
+	}
+	// ProvidersTable holds the schema information for the "providers" table.
+	ProvidersTable = &schema.Table{
+		Name:       "providers",
+		Columns:    ProvidersColumns,
+		PrimaryKey: []*schema.Column{ProvidersColumns[0]},
+	}
 	// ReportsColumns holds the columns for the "reports" table.
 	ReportsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -200,6 +218,7 @@ var (
 		McpServersTable,
 		McpToolsTable,
 		McpToolCallsTable,
+		ProvidersTable,
 		ReportsTable,
 		ReportCategoriesTable,
 		ReviewsTable,
