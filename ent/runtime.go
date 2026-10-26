@@ -3,7 +3,6 @@
 package ent
 
 import (
-	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
 	"modlet/ent/mcptool"
 	"modlet/ent/mcptoolcall"
@@ -21,85 +20,6 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
-	aimodelMixin := schema.AIModel{}.Mixin()
-	aimodelMixinFields0 := aimodelMixin[0].Fields()
-	_ = aimodelMixinFields0
-	aimodelFields := schema.AIModel{}.Fields()
-	_ = aimodelFields
-	// aimodelDescCreatedAt is the schema descriptor for created_at field.
-	aimodelDescCreatedAt := aimodelMixinFields0[1].Descriptor()
-	// aimodel.DefaultCreatedAt holds the default value on creation for the created_at field.
-	aimodel.DefaultCreatedAt = aimodelDescCreatedAt.Default.(func() time.Time)
-	// aimodelDescUpdatedAt is the schema descriptor for updated_at field.
-	aimodelDescUpdatedAt := aimodelMixinFields0[2].Descriptor()
-	// aimodel.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	aimodel.DefaultUpdatedAt = aimodelDescUpdatedAt.Default.(func() time.Time)
-	// aimodel.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	aimodel.UpdateDefaultUpdatedAt = aimodelDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// aimodelDescModel is the schema descriptor for model field.
-	aimodelDescModel := aimodelFields[1].Descriptor()
-	// aimodel.ModelValidator is a validator for the "model" field. It is called by the builders before save.
-	aimodel.ModelValidator = func() func(string) error {
-		validators := aimodelDescModel.Validators
-		fns := [...]func(string) error{
-			validators[0].(func(string) error),
-			validators[1].(func(string) error),
-		}
-		return func(model string) error {
-			for _, fn := range fns {
-				if err := fn(model); err != nil {
-					return err
-				}
-			}
-			return nil
-		}
-	}()
-	// aimodelDescModelTag is the schema descriptor for model_tag field.
-	aimodelDescModelTag := aimodelFields[2].Descriptor()
-	// aimodel.ModelTagValidator is a validator for the "model_tag" field. It is called by the builders before save.
-	aimodel.ModelTagValidator = aimodelDescModelTag.Validators[0].(func(string) error)
-	// aimodelDescVersion is the schema descriptor for version field.
-	aimodelDescVersion := aimodelFields[3].Descriptor()
-	// aimodel.DefaultVersion holds the default value on creation for the version field.
-	aimodel.DefaultVersion = aimodelDescVersion.Default.(int)
-	// aimodelDescName is the schema descriptor for name field.
-	aimodelDescName := aimodelFields[4].Descriptor()
-	// aimodel.NameValidator is a validator for the "name" field. It is called by the builders before save.
-	aimodel.NameValidator = func() func(string) error {
-		validators := aimodelDescName.Validators
-		fns := [...]func(string) error{
-			validators[0].(func(string) error),
-			validators[1].(func(string) error),
-		}
-		return func(name string) error {
-			for _, fn := range fns {
-				if err := fn(name); err != nil {
-					return err
-				}
-			}
-			return nil
-		}
-	}()
-	// aimodelDescDescription is the schema descriptor for description field.
-	aimodelDescDescription := aimodelFields[5].Descriptor()
-	// aimodel.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
-	aimodel.DescriptionValidator = aimodelDescDescription.Validators[0].(func(string) error)
-	// aimodelDescURL is the schema descriptor for url field.
-	aimodelDescURL := aimodelFields[6].Descriptor()
-	// aimodel.URLValidator is a validator for the "url" field. It is called by the builders before save.
-	aimodel.URLValidator = aimodelDescURL.Validators[0].(func(string) error)
-	// aimodelDescSupportsMcp is the schema descriptor for supports_mcp field.
-	aimodelDescSupportsMcp := aimodelFields[7].Descriptor()
-	// aimodel.DefaultSupportsMcp holds the default value on creation for the supports_mcp field.
-	aimodel.DefaultSupportsMcp = aimodelDescSupportsMcp.Default.(bool)
-	// aimodelDescAPIKey is the schema descriptor for api_key field.
-	aimodelDescAPIKey := aimodelFields[8].Descriptor()
-	// aimodel.APIKeyValidator is a validator for the "api_key" field. It is called by the builders before save.
-	aimodel.APIKeyValidator = aimodelDescAPIKey.Validators[0].(func(string) error)
-	// aimodelDescID is the schema descriptor for id field.
-	aimodelDescID := aimodelMixinFields0[0].Descriptor()
-	// aimodel.DefaultID holds the default value on creation for the id field.
-	aimodel.DefaultID = aimodelDescID.Default.(func() uuid.UUID)
 	mcpserverMixin := schema.MCPServer{}.Mixin()
 	mcpserverMixinFields0 := mcpserverMixin[0].Fields()
 	_ = mcpserverMixinFields0

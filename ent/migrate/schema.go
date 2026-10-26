@@ -8,28 +8,6 @@ import (
 )
 
 var (
-	// AiModelsColumns holds the columns for the "ai_models" table.
-	AiModelsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeUUID},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "provider", Type: field.TypeEnum, Enums: []string{"openai", "anthropic", "google", "ollama", "custom"}},
-		{Name: "model", Type: field.TypeString, Size: 100},
-		{Name: "model_tag", Type: field.TypeString, Nullable: true, Size: 100},
-		{Name: "version", Type: field.TypeInt, Default: 1},
-		{Name: "name", Type: field.TypeString, Size: 100},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
-		{Name: "url", Type: field.TypeString, Nullable: true, Size: 200},
-		{Name: "supports_mcp", Type: field.TypeBool, Default: false},
-		{Name: "api_key", Type: field.TypeString, Nullable: true, Size: 500},
-		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
-	}
-	// AiModelsTable holds the schema information for the "ai_models" table.
-	AiModelsTable = &schema.Table{
-		Name:       "ai_models",
-		Columns:    AiModelsColumns,
-		PrimaryKey: []*schema.Column{AiModelsColumns[0]},
-	}
 	// McpServersColumns holds the columns for the "mcp_servers" table.
 	McpServersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -209,7 +187,6 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
-		AiModelsTable,
 		McpServersTable,
 		McpToolsTable,
 		McpToolCallsTable,

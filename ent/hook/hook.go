@@ -8,18 +8,6 @@ import (
 	"modlet/ent"
 )
 
-// The AIModelFunc type is an adapter to allow the use of ordinary
-// function as AIModel mutator.
-type AIModelFunc func(context.Context, *ent.AIModelMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f AIModelFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AIModelMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AIModelMutation", m)
-}
-
 // The MCPServerFunc type is an adapter to allow the use of ordinary
 // function as MCPServer mutator.
 type MCPServerFunc func(context.Context, *ent.MCPServerMutation) (ent.Value, error)

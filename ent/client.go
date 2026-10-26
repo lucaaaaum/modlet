@@ -11,7 +11,6 @@ import (
 
 	"modlet/ent/migrate"
 
-	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
 	"modlet/ent/mcptool"
 	"modlet/ent/mcptoolcall"
@@ -32,8 +31,6 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
-	// AIModel is the client for interacting with the AIModel builders.
-	AIModel *AIModelClient
 	// MCPServer is the client for interacting with the MCPServer builders.
 	MCPServer *MCPServerClient
 	// MCPTool is the client for interacting with the MCPTool builders.
@@ -59,7 +56,6 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
-	c.AIModel = NewAIModelClient(c.config)
 	c.MCPServer = NewMCPServerClient(c.config)
 	c.MCPTool = NewMCPToolClient(c.config)
 	c.MCPToolCall = NewMCPToolCallClient(c.config)
@@ -159,7 +155,6 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	return &Tx{
 		ctx:            ctx,
 		config:         cfg,
-		AIModel:        NewAIModelClient(cfg),
 		MCPServer:      NewMCPServerClient(cfg),
 		MCPTool:        NewMCPToolClient(cfg),
 		MCPToolCall:    NewMCPToolCallClient(cfg),
@@ -186,7 +181,6 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	return &Tx{
 		ctx:            ctx,
 		config:         cfg,
-		AIModel:        NewAIModelClient(cfg),
 		MCPServer:      NewMCPServerClient(cfg),
 		MCPTool:        NewMCPToolClient(cfg),
 		MCPToolCall:    NewMCPToolCallClient(cfg),
@@ -200,7 +194,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		AIModel.
+//		MCPServer.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -223,8 +217,8 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.AIModel, c.MCPServer, c.MCPTool, c.MCPToolCall, c.Provider, c.Report,
-		c.ReportCategory, c.Review,
+		c.MCPServer, c.MCPTool, c.MCPToolCall, c.Provider, c.Report, c.ReportCategory,
+		c.Review,
 	} {
 		n.Use(hooks...)
 	}
@@ -234,8 +228,8 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.AIModel, c.MCPServer, c.MCPTool, c.MCPToolCall, c.Provider, c.Report,
-		c.ReportCategory, c.Review,
+		c.MCPServer, c.MCPTool, c.MCPToolCall, c.Provider, c.Report, c.ReportCategory,
+		c.Review,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -244,8 +238,6 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
-	case *AIModelMutation:
-		return c.AIModel.mutate(ctx, m)
 	case *MCPServerMutation:
 		return c.MCPServer.mutate(ctx, m)
 	case *MCPToolMutation:
@@ -262,139 +254,6 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Review.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
-	}
-}
-
-// AIModelClient is a client for the AIModel schema.
-type AIModelClient struct {
-	config
-}
-
-// NewAIModelClient returns a client for the AIModel from the given config.
-func NewAIModelClient(c config) *AIModelClient {
-	return &AIModelClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `aimodel.Hooks(f(g(h())))`.
-func (c *AIModelClient) Use(hooks ...Hook) {
-	c.hooks.AIModel = append(c.hooks.AIModel, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `aimodel.Intercept(f(g(h())))`.
-func (c *AIModelClient) Intercept(interceptors ...Interceptor) {
-	c.inters.AIModel = append(c.inters.AIModel, interceptors...)
-}
-
-// Create returns a builder for creating a AIModel entity.
-func (c *AIModelClient) Create() *AIModelCreate {
-	mutation := newAIModelMutation(c.config, OpCreate)
-	return &AIModelCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of AIModel entities.
-func (c *AIModelClient) CreateBulk(builders ...*AIModelCreate) *AIModelCreateBulk {
-	return &AIModelCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *AIModelClient) MapCreateBulk(slice any, setFunc func(*AIModelCreate, int)) *AIModelCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &AIModelCreateBulk{err: fmt.Errorf("calling to AIModelClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*AIModelCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &AIModelCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for AIModel.
-func (c *AIModelClient) Update() *AIModelUpdate {
-	mutation := newAIModelMutation(c.config, OpUpdate)
-	return &AIModelUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *AIModelClient) UpdateOne(_m *AIModel) *AIModelUpdateOne {
-	mutation := newAIModelMutation(c.config, OpUpdateOne, withAIModel(_m))
-	return &AIModelUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *AIModelClient) UpdateOneID(id uuid.UUID) *AIModelUpdateOne {
-	mutation := newAIModelMutation(c.config, OpUpdateOne, withAIModelID(id))
-	return &AIModelUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for AIModel.
-func (c *AIModelClient) Delete() *AIModelDelete {
-	mutation := newAIModelMutation(c.config, OpDelete)
-	return &AIModelDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *AIModelClient) DeleteOne(_m *AIModel) *AIModelDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *AIModelClient) DeleteOneID(id uuid.UUID) *AIModelDeleteOne {
-	builder := c.Delete().Where(aimodel.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &AIModelDeleteOne{builder}
-}
-
-// Query returns a query builder for AIModel.
-func (c *AIModelClient) Query() *AIModelQuery {
-	return &AIModelQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeAIModel},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a AIModel entity by its id.
-func (c *AIModelClient) Get(ctx context.Context, id uuid.UUID) (*AIModel, error) {
-	return c.Query().Where(aimodel.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *AIModelClient) GetX(ctx context.Context, id uuid.UUID) *AIModel {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *AIModelClient) Hooks() []Hook {
-	return c.hooks.AIModel
-}
-
-// Interceptors returns the client interceptors.
-func (c *AIModelClient) Interceptors() []Interceptor {
-	return c.inters.AIModel
-}
-
-func (c *AIModelClient) mutate(ctx context.Context, m *AIModelMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&AIModelCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&AIModelUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&AIModelUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&AIModelDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown AIModel mutation op: %q", m.Op())
 	}
 }
 
@@ -1508,11 +1367,11 @@ func (c *ReviewClient) mutate(ctx context.Context, m *ReviewMutation) (Value, er
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		AIModel, MCPServer, MCPTool, MCPToolCall, Provider, Report, ReportCategory,
+		MCPServer, MCPTool, MCPToolCall, Provider, Report, ReportCategory,
 		Review []ent.Hook
 	}
 	inters struct {
-		AIModel, MCPServer, MCPTool, MCPToolCall, Provider, Report, ReportCategory,
+		MCPServer, MCPTool, MCPToolCall, Provider, Report, ReportCategory,
 		Review []ent.Interceptor
 	}
 )
