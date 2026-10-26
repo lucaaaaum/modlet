@@ -8,7 +8,7 @@ import (
 	"modlet/internal/application/moderation"
 	"modlet/internal/application/uow"
 
-	"github.com/gin-gonic/gin"
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 )
 
@@ -22,31 +22,27 @@ func NewReviewHandler(uow *uow.Manager) *ReviewHandler {
 	}
 }
 
-func (h *ReviewHandler) MapEndpoints(engine *gin.Engine) {
-	reviews := engine.Group("reviews")
+func (h *ReviewHandler) MapEndpoints(api huma.API) {
+	reviews := huma.NewGroup(api, "/reviews")
+	reviews.UseSimpleModifier(func(o *huma.Operation) {
+		o.Tags = append(o.Tags, "Reviews")
+	})
 	read, _ := newReadWriteRouters(reviews, h.uow)
-	get(read, "/", h.ListReviews)
-	get(read, "/:id", h.GetReviewById)
+	get(read, "", h.ListReviews, func(o *huma.Operation) {
+		o.Summary = "List all reviews"
+		o.Description = "Lists all reviews registered in the system, optionally filtered by report."
+	})
+	get(read, "/{id}", h.GetReviewById, func(o *huma.Operation) {
+		o.Summary = "Get a review by ID"
+		o.Description = "Retrieves a review by its unique identifier."
+	})
 }
 
 type ListReviewsRequest struct {
 	PageRequest
-	ReportId uuid.UUID `form:"report_id,parser=encoding.TextUnmarshaler"`
+	ReportId uuid.UUID `query:"report_id" required:"false" doc:"Only return reviews of this report"`
 }
 
-// ListReviews godoc
-// @Summary List all reviews
-// @Description Lists all reviews registered in the system, optionally filtered by report.
-// @Tags reviews
-// @Accept json
-// @Produce json
-// @Param report_id query string false "Filter reviews by report ID"
-// @Param limit query int false "Maximum number of items to return" default(20) minimum(1) maximum(100)
-// @Param offset query int false "Number of items to skip" default(0) minimum(0)
-// @Success 200 {object} PageResponse[moderation.ReviewDto]
-// @Failure 400 {object} map[string]string
-// @Failure 500 {object} map[string]string
-// @Router /reviews [get]
 func (h *ReviewHandler) ListReviews(ctx context.Context, request *ListReviewsRequest) (*PageResponse[*moderation.ReviewDto], error) {
 	client, err := uow.Client(ctx)
 	if err != nil {
@@ -79,28 +75,22 @@ func (h *ReviewHandler) ListReviews(ctx context.Context, request *ListReviewsReq
 		reviewDtos[i] = moderation.FromReviewEntity(reviewEntity)
 	}
 	return &PageResponse[*moderation.ReviewDto]{
-		TotalCount: totalCount,
-		Items:      reviewDtos,
+		Body: PageBody[*moderation.ReviewDto]{
+			TotalCount: totalCount,
+			Items:      reviewDtos,
+		},
 	}, nil
 }
 
 type GetReviewByIdRequest struct {
-	Id uuid.UUID `uri:"id,parser=encoding.TextUnmarshaler"`
+	Id uuid.UUID `path:"id" doc:"Unique identifier of the review (UUIDv7)"`
 }
 
-// GetReviewById godoc
-// @Summary Get a review by ID
-// @Description Retrieves a review by its unique identifier.
-// @Tags reviews
-// @Accept json
-// @Produce json
-// @Param id path string true "Review ID"
-// @Success 200 {object} moderation.ReviewDto
-// @Failure 400 {object} map[string]string
-// @Failure 404 {object} map[string]string
-// @Failure 500 {object} map[string]string
-// @Router /reviews/{id} [get]
-func (h *ReviewHandler) GetReviewById(ctx context.Context, request *GetReviewByIdRequest) (*moderation.ReviewDto, error) {
+type ReviewResponse struct {
+	Body *moderation.ReviewDto
+}
+
+func (h *ReviewHandler) GetReviewById(ctx context.Context, request *GetReviewByIdRequest) (*ReviewResponse, error) {
 	client, err := uow.Client(ctx)
 	if err != nil {
 		return nil, err
@@ -113,11 +103,11 @@ func (h *ReviewHandler) GetReviewById(ctx context.Context, request *GetReviewByI
 		WithAiModel().
 		Only(ctx)
 	if ent.IsNotFound(err) {
-		return nil, notFound("review not found")
+		return nil, huma.Error404NotFound("Review not found")
 	}
 	if err != nil {
 		return nil, err
 	}
 
-	return moderation.FromReviewEntity(reviewEntity), nil
+	return &ReviewResponse{Body: moderation.FromReviewEntity(reviewEntity)}, nil
 }

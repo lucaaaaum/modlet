@@ -22,8 +22,8 @@ import (
 )
 
 type ModerationArgs struct {
-	ReportId  uuid.UUID `json:"report_id" binding:"required"`
-	AIModelId uuid.UUID `json:"ai_model_id" binding:"required"`
+	ReportId  uuid.UUID `json:"report_id"`
+	AIModelId uuid.UUID `json:"ai_model_id"`
 }
 
 func (ModerationArgs) Kind() string {

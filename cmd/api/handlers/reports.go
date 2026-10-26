@@ -8,8 +8,9 @@ import (
 	"modlet/ent/report"
 	"modlet/internal/application/moderation"
 	"modlet/internal/application/uow"
+	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
@@ -27,40 +28,45 @@ func NewReportHandler(uow *uow.Manager, riverClient *river.Client[pgx.Tx]) *Repo
 	}
 }
 
-func (h *ReportHandler) MapEndpoints(engine *gin.Engine) {
-	reports := engine.Group("reports")
+func (h *ReportHandler) MapEndpoints(api huma.API) {
+	reports := huma.NewGroup(api, "/reports")
+	reports.UseSimpleModifier(func(o *huma.Operation) {
+		o.Tags = append(o.Tags, "Reports")
+	})
 	read, write := newReadWriteRouters(reports, h.uow)
-	post(write, "/", h.RegisterReport)
-	get(read, "/:id", h.GetReportById)
+	post(write, "", h.RegisterReport, func(o *huma.Operation) {
+		o.Summary = "Register a new report"
+		o.Description = "Registers a new report and queues it for moderation."
+		o.DefaultStatus = http.StatusCreated
+	})
+	get(read, "/{id}", h.GetReportById, func(o *huma.Operation) {
+		o.Summary = "Get a report by ID"
+		o.Description = "Retrieves a report by its unique identifier."
+	})
 }
 
 type RegisterReportRequest struct {
-	ModelId    uuid.UUID       `json:"model_id" binding:"required"`
-	MCPServers []uuid.UUID     `json:"mcp_servers"`
-	Payload    json.RawMessage `json:"payload" binding:"required" swaggertype:"object"`
+	Body struct {
+		ModelId    uuid.UUID       `json:"model_id" doc:"AI model that moderates the report"`
+		MCPServers []uuid.UUID     `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating"`
+		Payload    json.RawMessage `json:"payload" doc:"Reported content, in any JSON shape the client platform uses"`
+	}
 }
 
-// RegisterReport godoc
-// @Summary Register a new report
-// @Description Registers a new report in the system.
-// @Tags reports
-// @Accept json
-// @Produce json
-// @Param report body RegisterReportRequest true "Report to register"
-// @Success 201 {object} moderation.ReportDto
-// @Failure 400 {object} map[string]string
-// @Failure 500 {object} map[string]string
-// @Router /reports [post]
-func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterReportRequest) (*moderation.ReportDto, error) {
+type ReportResponse struct {
+	Body *moderation.ReportDto
+}
+
+func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterReportRequest) (*ReportResponse, error) {
 	client, err := uow.Client(ctx)
 	if err != nil {
 		return nil, err
 	}
 
 	newReport, err := client.Report.Create().
-		SetPayload(request.Payload).
-		SetAiModelID(request.ModelId).
-		AddMcpServerIDs(request.MCPServers...).
+		SetPayload(request.Body.Payload).
+		SetAiModelID(request.Body.ModelId).
+		AddMcpServerIDs(request.Body.MCPServers...).
 		Save(ctx)
 	if err != nil {
 		return nil, err
@@ -72,7 +78,7 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 	err = uow.OnCommit(ctx, func(ctx context.Context) error {
 		_, err := h.riverClient.Insert(ctx, workers.ModerationArgs{
 			ReportId:  newReport.ID,
-			AIModelId: request.ModelId,
+			AIModelId: request.Body.ModelId,
 		}, nil)
 		return err
 	})
@@ -85,7 +91,7 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 		return nil, err
 	}
 
-	return moderation.FromEntity(reportEntity), nil
+	return &ReportResponse{Body: moderation.FromEntity(reportEntity)}, nil
 }
 
 func queryReport(client *ent.Client, id uuid.UUID) *ent.ReportQuery {
@@ -97,22 +103,10 @@ func queryReport(client *ent.Client, id uuid.UUID) *ent.ReportQuery {
 }
 
 type GetReportByIdRequest struct {
-	Id uuid.UUID `uri:"id,parser=encoding.TextUnmarshaler"`
+	Id uuid.UUID `path:"id" doc:"Unique identifier of the report (UUIDv7)"`
 }
 
-// GetReportById godoc
-// @Summary Get a report by ID
-// @Description Retrieves a report by its unique identifier.
-// @Tags reports
-// @Accept json
-// @Produce json
-// @Param id path string true "Report ID"
-// @Success 200 {object} moderation.ReportDto
-// @Failure 400 {object} map[string]string
-// @Failure 404 {object} map[string]string
-// @Failure 500 {object} map[string]string
-// @Router /reports/{id} [get]
-func (h *ReportHandler) GetReportById(ctx context.Context, request *GetReportByIdRequest) (*moderation.ReportDto, error) {
+func (h *ReportHandler) GetReportById(ctx context.Context, request *GetReportByIdRequest) (*ReportResponse, error) {
 	client, err := uow.Client(ctx)
 	if err != nil {
 		return nil, err
@@ -120,11 +114,11 @@ func (h *ReportHandler) GetReportById(ctx context.Context, request *GetReportByI
 
 	reportEntity, err := queryReport(client, request.Id).Only(ctx)
 	if ent.IsNotFound(err) {
-		return nil, notFound("report not found")
+		return nil, huma.Error404NotFound("Report not found")
 	}
 	if err != nil {
 		return nil, err
 	}
 
-	return moderation.FromEntity(reportEntity), nil
+	return &ReportResponse{Body: moderation.FromEntity(reportEntity)}, nil
 }

@@ -38,17 +38,13 @@ go generate ./ent
 go mod tidy && go mod vendor   # when generation pulls in new ent packages
 ```
 
-### Regenerating Swagger docs
+### API documentation
 
-After changing handler doc comments or routes in `cmd/api`:
-
-```sh
-swag init -g cmd/api/main.go --parseInternal --output ./docs
-```
+The OpenAPI spec is generated at runtime by [Huma v2](https://huma.rocks) from the operation types: there is no generation step. While the API runs, the spec is served at `/openapi.json` (and `.yaml`) and the Scalar reference UI at `/docs`. Document the API through struct tags (`doc:`, `enum:`, `minLength:`, `default:`, …) and the `Summary` / `Description` set in each `MapEndpoints`.
 
 ## Conventions
 
-- **This is a Domain-Driven Design codebase.** Respect the `internal/domain` / `internal/application` / `internal/infrastructure` boundaries described below — domain types must stay free of framework/ORM/HTTP concerns, application code orchestrates and maps to DTOs, infrastructure holds the concrete adapters (ent, fantasy, gin, river). Don't leak `ent` types or third-party SDK types across a layer boundary; map through DTOs instead.
+- **This is a Domain-Driven Design codebase.** Respect the `internal/domain` / `internal/application` / `internal/infrastructure` boundaries described below — domain types must stay free of framework/ORM/HTTP concerns, application code orchestrates and maps to DTOs, infrastructure holds the concrete adapters (ent, fantasy, huma, river). Don't leak `ent` types or third-party SDK types across a layer boundary; map through DTOs instead.
 - **Comments**: none, unless documenting a public API (exported Go doc comments) or, when truly necessary, explaining *why* something is done a particular way (a non-obvious constraint, a workaround, a tradeoff). Never comment *how* code works — if it needs that, the code itself isn't clear enough, and adding a comment instead of fixing the design is treated as sloppy design.
 - **Function/method ordering**: within a file, define functions and methods sequentially in depth-first order — i.e. a function is followed immediately by the functions it calls (each of those followed by what *they* call, recursively), before moving on to the next sibling. Don't group by kind (e.g. all handlers, then all helpers) or alphabetically.
 
@@ -60,21 +56,21 @@ The code follows a light domain/application/infrastructure split under `internal
 
 - **`internal/domain/moderation`** — core domain type: the `Moderator` interface (`Moderate(ctx, ModerationRequest) (*ModerationResponse, error)`). This is the seam between "something moderates a report" and any specific LLM backend.
 - **`internal/infrastructure/fantasy`** — the concrete `Moderator` implementation (`FantasyModerator`) built on `charm.land/fantasy`. It connects to each configured MCP server over `mcp.StreamableClientTransport`, exposes their tools to the agent as `fantasy.AgentTool`s (see `mcp_tool.go`), runs the agent loop (capped via `fantasy.StepCountIs(10)`), then makes a second structured-output call (`model.GenerateObject`) against a fixed JSON schema to get the final `report_summary` / `review_summary` / `status` verdict.
-- **`internal/application/{ai,moderation}`** — DTOs and entity→DTO mapping (e.g. `moderation.FromEntity`) used by HTTP handlers, decoupling the wire format from `ent` generated types.
+- **`internal/application/{ai,moderation}`** — DTOs and entity→DTO mapping (e.g. `moderation.FromEntity`) used by HTTP handlers, decoupling the wire format from `ent` generated types. DTO fields carry Huma `doc:` (and `enum:` for ent enums) tags, since they define the OpenAPI contract.
 - **`internal/application/uow`** — the unit of work (`uow.Manager`). See *Unit of work* below.
 - **`internal/infrastructure/config`** — env-based config loading.
 - **`ent/schema`** — source of truth for the data model; everything else under `ent/` is generated — never hand-edit generated files, change the schema and regenerate. See *Ent conventions* below.
-- **`cmd/api/handlers`** — Gin HTTP handlers, one file per resource (`reports.go`, `reviews.go`, `mcp.go`, `aimodels.go`). Each handler exposes `MapEndpoints` and registers its operations through the route helpers in `routes.go`; `pagination.go` holds `PageRequest` / `PageResponse[T]` (`limit`/`offset`, `total_count`/`items`).
+- **`cmd/api/handlers`** — Huma operations, one file per resource (`reports.go`, `reviews.go`, `mcp.go`, `aimodels.go`). Each handler exposes `MapEndpoints(huma.API)`, which opens a `huma.NewGroup` tagged with the resource name and registers its operations through the route helpers in `routes.go`; `pagination.go` holds `PageRequest` / `PageBody[T]` / `PageResponse[T]` (`limit`/`offset`, `total_count`/`items`). Each operation has its own input struct (path/query params plus a `Body`), and each resource has one response type (`ReportResponse{Body *moderation.ReportDto}`) reused by its endpoints.
 - **`cmd/api/workers`** — River queue workers. `ModerationWorker` is the only one today: it loads the `Report` and `AIModel` in a read transaction, builds a `fantasy.Provider` for the model's provider (`openai` or `ollama`, both currently routed through the OpenAI-compatible `fantasyopenai` provider — `ollama` just points the base URL at the local Ollama server), runs `FantasyModerator.Moderate` outside any transaction, then persists the resulting `Review` and marks the `Report` `reviewed` in a single write transaction.
-- **`cmd/api/main.go`** — wires everything: Gin engine + custom logging via `charm.land/log`, ent client / schema creation, the `uow.Manager`, River client + migrations + worker registration, route groups (`/reports`, `/reviews`, `/ai/mcp`, `/ai/models`), and the `/scalar` OpenAPI reference UI (spec served from `docs/swagger.json`).
+- **`cmd/api/main.go`** — wires everything: ent client / schema creation, the `uow.Manager`, River client + migrations + worker registration, a `net/http` mux served on `:8080` with the Huma API on top (`humago` adapter, Scalar docs, request logging middleware via `charm.land/log`), a plain `GET /ping`, and the route groups (`/reports`, `/reviews`, `/ai/mcp`, `/ai/models`).
 
 ### Unit of work
 
 Every HTTP operation and every worker step runs in exactly one database transaction, opened and closed by `uow.Manager`. Nothing else begins, commits or rolls back a transaction.
 
-- Routes are registered through the helpers in `cmd/api/handlers/routes.go` (`get`, `post`), never with `group.GET` / `group.POST` directly. `newReadWriteRouters(group, manager)` returns a `read` and a `write` router; choosing one declares whether the operation writes. `Manager.Read` uses a read-only transaction, which PostgreSQL enforces.
-- An operation is `func(context.Context, *Input) (*Output, error)`. The wrapper binds `Input` from the path (`uri:` tags), the query (`form:` tags) and the JSON body, validates it once (`binding:` tags), runs the operation in the transaction and commits before writing the response, so a failed commit never reaches the client as a success. `uuid.UUID` path/query fields need `parser=encoding.TextUnmarshaler` in their tag.
-- Errors map to HTTP in `writeError`: `notFound(...)` → 404, ent not-found → 404, ent validation/constraint errors → 400, anything else → logged and 500.
+- Routes are registered through the helpers in `cmd/api/handlers/routes.go` (`get`, `post`, taking optional `func(*huma.Operation)` modifiers), never with `huma.Get` / `huma.Post` directly. `newReadWriteRouters(group, manager)` returns a `read` and a `write` router; choosing one declares whether the operation writes. `Manager.Read` uses a read-only transaction, which PostgreSQL enforces. Creating operations set `o.DefaultStatus = http.StatusCreated`.
+- An operation is `func(context.Context, *Input) (*Output, error)`. Huma binds and validates `Input` (path, query, body) before the wrapper runs; the wrapper then runs the operation in the transaction and commits before Huma writes the response, so a failed commit never reaches the client as a success.
+- Errors map to HTTP in `toStatusError`: a `huma.StatusError` (e.g. `huma.Error404NotFound(...)`) passes through, ent not-found → 404, ent validation errors → 422, unique-constraint violations → 409, other constraint errors (such as a missing referenced row) → 422, anything else → logged and 500.
 - Handlers and workers get the transaction's client with `uow.Client(ctx)`. They hold no `*ent.Client` and never call `client.Tx`.
 - Side effects outside the database go through `uow.OnCommit(ctx, effect)`, which runs after the commit. River jobs are enqueued this way, because the River client uses its own pgx pool and a job inserted before the commit could reach the worker before the report is visible.
 - Never keep a transaction open across slow external calls (LLM requests, MCP calls): split the work into separate `Read` / `Write` units around them, as `ModerationWorker` does.

@@ -5,8 +5,9 @@ import (
 	"modlet/ent/mcpserver"
 	"modlet/internal/application/ai"
 	"modlet/internal/application/uow"
+	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"github.com/danielgtaylor/huma/v2"
 )
 
 type McpHandler struct {
@@ -19,60 +20,53 @@ func NewMcpHandler(uow *uow.Manager) *McpHandler {
 	}
 }
 
-func (h *McpHandler) MapEndpoints(group *gin.RouterGroup) {
-	mcp := group.Group("mcp")
+func (h *McpHandler) MapEndpoints(api huma.API) {
+	mcp := huma.NewGroup(api, "/mcp")
+	mcp.UseSimpleModifier(func(o *huma.Operation) {
+		o.Tags = append(o.Tags, "MCP")
+	})
 	read, write := newReadWriteRouters(mcp, h.uow)
-	post(write, "/", h.AddMcpServer)
-	get(read, "/", h.ListMcpServers)
+	post(write, "", h.AddMcpServer, func(o *huma.Operation) {
+		o.Summary = "Add a new MCP server"
+		o.Description = "Registers a new MCP server in the system to be used by the agent."
+		o.DefaultStatus = http.StatusCreated
+	})
+	get(read, "", h.ListMcpServers, func(o *huma.Operation) {
+		o.Summary = "List all MCP servers"
+		o.Description = "Lists all MCP servers registered in the system."
+	})
 }
 
 type AddMcpServerRequest struct {
-	Name        string `json:"name" binding:"required"`
-	Description string `json:"description" binding:"required"`
-	URL         string `json:"url" binding:"required"`
+	Body struct {
+		Name        string `json:"name" minLength:"1" maxLength:"100" doc:"Unique name of the MCP server"`
+		Description string `json:"description" maxLength:"500" doc:"Free-text description of the MCP server"`
+		URL         string `json:"url" format:"uri" maxLength:"200" doc:"Streamable HTTP endpoint of the MCP server"`
+	}
 }
 
-// AddMcpServer godoc
-// @Summary Add a new MCP server
-// @Description Registers a new MCP server in the system to be used by the agent.
-// @Tags mcp
-// @Accept json
-// @Produce json
-// @Param report body AddMcpServerRequest true "MCP server to register"
-// @Success 201 {object} ai.McpServerDto
-// @Failure 400 {object} map[string]string
-// @Failure 500 {object} map[string]string
-// @Router /ai/mcp [post]
-func (h *McpHandler) AddMcpServer(ctx context.Context, request *AddMcpServerRequest) (*ai.McpServerDto, error) {
+type McpServerResponse struct {
+	Body *ai.McpServerDto
+}
+
+func (h *McpHandler) AddMcpServer(ctx context.Context, request *AddMcpServerRequest) (*McpServerResponse, error) {
 	client, err := uow.Client(ctx)
 	if err != nil {
 		return nil, err
 	}
 
 	mcpServer, err := client.MCPServer.Create().
-		SetName(request.Name).
-		SetDescription(request.Description).
-		SetURL(request.URL).
+		SetName(request.Body.Name).
+		SetDescription(request.Body.Description).
+		SetURL(request.Body.URL).
 		Save(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	return ai.ToMCPServerDto(mcpServer), nil
+	return &McpServerResponse{Body: ai.ToMCPServerDto(mcpServer)}, nil
 }
 
-// ListMcpServers godoc
-// @Summary List all MCP servers
-// @Description Lists all MCP servers registered in the system.
-// @Tags mcp
-// @Accept json
-// @Produce json
-// @Param limit query int false "Maximum number of items to return" default(20) minimum(1) maximum(100)
-// @Param offset query int false "Number of items to skip" default(0) minimum(0)
-// @Success 200 {object} PageResponse[ai.McpServerDto]
-// @Failure 400 {object} map[string]string
-// @Failure 500 {object} map[string]string
-// @Router /ai/mcp [get]
 func (h *McpHandler) ListMcpServers(ctx context.Context, request *PageRequest) (*PageResponse[*ai.McpServerDto], error) {
 	client, err := uow.Client(ctx)
 	if err != nil {
@@ -99,7 +93,9 @@ func (h *McpHandler) ListMcpServers(ctx context.Context, request *PageRequest) (
 		mcpServerDtos[i] = ai.ToMCPServerDto(mcpServer)
 	}
 	return &PageResponse[*ai.McpServerDto]{
-		TotalCount: totalCount,
-		Items:      mcpServerDtos,
+		Body: PageBody[*ai.McpServerDto]{
+			TotalCount: totalCount,
+			Items:      mcpServerDtos,
+		},
 	}, nil
 }
