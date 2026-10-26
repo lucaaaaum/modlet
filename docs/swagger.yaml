@@ -94,6 +94,33 @@ definitions:
     - name
     - url
     type: object
+  handlers.PageResponse-ai_AIModelDto:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/ai.AIModelDto'
+        type: array
+      total_count:
+        type: integer
+    type: object
+  handlers.PageResponse-ai_McpServerDto:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/ai.McpServerDto'
+        type: array
+      total_count:
+        type: integer
+    type: object
+  handlers.PageResponse-moderation_ReviewDto:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/moderation.ReviewDto'
+        type: array
+      total_count:
+        type: integer
+    type: object
   handlers.RegisterReportRequest:
     properties:
       mcp_servers:
@@ -105,7 +132,6 @@ definitions:
       payload:
         type: object
     required:
-    - mcp_servers
     - model_id
     - payload
     type: object
@@ -205,15 +231,27 @@ paths:
       consumes:
       - application/json
       description: Lists all MCP servers registered in the system.
+      parameters:
+      - default: 20
+        description: Maximum number of items to return
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of items to skip
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
       produces:
       - application/json
       responses:
-        "201":
-          description: Created
+        "200":
+          description: OK
           schema:
-            items:
-              $ref: '#/definitions/ai.McpServerDto'
-            type: array
+            $ref: '#/definitions/handlers.PageResponse-ai_McpServerDto'
         "400":
           description: Bad Request
           schema:
@@ -267,15 +305,27 @@ paths:
       consumes:
       - application/json
       description: Lists all AI Models registered in the system.
+      parameters:
+      - default: 20
+        description: Maximum number of items to return
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of items to skip
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
       produces:
       - application/json
       responses:
-        "201":
-          description: Created
+        "200":
+          description: OK
           schema:
-            items:
-              $ref: '#/definitions/ai.AIModelDto'
-            type: array
+            $ref: '#/definitions/handlers.PageResponse-ai_AIModelDto'
         "400":
           description: Bad Request
           schema:
@@ -408,15 +458,26 @@ paths:
         in: query
         name: report_id
         type: string
+      - default: 20
+        description: Maximum number of items to return
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of items to skip
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/moderation.ReviewDto'
-            type: array
+            $ref: '#/definitions/handlers.PageResponse-moderation_ReviewDto'
         "400":
           description: Bad Request
           schema:

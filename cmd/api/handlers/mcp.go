@@ -1,26 +1,35 @@
 package handlers
 
 import (
-	"modlet/ent"
+	"context"
+	"modlet/ent/mcpserver"
 	"modlet/internal/application/ai"
+	"modlet/internal/application/uow"
 
 	"github.com/gin-gonic/gin"
 )
+
+type McpHandler struct {
+	uow *uow.Manager
+}
+
+func NewMcpHandler(uow *uow.Manager) *McpHandler {
+	return &McpHandler{
+		uow: uow,
+	}
+}
+
+func (h *McpHandler) MapEndpoints(group *gin.RouterGroup) {
+	mcp := group.Group("mcp")
+	read, write := newReadWriteRouters(mcp, h.uow)
+	post(write, "/", h.AddMcpServer)
+	get(read, "/", h.ListMcpServers)
+}
 
 type AddMcpServerRequest struct {
 	Name        string `json:"name" binding:"required"`
 	Description string `json:"description" binding:"required"`
 	URL         string `json:"url" binding:"required"`
-}
-
-type McpHandler struct {
-	client *ent.Client
-}
-
-func NewMcpHandler(client *ent.Client) *McpHandler {
-	return &McpHandler{
-		client: client,
-	}
 }
 
 // AddMcpServer godoc
@@ -34,25 +43,22 @@ func NewMcpHandler(client *ent.Client) *McpHandler {
 // @Failure 400 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Router /ai/mcp [post]
-func (h *McpHandler) HandleAddMcpServer(ctx *gin.Context) {
-	var request AddMcpServerRequest
-	if err := ctx.ShouldBindJSON(&request); err != nil {
-		ctx.JSON(400, gin.H{"error": err.Error()})
-		return
+func (h *McpHandler) AddMcpServer(ctx context.Context, request *AddMcpServerRequest) (*ai.McpServerDto, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
 	}
 
-	mcpServer, err := h.client.MCPServer.Create().
+	mcpServer, err := client.MCPServer.Create().
 		SetName(request.Name).
 		SetDescription(request.Description).
 		SetURL(request.URL).
 		Save(ctx)
-
 	if err != nil {
-		ctx.JSON(400, gin.H{"error": err.Error()})
-		return
+		return nil, err
 	}
 
-	ctx.JSON(201, ai.ToMCPServerDto(mcpServer))
+	return ai.ToMCPServerDto(mcpServer), nil
 }
 
 // ListMcpServers godoc
@@ -61,16 +67,39 @@ func (h *McpHandler) HandleAddMcpServer(ctx *gin.Context) {
 // @Tags mcp
 // @Accept json
 // @Produce json
-// @Success 201 {object} []ai.McpServerDto
+// @Param limit query int false "Maximum number of items to return" default(20) minimum(1) maximum(100)
+// @Param offset query int false "Number of items to skip" default(0) minimum(0)
+// @Success 200 {object} PageResponse[ai.McpServerDto]
 // @Failure 400 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Router /ai/mcp [get]
-func (h *McpHandler) HandleListMcpServers(ctx *gin.Context) {
-	mcpServers := h.client.MCPServer.Query().AllX(ctx)
-	mcpServerDtos := make([]*ai.McpServerDto, len(mcpServers))
+func (h *McpHandler) ListMcpServers(ctx context.Context, request *PageRequest) (*PageResponse[*ai.McpServerDto], error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
 
+	query := client.MCPServer.Query()
+	totalCount, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	mcpServers, err := query.
+		Order(mcpserver.ByID()).
+		Offset(request.Offset).
+		Limit(request.Limit).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	mcpServerDtos := make([]*ai.McpServerDto, len(mcpServers))
 	for i, mcpServer := range mcpServers {
 		mcpServerDtos[i] = ai.ToMCPServerDto(mcpServer)
 	}
-	ctx.JSON(200, mcpServerDtos)
+	return &PageResponse[*ai.McpServerDto]{
+		TotalCount: totalCount,
+		Items:      mcpServerDtos,
+	}, nil
 }

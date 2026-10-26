@@ -20,14 +20,30 @@
                     "mcp"
                 ],
                 "summary": "List all MCP servers",
+                "parameters": [
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Maximum number of items to return",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 0,
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Number of items to skip",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
-                    "201": {
-                        "description": "Created",
+                    "200": {
+                        "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/ai.McpServerDto"
-                            }
+                            "$ref": "#/definitions/handlers.PageResponse-ai_McpServerDto"
                         }
                     },
                     "400": {
@@ -114,14 +130,30 @@
                     "models"
                 ],
                 "summary": "List all AI Models",
+                "parameters": [
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Maximum number of items to return",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 0,
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Number of items to skip",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
-                    "201": {
-                        "description": "Created",
+                    "200": {
+                        "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/ai.AIModelDto"
-                            }
+                            "$ref": "#/definitions/handlers.PageResponse-ai_AIModelDto"
                         }
                     },
                     "400": {
@@ -325,16 +357,30 @@
                         "description": "Filter reviews by report ID",
                         "name": "report_id",
                         "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Maximum number of items to return",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 0,
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Number of items to skip",
+                        "name": "offset",
+                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/moderation.ReviewDto"
-                            }
+                            "$ref": "#/definitions/handlers.PageResponse-moderation_ReviewDto"
                         }
                     },
                     "400": {
@@ -554,10 +600,51 @@
                 }
             }
         },
+        "handlers.PageResponse-ai_AIModelDto": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ai.AIModelDto"
+                    }
+                },
+                "total_count": {
+                    "type": "integer"
+                }
+            }
+        },
+        "handlers.PageResponse-ai_McpServerDto": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ai.McpServerDto"
+                    }
+                },
+                "total_count": {
+                    "type": "integer"
+                }
+            }
+        },
+        "handlers.PageResponse-moderation_ReviewDto": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/moderation.ReviewDto"
+                    }
+                },
+                "total_count": {
+                    "type": "integer"
+                }
+            }
+        },
         "handlers.RegisterReportRequest": {
             "type": "object",
             "required": [
-                "mcp_servers",
                 "model_id",
                 "payload"
             ],

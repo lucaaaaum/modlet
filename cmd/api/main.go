@@ -6,6 +6,7 @@ import (
 	"modlet/cmd/api/handlers"
 	"modlet/cmd/api/workers"
 	"modlet/ent"
+	"modlet/internal/application/uow"
 	"modlet/internal/infrastructure/config"
 	"strings"
 	"time"
@@ -46,12 +47,12 @@ func main() {
 		log.Fatal("failed to create schema resources: " + err.Error())
 	}
 
-	riverClient := buildRiverClient(entClient, cfg)
+	unitOfWorkManager := uow.NewManager(entClient)
+
+	riverClient := buildRiverClient(unitOfWorkManager, cfg)
 	defer riverClient.Stop(context.Background())
 
-	mapReportEndpoints(entClient, riverClient, r)
-	mapReviewEndpoints(entClient, r)
-	mapAIEndpoints(r, entClient)
+	mapEndpoints(r, unitOfWorkManager, riverClient)
 
 	log.Fatal(r.Run())
 }
@@ -128,9 +129,9 @@ func mapPingPong(r *gin.Engine) {
 	})
 }
 
-func buildRiverClient(entClient *ent.Client, cfg config.Config) *river.Client[pgx.Tx] {
+func buildRiverClient(unitOfWorkManager *uow.Manager, cfg config.Config) *river.Client[pgx.Tx] {
 	riverWorkers := river.NewWorkers()
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(entClient, cfg)); err != nil {
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager, cfg)); err != nil {
 		log.Fatal("failed to add moderation worker: " + err.Error())
 	}
 
@@ -170,30 +171,11 @@ func buildRiverClient(entClient *ent.Client, cfg config.Config) *river.Client[pg
 	return riverClient
 }
 
-func mapReportEndpoints(entClient *ent.Client, riverClient *river.Client[pgx.Tx], r *gin.Engine) {
-	reportHandler := handlers.NewReportHandler(entClient, riverClient)
-	reports := r.Group("reports")
-	reports.POST("/", reportHandler.HandleRegisterReport)
-	reports.GET("/:id", reportHandler.HandleGetRegisterById)
-}
+func mapEndpoints(r *gin.Engine, unitOfWorkManager *uow.Manager, riverClient *river.Client[pgx.Tx]) {
+	handlers.NewReportHandler(unitOfWorkManager, riverClient).MapEndpoints(r)
+	handlers.NewReviewHandler(unitOfWorkManager).MapEndpoints(r)
 
-func mapReviewEndpoints(entClient *ent.Client, r *gin.Engine) {
-	reviewHandler := handlers.NewReviewHandler(entClient)
-	reviews := r.Group("reviews")
-	reviews.GET("/", reviewHandler.HandleListReviews)
-	reviews.GET("/:id", reviewHandler.HandleGetReviewById)
-}
-
-func mapAIEndpoints(r *gin.Engine, entClient *ent.Client) {
 	ai := r.Group("ai")
-
-	mcpHandler := handlers.NewMcpHandler(entClient)
-	mcp := ai.Group("mcp")
-	mcp.POST("/", mcpHandler.HandleAddMcpServer)
-	mcp.GET("/", mcpHandler.HandleListMcpServers)
-
-	aiModelHandler := handlers.NewAIModelHandler(entClient)
-	aiModels := ai.Group("models")
-	aiModels.POST("/", aiModelHandler.HandleAddAIModel)
-	aiModels.GET("/", aiModelHandler.HandleListAIModels)
+	handlers.NewMcpHandler(unitOfWorkManager).MapEndpoints(ai)
+	handlers.NewAIModelHandler(unitOfWorkManager).MapEndpoints(ai)
 }

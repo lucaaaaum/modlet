@@ -7,6 +7,7 @@ import (
 	"modlet/ent"
 	"modlet/ent/aimodel"
 	"modlet/ent/report"
+	"modlet/internal/application/uow"
 	"modlet/internal/domain/moderation"
 	"modlet/internal/infrastructure/config"
 	fantasymoderator "modlet/internal/infrastructure/fantasy"
@@ -30,33 +31,79 @@ func (ModerationArgs) Kind() string {
 }
 
 type ModerationWorker struct {
-	client *ent.Client
-	cfg    config.Config
+	uow *uow.Manager
+	cfg config.Config
 	river.WorkerDefaults[ModerationArgs]
 }
 
-func NewModerationWorker(client *ent.Client, cfg config.Config) *ModerationWorker {
+func NewModerationWorker(uow *uow.Manager, cfg config.Config) *ModerationWorker {
 	return &ModerationWorker{
-		client: client,
-		cfg:    cfg,
+		uow: uow,
+		cfg: cfg,
 	}
 }
 
+// Work keeps the moderation call outside any transaction, because it can take
+// minutes and would otherwise hold a database connection open the whole time.
 func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationArgs]) error {
 	fmt.Printf("starting job %v with args: %+v\n", job.ID, job.Args)
 
-	reportEntity := w.client.Report.Query().Where(report.ID(job.Args.ReportId)).OnlyX(ctx)
-	if reportEntity == nil {
-		return fmt.Errorf("report %s not found", job.Args.ReportId)
-	}
-	model := w.client.AIModel.Query().Where(aimodel.ID(job.Args.AIModelId)).OnlyX(ctx)
-	if model == nil {
-		return fmt.Errorf("AI model %s not found", job.Args.AIModelId)
-	}
-	if model.Status == aimodel.StatusInactive {
-		return fmt.Errorf("AI model %s is inactive", job.Args.AIModelId)
+	reportEntity, model, err := w.load(ctx, job.Args)
+	if err != nil {
+		return err
 	}
 
+	provider, err := w.buildProvider(model)
+	if err != nil {
+		return err
+	}
+
+	moderator := fantasymoderator.NewFantasyModerator(provider, model.Model, nil)
+
+	response, err := moderator.Moderate(ctx, moderation.ModerationRequest{
+		Payload: reportEntity.Payload,
+	})
+	if err != nil {
+		return fmt.Errorf("moderating report %s: %w", reportEntity.ID, err)
+	}
+
+	if err := w.persist(ctx, reportEntity, model, response); err != nil {
+		log.Printf("error persisting review for report %s: %v\n", reportEntity.ID, err)
+		return err
+	}
+	log.Printf("finished job %v with args: %+v\n", job.ID, job.Args)
+
+	return nil
+}
+
+func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.Report, *ent.AIModel, error) {
+	var reportEntity *ent.Report
+	var model *ent.AIModel
+	err := w.uow.Read(ctx, func(ctx context.Context) error {
+		client, err := uow.Client(ctx)
+		if err != nil {
+			return err
+		}
+		reportEntity, err = client.Report.Query().Where(report.ID(args.ReportId)).Only(ctx)
+		if err != nil {
+			return fmt.Errorf("loading report %s: %w", args.ReportId, err)
+		}
+		model, err = client.AIModel.Query().Where(aimodel.ID(args.AIModelId)).Only(ctx)
+		if err != nil {
+			return fmt.Errorf("loading AI model %s: %w", args.AIModelId, err)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	if model.Status == aimodel.StatusInactive {
+		return nil, nil, fmt.Errorf("AI model %s is inactive", args.AIModelId)
+	}
+	return reportEntity, model, nil
+}
+
+func (w *ModerationWorker) buildProvider(model *ent.AIModel) (fantasy.Provider, error) {
 	httpClient := &http.Client{Timeout: 5 * time.Minute}
 
 	var provider fantasy.Provider
@@ -73,47 +120,45 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 			apiKey = w.cfg.OpenAIAPIKey
 		}
 		if apiKey == "" {
-			return fmt.Errorf("OPENAI_API_KEY is not configured")
+			return nil, fmt.Errorf("OPENAI_API_KEY is not configured")
 		}
 		provider, err = fantasyopenai.New(
 			fantasyopenai.WithAPIKey(apiKey),
 			fantasyopenai.WithHTTPClient(httpClient),
 		)
 	default:
-		return fmt.Errorf("unsupported AI model provider: %s", model.Provider)
+		return nil, fmt.Errorf("unsupported AI model provider: %s", model.Provider)
 	}
 	if err != nil {
-		return fmt.Errorf("creating provider for AI model %s: %w", model.ID, err)
+		return nil, fmt.Errorf("creating provider for AI model %s: %w", model.ID, err)
 	}
+	return provider, nil
+}
 
-	moderator := fantasymoderator.NewFantasyModerator(provider, model.Model, nil)
+func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report, model *ent.AIModel, response *moderation.ModerationResponse) error {
+	return w.uow.Write(ctx, func(ctx context.Context) error {
+		client, err := uow.Client(ctx)
+		if err != nil {
+			return err
+		}
 
-	response, err := moderator.Moderate(ctx, moderation.ModerationRequest{
-		Payload: reportEntity.Payload,
+		reviewEntity, err := client.Review.Create().
+			SetReportID(reportEntity.ID).
+			SetAiModelID(model.ID).
+			SetReportSummary(response.ReportSummary).
+			SetReviewSummary(response.ReviewSummary).
+			SetStatus(response.Status).
+			Save(ctx)
+		if err != nil {
+			return fmt.Errorf("creating review for report %s: %w", reportEntity.ID, err)
+		}
+
+		if _, err := client.Report.UpdateOneID(reportEntity.ID).
+			SetStatus(report.StatusReviewed).
+			SetReviewedAt(time.Now().UTC()).
+			Save(ctx); err != nil {
+			return fmt.Errorf("linking review %s to report %s: %w", reviewEntity.ID, reportEntity.ID, err)
+		}
+		return nil
 	})
-	if err != nil {
-		return fmt.Errorf("moderating report %s: %w", reportEntity.ID, err)
-	}
-
-	reviewEntity, err := w.client.Review.Create().
-		SetReportID(reportEntity.ID).
-		SetAiModelID(model.ID).
-		SetReportSummary(response.ReportSummary).
-		SetReviewSummary(response.ReviewSummary).
-		SetStatus(response.Status).
-		Save(ctx)
-	if err != nil {
-		log.Printf("error creating review for report %s: %v\n", reportEntity.ID, err)
-		return fmt.Errorf("creating review for report %s: %w", reportEntity.ID, err)
-	}
-
-	if _, err := reportEntity.Update().
-		SetStatus(report.StatusReviewed).
-		SetReviewedAt(time.Now().UTC()).
-		Save(ctx); err != nil {
-		return fmt.Errorf("linking review %s to report %s: %w", reviewEntity.ID, reportEntity.ID, err)
-	}
-	log.Printf("finished job %v with args: %+v\n", job.ID, job.Args)
-
-	return nil
 }

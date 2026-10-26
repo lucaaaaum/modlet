@@ -2,21 +2,28 @@ package handlers
 
 import (
 	"context"
-	"modlet/ent"
 	"modlet/ent/aimodel"
 	"modlet/internal/application/ai"
+	"modlet/internal/application/uow"
 
 	"github.com/gin-gonic/gin"
 )
 
 type AIModelHandler struct {
-	client *ent.Client
+	uow *uow.Manager
 }
 
-func NewAIModelHandler(client *ent.Client) *AIModelHandler {
+func NewAIModelHandler(uow *uow.Manager) *AIModelHandler {
 	return &AIModelHandler{
-		client: client,
+		uow: uow,
 	}
+}
+
+func (h *AIModelHandler) MapEndpoints(group *gin.RouterGroup) {
+	models := group.Group("models")
+	read, write := newReadWriteRouters(models, h.uow)
+	post(write, "/", h.AddAIModel)
+	get(read, "/", h.ListAIModels)
 }
 
 type AddAIModelRequest struct {
@@ -41,14 +48,13 @@ type AddAIModelRequest struct {
 // @Failure 400 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Router /ai/models [post]
-func (h *AIModelHandler) HandleAddAIModel(ctx *gin.Context) {
-	var request AddAIModelRequest
-	if err := ctx.ShouldBindJSON(&request); err != nil {
-		ctx.JSON(400, gin.H{"error": err.Error()})
-		return
+func (h *AIModelHandler) AddAIModel(ctx context.Context, request *AddAIModelRequest) (*ai.AIModelDto, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
 	}
 
-	newAIModel, err := h.client.AIModel.Create().
+	newAIModel, err := client.AIModel.Create().
 		SetProvider(request.Provider).
 		SetModel(request.Model).
 		SetVersion(request.Version).
@@ -58,13 +64,11 @@ func (h *AIModelHandler) HandleAddAIModel(ctx *gin.Context) {
 		SetSupportsMcp(request.SupportsMcp).
 		SetStatus(request.Status).
 		Save(ctx)
-
 	if err != nil {
-		ctx.JSON(400, gin.H{"error": err.Error()})
-		return
+		return nil, err
 	}
 
-	ctx.JSON(201, ai.ToAIModelDto(newAIModel))
+	return ai.ToAIModelDto(newAIModel), nil
 }
 
 // ListAIModels godoc
@@ -73,30 +77,39 @@ func (h *AIModelHandler) HandleAddAIModel(ctx *gin.Context) {
 // @Tags models
 // @Accept json
 // @Produce json
-// @Success 201 {object} []ai.AIModelDto
+// @Param limit query int false "Maximum number of items to return" default(20) minimum(1) maximum(100)
+// @Param offset query int false "Number of items to skip" default(0) minimum(0)
+// @Success 200 {object} PageResponse[ai.AIModelDto]
 // @Failure 400 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Router /ai/models [get]
-func (h *AIModelHandler) HandleListAIModels(ctx *gin.Context) {
-	aiModels := h.client.AIModel.Query().AllX(ctx)
+func (h *AIModelHandler) ListAIModels(ctx context.Context, request *PageRequest) (*PageResponse[*ai.AIModelDto], error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	query := client.AIModel.Query()
+	totalCount, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	aiModels, err := query.
+		Order(aimodel.ByID()).
+		Offset(request.Offset).
+		Limit(request.Limit).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	aiModelDtos := make([]*ai.AIModelDto, len(aiModels))
-
-	ListHandler(func(ctx context.Context, opts ListOptions) ([]*ai.AIModelDto, int, error) {
-		aiModels := h.client.AIModel.
-			Query().
-			Offset(opts.Page * opts.Limit).
-			Limit(opts.Limit).
-			AllX(ctx)
-		aiModelDtos := make([]*ai.AIModelDto, len(aiModels))
-		for i, aiModel := range aiModels {
-			aiModelDtos[i] = ai.ToAIModelDto(aiModel)
-		}
-		return aiModelDtos, len(aiModelDtos), nil
-	})
-
 	for i, aiModel := range aiModels {
 		aiModelDtos[i] = ai.ToAIModelDto(aiModel)
 	}
-
-	ctx.JSON(200, aiModelDtos)
+	return &PageResponse[*ai.AIModelDto]{
+		TotalCount: totalCount,
+		Items:      aiModelDtos,
+	}, nil
 }
