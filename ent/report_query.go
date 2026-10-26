@@ -9,6 +9,7 @@ import (
 	"math"
 	"modlet/ent/mcpserver"
 	"modlet/ent/predicate"
+	"modlet/ent/profile"
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
@@ -32,6 +33,7 @@ type ReportQuery struct {
 	withCategory   *ReportCategoryQuery
 	withReviews    *ReviewQuery
 	withProvider   *ProviderQuery
+	withProfile    *ProfileQuery
 	withFKs        bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -150,6 +152,28 @@ func (_q *ReportQuery) QueryProvider() *ProviderQuery {
 			sqlgraph.From(report.Table, report.FieldID, selector),
 			sqlgraph.To(provider.Table, provider.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, report.ProviderTable, report.ProviderColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryProfile chains the current query on the "profile" edge.
+func (_q *ReportQuery) QueryProfile() *ProfileQuery {
+	query := (&ProfileClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(report.Table, report.FieldID, selector),
+			sqlgraph.To(profile.Table, profile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, report.ProfileTable, report.ProfileColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -353,6 +377,7 @@ func (_q *ReportQuery) Clone() *ReportQuery {
 		withCategory:   _q.withCategory.Clone(),
 		withReviews:    _q.withReviews.Clone(),
 		withProvider:   _q.withProvider.Clone(),
+		withProfile:    _q.withProfile.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -400,6 +425,17 @@ func (_q *ReportQuery) WithProvider(opts ...func(*ProviderQuery)) *ReportQuery {
 		opt(query)
 	}
 	_q.withProvider = query
+	return _q
+}
+
+// WithProfile tells the query-builder to eager-load the nodes that are connected to
+// the "profile" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ReportQuery) WithProfile(opts ...func(*ProfileQuery)) *ReportQuery {
+	query := (&ProfileClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withProfile = query
 	return _q
 }
 
@@ -482,14 +518,15 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 		nodes       = []*Report{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
+		loadedTypes = [5]bool{
 			_q.withMcpServers != nil,
 			_q.withCategory != nil,
 			_q.withReviews != nil,
 			_q.withProvider != nil,
+			_q.withProfile != nil,
 		}
 	)
-	if _q.withCategory != nil || _q.withProvider != nil {
+	if _q.withCategory != nil || _q.withProvider != nil || _q.withProfile != nil {
 		withFKs = true
 	}
 	if withFKs {
@@ -536,6 +573,12 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 	if query := _q.withProvider; query != nil {
 		if err := _q.loadProvider(ctx, query, nodes, nil,
 			func(n *Report, e *Provider) { n.Edges.Provider = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withProfile; query != nil {
+		if err := _q.loadProfile(ctx, query, nodes, nil,
+			func(n *Report, e *Profile) { n.Edges.Profile = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -691,6 +734,38 @@ func (_q *ReportQuery) loadProvider(ctx context.Context, query *ProviderQuery, n
 		nodes, ok := nodeids[n.ID]
 		if !ok {
 			return fmt.Errorf(`unexpected foreign-key "report_provider" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *ReportQuery) loadProfile(ctx context.Context, query *ProfileQuery, nodes []*Report, init func(*Report), assign func(*Report, *Profile)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Report)
+	for i := range nodes {
+		if nodes[i].report_profile == nil {
+			continue
+		}
+		fk := *nodes[i].report_profile
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(profile.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "report_profile" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)

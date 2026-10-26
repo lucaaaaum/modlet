@@ -15,6 +15,7 @@ type ReportDto struct {
 	Id         uuid.UUID       `json:"id" doc:"Unique identifier of the report (UUIDv7)"`
 	Model      string          `json:"model" doc:"Model that moderates the report, as \"provider/model\""`
 	Effort     *ai.Effort      `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Reasoning effort requested for the model; absent means the provider's default"`
+	Profile    string          `json:"profile,omitempty" doc:"Name of the profile the report was registered with, when it used one"`
 	Category   string          `json:"category,omitempty" doc:"Name of the report's category, when it has one"`
 	Severity   report.Severity `json:"severity" enum:"low,medium,high,extreme" doc:"How severe the reported content is"`
 	Payload    json.RawMessage `json:"payload" doc:"Reported content, as submitted by the client"`
@@ -47,6 +48,10 @@ func FromEntity(r *ent.Report) *ReportDto {
 
 	if r.Edges.Provider != nil {
 		dto.Model = ai.ModelRef{Provider: r.Edges.Provider.Name, Model: r.Model}.String()
+	}
+
+	if r.Edges.Profile != nil {
+		dto.Profile = r.Edges.Profile.Name
 	}
 
 	return dto

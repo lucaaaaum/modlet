@@ -138,6 +138,7 @@ var (
 		{Name: "effort", Type: field.TypeEnum, Nullable: true, Enums: []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}},
 		{Name: "report_category", Type: field.TypeUUID, Nullable: true},
 		{Name: "report_provider", Type: field.TypeUUID},
+		{Name: "report_profile", Type: field.TypeUUID, Nullable: true},
 	}
 	// ReportsTable holds the schema information for the "reports" table.
 	ReportsTable = &schema.Table{
@@ -155,6 +156,12 @@ var (
 				Symbol:     "reports_providers_provider",
 				Columns:    []*schema.Column{ReportsColumns[11]},
 				RefColumns: []*schema.Column{ProvidersColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "reports_profiles_profile",
+				Columns:    []*schema.Column{ReportsColumns[12]},
+				RefColumns: []*schema.Column{ProfilesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 		},
@@ -243,6 +250,7 @@ func init() {
 	ProfilesTable.ForeignKeys[0].RefTable = ProvidersTable
 	ReportsTable.ForeignKeys[0].RefTable = ReportCategoriesTable
 	ReportsTable.ForeignKeys[1].RefTable = ProvidersTable
+	ReportsTable.ForeignKeys[2].RefTable = ProfilesTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportMcpServersTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportMcpServersTable.ForeignKeys[1].RefTable = McpServersTable

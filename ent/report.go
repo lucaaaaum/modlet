@@ -5,6 +5,7 @@ package ent
 import (
 	"encoding/json"
 	"fmt"
+	"modlet/ent/profile"
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
@@ -45,6 +46,7 @@ type Report struct {
 	Edges           ReportEdges `json:"edges"`
 	report_category *uuid.UUID
 	report_provider *uuid.UUID
+	report_profile  *uuid.UUID
 	selectValues    sql.SelectValues
 }
 
@@ -58,9 +60,11 @@ type ReportEdges struct {
 	Reviews []*Review `json:"reviews,omitempty"`
 	// Provider holds the value of the provider edge.
 	Provider *Provider `json:"provider,omitempty"`
+	// Profile holds the value of the profile edge.
+	Profile *Profile `json:"profile,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [5]bool
 }
 
 // McpServersOrErr returns the McpServers value or an error if the edge
@@ -103,6 +107,17 @@ func (e ReportEdges) ProviderOrErr() (*Provider, error) {
 	return nil, &NotLoadedError{edge: "provider"}
 }
 
+// ProfileOrErr returns the Profile value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ReportEdges) ProfileOrErr() (*Profile, error) {
+	if e.Profile != nil {
+		return e.Profile, nil
+	} else if e.loadedTypes[4] {
+		return nil, &NotFoundError{label: profile.Label}
+	}
+	return nil, &NotLoadedError{edge: "profile"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Report) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
@@ -119,6 +134,8 @@ func (*Report) scanValues(columns []string) ([]any, error) {
 		case report.ForeignKeys[0]: // report_category
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case report.ForeignKeys[1]: // report_provider
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case report.ForeignKeys[2]: // report_profile
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
@@ -214,6 +231,13 @@ func (_m *Report) assignValues(columns []string, values []any) error {
 				_m.report_provider = new(uuid.UUID)
 				*_m.report_provider = *value.S.(*uuid.UUID)
 			}
+		case report.ForeignKeys[2]:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field report_profile", values[i])
+			} else if value.Valid {
+				_m.report_profile = new(uuid.UUID)
+				*_m.report_profile = *value.S.(*uuid.UUID)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -245,6 +269,11 @@ func (_m *Report) QueryReviews() *ReviewQuery {
 // QueryProvider queries the "provider" edge of the Report entity.
 func (_m *Report) QueryProvider() *ProviderQuery {
 	return NewReportClient(_m.config).QueryProvider(_m)
+}
+
+// QueryProfile queries the "profile" edge of the Report entity.
+func (_m *Report) QueryProfile() *ProfileQuery {
+	return NewReportClient(_m.config).QueryProfile(_m)
 }
 
 // Update returns a builder for updating this Report.

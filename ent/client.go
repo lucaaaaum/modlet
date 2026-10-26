@@ -1214,6 +1214,22 @@ func (c *ReportClient) QueryProvider(_m *Report) *ProviderQuery {
 	return query
 }
 
+// QueryProfile queries the profile edge of a Report.
+func (c *ReportClient) QueryProfile(_m *Report) *ProfileQuery {
+	query := (&ProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(report.Table, report.FieldID, id),
+			sqlgraph.To(profile.Table, profile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, report.ProfileTable, report.ProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *ReportClient) Hooks() []Hook {
 	return c.hooks.Report

@@ -81,12 +81,18 @@ func (w *ModerationWorker) moderate(ctx context.Context, args ModerationArgs) er
 		mcpServers[i] = moderation.MCPServer{Name: mcpServer.Name, URL: mcpServer.URL}
 	}
 
-	response, err := moderator.Moderate(ctx, moderation.ModerationRequest{
+	request := moderation.ModerationRequest{
 		Model:      reportEntity.Model,
 		Effort:     reportEntity.Effort,
 		MCPServers: mcpServers,
 		Payload:    reportEntity.Payload,
-	})
+	}
+	if profileEntity := reportEntity.Edges.Profile; profileEntity != nil {
+		request.SystemPrompt = profileEntity.SystemPrompt
+		request.MaxSteps = profileEntity.MaxSteps
+	}
+
+	response, err := moderator.Moderate(ctx, request)
 	if err != nil {
 		return fmt.Errorf("moderating report %s: %w", reportEntity.ID, err)
 	}
@@ -104,6 +110,7 @@ func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.
 		reportEntity, err = client.Report.Query().
 			Where(report.ID(args.ReportId)).
 			WithProvider().
+			WithProfile().
 			WithMcpServers(func(query *ent.MCPServerQuery) {
 				query.Where(mcpserver.StatusEQ(mcpserver.StatusActive))
 			}).

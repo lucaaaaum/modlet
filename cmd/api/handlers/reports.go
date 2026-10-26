@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"modlet/cmd/api/workers"
 	"modlet/ent"
+	"modlet/ent/profile"
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/internal/application/moderation"
@@ -49,12 +50,15 @@ func (h *ReportHandler) MapEndpoints(api huma.API) {
 }
 
 type RegisterReportRequest struct {
-	Body struct {
-		Model      string          `json:"model" minLength:"3" maxLength:"251" doc:"Model that moderates the report, as \"provider/model\" (e.g. openai/gpt-5 or openrouter/anthropic/claude-sonnet-5-5), where provider is the name of a registered provider"`
-		Effort     *ai.Effort      `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"How much the model reasons before answering; providers that lack a level get the closest one. Omit for the provider's default"`
-		MCPServers []uuid.UUID     `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating"`
-		Payload    json.RawMessage `json:"payload" doc:"Reported content, in any JSON shape the client platform uses"`
-	}
+	Body RegisterReportBody
+}
+
+type RegisterReportBody struct {
+	Profile    string          `json:"profile,omitempty" maxLength:"100" doc:"Name of the profile to moderate the report with. Mutually exclusive with model, effort and mcp_servers"`
+	Model      string          `json:"model,omitempty" minLength:"3" maxLength:"251" doc:"Model that moderates the report, as \"provider/model\" (e.g. openai/gpt-5 or openrouter/anthropic/claude-sonnet-5-5), where provider is the name of a registered provider. Required unless profile is given"`
+	Effort     *ai.Effort      `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"How much the model reasons before answering; providers that lack a level get the closest one. Omit for the provider's default"`
+	MCPServers []uuid.UUID     `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating"`
+	Payload    json.RawMessage `json:"payload" doc:"Reported content, in any JSON shape the client platform uses"`
 }
 
 type ReportResponse struct {
@@ -67,23 +71,12 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 		return nil, err
 	}
 
-	modelRef, err := ai.ParseModelRef(request.Body.Model)
-	if err != nil {
-		return nil, huma.Error422UnprocessableEntity(err.Error())
-	}
-
-	providerEntity, err := activeProvider(ctx, client, modelRef.Provider)
-	if err != nil {
+	create := client.Report.Create().SetPayload(request.Body.Payload)
+	if err := applySetup(ctx, client, create, request.Body); err != nil {
 		return nil, err
 	}
 
-	newReport, err := client.Report.Create().
-		SetPayload(request.Body.Payload).
-		SetProvider(providerEntity).
-		SetModel(modelRef.Model).
-		SetNillableEffort(request.Body.Effort).
-		AddMcpServerIDs(request.Body.MCPServers...).
-		Save(ctx)
+	newReport, err := create.Save(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -109,6 +102,70 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 	return &ReportResponse{Body: moderation.FromEntity(reportEntity)}, nil
 }
 
+// applySetup copies a profile's setup onto the report instead of leaving the
+// worker to read it from the profile, so every report carries the model it is
+// moderated with whether it came from a profile or not.
+func applySetup(ctx context.Context, client *ent.Client, create *ent.ReportCreate, body RegisterReportBody) error {
+	switch {
+	case body.Profile != "" && (body.Model != "" || body.Effort != nil || len(body.MCPServers) > 0):
+		return huma.Error422UnprocessableEntity("profile can't be combined with model, effort or mcp_servers")
+	case body.Profile != "":
+		return applyProfile(ctx, client, create, body.Profile)
+	case body.Model != "":
+		return applyModel(ctx, client, create, body)
+	default:
+		return huma.Error422UnprocessableEntity("either profile or model is required")
+	}
+}
+
+func applyProfile(ctx context.Context, client *ent.Client, create *ent.ReportCreate, name string) error {
+	profileEntity, err := client.Profile.Query().
+		Where(profile.Name(name)).
+		WithProvider().
+		WithMcpServers().
+		Only(ctx)
+	if ent.IsNotFound(err) {
+		return huma.Error422UnprocessableEntity(fmt.Sprintf("profile %q does not exist", name))
+	}
+	if err != nil {
+		return err
+	}
+	if profileEntity.Status != profile.StatusActive {
+		return huma.Error422UnprocessableEntity(fmt.Sprintf("profile %q is inactive", name))
+	}
+	providerEntity := profileEntity.Edges.Provider
+	if providerEntity.Status != provider.StatusActive {
+		return huma.Error422UnprocessableEntity(fmt.Sprintf("provider %q is inactive", providerEntity.Name))
+	}
+
+	create.
+		SetProfile(profileEntity).
+		SetProvider(providerEntity).
+		SetModel(profileEntity.Model).
+		SetNillableEffort(profileEntity.Effort).
+		AddMcpServers(profileEntity.Edges.McpServers...)
+	return nil
+}
+
+func applyModel(ctx context.Context, client *ent.Client, create *ent.ReportCreate, body RegisterReportBody) error {
+	modelRef, err := ai.ParseModelRef(body.Model)
+	if err != nil {
+		return huma.Error422UnprocessableEntity(err.Error())
+	}
+
+	providerEntity, err := activeProvider(ctx, client, modelRef.Provider)
+	if err != nil {
+		return err
+	}
+
+	create.
+		SetProvider(providerEntity).
+		SetModel(modelRef.Model).
+		SetNillableEffort(body.Effort).
+		AddMcpServerIDs(body.MCPServers...)
+	return nil
+}
+
 func activeProvider(ctx context.Context, client *ent.Client, name string) (*ent.Provider, error) {
 	providerEntity, err := client.Provider.Query().Where(provider.Name(name)).Only(ctx)
 	if ent.IsNotFound(err) {
@@ -128,7 +185,8 @@ func queryReport(client *ent.Client, id uuid.UUID) *ent.ReportQuery {
 		Query().
 		Where(report.ID(id)).
 		WithCategory().
-		WithProvider()
+		WithProvider().
+		WithProfile()
 }
 
 type GetReportByIdRequest struct {

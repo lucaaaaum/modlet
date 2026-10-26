@@ -3827,6 +3827,8 @@ type ReportMutation struct {
 	clearedreviews     bool
 	provider           *uuid.UUID
 	clearedprovider    bool
+	profile            *uuid.UUID
+	clearedprofile     bool
 	done               bool
 	oldValue           func(context.Context) (*Report, error)
 	predicates         []predicate.Report
@@ -4500,6 +4502,45 @@ func (m *ReportMutation) ResetProvider() {
 	m.clearedprovider = false
 }
 
+// SetProfileID sets the "profile" edge to the Profile entity by id.
+func (m *ReportMutation) SetProfileID(id uuid.UUID) {
+	m.profile = &id
+}
+
+// ClearProfile clears the "profile" edge to the Profile entity.
+func (m *ReportMutation) ClearProfile() {
+	m.clearedprofile = true
+}
+
+// ProfileCleared reports if the "profile" edge to the Profile entity was cleared.
+func (m *ReportMutation) ProfileCleared() bool {
+	return m.clearedprofile
+}
+
+// ProfileID returns the "profile" edge ID in the mutation.
+func (m *ReportMutation) ProfileID() (id uuid.UUID, exists bool) {
+	if m.profile != nil {
+		return *m.profile, true
+	}
+	return
+}
+
+// ProfileIDs returns the "profile" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProfileID instead. It exists only for internal usage by the builders.
+func (m *ReportMutation) ProfileIDs() (ids []uuid.UUID) {
+	if id := m.profile; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProfile resets all changes to the "profile" edge.
+func (m *ReportMutation) ResetProfile() {
+	m.profile = nil
+	m.clearedprofile = false
+}
+
 // Where appends a list predicates to the ReportMutation builder.
 func (m *ReportMutation) Where(ps ...predicate.Report) {
 	m.predicates = append(m.predicates, ps...)
@@ -4790,7 +4831,7 @@ func (m *ReportMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ReportMutation) AddedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.mcp_servers != nil {
 		edges = append(edges, report.EdgeMcpServers)
 	}
@@ -4802,6 +4843,9 @@ func (m *ReportMutation) AddedEdges() []string {
 	}
 	if m.provider != nil {
 		edges = append(edges, report.EdgeProvider)
+	}
+	if m.profile != nil {
+		edges = append(edges, report.EdgeProfile)
 	}
 	return edges
 }
@@ -4830,13 +4874,17 @@ func (m *ReportMutation) AddedIDs(name string) []ent.Value {
 		if id := m.provider; id != nil {
 			return []ent.Value{*id}
 		}
+	case report.EdgeProfile:
+		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ReportMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.removedmcp_servers != nil {
 		edges = append(edges, report.EdgeMcpServers)
 	}
@@ -4868,7 +4916,7 @@ func (m *ReportMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ReportMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 4)
+	edges := make([]string, 0, 5)
 	if m.clearedmcp_servers {
 		edges = append(edges, report.EdgeMcpServers)
 	}
@@ -4880,6 +4928,9 @@ func (m *ReportMutation) ClearedEdges() []string {
 	}
 	if m.clearedprovider {
 		edges = append(edges, report.EdgeProvider)
+	}
+	if m.clearedprofile {
+		edges = append(edges, report.EdgeProfile)
 	}
 	return edges
 }
@@ -4896,6 +4947,8 @@ func (m *ReportMutation) EdgeCleared(name string) bool {
 		return m.clearedreviews
 	case report.EdgeProvider:
 		return m.clearedprovider
+	case report.EdgeProfile:
+		return m.clearedprofile
 	}
 	return false
 }
@@ -4909,6 +4962,9 @@ func (m *ReportMutation) ClearEdge(name string) error {
 		return nil
 	case report.EdgeProvider:
 		m.ClearProvider()
+		return nil
+	case report.EdgeProfile:
+		m.ClearProfile()
 		return nil
 	}
 	return fmt.Errorf("unknown Report unique edge %s", name)
@@ -4929,6 +4985,9 @@ func (m *ReportMutation) ResetEdge(name string) error {
 		return nil
 	case report.EdgeProvider:
 		m.ResetProvider()
+		return nil
+	case report.EdgeProfile:
+		m.ResetProfile()
 		return nil
 	}
 	return fmt.Errorf("unknown Report edge %s", name)
