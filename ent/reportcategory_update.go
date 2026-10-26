@@ -9,6 +9,7 @@ import (
 	"modlet/ent/predicate"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
+	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -26,6 +27,12 @@ type ReportCategoryUpdate struct {
 // Where appends a list predicates to the ReportCategoryUpdate builder.
 func (_u *ReportCategoryUpdate) Where(ps ...predicate.ReportCategory) *ReportCategoryUpdate {
 	_u.mutation.Where(ps...)
+	return _u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (_u *ReportCategoryUpdate) SetUpdatedAt(v time.Time) *ReportCategoryUpdate {
+	_u.mutation.SetUpdatedAt(v)
 	return _u
 }
 
@@ -106,6 +113,7 @@ func (_u *ReportCategoryUpdate) RemoveReport(v ...*Report) *ReportCategoryUpdate
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *ReportCategoryUpdate) Save(ctx context.Context) (int, error) {
+	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -128,6 +136,14 @@ func (_u *ReportCategoryUpdate) Exec(ctx context.Context) error {
 func (_u *ReportCategoryUpdate) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
+	}
+}
+
+// defaults sets the default values of the builder before save.
+func (_u *ReportCategoryUpdate) defaults() {
+	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		v := reportcategory.UpdateDefaultUpdatedAt()
+		_u.mutation.SetUpdatedAt(v)
 	}
 }
 
@@ -157,6 +173,9 @@ func (_u *ReportCategoryUpdate) sqlSave(ctx context.Context) (_node int, err err
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.UpdatedAt(); ok {
+		_spec.SetField(reportcategory.FieldUpdatedAt, field.TypeTime, value)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(reportcategory.FieldName, field.TypeString, value)
@@ -230,6 +249,12 @@ type ReportCategoryUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *ReportCategoryMutation
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (_u *ReportCategoryUpdateOne) SetUpdatedAt(v time.Time) *ReportCategoryUpdateOne {
+	_u.mutation.SetUpdatedAt(v)
+	return _u
 }
 
 // SetName sets the "name" field.
@@ -322,6 +347,7 @@ func (_u *ReportCategoryUpdateOne) Select(field string, fields ...string) *Repor
 
 // Save executes the query and returns the updated ReportCategory entity.
 func (_u *ReportCategoryUpdateOne) Save(ctx context.Context) (*ReportCategory, error) {
+	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -344,6 +370,14 @@ func (_u *ReportCategoryUpdateOne) Exec(ctx context.Context) error {
 func (_u *ReportCategoryUpdateOne) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
+	}
+}
+
+// defaults sets the default values of the builder before save.
+func (_u *ReportCategoryUpdateOne) defaults() {
+	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		v := reportcategory.UpdateDefaultUpdatedAt()
+		_u.mutation.SetUpdatedAt(v)
 	}
 }
 
@@ -390,6 +424,9 @@ func (_u *ReportCategoryUpdateOne) sqlSave(ctx context.Context) (_node *ReportCa
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.UpdatedAt(); ok {
+		_spec.SetField(reportcategory.FieldUpdatedAt, field.TypeTime, value)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(reportcategory.FieldName, field.TypeString, value)

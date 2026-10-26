@@ -1,0 +1,39 @@
+package schema
+
+import (
+	"modlet/internal/domain/ai"
+	"regexp"
+
+	"entgo.io/ent"
+	"entgo.io/ent/schema/field"
+)
+
+// Provider holds the schema definition for the Provider entity.
+type Provider struct {
+	ent.Schema
+}
+
+// Mixin of the Provider.
+func (Provider) Mixin() []ent.Mixin {
+	return []ent.Mixin{
+		BaseMixin{},
+	}
+}
+
+// Fields of the Provider. The name prefixes model references
+// ("provider/model"), so it can't contain a slash and never changes.
+func (Provider) Fields() []ent.Field {
+	return []ent.Field{
+		field.String("name").MaxLen(50).Match(regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)).Unique().Immutable(),
+		field.Enum("kind").GoType(ai.ProviderKind("")).Immutable(),
+		field.String("description").MaxLen(500).Optional(),
+		field.String("base_url").MaxLen(200).Optional(),
+		field.String("api_key").MaxLen(500).Optional().Sensitive(),
+		field.Enum("status").Values("active", "inactive").Default("active"),
+	}
+}
+
+// Edges of the Provider.
+func (Provider) Edges() []ent.Edge {
+	return nil
+}

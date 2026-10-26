@@ -28,6 +28,7 @@ type MCPServerQuery struct {
 	predicates  []predicate.MCPServer
 	withReport  *ReportQuery
 	withMcpTool *MCPToolQuery
+	withFKs     bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -336,12 +337,12 @@ func (_q *MCPServerQuery) WithMcpTool(opts ...func(*MCPToolQuery)) *MCPServerQue
 // Example:
 //
 //	var v []struct {
-//		Name string `json:"name,omitempty"`
+//		CreatedAt time.Time `json:"created_at,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.MCPServer.Query().
-//		GroupBy(mcpserver.FieldName).
+//		GroupBy(mcpserver.FieldCreatedAt).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *MCPServerQuery) GroupBy(field string, fields ...string) *MCPServerGroupBy {
@@ -359,11 +360,11 @@ func (_q *MCPServerQuery) GroupBy(field string, fields ...string) *MCPServerGrou
 // Example:
 //
 //	var v []struct {
-//		Name string `json:"name,omitempty"`
+//		CreatedAt time.Time `json:"created_at,omitempty"`
 //	}
 //
 //	client.MCPServer.Query().
-//		Select(mcpserver.FieldName).
+//		Select(mcpserver.FieldCreatedAt).
 //		Scan(ctx, &v)
 func (_q *MCPServerQuery) Select(fields ...string) *MCPServerSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
@@ -407,12 +408,16 @@ func (_q *MCPServerQuery) prepareQuery(ctx context.Context) error {
 func (_q *MCPServerQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*MCPServer, error) {
 	var (
 		nodes       = []*MCPServer{}
+		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
 		loadedTypes = [2]bool{
 			_q.withReport != nil,
 			_q.withMcpTool != nil,
 		}
 	)
+	if withFKs {
+		_spec.Node.Columns = append(_spec.Node.Columns, mcpserver.ForeignKeys...)
+	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*MCPServer).scanValues(nil, columns)
 	}

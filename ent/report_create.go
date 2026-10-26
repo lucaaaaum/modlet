@@ -6,11 +6,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
+	"modlet/ent/profile"
+	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 	"modlet/ent/review"
+	"modlet/internal/domain/ai"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -23,6 +25,34 @@ type ReportCreate struct {
 	config
 	mutation *ReportMutation
 	hooks    []Hook
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (_c *ReportCreate) SetCreatedAt(v time.Time) *ReportCreate {
+	_c.mutation.SetCreatedAt(v)
+	return _c
+}
+
+// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
+func (_c *ReportCreate) SetNillableCreatedAt(v *time.Time) *ReportCreate {
+	if v != nil {
+		_c.SetCreatedAt(*v)
+	}
+	return _c
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (_c *ReportCreate) SetUpdatedAt(v time.Time) *ReportCreate {
+	_c.mutation.SetUpdatedAt(v)
+	return _c
+}
+
+// SetNillableUpdatedAt sets the "updated_at" field if the given value is not nil.
+func (_c *ReportCreate) SetNillableUpdatedAt(v *time.Time) *ReportCreate {
+	if v != nil {
+		_c.SetUpdatedAt(*v)
+	}
+	return _c
 }
 
 // SetSeverity sets the "severity" field.
@@ -42,20 +72,6 @@ func (_c *ReportCreate) SetNillableSeverity(v *report.Severity) *ReportCreate {
 // SetPayload sets the "payload" field.
 func (_c *ReportCreate) SetPayload(v []uint8) *ReportCreate {
 	_c.mutation.SetPayload(v)
-	return _c
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (_c *ReportCreate) SetCreatedAt(v time.Time) *ReportCreate {
-	_c.mutation.SetCreatedAt(v)
-	return _c
-}
-
-// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
-func (_c *ReportCreate) SetNillableCreatedAt(v *time.Time) *ReportCreate {
-	if v != nil {
-		_c.SetCreatedAt(*v)
-	}
 	return _c
 }
 
@@ -97,6 +113,26 @@ func (_c *ReportCreate) SetStatus(v report.Status) *ReportCreate {
 func (_c *ReportCreate) SetNillableStatus(v *report.Status) *ReportCreate {
 	if v != nil {
 		_c.SetStatus(*v)
+	}
+	return _c
+}
+
+// SetModel sets the "model" field.
+func (_c *ReportCreate) SetModel(v string) *ReportCreate {
+	_c.mutation.SetModel(v)
+	return _c
+}
+
+// SetEffort sets the "effort" field.
+func (_c *ReportCreate) SetEffort(v ai.Effort) *ReportCreate {
+	_c.mutation.SetEffort(v)
+	return _c
+}
+
+// SetNillableEffort sets the "effort" field if the given value is not nil.
+func (_c *ReportCreate) SetNillableEffort(v *ai.Effort) *ReportCreate {
+	if v != nil {
+		_c.SetEffort(*v)
 	}
 	return _c
 }
@@ -164,15 +200,34 @@ func (_c *ReportCreate) AddReviews(v ...*Review) *ReportCreate {
 	return _c.AddReviewIDs(ids...)
 }
 
-// SetAiModelID sets the "ai_model" edge to the AIModel entity by ID.
-func (_c *ReportCreate) SetAiModelID(id uuid.UUID) *ReportCreate {
-	_c.mutation.SetAiModelID(id)
+// SetProviderID sets the "provider" edge to the Provider entity by ID.
+func (_c *ReportCreate) SetProviderID(id uuid.UUID) *ReportCreate {
+	_c.mutation.SetProviderID(id)
 	return _c
 }
 
-// SetAiModel sets the "ai_model" edge to the AIModel entity.
-func (_c *ReportCreate) SetAiModel(v *AIModel) *ReportCreate {
-	return _c.SetAiModelID(v.ID)
+// SetProvider sets the "provider" edge to the Provider entity.
+func (_c *ReportCreate) SetProvider(v *Provider) *ReportCreate {
+	return _c.SetProviderID(v.ID)
+}
+
+// SetProfileID sets the "profile" edge to the Profile entity by ID.
+func (_c *ReportCreate) SetProfileID(id uuid.UUID) *ReportCreate {
+	_c.mutation.SetProfileID(id)
+	return _c
+}
+
+// SetNillableProfileID sets the "profile" edge to the Profile entity by ID if the given value is not nil.
+func (_c *ReportCreate) SetNillableProfileID(id *uuid.UUID) *ReportCreate {
+	if id != nil {
+		_c = _c.SetProfileID(*id)
+	}
+	return _c
+}
+
+// SetProfile sets the "profile" edge to the Profile entity.
+func (_c *ReportCreate) SetProfile(v *Profile) *ReportCreate {
+	return _c.SetProfileID(v.ID)
 }
 
 // Mutation returns the ReportMutation object of the builder.
@@ -210,6 +265,14 @@ func (_c *ReportCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *ReportCreate) defaults() {
+	if _, ok := _c.mutation.CreatedAt(); !ok {
+		v := report.DefaultCreatedAt()
+		_c.mutation.SetCreatedAt(v)
+	}
+	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		v := report.DefaultUpdatedAt()
+		_c.mutation.SetUpdatedAt(v)
+	}
 	if _, ok := _c.mutation.Severity(); !ok {
 		v := report.DefaultSeverity
 		_c.mutation.SetSeverity(v)
@@ -217,10 +280,6 @@ func (_c *ReportCreate) defaults() {
 	if _, ok := _c.mutation.Payload(); !ok {
 		v := report.DefaultPayload
 		_c.mutation.SetPayload(v)
-	}
-	if _, ok := _c.mutation.CreatedAt(); !ok {
-		v := report.DefaultCreatedAt()
-		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := report.DefaultStatus
@@ -234,6 +293,12 @@ func (_c *ReportCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *ReportCreate) check() error {
+	if _, ok := _c.mutation.CreatedAt(); !ok {
+		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Report.created_at"`)}
+	}
+	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Report.updated_at"`)}
+	}
 	if _, ok := _c.mutation.Severity(); !ok {
 		return &ValidationError{Name: "severity", err: errors.New(`ent: missing required field "Report.severity"`)}
 	}
@@ -245,9 +310,6 @@ func (_c *ReportCreate) check() error {
 	if _, ok := _c.mutation.Payload(); !ok {
 		return &ValidationError{Name: "payload", err: errors.New(`ent: missing required field "Report.payload"`)}
 	}
-	if _, ok := _c.mutation.CreatedAt(); !ok {
-		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Report.created_at"`)}
-	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Report.status"`)}
 	}
@@ -256,8 +318,21 @@ func (_c *ReportCreate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
 	}
-	if len(_c.mutation.AiModelIDs()) == 0 {
-		return &ValidationError{Name: "ai_model", err: errors.New(`ent: missing required edge "Report.ai_model"`)}
+	if _, ok := _c.mutation.Model(); !ok {
+		return &ValidationError{Name: "model", err: errors.New(`ent: missing required field "Report.model"`)}
+	}
+	if v, ok := _c.mutation.Model(); ok {
+		if err := report.ModelValidator(v); err != nil {
+			return &ValidationError{Name: "model", err: fmt.Errorf(`ent: validator failed for field "Report.model": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.Effort(); ok {
+		if err := report.EffortValidator(v); err != nil {
+			return &ValidationError{Name: "effort", err: fmt.Errorf(`ent: validator failed for field "Report.effort": %w`, err)}
+		}
+	}
+	if len(_c.mutation.ProviderIDs()) == 0 {
+		return &ValidationError{Name: "provider", err: errors.New(`ent: missing required edge "Report.provider"`)}
 	}
 	return nil
 }
@@ -294,6 +369,14 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
+	if value, ok := _c.mutation.CreatedAt(); ok {
+		_spec.SetField(report.FieldCreatedAt, field.TypeTime, value)
+		_node.CreatedAt = value
+	}
+	if value, ok := _c.mutation.UpdatedAt(); ok {
+		_spec.SetField(report.FieldUpdatedAt, field.TypeTime, value)
+		_node.UpdatedAt = value
+	}
 	if value, ok := _c.mutation.Severity(); ok {
 		_spec.SetField(report.FieldSeverity, field.TypeEnum, value)
 		_node.Severity = value
@@ -301,10 +384,6 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Payload(); ok {
 		_spec.SetField(report.FieldPayload, field.TypeJSON, value)
 		_node.Payload = value
-	}
-	if value, ok := _c.mutation.CreatedAt(); ok {
-		_spec.SetField(report.FieldCreatedAt, field.TypeTime, value)
-		_node.CreatedAt = value
 	}
 	if value, ok := _c.mutation.ReviewedAt(); ok {
 		_spec.SetField(report.FieldReviewedAt, field.TypeTime, value)
@@ -317,6 +396,14 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
+	}
+	if value, ok := _c.mutation.Model(); ok {
+		_spec.SetField(report.FieldModel, field.TypeString, value)
+		_node.Model = value
+	}
+	if value, ok := _c.mutation.Effort(); ok {
+		_spec.SetField(report.FieldEffort, field.TypeEnum, value)
+		_node.Effort = &value
 	}
 	if nodes := _c.mutation.McpServersIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -367,21 +454,38 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.AiModelIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.ProviderIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   report.AiModelTable,
-			Columns: []string{report.AiModelColumn},
+			Table:   report.ProviderTable,
+			Columns: []string{report.ProviderColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(aimodel.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(provider.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.report_ai_model = &nodes[0]
+		_node.report_provider = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ProfileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   report.ProfileTable,
+			Columns: []string{report.ProfileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.report_profile = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

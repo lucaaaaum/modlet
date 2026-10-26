@@ -300,12 +300,12 @@ func (_q *ReportCategoryQuery) WithReport(opts ...func(*ReportQuery)) *ReportCat
 // Example:
 //
 //	var v []struct {
-//		Name string `json:"name,omitempty"`
+//		CreatedAt time.Time `json:"created_at,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.ReportCategory.Query().
-//		GroupBy(reportcategory.FieldName).
+//		GroupBy(reportcategory.FieldCreatedAt).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *ReportCategoryQuery) GroupBy(field string, fields ...string) *ReportCategoryGroupBy {
@@ -323,11 +323,11 @@ func (_q *ReportCategoryQuery) GroupBy(field string, fields ...string) *ReportCa
 // Example:
 //
 //	var v []struct {
-//		Name string `json:"name,omitempty"`
+//		CreatedAt time.Time `json:"created_at,omitempty"`
 //	}
 //
 //	client.ReportCategory.Query().
-//		Select(reportcategory.FieldName).
+//		Select(reportcategory.FieldCreatedAt).
 //		Scan(ctx, &v)
 func (_q *ReportCategoryQuery) Select(fields ...string) *ReportCategorySelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

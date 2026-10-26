@@ -6,10 +6,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
 	"modlet/ent/mcptool"
 	"modlet/ent/mcptoolcall"
+	"modlet/ent/profile"
+	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 	"modlet/ent/review"
@@ -79,10 +80,11 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			aimodel.Table:        aimodel.ValidColumn,
 			mcpserver.Table:      mcpserver.ValidColumn,
 			mcptool.Table:        mcptool.ValidColumn,
 			mcptoolcall.Table:    mcptoolcall.ValidColumn,
+			profile.Table:        profile.ValidColumn,
+			provider.Table:       provider.ValidColumn,
 			report.Table:         report.ValidColumn,
 			reportcategory.Table: reportcategory.ValidColumn,
 			review.Table:         review.ValidColumn,

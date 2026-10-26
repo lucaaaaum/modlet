@@ -4,6 +4,7 @@ package report
 
 import (
 	"fmt"
+	"modlet/internal/domain/ai"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -16,26 +17,34 @@ const (
 	Label = "report"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
+	// FieldCreatedAt holds the string denoting the created_at field in the database.
+	FieldCreatedAt = "created_at"
+	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
+	FieldUpdatedAt = "updated_at"
 	// FieldSeverity holds the string denoting the severity field in the database.
 	FieldSeverity = "severity"
 	// FieldPayload holds the string denoting the payload field in the database.
 	FieldPayload = "payload"
-	// FieldCreatedAt holds the string denoting the created_at field in the database.
-	FieldCreatedAt = "created_at"
 	// FieldReviewedAt holds the string denoting the reviewed_at field in the database.
 	FieldReviewedAt = "reviewed_at"
 	// FieldResolvedAt holds the string denoting the resolved_at field in the database.
 	FieldResolvedAt = "resolved_at"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldModel holds the string denoting the model field in the database.
+	FieldModel = "model"
+	// FieldEffort holds the string denoting the effort field in the database.
+	FieldEffort = "effort"
 	// EdgeMcpServers holds the string denoting the mcp_servers edge name in mutations.
 	EdgeMcpServers = "mcp_servers"
 	// EdgeCategory holds the string denoting the category edge name in mutations.
 	EdgeCategory = "category"
 	// EdgeReviews holds the string denoting the reviews edge name in mutations.
 	EdgeReviews = "reviews"
-	// EdgeAiModel holds the string denoting the ai_model edge name in mutations.
-	EdgeAiModel = "ai_model"
+	// EdgeProvider holds the string denoting the provider edge name in mutations.
+	EdgeProvider = "provider"
+	// EdgeProfile holds the string denoting the profile edge name in mutations.
+	EdgeProfile = "profile"
 	// Table holds the table name of the report in the database.
 	Table = "reports"
 	// McpServersTable is the table that holds the mcp_servers relation/edge. The primary key declared below.
@@ -57,31 +66,42 @@ const (
 	ReviewsInverseTable = "reviews"
 	// ReviewsColumn is the table column denoting the reviews relation/edge.
 	ReviewsColumn = "report_reviews"
-	// AiModelTable is the table that holds the ai_model relation/edge.
-	AiModelTable = "reports"
-	// AiModelInverseTable is the table name for the AIModel entity.
-	// It exists in this package in order to avoid circular dependency with the "aimodel" package.
-	AiModelInverseTable = "ai_models"
-	// AiModelColumn is the table column denoting the ai_model relation/edge.
-	AiModelColumn = "report_ai_model"
+	// ProviderTable is the table that holds the provider relation/edge.
+	ProviderTable = "reports"
+	// ProviderInverseTable is the table name for the Provider entity.
+	// It exists in this package in order to avoid circular dependency with the "provider" package.
+	ProviderInverseTable = "providers"
+	// ProviderColumn is the table column denoting the provider relation/edge.
+	ProviderColumn = "report_provider"
+	// ProfileTable is the table that holds the profile relation/edge.
+	ProfileTable = "reports"
+	// ProfileInverseTable is the table name for the Profile entity.
+	// It exists in this package in order to avoid circular dependency with the "profile" package.
+	ProfileInverseTable = "profiles"
+	// ProfileColumn is the table column denoting the profile relation/edge.
+	ProfileColumn = "report_profile"
 )
 
 // Columns holds all SQL columns for report fields.
 var Columns = []string{
 	FieldID,
+	FieldCreatedAt,
+	FieldUpdatedAt,
 	FieldSeverity,
 	FieldPayload,
-	FieldCreatedAt,
 	FieldReviewedAt,
 	FieldResolvedAt,
 	FieldStatus,
+	FieldModel,
+	FieldEffort,
 }
 
 // ForeignKeys holds the SQL foreign-keys that are owned by the "reports"
 // table and are not defined as standalone fields in the schema.
 var ForeignKeys = []string{
 	"report_category",
-	"report_ai_model",
+	"report_provider",
+	"report_profile",
 }
 
 var (
@@ -106,10 +126,16 @@ func ValidColumn(column string) bool {
 }
 
 var (
-	// DefaultPayload holds the default value on creation for the "payload" field.
-	DefaultPayload []uint8
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
+	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
+	DefaultUpdatedAt func() time.Time
+	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
+	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultPayload holds the default value on creation for the "payload" field.
+	DefaultPayload []uint8
+	// ModelValidator is a validator for the "model" field. It is called by the builders before save.
+	ModelValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -170,6 +196,16 @@ func StatusValidator(s Status) error {
 	}
 }
 
+// EffortValidator is a validator for the "effort" field enum values. It is called by the builders before save.
+func EffortValidator(e ai.Effort) error {
+	switch e {
+	case "none", "minimal", "low", "medium", "high", "xhigh", "max":
+		return nil
+	default:
+		return fmt.Errorf("report: invalid enum value for effort field: %q", e)
+	}
+}
+
 // OrderOption defines the ordering options for the Report queries.
 type OrderOption func(*sql.Selector)
 
@@ -178,14 +214,19 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
 }
 
-// BySeverity orders the results by the severity field.
-func BySeverity(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSeverity, opts...).ToFunc()
-}
-
 // ByCreatedAt orders the results by the created_at field.
 func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreatedAt, opts...).ToFunc()
+}
+
+// ByUpdatedAt orders the results by the updated_at field.
+func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
+}
+
+// BySeverity orders the results by the severity field.
+func BySeverity(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSeverity, opts...).ToFunc()
 }
 
 // ByReviewedAt orders the results by the reviewed_at field.
@@ -201,6 +242,16 @@ func ByResolvedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// ByModel orders the results by the model field.
+func ByModel(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldModel, opts...).ToFunc()
+}
+
+// ByEffort orders the results by the effort field.
+func ByEffort(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEffort, opts...).ToFunc()
 }
 
 // ByMcpServersCount orders the results by mcp_servers count.
@@ -238,10 +289,17 @@ func ByReviews(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
-// ByAiModelField orders the results by ai_model field.
-func ByAiModelField(field string, opts ...sql.OrderTermOption) OrderOption {
+// ByProviderField orders the results by provider field.
+func ByProviderField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newAiModelStep(), sql.OrderByField(field, opts...))
+		sqlgraph.OrderByNeighborTerms(s, newProviderStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByProfileField orders the results by profile field.
+func ByProfileField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newProfileStep(), sql.OrderByField(field, opts...))
 	}
 }
 func newMcpServersStep() *sqlgraph.Step {
@@ -265,10 +323,17 @@ func newReviewsStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, ReviewsTable, ReviewsColumn),
 	)
 }
-func newAiModelStep() *sqlgraph.Step {
+func newProviderStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(AiModelInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, false, AiModelTable, AiModelColumn),
+		sqlgraph.To(ProviderInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, ProviderTable, ProviderColumn),
+	)
+}
+func newProfileStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ProfileInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, ProfileTable, ProfileColumn),
 	)
 }

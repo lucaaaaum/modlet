@@ -33,6 +33,12 @@ func (_u *ReportUpdate) Where(ps ...predicate.Report) *ReportUpdate {
 	return _u
 }
 
+// SetUpdatedAt sets the "updated_at" field.
+func (_u *ReportUpdate) SetUpdatedAt(v time.Time) *ReportUpdate {
+	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
 // SetSeverity sets the "severity" field.
 func (_u *ReportUpdate) SetSeverity(v report.Severity) *ReportUpdate {
 	_u.mutation.SetSeverity(v)
@@ -56,20 +62,6 @@ func (_u *ReportUpdate) SetPayload(v []uint8) *ReportUpdate {
 // AppendPayload appends value to the "payload" field.
 func (_u *ReportUpdate) AppendPayload(v []uint8) *ReportUpdate {
 	_u.mutation.AppendPayload(v)
-	return _u
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (_u *ReportUpdate) SetCreatedAt(v time.Time) *ReportUpdate {
-	_u.mutation.SetCreatedAt(v)
-	return _u
-}
-
-// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
-func (_u *ReportUpdate) SetNillableCreatedAt(v *time.Time) *ReportUpdate {
-	if v != nil {
-		_u.SetCreatedAt(*v)
-	}
 	return _u
 }
 
@@ -231,6 +223,7 @@ func (_u *ReportUpdate) RemoveReviews(v ...*Review) *ReportUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *ReportUpdate) Save(ctx context.Context) (int, error) {
+	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -256,6 +249,14 @@ func (_u *ReportUpdate) ExecX(ctx context.Context) {
 	}
 }
 
+// defaults sets the default values of the builder before save.
+func (_u *ReportUpdate) defaults() {
+	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		v := report.UpdateDefaultUpdatedAt()
+		_u.mutation.SetUpdatedAt(v)
+	}
+}
+
 // check runs all checks and user-defined validators on the builder.
 func (_u *ReportUpdate) check() error {
 	if v, ok := _u.mutation.Severity(); ok {
@@ -268,8 +269,8 @@ func (_u *ReportUpdate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
 	}
-	if _u.mutation.AiModelCleared() && len(_u.mutation.AiModelIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Report.ai_model"`)
+	if _u.mutation.ProviderCleared() && len(_u.mutation.ProviderIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Report.provider"`)
 	}
 	return nil
 }
@@ -286,6 +287,9 @@ func (_u *ReportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			}
 		}
 	}
+	if value, ok := _u.mutation.UpdatedAt(); ok {
+		_spec.SetField(report.FieldUpdatedAt, field.TypeTime, value)
+	}
 	if value, ok := _u.mutation.Severity(); ok {
 		_spec.SetField(report.FieldSeverity, field.TypeEnum, value)
 	}
@@ -296,9 +300,6 @@ func (_u *ReportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
 			sqljson.Append(u, report.FieldPayload, value)
 		})
-	}
-	if value, ok := _u.mutation.CreatedAt(); ok {
-		_spec.SetField(report.FieldCreatedAt, field.TypeTime, value)
 	}
 	if value, ok := _u.mutation.ReviewedAt(); ok {
 		_spec.SetField(report.FieldReviewedAt, field.TypeTime, value)
@@ -314,6 +315,9 @@ func (_u *ReportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
+	}
+	if _u.mutation.EffortCleared() {
+		_spec.ClearField(report.FieldEffort, field.TypeEnum)
 	}
 	if _u.mutation.McpServersCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -454,6 +458,12 @@ type ReportUpdateOne struct {
 	mutation *ReportMutation
 }
 
+// SetUpdatedAt sets the "updated_at" field.
+func (_u *ReportUpdateOne) SetUpdatedAt(v time.Time) *ReportUpdateOne {
+	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
 // SetSeverity sets the "severity" field.
 func (_u *ReportUpdateOne) SetSeverity(v report.Severity) *ReportUpdateOne {
 	_u.mutation.SetSeverity(v)
@@ -477,20 +487,6 @@ func (_u *ReportUpdateOne) SetPayload(v []uint8) *ReportUpdateOne {
 // AppendPayload appends value to the "payload" field.
 func (_u *ReportUpdateOne) AppendPayload(v []uint8) *ReportUpdateOne {
 	_u.mutation.AppendPayload(v)
-	return _u
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (_u *ReportUpdateOne) SetCreatedAt(v time.Time) *ReportUpdateOne {
-	_u.mutation.SetCreatedAt(v)
-	return _u
-}
-
-// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
-func (_u *ReportUpdateOne) SetNillableCreatedAt(v *time.Time) *ReportUpdateOne {
-	if v != nil {
-		_u.SetCreatedAt(*v)
-	}
 	return _u
 }
 
@@ -665,6 +661,7 @@ func (_u *ReportUpdateOne) Select(field string, fields ...string) *ReportUpdateO
 
 // Save executes the query and returns the updated Report entity.
 func (_u *ReportUpdateOne) Save(ctx context.Context) (*Report, error) {
+	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -690,6 +687,14 @@ func (_u *ReportUpdateOne) ExecX(ctx context.Context) {
 	}
 }
 
+// defaults sets the default values of the builder before save.
+func (_u *ReportUpdateOne) defaults() {
+	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		v := report.UpdateDefaultUpdatedAt()
+		_u.mutation.SetUpdatedAt(v)
+	}
+}
+
 // check runs all checks and user-defined validators on the builder.
 func (_u *ReportUpdateOne) check() error {
 	if v, ok := _u.mutation.Severity(); ok {
@@ -702,8 +707,8 @@ func (_u *ReportUpdateOne) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
 	}
-	if _u.mutation.AiModelCleared() && len(_u.mutation.AiModelIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Report.ai_model"`)
+	if _u.mutation.ProviderCleared() && len(_u.mutation.ProviderIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Report.provider"`)
 	}
 	return nil
 }
@@ -737,6 +742,9 @@ func (_u *ReportUpdateOne) sqlSave(ctx context.Context) (_node *Report, err erro
 			}
 		}
 	}
+	if value, ok := _u.mutation.UpdatedAt(); ok {
+		_spec.SetField(report.FieldUpdatedAt, field.TypeTime, value)
+	}
 	if value, ok := _u.mutation.Severity(); ok {
 		_spec.SetField(report.FieldSeverity, field.TypeEnum, value)
 	}
@@ -747,9 +755,6 @@ func (_u *ReportUpdateOne) sqlSave(ctx context.Context) (_node *Report, err erro
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
 			sqljson.Append(u, report.FieldPayload, value)
 		})
-	}
-	if value, ok := _u.mutation.CreatedAt(); ok {
-		_spec.SetField(report.FieldCreatedAt, field.TypeTime, value)
 	}
 	if value, ok := _u.mutation.ReviewedAt(); ok {
 		_spec.SetField(report.FieldReviewedAt, field.TypeTime, value)
@@ -765,6 +770,9 @@ func (_u *ReportUpdateOne) sqlSave(ctx context.Context) (_node *Report, err erro
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
+	}
+	if _u.mutation.EffortCleared() {
+		_spec.ClearField(report.FieldEffort, field.TypeEnum)
 	}
 	if _u.mutation.McpServersCleared() {
 		edge := &sqlgraph.EdgeSpec{

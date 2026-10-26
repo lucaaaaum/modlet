@@ -1,38 +1,37 @@
 package fantasy
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"modlet/ent/review"
-	"modlet/internal/application/ai"
+	"modlet/internal/domain/ai"
 	"modlet/internal/domain/moderation"
 
 	"charm.land/fantasy"
-	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type FantasyModerator struct {
-	provider        fantasy.Provider
-	model           string
-	mcpServers      []ai.McpServerDto
-	openConnections map[uuid.UUID]*mcp.ClientSession
+	provider fantasy.Provider
+	kind     ai.ProviderKind
 }
 
-func NewFantasyModerator(provider fantasy.Provider, model string, mcpServers []ai.McpServerDto) *FantasyModerator {
-	return &FantasyModerator{
-		provider:        provider,
-		model:           model,
-		mcpServers:      mcpServers,
-		openConnections: make(map[uuid.UUID]*mcp.ClientSession),
+func NewFantasyModerator(config ProviderConfig) (*FantasyModerator, error) {
+	provider, err := newProvider(config)
+	if err != nil {
+		return nil, fmt.Errorf("creating %s provider: %w", config.Kind, err)
 	}
+	return &FantasyModerator{provider: provider, kind: config.Kind}, nil
 }
 
 var defaultSystemMessage = "You are a content moderation assistant. You will be given a report and you will provide a summary of the report, a review of the report, and a status of the report. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."
 
+const defaultMaxSteps = 10
+
 func (f FantasyModerator) Moderate(ctx context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, error) {
-	model, err := f.provider.LanguageModel(ctx, f.model)
+	model, err := f.provider.LanguageModel(ctx, request.Model)
 	if err != nil {
 		return nil, err
 	}
@@ -40,13 +39,13 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 	mcpClient := mcp.NewClient(&mcp.Implementation{Name: "modlet", Version: "1.0.0"}, nil)
 
 	tools := make([]fantasy.AgentTool, 0)
-	for _, mcpServer := range f.mcpServers {
+	for _, mcpServer := range request.MCPServers {
 		transport := &mcp.StreamableClientTransport{Endpoint: mcpServer.URL}
 		session, err := mcpClient.Connect(ctx, transport, nil)
 		if err != nil {
 			return nil, err
 		}
-		f.openConnections[mcpServer.Id] = session
+		defer session.Close()
 
 		result, err := session.ListTools(ctx, &mcp.ListToolsParams{})
 		if err != nil {
@@ -58,21 +57,25 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 		}
 	}
 
-	agent := fantasy.NewAgent(model, fantasy.WithSystemPrompt(defaultSystemMessage), fantasy.WithTools(tools...))
+	systemPrompt := cmp.Or(request.SystemPrompt, defaultSystemMessage)
+	providerOptions := effortOptions(f.kind, request.Effort)
+
+	agent := fantasy.NewAgent(model, fantasy.WithSystemPrompt(systemPrompt), fantasy.WithTools(tools...))
 
 	messages := []fantasy.Message{
 		fantasy.NewUserMessage(string(request.Payload)),
 	}
 
 	result, err := agent.Generate(ctx, fantasy.AgentCall{
-		Messages: messages,
-		StopWhen: []fantasy.StopCondition{fantasy.StepCountIs(10)},
+		Messages:        messages,
+		StopWhen:        []fantasy.StopCondition{fantasy.StepCountIs(cmp.Or(request.MaxSteps, defaultMaxSteps))},
+		ProviderOptions: providerOptions,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	transcript := []fantasy.Message{fantasy.NewSystemMessage(defaultSystemMessage)}
+	transcript := []fantasy.Message{fantasy.NewSystemMessage(systemPrompt)}
 	transcript = append(transcript, messages...)
 	for _, step := range result.Steps {
 		transcript = append(transcript, step.Messages...)
@@ -110,6 +113,7 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 		Schema:            verdictSchema,
 		SchemaName:        "moderation_verdict",
 		SchemaDescription: "The final moderation verdict for the report.",
+		ProviderOptions:   providerOptions,
 	})
 	if err != nil {
 		return nil, err

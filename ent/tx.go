@@ -12,14 +12,16 @@ import (
 // Tx is a transactional client that is created by calling Client.Tx().
 type Tx struct {
 	config
-	// AIModel is the client for interacting with the AIModel builders.
-	AIModel *AIModelClient
 	// MCPServer is the client for interacting with the MCPServer builders.
 	MCPServer *MCPServerClient
 	// MCPTool is the client for interacting with the MCPTool builders.
 	MCPTool *MCPToolClient
 	// MCPToolCall is the client for interacting with the MCPToolCall builders.
 	MCPToolCall *MCPToolCallClient
+	// Profile is the client for interacting with the Profile builders.
+	Profile *ProfileClient
+	// Provider is the client for interacting with the Provider builders.
+	Provider *ProviderClient
 	// Report is the client for interacting with the Report builders.
 	Report *ReportClient
 	// ReportCategory is the client for interacting with the ReportCategory builders.
@@ -157,10 +159,11 @@ func (tx *Tx) Client() *Client {
 }
 
 func (tx *Tx) init() {
-	tx.AIModel = NewAIModelClient(tx.config)
 	tx.MCPServer = NewMCPServerClient(tx.config)
 	tx.MCPTool = NewMCPToolClient(tx.config)
 	tx.MCPToolCall = NewMCPToolCallClient(tx.config)
+	tx.Profile = NewProfileClient(tx.config)
+	tx.Provider = NewProviderClient(tx.config)
 	tx.Report = NewReportClient(tx.config)
 	tx.ReportCategory = NewReportCategoryClient(tx.config)
 	tx.Review = NewReviewClient(tx.config)
@@ -173,7 +176,7 @@ func (tx *Tx) init() {
 // of them in order to commit or rollback the transaction.
 //
 // If a closed transaction is embedded in one of the generated entities, and the entity
-// applies a query, for example: AIModel.QueryXXX(), the query will be executed
+// applies a query, for example: MCPServer.QueryXXX(), the query will be executed
 // through the driver which created this transaction.
 //
 // Note that txDriver is not goroutine safe.

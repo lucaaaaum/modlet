@@ -8,18 +8,6 @@ import (
 	"modlet/ent"
 )
 
-// The AIModelFunc type is an adapter to allow the use of ordinary
-// function as AIModel mutator.
-type AIModelFunc func(context.Context, *ent.AIModelMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f AIModelFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.AIModelMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AIModelMutation", m)
-}
-
 // The MCPServerFunc type is an adapter to allow the use of ordinary
 // function as MCPServer mutator.
 type MCPServerFunc func(context.Context, *ent.MCPServerMutation) (ent.Value, error)
@@ -54,6 +42,30 @@ func (f MCPToolCallFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.MCPToolCallMutation", m)
+}
+
+// The ProfileFunc type is an adapter to allow the use of ordinary
+// function as Profile mutator.
+type ProfileFunc func(context.Context, *ent.ProfileMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ProfileFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ProfileMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ProfileMutation", m)
+}
+
+// The ProviderFunc type is an adapter to allow the use of ordinary
+// function as Provider mutator.
+type ProviderFunc func(context.Context, *ent.ProviderMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ProviderFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ProviderMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ProviderMutation", m)
 }
 
 // The ReportFunc type is an adapter to allow the use of ordinary

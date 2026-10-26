@@ -6,9 +6,6 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
-// AIModel is the predicate function for aimodel builders.
-type AIModel func(*sql.Selector)
-
 // MCPServer is the predicate function for mcpserver builders.
 type MCPServer func(*sql.Selector)
 
@@ -17,6 +14,12 @@ type MCPTool func(*sql.Selector)
 
 // MCPToolCall is the predicate function for mcptoolcall builders.
 type MCPToolCall func(*sql.Selector)
+
+// Profile is the predicate function for profile builders.
+type Profile func(*sql.Selector)
+
+// Provider is the predicate function for provider builders.
+type Provider func(*sql.Selector)
 
 // Report is the predicate function for report builders.
 type Report func(*sql.Selector)

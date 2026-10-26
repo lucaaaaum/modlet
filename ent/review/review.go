@@ -4,6 +4,7 @@ package review
 
 import (
 	"fmt"
+	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -15,6 +16,10 @@ const (
 	Label = "review"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
+	// FieldCreatedAt holds the string denoting the created_at field in the database.
+	FieldCreatedAt = "created_at"
+	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
+	FieldUpdatedAt = "updated_at"
 	// FieldReportSummary holds the string denoting the report_summary field in the database.
 	FieldReportSummary = "report_summary"
 	// FieldReviewSummary holds the string denoting the review_summary field in the database.
@@ -23,8 +28,6 @@ const (
 	FieldStatus = "status"
 	// EdgeReport holds the string denoting the report edge name in mutations.
 	EdgeReport = "report"
-	// EdgeAiModel holds the string denoting the ai_model edge name in mutations.
-	EdgeAiModel = "ai_model"
 	// Table holds the table name of the review in the database.
 	Table = "reviews"
 	// ReportTable is the table that holds the report relation/edge.
@@ -34,18 +37,13 @@ const (
 	ReportInverseTable = "reports"
 	// ReportColumn is the table column denoting the report relation/edge.
 	ReportColumn = "report_reviews"
-	// AiModelTable is the table that holds the ai_model relation/edge.
-	AiModelTable = "reviews"
-	// AiModelInverseTable is the table name for the AIModel entity.
-	// It exists in this package in order to avoid circular dependency with the "aimodel" package.
-	AiModelInverseTable = "ai_models"
-	// AiModelColumn is the table column denoting the ai_model relation/edge.
-	AiModelColumn = "review_ai_model"
 )
 
 // Columns holds all SQL columns for review fields.
 var Columns = []string{
 	FieldID,
+	FieldCreatedAt,
+	FieldUpdatedAt,
 	FieldReportSummary,
 	FieldReviewSummary,
 	FieldStatus,
@@ -55,7 +53,6 @@ var Columns = []string{
 // table and are not defined as standalone fields in the schema.
 var ForeignKeys = []string{
 	"report_reviews",
-	"review_ai_model",
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -74,6 +71,12 @@ func ValidColumn(column string) bool {
 }
 
 var (
+	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
+	DefaultCreatedAt func() time.Time
+	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
+	DefaultUpdatedAt func() time.Time
+	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
+	UpdateDefaultUpdatedAt func() time.Time
 	// ReportSummaryValidator is a validator for the "report_summary" field. It is called by the builders before save.
 	ReportSummaryValidator func(string) error
 	// ReviewSummaryValidator is a validator for the "review_summary" field. It is called by the builders before save.
@@ -117,6 +120,16 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
 }
 
+// ByCreatedAt orders the results by the created_at field.
+func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCreatedAt, opts...).ToFunc()
+}
+
+// ByUpdatedAt orders the results by the updated_at field.
+func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
+}
+
 // ByReportSummary orders the results by the report_summary field.
 func ByReportSummary(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldReportSummary, opts...).ToFunc()
@@ -138,24 +151,10 @@ func ByReportField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newReportStep(), sql.OrderByField(field, opts...))
 	}
 }
-
-// ByAiModelField orders the results by ai_model field.
-func ByAiModelField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newAiModelStep(), sql.OrderByField(field, opts...))
-	}
-}
 func newReportStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ReportInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, ReportTable, ReportColumn),
-	)
-}
-func newAiModelStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(AiModelInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, false, AiModelTable, AiModelColumn),
 	)
 }

@@ -1,12 +1,9 @@
 package schema
 
 import (
-	"modlet/internal/infrastructure/persistence"
-
 	"entgo.io/ent"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
-	"github.com/google/uuid"
 )
 
 // MCPServer holds the schema definition for the MCPServer entity.
@@ -14,10 +11,16 @@ type MCPServer struct {
 	ent.Schema
 }
 
+// Mixin of the MCPServer.
+func (MCPServer) Mixin() []ent.Mixin {
+	return []ent.Mixin{
+		BaseMixin{},
+	}
+}
+
 // Fields of the MCPServer.
 func (MCPServer) Fields() []ent.Field {
 	return []ent.Field{
-		field.UUID("id", uuid.UUID{}).Default(persistence.GenerateId),
 		field.String("name").MaxLen(100).Unique(),
 		field.String("description").MaxLen(500).Optional(),
 		field.String("url").MaxLen(200).Unique(),

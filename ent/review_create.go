@@ -6,9 +6,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"modlet/ent/aimodel"
 	"modlet/ent/report"
 	"modlet/ent/review"
+	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
@@ -20,6 +20,34 @@ type ReviewCreate struct {
 	config
 	mutation *ReviewMutation
 	hooks    []Hook
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (_c *ReviewCreate) SetCreatedAt(v time.Time) *ReviewCreate {
+	_c.mutation.SetCreatedAt(v)
+	return _c
+}
+
+// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
+func (_c *ReviewCreate) SetNillableCreatedAt(v *time.Time) *ReviewCreate {
+	if v != nil {
+		_c.SetCreatedAt(*v)
+	}
+	return _c
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (_c *ReviewCreate) SetUpdatedAt(v time.Time) *ReviewCreate {
+	_c.mutation.SetUpdatedAt(v)
+	return _c
+}
+
+// SetNillableUpdatedAt sets the "updated_at" field if the given value is not nil.
+func (_c *ReviewCreate) SetNillableUpdatedAt(v *time.Time) *ReviewCreate {
+	if v != nil {
+		_c.SetUpdatedAt(*v)
+	}
+	return _c
 }
 
 // SetReportSummary sets the "report_summary" field.
@@ -73,17 +101,6 @@ func (_c *ReviewCreate) SetReport(v *Report) *ReviewCreate {
 	return _c.SetReportID(v.ID)
 }
 
-// SetAiModelID sets the "ai_model" edge to the AIModel entity by ID.
-func (_c *ReviewCreate) SetAiModelID(id uuid.UUID) *ReviewCreate {
-	_c.mutation.SetAiModelID(id)
-	return _c
-}
-
-// SetAiModel sets the "ai_model" edge to the AIModel entity.
-func (_c *ReviewCreate) SetAiModel(v *AIModel) *ReviewCreate {
-	return _c.SetAiModelID(v.ID)
-}
-
 // Mutation returns the ReviewMutation object of the builder.
 func (_c *ReviewCreate) Mutation() *ReviewMutation {
 	return _c.mutation
@@ -119,6 +136,14 @@ func (_c *ReviewCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *ReviewCreate) defaults() {
+	if _, ok := _c.mutation.CreatedAt(); !ok {
+		v := review.DefaultCreatedAt()
+		_c.mutation.SetCreatedAt(v)
+	}
+	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		v := review.DefaultUpdatedAt()
+		_c.mutation.SetUpdatedAt(v)
+	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := review.DefaultStatus
 		_c.mutation.SetStatus(v)
@@ -131,6 +156,12 @@ func (_c *ReviewCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *ReviewCreate) check() error {
+	if _, ok := _c.mutation.CreatedAt(); !ok {
+		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Review.created_at"`)}
+	}
+	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Review.updated_at"`)}
+	}
 	if _, ok := _c.mutation.ReportSummary(); !ok {
 		return &ValidationError{Name: "report_summary", err: errors.New(`ent: missing required field "Review.report_summary"`)}
 	}
@@ -157,9 +188,6 @@ func (_c *ReviewCreate) check() error {
 	}
 	if len(_c.mutation.ReportIDs()) == 0 {
 		return &ValidationError{Name: "report", err: errors.New(`ent: missing required edge "Review.report"`)}
-	}
-	if len(_c.mutation.AiModelIDs()) == 0 {
-		return &ValidationError{Name: "ai_model", err: errors.New(`ent: missing required edge "Review.ai_model"`)}
 	}
 	return nil
 }
@@ -196,6 +224,14 @@ func (_c *ReviewCreate) createSpec() (*Review, *sqlgraph.CreateSpec) {
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
+	if value, ok := _c.mutation.CreatedAt(); ok {
+		_spec.SetField(review.FieldCreatedAt, field.TypeTime, value)
+		_node.CreatedAt = value
+	}
+	if value, ok := _c.mutation.UpdatedAt(); ok {
+		_spec.SetField(review.FieldUpdatedAt, field.TypeTime, value)
+		_node.UpdatedAt = value
+	}
 	if value, ok := _c.mutation.ReportSummary(); ok {
 		_spec.SetField(review.FieldReportSummary, field.TypeString, value)
 		_node.ReportSummary = value
@@ -223,23 +259,6 @@ func (_c *ReviewCreate) createSpec() (*Review, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.report_reviews = &nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.AiModelIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   review.AiModelTable,
-			Columns: []string{review.AiModelColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(aimodel.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.review_ai_model = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

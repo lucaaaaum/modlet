@@ -300,12 +300,12 @@ func (_q *MCPToolCallQuery) WithMcpTool(opts ...func(*MCPToolQuery)) *MCPToolCal
 // Example:
 //
 //	var v []struct {
-//		Timestamp time.Time `json:"timestamp,omitempty"`
+//		CreatedAt time.Time `json:"created_at,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.MCPToolCall.Query().
-//		GroupBy(mcptoolcall.FieldTimestamp).
+//		GroupBy(mcptoolcall.FieldCreatedAt).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *MCPToolCallQuery) GroupBy(field string, fields ...string) *MCPToolCallGroupBy {
@@ -323,11 +323,11 @@ func (_q *MCPToolCallQuery) GroupBy(field string, fields ...string) *MCPToolCall
 // Example:
 //
 //	var v []struct {
-//		Timestamp time.Time `json:"timestamp,omitempty"`
+//		CreatedAt time.Time `json:"created_at,omitempty"`
 //	}
 //
 //	client.MCPToolCall.Query().
-//		Select(mcptoolcall.FieldTimestamp).
+//		Select(mcptoolcall.FieldCreatedAt).
 //		Scan(ctx, &v)
 func (_q *MCPToolCallQuery) Select(fields ...string) *MCPToolCallSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
