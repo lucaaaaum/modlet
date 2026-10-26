@@ -5,9 +5,10 @@ package ent
 import (
 	"encoding/json"
 	"fmt"
-	"modlet/ent/aimodel"
+	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
+	"modlet/internal/domain/ai"
 	"strings"
 	"time"
 
@@ -35,11 +36,15 @@ type Report struct {
 	ResolvedAt *time.Time `json:"resolved_at,omitempty"`
 	// Status holds the value of the "status" field.
 	Status report.Status `json:"status,omitempty"`
+	// Model holds the value of the "model" field.
+	Model string `json:"model,omitempty"`
+	// Effort holds the value of the "effort" field.
+	Effort *ai.Effort `json:"effort,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ReportQuery when eager-loading is set.
 	Edges           ReportEdges `json:"edges"`
 	report_category *uuid.UUID
-	report_ai_model *uuid.UUID
+	report_provider *uuid.UUID
 	selectValues    sql.SelectValues
 }
 
@@ -51,8 +56,8 @@ type ReportEdges struct {
 	Category *ReportCategory `json:"category,omitempty"`
 	// Reviews holds the value of the reviews edge.
 	Reviews []*Review `json:"reviews,omitempty"`
-	// AiModel holds the value of the ai_model edge.
-	AiModel *AIModel `json:"ai_model,omitempty"`
+	// Provider holds the value of the provider edge.
+	Provider *Provider `json:"provider,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
 	loadedTypes [4]bool
@@ -87,15 +92,15 @@ func (e ReportEdges) ReviewsOrErr() ([]*Review, error) {
 	return nil, &NotLoadedError{edge: "reviews"}
 }
 
-// AiModelOrErr returns the AiModel value or an error if the edge
+// ProviderOrErr returns the Provider value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
-func (e ReportEdges) AiModelOrErr() (*AIModel, error) {
-	if e.AiModel != nil {
-		return e.AiModel, nil
+func (e ReportEdges) ProviderOrErr() (*Provider, error) {
+	if e.Provider != nil {
+		return e.Provider, nil
 	} else if e.loadedTypes[3] {
-		return nil, &NotFoundError{label: aimodel.Label}
+		return nil, &NotFoundError{label: provider.Label}
 	}
-	return nil, &NotLoadedError{edge: "ai_model"}
+	return nil, &NotLoadedError{edge: "provider"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -105,7 +110,7 @@ func (*Report) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case report.FieldPayload:
 			values[i] = new([]byte)
-		case report.FieldSeverity, report.FieldStatus:
+		case report.FieldSeverity, report.FieldStatus, report.FieldModel, report.FieldEffort:
 			values[i] = new(sql.NullString)
 		case report.FieldCreatedAt, report.FieldUpdatedAt, report.FieldReviewedAt, report.FieldResolvedAt:
 			values[i] = new(sql.NullTime)
@@ -113,7 +118,7 @@ func (*Report) scanValues(columns []string) ([]any, error) {
 			values[i] = new(uuid.UUID)
 		case report.ForeignKeys[0]: // report_category
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case report.ForeignKeys[1]: // report_ai_model
+		case report.ForeignKeys[1]: // report_provider
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
@@ -182,6 +187,19 @@ func (_m *Report) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Status = report.Status(value.String)
 			}
+		case report.FieldModel:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field model", values[i])
+			} else if value.Valid {
+				_m.Model = value.String
+			}
+		case report.FieldEffort:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field effort", values[i])
+			} else if value.Valid {
+				_m.Effort = new(ai.Effort)
+				*_m.Effort = ai.Effort(value.String)
+			}
 		case report.ForeignKeys[0]:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field report_category", values[i])
@@ -191,10 +209,10 @@ func (_m *Report) assignValues(columns []string, values []any) error {
 			}
 		case report.ForeignKeys[1]:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field report_ai_model", values[i])
+				return fmt.Errorf("unexpected type %T for field report_provider", values[i])
 			} else if value.Valid {
-				_m.report_ai_model = new(uuid.UUID)
-				*_m.report_ai_model = *value.S.(*uuid.UUID)
+				_m.report_provider = new(uuid.UUID)
+				*_m.report_provider = *value.S.(*uuid.UUID)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -224,9 +242,9 @@ func (_m *Report) QueryReviews() *ReviewQuery {
 	return NewReportClient(_m.config).QueryReviews(_m)
 }
 
-// QueryAiModel queries the "ai_model" edge of the Report entity.
-func (_m *Report) QueryAiModel() *AIModelQuery {
-	return NewReportClient(_m.config).QueryAiModel(_m)
+// QueryProvider queries the "provider" edge of the Report entity.
+func (_m *Report) QueryProvider() *ProviderQuery {
+	return NewReportClient(_m.config).QueryProvider(_m)
 }
 
 // Update returns a builder for updating this Report.
@@ -276,6 +294,14 @@ func (_m *Report) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	builder.WriteString("model=")
+	builder.WriteString(_m.Model)
+	builder.WriteString(", ")
+	if v := _m.Effort; v != nil {
+		builder.WriteString("effort=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

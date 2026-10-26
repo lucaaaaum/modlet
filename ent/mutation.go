@@ -3843,6 +3843,8 @@ type ReportMutation struct {
 	reviewed_at        *time.Time
 	resolved_at        *time.Time
 	status             *report.Status
+	model              *string
+	effort             *ai.Effort
 	clearedFields      map[string]struct{}
 	mcp_servers        map[uuid.UUID]struct{}
 	removedmcp_servers map[uuid.UUID]struct{}
@@ -3852,8 +3854,8 @@ type ReportMutation struct {
 	reviews            map[uuid.UUID]struct{}
 	removedreviews     map[uuid.UUID]struct{}
 	clearedreviews     bool
-	ai_model           *uuid.UUID
-	clearedai_model    bool
+	provider           *uuid.UUID
+	clearedprovider    bool
 	done               bool
 	oldValue           func(context.Context) (*Report, error)
 	predicates         []predicate.Report
@@ -4256,6 +4258,91 @@ func (m *ReportMutation) ResetStatus() {
 	m.status = nil
 }
 
+// SetModel sets the "model" field.
+func (m *ReportMutation) SetModel(s string) {
+	m.model = &s
+}
+
+// Model returns the value of the "model" field in the mutation.
+func (m *ReportMutation) Model() (r string, exists bool) {
+	v := m.model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModel returns the old "model" field's value of the Report entity.
+// If the Report object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportMutation) OldModel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModel: %w", err)
+	}
+	return oldValue.Model, nil
+}
+
+// ResetModel resets all changes to the "model" field.
+func (m *ReportMutation) ResetModel() {
+	m.model = nil
+}
+
+// SetEffort sets the "effort" field.
+func (m *ReportMutation) SetEffort(a ai.Effort) {
+	m.effort = &a
+}
+
+// Effort returns the value of the "effort" field in the mutation.
+func (m *ReportMutation) Effort() (r ai.Effort, exists bool) {
+	v := m.effort
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEffort returns the old "effort" field's value of the Report entity.
+// If the Report object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportMutation) OldEffort(ctx context.Context) (v *ai.Effort, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEffort is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEffort requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEffort: %w", err)
+	}
+	return oldValue.Effort, nil
+}
+
+// ClearEffort clears the value of the "effort" field.
+func (m *ReportMutation) ClearEffort() {
+	m.effort = nil
+	m.clearedFields[report.FieldEffort] = struct{}{}
+}
+
+// EffortCleared returns if the "effort" field was cleared in this mutation.
+func (m *ReportMutation) EffortCleared() bool {
+	_, ok := m.clearedFields[report.FieldEffort]
+	return ok
+}
+
+// ResetEffort resets all changes to the "effort" field.
+func (m *ReportMutation) ResetEffort() {
+	m.effort = nil
+	delete(m.clearedFields, report.FieldEffort)
+}
+
 // AddMcpServerIDs adds the "mcp_servers" edge to the MCPServer entity by ids.
 func (m *ReportMutation) AddMcpServerIDs(ids ...uuid.UUID) {
 	if m.mcp_servers == nil {
@@ -4403,43 +4490,43 @@ func (m *ReportMutation) ResetReviews() {
 	m.removedreviews = nil
 }
 
-// SetAiModelID sets the "ai_model" edge to the AIModel entity by id.
-func (m *ReportMutation) SetAiModelID(id uuid.UUID) {
-	m.ai_model = &id
+// SetProviderID sets the "provider" edge to the Provider entity by id.
+func (m *ReportMutation) SetProviderID(id uuid.UUID) {
+	m.provider = &id
 }
 
-// ClearAiModel clears the "ai_model" edge to the AIModel entity.
-func (m *ReportMutation) ClearAiModel() {
-	m.clearedai_model = true
+// ClearProvider clears the "provider" edge to the Provider entity.
+func (m *ReportMutation) ClearProvider() {
+	m.clearedprovider = true
 }
 
-// AiModelCleared reports if the "ai_model" edge to the AIModel entity was cleared.
-func (m *ReportMutation) AiModelCleared() bool {
-	return m.clearedai_model
+// ProviderCleared reports if the "provider" edge to the Provider entity was cleared.
+func (m *ReportMutation) ProviderCleared() bool {
+	return m.clearedprovider
 }
 
-// AiModelID returns the "ai_model" edge ID in the mutation.
-func (m *ReportMutation) AiModelID() (id uuid.UUID, exists bool) {
-	if m.ai_model != nil {
-		return *m.ai_model, true
+// ProviderID returns the "provider" edge ID in the mutation.
+func (m *ReportMutation) ProviderID() (id uuid.UUID, exists bool) {
+	if m.provider != nil {
+		return *m.provider, true
 	}
 	return
 }
 
-// AiModelIDs returns the "ai_model" edge IDs in the mutation.
+// ProviderIDs returns the "provider" edge IDs in the mutation.
 // Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// AiModelID instead. It exists only for internal usage by the builders.
-func (m *ReportMutation) AiModelIDs() (ids []uuid.UUID) {
-	if id := m.ai_model; id != nil {
+// ProviderID instead. It exists only for internal usage by the builders.
+func (m *ReportMutation) ProviderIDs() (ids []uuid.UUID) {
+	if id := m.provider; id != nil {
 		ids = append(ids, *id)
 	}
 	return
 }
 
-// ResetAiModel resets all changes to the "ai_model" edge.
-func (m *ReportMutation) ResetAiModel() {
-	m.ai_model = nil
-	m.clearedai_model = false
+// ResetProvider resets all changes to the "provider" edge.
+func (m *ReportMutation) ResetProvider() {
+	m.provider = nil
+	m.clearedprovider = false
 }
 
 // Where appends a list predicates to the ReportMutation builder.
@@ -4476,7 +4563,7 @@ func (m *ReportMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReportMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, report.FieldCreatedAt)
 	}
@@ -4497,6 +4584,12 @@ func (m *ReportMutation) Fields() []string {
 	}
 	if m.status != nil {
 		fields = append(fields, report.FieldStatus)
+	}
+	if m.model != nil {
+		fields = append(fields, report.FieldModel)
+	}
+	if m.effort != nil {
+		fields = append(fields, report.FieldEffort)
 	}
 	return fields
 }
@@ -4520,6 +4613,10 @@ func (m *ReportMutation) Field(name string) (ent.Value, bool) {
 		return m.ResolvedAt()
 	case report.FieldStatus:
 		return m.Status()
+	case report.FieldModel:
+		return m.Model()
+	case report.FieldEffort:
+		return m.Effort()
 	}
 	return nil, false
 }
@@ -4543,6 +4640,10 @@ func (m *ReportMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldResolvedAt(ctx)
 	case report.FieldStatus:
 		return m.OldStatus(ctx)
+	case report.FieldModel:
+		return m.OldModel(ctx)
+	case report.FieldEffort:
+		return m.OldEffort(ctx)
 	}
 	return nil, fmt.Errorf("unknown Report field %s", name)
 }
@@ -4601,6 +4702,20 @@ func (m *ReportMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetStatus(v)
 		return nil
+	case report.FieldModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModel(v)
+		return nil
+	case report.FieldEffort:
+		v, ok := value.(ai.Effort)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEffort(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Report field %s", name)
 }
@@ -4637,6 +4752,9 @@ func (m *ReportMutation) ClearedFields() []string {
 	if m.FieldCleared(report.FieldResolvedAt) {
 		fields = append(fields, report.FieldResolvedAt)
 	}
+	if m.FieldCleared(report.FieldEffort) {
+		fields = append(fields, report.FieldEffort)
+	}
 	return fields
 }
 
@@ -4656,6 +4774,9 @@ func (m *ReportMutation) ClearField(name string) error {
 		return nil
 	case report.FieldResolvedAt:
 		m.ClearResolvedAt()
+		return nil
+	case report.FieldEffort:
+		m.ClearEffort()
 		return nil
 	}
 	return fmt.Errorf("unknown Report nullable field %s", name)
@@ -4686,6 +4807,12 @@ func (m *ReportMutation) ResetField(name string) error {
 	case report.FieldStatus:
 		m.ResetStatus()
 		return nil
+	case report.FieldModel:
+		m.ResetModel()
+		return nil
+	case report.FieldEffort:
+		m.ResetEffort()
+		return nil
 	}
 	return fmt.Errorf("unknown Report field %s", name)
 }
@@ -4702,8 +4829,8 @@ func (m *ReportMutation) AddedEdges() []string {
 	if m.reviews != nil {
 		edges = append(edges, report.EdgeReviews)
 	}
-	if m.ai_model != nil {
-		edges = append(edges, report.EdgeAiModel)
+	if m.provider != nil {
+		edges = append(edges, report.EdgeProvider)
 	}
 	return edges
 }
@@ -4728,8 +4855,8 @@ func (m *ReportMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case report.EdgeAiModel:
-		if id := m.ai_model; id != nil {
+	case report.EdgeProvider:
+		if id := m.provider; id != nil {
 			return []ent.Value{*id}
 		}
 	}
@@ -4780,8 +4907,8 @@ func (m *ReportMutation) ClearedEdges() []string {
 	if m.clearedreviews {
 		edges = append(edges, report.EdgeReviews)
 	}
-	if m.clearedai_model {
-		edges = append(edges, report.EdgeAiModel)
+	if m.clearedprovider {
+		edges = append(edges, report.EdgeProvider)
 	}
 	return edges
 }
@@ -4796,8 +4923,8 @@ func (m *ReportMutation) EdgeCleared(name string) bool {
 		return m.clearedcategory
 	case report.EdgeReviews:
 		return m.clearedreviews
-	case report.EdgeAiModel:
-		return m.clearedai_model
+	case report.EdgeProvider:
+		return m.clearedprovider
 	}
 	return false
 }
@@ -4809,8 +4936,8 @@ func (m *ReportMutation) ClearEdge(name string) error {
 	case report.EdgeCategory:
 		m.ClearCategory()
 		return nil
-	case report.EdgeAiModel:
-		m.ClearAiModel()
+	case report.EdgeProvider:
+		m.ClearProvider()
 		return nil
 	}
 	return fmt.Errorf("unknown Report unique edge %s", name)
@@ -4829,8 +4956,8 @@ func (m *ReportMutation) ResetEdge(name string) error {
 	case report.EdgeReviews:
 		m.ResetReviews()
 		return nil
-	case report.EdgeAiModel:
-		m.ResetAiModel()
+	case report.EdgeProvider:
+		m.ResetProvider()
 		return nil
 	}
 	return fmt.Errorf("unknown Report edge %s", name)
@@ -5448,22 +5575,20 @@ func (m *ReportCategoryMutation) ResetEdge(name string) error {
 // ReviewMutation represents an operation that mutates the Review nodes in the graph.
 type ReviewMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *uuid.UUID
-	created_at      *time.Time
-	updated_at      *time.Time
-	report_summary  *string
-	review_summary  *string
-	status          *review.Status
-	clearedFields   map[string]struct{}
-	report          *uuid.UUID
-	clearedreport   bool
-	ai_model        *uuid.UUID
-	clearedai_model bool
-	done            bool
-	oldValue        func(context.Context) (*Review, error)
-	predicates      []predicate.Review
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	report_summary *string
+	review_summary *string
+	status         *review.Status
+	clearedFields  map[string]struct{}
+	report         *uuid.UUID
+	clearedreport  bool
+	done           bool
+	oldValue       func(context.Context) (*Review, error)
+	predicates     []predicate.Review
 }
 
 var _ ent.Mutation = (*ReviewMutation)(nil)
@@ -5789,45 +5914,6 @@ func (m *ReviewMutation) ResetReport() {
 	m.clearedreport = false
 }
 
-// SetAiModelID sets the "ai_model" edge to the AIModel entity by id.
-func (m *ReviewMutation) SetAiModelID(id uuid.UUID) {
-	m.ai_model = &id
-}
-
-// ClearAiModel clears the "ai_model" edge to the AIModel entity.
-func (m *ReviewMutation) ClearAiModel() {
-	m.clearedai_model = true
-}
-
-// AiModelCleared reports if the "ai_model" edge to the AIModel entity was cleared.
-func (m *ReviewMutation) AiModelCleared() bool {
-	return m.clearedai_model
-}
-
-// AiModelID returns the "ai_model" edge ID in the mutation.
-func (m *ReviewMutation) AiModelID() (id uuid.UUID, exists bool) {
-	if m.ai_model != nil {
-		return *m.ai_model, true
-	}
-	return
-}
-
-// AiModelIDs returns the "ai_model" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// AiModelID instead. It exists only for internal usage by the builders.
-func (m *ReviewMutation) AiModelIDs() (ids []uuid.UUID) {
-	if id := m.ai_model; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetAiModel resets all changes to the "ai_model" edge.
-func (m *ReviewMutation) ResetAiModel() {
-	m.ai_model = nil
-	m.clearedai_model = false
-}
-
 // Where appends a list predicates to the ReviewMutation builder.
 func (m *ReviewMutation) Where(ps ...predicate.Review) {
 	m.predicates = append(m.predicates, ps...)
@@ -6029,12 +6115,9 @@ func (m *ReviewMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ReviewMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 1)
 	if m.report != nil {
 		edges = append(edges, review.EdgeReport)
-	}
-	if m.ai_model != nil {
-		edges = append(edges, review.EdgeAiModel)
 	}
 	return edges
 }
@@ -6047,17 +6130,13 @@ func (m *ReviewMutation) AddedIDs(name string) []ent.Value {
 		if id := m.report; id != nil {
 			return []ent.Value{*id}
 		}
-	case review.EdgeAiModel:
-		if id := m.ai_model; id != nil {
-			return []ent.Value{*id}
-		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ReviewMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 1)
 	return edges
 }
 
@@ -6069,12 +6148,9 @@ func (m *ReviewMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ReviewMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 1)
 	if m.clearedreport {
 		edges = append(edges, review.EdgeReport)
-	}
-	if m.clearedai_model {
-		edges = append(edges, review.EdgeAiModel)
 	}
 	return edges
 }
@@ -6085,8 +6161,6 @@ func (m *ReviewMutation) EdgeCleared(name string) bool {
 	switch name {
 	case review.EdgeReport:
 		return m.clearedreport
-	case review.EdgeAiModel:
-		return m.clearedai_model
 	}
 	return false
 }
@@ -6098,9 +6172,6 @@ func (m *ReviewMutation) ClearEdge(name string) error {
 	case review.EdgeReport:
 		m.ClearReport()
 		return nil
-	case review.EdgeAiModel:
-		m.ClearAiModel()
-		return nil
 	}
 	return fmt.Errorf("unknown Review unique edge %s", name)
 }
@@ -6111,9 +6182,6 @@ func (m *ReviewMutation) ResetEdge(name string) error {
 	switch name {
 	case review.EdgeReport:
 		m.ResetReport()
-		return nil
-	case review.EdgeAiModel:
-		m.ResetAiModel()
 		return nil
 	}
 	return fmt.Errorf("unknown Review edge %s", name)

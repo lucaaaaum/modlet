@@ -86,7 +86,7 @@ func seedOpenAIProvider(unitOfWorkManager *uow.Manager, cfg config.Config) {
 
 func buildRiverClient(unitOfWorkManager *uow.Manager, cfg config.Config) *river.Client[pgx.Tx] {
 	riverWorkers := river.NewWorkers()
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager, cfg)); err != nil {
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager)); err != nil {
 		log.Fatal("failed to add moderation worker: " + err.Error())
 	}
 

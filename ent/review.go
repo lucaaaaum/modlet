@@ -4,7 +4,6 @@ package ent
 
 import (
 	"fmt"
-	"modlet/ent/aimodel"
 	"modlet/ent/report"
 	"modlet/ent/review"
 	"strings"
@@ -32,21 +31,18 @@ type Review struct {
 	Status review.Status `json:"status,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ReviewQuery when eager-loading is set.
-	Edges           ReviewEdges `json:"edges"`
-	report_reviews  *uuid.UUID
-	review_ai_model *uuid.UUID
-	selectValues    sql.SelectValues
+	Edges          ReviewEdges `json:"edges"`
+	report_reviews *uuid.UUID
+	selectValues   sql.SelectValues
 }
 
 // ReviewEdges holds the relations/edges for other nodes in the graph.
 type ReviewEdges struct {
 	// Report holds the value of the report edge.
 	Report *Report `json:"report,omitempty"`
-	// AiModel holds the value of the ai_model edge.
-	AiModel *AIModel `json:"ai_model,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [1]bool
 }
 
 // ReportOrErr returns the Report value or an error if the edge
@@ -58,17 +54,6 @@ func (e ReviewEdges) ReportOrErr() (*Report, error) {
 		return nil, &NotFoundError{label: report.Label}
 	}
 	return nil, &NotLoadedError{edge: "report"}
-}
-
-// AiModelOrErr returns the AiModel value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e ReviewEdges) AiModelOrErr() (*AIModel, error) {
-	if e.AiModel != nil {
-		return e.AiModel, nil
-	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: aimodel.Label}
-	}
-	return nil, &NotLoadedError{edge: "ai_model"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -83,8 +68,6 @@ func (*Review) scanValues(columns []string) ([]any, error) {
 		case review.FieldID:
 			values[i] = new(uuid.UUID)
 		case review.ForeignKeys[0]: // report_reviews
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case review.ForeignKeys[1]: // review_ai_model
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
@@ -144,13 +127,6 @@ func (_m *Review) assignValues(columns []string, values []any) error {
 				_m.report_reviews = new(uuid.UUID)
 				*_m.report_reviews = *value.S.(*uuid.UUID)
 			}
-		case review.ForeignKeys[1]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field review_ai_model", values[i])
-			} else if value.Valid {
-				_m.review_ai_model = new(uuid.UUID)
-				*_m.review_ai_model = *value.S.(*uuid.UUID)
-			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -167,11 +143,6 @@ func (_m *Review) Value(name string) (ent.Value, error) {
 // QueryReport queries the "report" edge of the Review entity.
 func (_m *Review) QueryReport() *ReportQuery {
 	return NewReviewClient(_m.config).QueryReport(_m)
-}
-
-// QueryAiModel queries the "ai_model" edge of the Review entity.
-func (_m *Review) QueryAiModel() *AIModelQuery {
-	return NewReviewClient(_m.config).QueryAiModel(_m)
 }
 
 // Update returns a builder for updating this Review.

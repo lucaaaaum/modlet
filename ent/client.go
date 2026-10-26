@@ -1166,15 +1166,15 @@ func (c *ReportClient) QueryReviews(_m *Report) *ReviewQuery {
 	return query
 }
 
-// QueryAiModel queries the ai_model edge of a Report.
-func (c *ReportClient) QueryAiModel(_m *Report) *AIModelQuery {
-	query := (&AIModelClient{config: c.config}).Query()
+// QueryProvider queries the provider edge of a Report.
+func (c *ReportClient) QueryProvider(_m *Report) *ProviderQuery {
+	query := (&ProviderClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(report.Table, report.FieldID, id),
-			sqlgraph.To(aimodel.Table, aimodel.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, report.AiModelTable, report.AiModelColumn),
+			sqlgraph.To(provider.Table, provider.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, report.ProviderTable, report.ProviderColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -1473,22 +1473,6 @@ func (c *ReviewClient) QueryReport(_m *Review) *ReportQuery {
 			sqlgraph.From(review.Table, review.FieldID, id),
 			sqlgraph.To(report.Table, report.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, review.ReportTable, review.ReportColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryAiModel queries the ai_model edge of a Review.
-func (c *ReviewClient) QueryAiModel(_m *Review) *AIModelQuery {
-	query := (&AIModelClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(review.Table, review.FieldID, id),
-			sqlgraph.To(aimodel.Table, aimodel.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, review.AiModelTable, review.AiModelColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil

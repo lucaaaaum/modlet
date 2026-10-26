@@ -269,8 +269,8 @@ func (_u *ReportUpdate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
 	}
-	if _u.mutation.AiModelCleared() && len(_u.mutation.AiModelIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Report.ai_model"`)
+	if _u.mutation.ProviderCleared() && len(_u.mutation.ProviderIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Report.provider"`)
 	}
 	return nil
 }
@@ -315,6 +315,9 @@ func (_u *ReportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
+	}
+	if _u.mutation.EffortCleared() {
+		_spec.ClearField(report.FieldEffort, field.TypeEnum)
 	}
 	if _u.mutation.McpServersCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -704,8 +707,8 @@ func (_u *ReportUpdateOne) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
 	}
-	if _u.mutation.AiModelCleared() && len(_u.mutation.AiModelIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Report.ai_model"`)
+	if _u.mutation.ProviderCleared() && len(_u.mutation.ProviderIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Report.provider"`)
 	}
 	return nil
 }
@@ -767,6 +770,9 @@ func (_u *ReportUpdateOne) sqlSave(ctx context.Context) (_node *Report, err erro
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
+	}
+	if _u.mutation.EffortCleared() {
+		_spec.ClearField(report.FieldEffort, field.TypeEnum)
 	}
 	if _u.mutation.McpServersCleared() {
 		edge := &sqlgraph.EdgeSpec{

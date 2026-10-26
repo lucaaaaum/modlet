@@ -4,6 +4,7 @@ package report
 
 import (
 	"modlet/ent/predicate"
+	"modlet/internal/domain/ai"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -74,6 +75,11 @@ func ReviewedAt(v time.Time) predicate.Report {
 // ResolvedAt applies equality check predicate on the "resolved_at" field. It's identical to ResolvedAtEQ.
 func ResolvedAt(v time.Time) predicate.Report {
 	return predicate.Report(sql.FieldEQ(FieldResolvedAt, v))
+}
+
+// Model applies equality check predicate on the "model" field. It's identical to ModelEQ.
+func Model(v string) predicate.Report {
+	return predicate.Report(sql.FieldEQ(FieldModel, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -296,6 +302,111 @@ func StatusNotIn(vs ...Status) predicate.Report {
 	return predicate.Report(sql.FieldNotIn(FieldStatus, vs...))
 }
 
+// ModelEQ applies the EQ predicate on the "model" field.
+func ModelEQ(v string) predicate.Report {
+	return predicate.Report(sql.FieldEQ(FieldModel, v))
+}
+
+// ModelNEQ applies the NEQ predicate on the "model" field.
+func ModelNEQ(v string) predicate.Report {
+	return predicate.Report(sql.FieldNEQ(FieldModel, v))
+}
+
+// ModelIn applies the In predicate on the "model" field.
+func ModelIn(vs ...string) predicate.Report {
+	return predicate.Report(sql.FieldIn(FieldModel, vs...))
+}
+
+// ModelNotIn applies the NotIn predicate on the "model" field.
+func ModelNotIn(vs ...string) predicate.Report {
+	return predicate.Report(sql.FieldNotIn(FieldModel, vs...))
+}
+
+// ModelGT applies the GT predicate on the "model" field.
+func ModelGT(v string) predicate.Report {
+	return predicate.Report(sql.FieldGT(FieldModel, v))
+}
+
+// ModelGTE applies the GTE predicate on the "model" field.
+func ModelGTE(v string) predicate.Report {
+	return predicate.Report(sql.FieldGTE(FieldModel, v))
+}
+
+// ModelLT applies the LT predicate on the "model" field.
+func ModelLT(v string) predicate.Report {
+	return predicate.Report(sql.FieldLT(FieldModel, v))
+}
+
+// ModelLTE applies the LTE predicate on the "model" field.
+func ModelLTE(v string) predicate.Report {
+	return predicate.Report(sql.FieldLTE(FieldModel, v))
+}
+
+// ModelContains applies the Contains predicate on the "model" field.
+func ModelContains(v string) predicate.Report {
+	return predicate.Report(sql.FieldContains(FieldModel, v))
+}
+
+// ModelHasPrefix applies the HasPrefix predicate on the "model" field.
+func ModelHasPrefix(v string) predicate.Report {
+	return predicate.Report(sql.FieldHasPrefix(FieldModel, v))
+}
+
+// ModelHasSuffix applies the HasSuffix predicate on the "model" field.
+func ModelHasSuffix(v string) predicate.Report {
+	return predicate.Report(sql.FieldHasSuffix(FieldModel, v))
+}
+
+// ModelEqualFold applies the EqualFold predicate on the "model" field.
+func ModelEqualFold(v string) predicate.Report {
+	return predicate.Report(sql.FieldEqualFold(FieldModel, v))
+}
+
+// ModelContainsFold applies the ContainsFold predicate on the "model" field.
+func ModelContainsFold(v string) predicate.Report {
+	return predicate.Report(sql.FieldContainsFold(FieldModel, v))
+}
+
+// EffortEQ applies the EQ predicate on the "effort" field.
+func EffortEQ(v ai.Effort) predicate.Report {
+	vc := v
+	return predicate.Report(sql.FieldEQ(FieldEffort, vc))
+}
+
+// EffortNEQ applies the NEQ predicate on the "effort" field.
+func EffortNEQ(v ai.Effort) predicate.Report {
+	vc := v
+	return predicate.Report(sql.FieldNEQ(FieldEffort, vc))
+}
+
+// EffortIn applies the In predicate on the "effort" field.
+func EffortIn(vs ...ai.Effort) predicate.Report {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.Report(sql.FieldIn(FieldEffort, v...))
+}
+
+// EffortNotIn applies the NotIn predicate on the "effort" field.
+func EffortNotIn(vs ...ai.Effort) predicate.Report {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.Report(sql.FieldNotIn(FieldEffort, v...))
+}
+
+// EffortIsNil applies the IsNil predicate on the "effort" field.
+func EffortIsNil() predicate.Report {
+	return predicate.Report(sql.FieldIsNull(FieldEffort))
+}
+
+// EffortNotNil applies the NotNil predicate on the "effort" field.
+func EffortNotNil() predicate.Report {
+	return predicate.Report(sql.FieldNotNull(FieldEffort))
+}
+
 // HasMcpServers applies the HasEdge predicate on the "mcp_servers" edge.
 func HasMcpServers() predicate.Report {
 	return predicate.Report(func(s *sql.Selector) {
@@ -365,21 +476,21 @@ func HasReviewsWith(preds ...predicate.Review) predicate.Report {
 	})
 }
 
-// HasAiModel applies the HasEdge predicate on the "ai_model" edge.
-func HasAiModel() predicate.Report {
+// HasProvider applies the HasEdge predicate on the "provider" edge.
+func HasProvider() predicate.Report {
 	return predicate.Report(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, AiModelTable, AiModelColumn),
+			sqlgraph.Edge(sqlgraph.M2O, false, ProviderTable, ProviderColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasAiModelWith applies the HasEdge predicate on the "ai_model" edge with a given conditions (other predicates).
-func HasAiModelWith(preds ...predicate.AIModel) predicate.Report {
+// HasProviderWith applies the HasEdge predicate on the "provider" edge with a given conditions (other predicates).
+func HasProviderWith(preds ...predicate.Provider) predicate.Report {
 	return predicate.Report(func(s *sql.Selector) {
-		step := newAiModelStep()
+		step := newProviderStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

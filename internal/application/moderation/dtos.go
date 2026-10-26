@@ -5,7 +5,7 @@ import (
 	"modlet/ent"
 	"modlet/ent/report"
 	"modlet/ent/review"
-	"modlet/internal/application/ai"
+	"modlet/internal/domain/ai"
 	"time"
 
 	"github.com/google/uuid"
@@ -13,7 +13,8 @@ import (
 
 type ReportDto struct {
 	Id         uuid.UUID       `json:"id" doc:"Unique identifier of the report (UUIDv7)"`
-	AIModel    ai.AIModelDto   `json:"ai_model" doc:"AI model that moderates the report"`
+	Model      string          `json:"model" doc:"Model that moderates the report, as \"provider/model\""`
+	Effort     *ai.Effort      `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Reasoning effort requested for the model; absent means the provider's default"`
 	Category   string          `json:"category,omitempty" doc:"Name of the report's category, when it has one"`
 	Severity   report.Severity `json:"severity" enum:"low,medium,high,extreme" doc:"How severe the reported content is"`
 	Payload    json.RawMessage `json:"payload" doc:"Reported content, as submitted by the client"`
@@ -40,10 +41,12 @@ func FromEntity(r *ent.Report) *ReportDto {
 		ReviewedAt: r.ReviewedAt,
 		ResolvedAt: r.ResolvedAt,
 		Status:     r.Status,
+		Model:      r.Model,
+		Effort:     r.Effort,
 	}
 
-	if r.Edges.AiModel != nil {
-		dto.AIModel = *ai.ToAIModelDto(r.Edges.AiModel)
+	if r.Edges.Provider != nil {
+		dto.Model = ai.ModelRef{Provider: r.Edges.Provider.Name, Model: r.Model}.String()
 	}
 
 	return dto
@@ -52,7 +55,6 @@ func FromEntity(r *ent.Report) *ReportDto {
 type ReviewDto struct {
 	Id            uuid.UUID     `json:"id" doc:"Unique identifier of the review (UUIDv7)"`
 	ReportId      uuid.UUID     `json:"report_id" doc:"Report the review is about"`
-	AIModel       ai.AIModelDto `json:"ai_model" doc:"AI model that produced the review"`
 	ReportSummary string        `json:"report_summary" doc:"Summary of the reported content"`
 	ReviewSummary string        `json:"review_summary" doc:"Reasoning behind the verdict"`
 	Status        review.Status `json:"status" enum:"inconclusive,positive,negative" doc:"Moderation verdict"`
@@ -70,10 +72,6 @@ func FromReviewEntity(r *ent.Review) *ReviewDto {
 
 	if r.Edges.Report != nil {
 		dto.ReportId = r.Edges.Report.ID
-	}
-
-	if r.Edges.AiModel != nil {
-		dto.AIModel = *ai.ToAIModelDto(r.Edges.AiModel)
 	}
 
 	return dto

@@ -80,9 +80,6 @@ func (_u *ReviewUpdate) check() error {
 	if _u.mutation.ReportCleared() && len(_u.mutation.ReportIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Review.report"`)
 	}
-	if _u.mutation.AiModelCleared() && len(_u.mutation.AiModelIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Review.ai_model"`)
-	}
 	return nil
 }
 
@@ -185,9 +182,6 @@ func (_u *ReviewUpdateOne) defaults() {
 func (_u *ReviewUpdateOne) check() error {
 	if _u.mutation.ReportCleared() && len(_u.mutation.ReportIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Review.report"`)
-	}
-	if _u.mutation.AiModelCleared() && len(_u.mutation.AiModelIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Review.ai_model"`)
 	}
 	return nil
 }

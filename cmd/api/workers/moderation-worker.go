@@ -1,19 +1,16 @@
 package workers
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"log"
 	"modlet/ent"
-	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
+	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/internal/application/uow"
-	"modlet/internal/domain/ai"
 	"modlet/internal/domain/moderation"
-	"modlet/internal/infrastructure/config"
 	fantasymoderator "modlet/internal/infrastructure/fantasy"
 	"time"
 
@@ -22,8 +19,7 @@ import (
 )
 
 type ModerationArgs struct {
-	ReportId  uuid.UUID `json:"report_id"`
-	AIModelId uuid.UUID `json:"ai_model_id"`
+	ReportId uuid.UUID `json:"report_id"`
 }
 
 func (ModerationArgs) Kind() string {
@@ -32,14 +28,12 @@ func (ModerationArgs) Kind() string {
 
 type ModerationWorker struct {
 	uow *uow.Manager
-	cfg config.Config
 	river.WorkerDefaults[ModerationArgs]
 }
 
-func NewModerationWorker(uow *uow.Manager, cfg config.Config) *ModerationWorker {
+func NewModerationWorker(uow *uow.Manager) *ModerationWorker {
 	return &ModerationWorker{
 		uow: uow,
-		cfg: cfg,
 	}
 }
 
@@ -67,17 +61,17 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 var errReportNotPending = errors.New("report is no longer pending")
 
 func (w *ModerationWorker) moderate(ctx context.Context, args ModerationArgs) error {
-	reportEntity, model, err := w.load(ctx, args)
+	reportEntity, err := w.load(ctx, args)
 	if err != nil {
 		return err
 	}
 
-	providerConfig, err := w.providerConfig(model)
-	if err != nil {
-		return err
-	}
-
-	moderator, err := fantasymoderator.NewFantasyModerator(providerConfig)
+	providerEntity := reportEntity.Edges.Provider
+	moderator, err := fantasymoderator.NewFantasyModerator(fantasymoderator.ProviderConfig{
+		Kind:    providerEntity.Kind,
+		BaseURL: providerEntity.BaseURL,
+		APIKey:  providerEntity.APIKey,
+	})
 	if err != nil {
 		return err
 	}
@@ -88,7 +82,8 @@ func (w *ModerationWorker) moderate(ctx context.Context, args ModerationArgs) er
 	}
 
 	response, err := moderator.Moderate(ctx, moderation.ModerationRequest{
-		Model:      model.Model,
+		Model:      reportEntity.Model,
+		Effort:     reportEntity.Effort,
 		MCPServers: mcpServers,
 		Payload:    reportEntity.Payload,
 	})
@@ -96,12 +91,11 @@ func (w *ModerationWorker) moderate(ctx context.Context, args ModerationArgs) er
 		return fmt.Errorf("moderating report %s: %w", reportEntity.ID, err)
 	}
 
-	return w.persist(ctx, reportEntity, model, response)
+	return w.persist(ctx, reportEntity, response)
 }
 
-func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.Report, *ent.AIModel, error) {
+func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.Report, error) {
 	var reportEntity *ent.Report
-	var model *ent.AIModel
 	err := w.uow.Read(ctx, func(ctx context.Context) error {
 		client, err := uow.Client(ctx)
 		if err != nil {
@@ -109,6 +103,7 @@ func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.
 		}
 		reportEntity, err = client.Report.Query().
 			Where(report.ID(args.ReportId)).
+			WithProvider().
 			WithMcpServers(func(query *ent.MCPServerQuery) {
 				query.Where(mcpserver.StatusEQ(mcpserver.StatusActive))
 			}).
@@ -116,40 +111,21 @@ func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.
 		if err != nil {
 			return fmt.Errorf("loading report %s: %w", args.ReportId, err)
 		}
-		if reportEntity.Status != report.StatusPending {
-			return errReportNotPending
-		}
-		model, err = client.AIModel.Query().Where(aimodel.ID(args.AIModelId)).Only(ctx)
-		if err != nil {
-			return fmt.Errorf("loading AI model %s: %w", args.AIModelId, err)
-		}
 		return nil
 	})
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	if model.Status == aimodel.StatusInactive {
-		return nil, nil, fmt.Errorf("AI model %s is inactive", args.AIModelId)
+	if reportEntity.Status != report.StatusPending {
+		return nil, errReportNotPending
 	}
-	return reportEntity, model, nil
+	if reportEntity.Edges.Provider.Status != provider.StatusActive {
+		return nil, fmt.Errorf("provider %s is inactive", reportEntity.Edges.Provider.Name)
+	}
+	return reportEntity, nil
 }
 
-func (w *ModerationWorker) providerConfig(model *ent.AIModel) (fantasymoderator.ProviderConfig, error) {
-	switch model.Provider {
-	case aimodel.ProviderOllama:
-		return fantasymoderator.ProviderConfig{Kind: ai.ProviderKindOllama, BaseURL: w.cfg.OllamaHost}, nil
-	case aimodel.ProviderOpenai:
-		apiKey := cmp.Or(model.APIKey, w.cfg.OpenAIAPIKey)
-		if apiKey == "" {
-			return fantasymoderator.ProviderConfig{}, fmt.Errorf("OPENAI_API_KEY is not configured")
-		}
-		return fantasymoderator.ProviderConfig{Kind: ai.ProviderKindOpenAI, BaseURL: model.URL, APIKey: apiKey}, nil
-	default:
-		return fantasymoderator.ProviderConfig{}, fmt.Errorf("unsupported AI model provider: %s", model.Provider)
-	}
-}
-
-func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report, model *ent.AIModel, response *moderation.ModerationResponse) error {
+func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report, response *moderation.ModerationResponse) error {
 	return w.uow.Write(ctx, func(ctx context.Context) error {
 		client, err := uow.Client(ctx)
 		if err != nil {
@@ -173,7 +149,6 @@ func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report
 
 		_, err = client.Review.Create().
 			SetReportID(reportEntity.ID).
-			SetAiModelID(model.ID).
 			SetReportSummary(response.ReportSummary).
 			SetReviewSummary(response.ReviewSummary).
 			SetStatus(response.Status).

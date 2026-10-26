@@ -4,6 +4,7 @@ package report
 
 import (
 	"fmt"
+	"modlet/internal/domain/ai"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -30,14 +31,18 @@ const (
 	FieldResolvedAt = "resolved_at"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldModel holds the string denoting the model field in the database.
+	FieldModel = "model"
+	// FieldEffort holds the string denoting the effort field in the database.
+	FieldEffort = "effort"
 	// EdgeMcpServers holds the string denoting the mcp_servers edge name in mutations.
 	EdgeMcpServers = "mcp_servers"
 	// EdgeCategory holds the string denoting the category edge name in mutations.
 	EdgeCategory = "category"
 	// EdgeReviews holds the string denoting the reviews edge name in mutations.
 	EdgeReviews = "reviews"
-	// EdgeAiModel holds the string denoting the ai_model edge name in mutations.
-	EdgeAiModel = "ai_model"
+	// EdgeProvider holds the string denoting the provider edge name in mutations.
+	EdgeProvider = "provider"
 	// Table holds the table name of the report in the database.
 	Table = "reports"
 	// McpServersTable is the table that holds the mcp_servers relation/edge. The primary key declared below.
@@ -59,13 +64,13 @@ const (
 	ReviewsInverseTable = "reviews"
 	// ReviewsColumn is the table column denoting the reviews relation/edge.
 	ReviewsColumn = "report_reviews"
-	// AiModelTable is the table that holds the ai_model relation/edge.
-	AiModelTable = "reports"
-	// AiModelInverseTable is the table name for the AIModel entity.
-	// It exists in this package in order to avoid circular dependency with the "aimodel" package.
-	AiModelInverseTable = "ai_models"
-	// AiModelColumn is the table column denoting the ai_model relation/edge.
-	AiModelColumn = "report_ai_model"
+	// ProviderTable is the table that holds the provider relation/edge.
+	ProviderTable = "reports"
+	// ProviderInverseTable is the table name for the Provider entity.
+	// It exists in this package in order to avoid circular dependency with the "provider" package.
+	ProviderInverseTable = "providers"
+	// ProviderColumn is the table column denoting the provider relation/edge.
+	ProviderColumn = "report_provider"
 )
 
 // Columns holds all SQL columns for report fields.
@@ -78,13 +83,15 @@ var Columns = []string{
 	FieldReviewedAt,
 	FieldResolvedAt,
 	FieldStatus,
+	FieldModel,
+	FieldEffort,
 }
 
 // ForeignKeys holds the SQL foreign-keys that are owned by the "reports"
 // table and are not defined as standalone fields in the schema.
 var ForeignKeys = []string{
 	"report_category",
-	"report_ai_model",
+	"report_provider",
 }
 
 var (
@@ -117,6 +124,8 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultPayload holds the default value on creation for the "payload" field.
 	DefaultPayload []uint8
+	// ModelValidator is a validator for the "model" field. It is called by the builders before save.
+	ModelValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -177,6 +186,16 @@ func StatusValidator(s Status) error {
 	}
 }
 
+// EffortValidator is a validator for the "effort" field enum values. It is called by the builders before save.
+func EffortValidator(e ai.Effort) error {
+	switch e {
+	case "none", "minimal", "low", "medium", "high", "xhigh", "max":
+		return nil
+	default:
+		return fmt.Errorf("report: invalid enum value for effort field: %q", e)
+	}
+}
+
 // OrderOption defines the ordering options for the Report queries.
 type OrderOption func(*sql.Selector)
 
@@ -215,6 +234,16 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
 }
 
+// ByModel orders the results by the model field.
+func ByModel(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldModel, opts...).ToFunc()
+}
+
+// ByEffort orders the results by the effort field.
+func ByEffort(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEffort, opts...).ToFunc()
+}
+
 // ByMcpServersCount orders the results by mcp_servers count.
 func ByMcpServersCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -250,10 +279,10 @@ func ByReviews(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
-// ByAiModelField orders the results by ai_model field.
-func ByAiModelField(field string, opts ...sql.OrderTermOption) OrderOption {
+// ByProviderField orders the results by provider field.
+func ByProviderField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newAiModelStep(), sql.OrderByField(field, opts...))
+		sqlgraph.OrderByNeighborTerms(s, newProviderStep(), sql.OrderByField(field, opts...))
 	}
 }
 func newMcpServersStep() *sqlgraph.Step {
@@ -277,10 +306,10 @@ func newReviewsStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, ReviewsTable, ReviewsColumn),
 	)
 }
-func newAiModelStep() *sqlgraph.Step {
+func newProviderStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(AiModelInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, false, AiModelTable, AiModelColumn),
+		sqlgraph.To(ProviderInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, ProviderTable, ProviderColumn),
 	)
 }

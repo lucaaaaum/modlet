@@ -2,7 +2,6 @@ package schema
 
 import (
 	"entgo.io/ent"
-	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 )
@@ -32,7 +31,5 @@ func (Review) Fields() []ent.Field {
 func (Review) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("report", Report.Type).Ref("reviews").Unique().Required().Immutable(),
-		edge.To("ai_model", AIModel.Type).Unique().Required().Immutable().
-			Annotations(entsql.OnDelete(entsql.Restrict)),
 	}
 }

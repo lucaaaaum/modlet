@@ -329,29 +329,6 @@ func HasReportWith(preds ...predicate.Report) predicate.Review {
 	})
 }
 
-// HasAiModel applies the HasEdge predicate on the "ai_model" edge.
-func HasAiModel() predicate.Review {
-	return predicate.Review(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, AiModelTable, AiModelColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasAiModelWith applies the HasEdge predicate on the "ai_model" edge with a given conditions (other predicates).
-func HasAiModelWith(preds ...predicate.AIModel) predicate.Review {
-	return predicate.Review(func(s *sql.Selector) {
-		step := newAiModelStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Review) predicate.Review {
 	return predicate.Review(sql.AndPredicates(predicates...))

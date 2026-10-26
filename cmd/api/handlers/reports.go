@@ -3,11 +3,14 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"modlet/cmd/api/workers"
 	"modlet/ent"
+	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/internal/application/moderation"
 	"modlet/internal/application/uow"
+	"modlet/internal/domain/ai"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -47,7 +50,8 @@ func (h *ReportHandler) MapEndpoints(api huma.API) {
 
 type RegisterReportRequest struct {
 	Body struct {
-		ModelId    uuid.UUID       `json:"model_id" doc:"AI model that moderates the report"`
+		Model      string          `json:"model" minLength:"3" maxLength:"251" doc:"Model that moderates the report, as \"provider/model\" (e.g. openai/gpt-5 or openrouter/anthropic/claude-sonnet-5-5), where provider is the name of a registered provider"`
+		Effort     *ai.Effort      `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"How much the model reasons before answering; providers that lack a level get the closest one. Omit for the provider's default"`
 		MCPServers []uuid.UUID     `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating"`
 		Payload    json.RawMessage `json:"payload" doc:"Reported content, in any JSON shape the client platform uses"`
 	}
@@ -63,9 +67,21 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 		return nil, err
 	}
 
+	modelRef, err := ai.ParseModelRef(request.Body.Model)
+	if err != nil {
+		return nil, huma.Error422UnprocessableEntity(err.Error())
+	}
+
+	providerEntity, err := activeProvider(ctx, client, modelRef.Provider)
+	if err != nil {
+		return nil, err
+	}
+
 	newReport, err := client.Report.Create().
 		SetPayload(request.Body.Payload).
-		SetAiModelID(request.Body.ModelId).
+		SetProvider(providerEntity).
+		SetModel(modelRef.Model).
+		SetNillableEffort(request.Body.Effort).
 		AddMcpServerIDs(request.Body.MCPServers...).
 		Save(ctx)
 	if err != nil {
@@ -77,8 +93,7 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 	// worker.
 	err = uow.OnCommit(ctx, func(ctx context.Context) error {
 		_, err := h.riverClient.Insert(ctx, workers.ModerationArgs{
-			ReportId:  newReport.ID,
-			AIModelId: request.Body.ModelId,
+			ReportId: newReport.ID,
 		}, nil)
 		return err
 	})
@@ -94,12 +109,26 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 	return &ReportResponse{Body: moderation.FromEntity(reportEntity)}, nil
 }
 
+func activeProvider(ctx context.Context, client *ent.Client, name string) (*ent.Provider, error) {
+	providerEntity, err := client.Provider.Query().Where(provider.Name(name)).Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error422UnprocessableEntity(fmt.Sprintf("provider %q does not exist", name))
+	}
+	if err != nil {
+		return nil, err
+	}
+	if providerEntity.Status != provider.StatusActive {
+		return nil, huma.Error422UnprocessableEntity(fmt.Sprintf("provider %q is inactive", name))
+	}
+	return providerEntity, nil
+}
+
 func queryReport(client *ent.Client, id uuid.UUID) *ent.ReportQuery {
 	return client.Report.
 		Query().
 		Where(report.ID(id)).
 		WithCategory().
-		WithAiModel()
+		WithProvider()
 }
 
 type GetReportByIdRequest struct {

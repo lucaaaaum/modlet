@@ -6,11 +6,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
+	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 	"modlet/ent/review"
+	"modlet/internal/domain/ai"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -115,6 +116,26 @@ func (_c *ReportCreate) SetNillableStatus(v *report.Status) *ReportCreate {
 	return _c
 }
 
+// SetModel sets the "model" field.
+func (_c *ReportCreate) SetModel(v string) *ReportCreate {
+	_c.mutation.SetModel(v)
+	return _c
+}
+
+// SetEffort sets the "effort" field.
+func (_c *ReportCreate) SetEffort(v ai.Effort) *ReportCreate {
+	_c.mutation.SetEffort(v)
+	return _c
+}
+
+// SetNillableEffort sets the "effort" field if the given value is not nil.
+func (_c *ReportCreate) SetNillableEffort(v *ai.Effort) *ReportCreate {
+	if v != nil {
+		_c.SetEffort(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ReportCreate) SetID(v uuid.UUID) *ReportCreate {
 	_c.mutation.SetID(v)
@@ -178,15 +199,15 @@ func (_c *ReportCreate) AddReviews(v ...*Review) *ReportCreate {
 	return _c.AddReviewIDs(ids...)
 }
 
-// SetAiModelID sets the "ai_model" edge to the AIModel entity by ID.
-func (_c *ReportCreate) SetAiModelID(id uuid.UUID) *ReportCreate {
-	_c.mutation.SetAiModelID(id)
+// SetProviderID sets the "provider" edge to the Provider entity by ID.
+func (_c *ReportCreate) SetProviderID(id uuid.UUID) *ReportCreate {
+	_c.mutation.SetProviderID(id)
 	return _c
 }
 
-// SetAiModel sets the "ai_model" edge to the AIModel entity.
-func (_c *ReportCreate) SetAiModel(v *AIModel) *ReportCreate {
-	return _c.SetAiModelID(v.ID)
+// SetProvider sets the "provider" edge to the Provider entity.
+func (_c *ReportCreate) SetProvider(v *Provider) *ReportCreate {
+	return _c.SetProviderID(v.ID)
 }
 
 // Mutation returns the ReportMutation object of the builder.
@@ -277,8 +298,21 @@ func (_c *ReportCreate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
 	}
-	if len(_c.mutation.AiModelIDs()) == 0 {
-		return &ValidationError{Name: "ai_model", err: errors.New(`ent: missing required edge "Report.ai_model"`)}
+	if _, ok := _c.mutation.Model(); !ok {
+		return &ValidationError{Name: "model", err: errors.New(`ent: missing required field "Report.model"`)}
+	}
+	if v, ok := _c.mutation.Model(); ok {
+		if err := report.ModelValidator(v); err != nil {
+			return &ValidationError{Name: "model", err: fmt.Errorf(`ent: validator failed for field "Report.model": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.Effort(); ok {
+		if err := report.EffortValidator(v); err != nil {
+			return &ValidationError{Name: "effort", err: fmt.Errorf(`ent: validator failed for field "Report.effort": %w`, err)}
+		}
+	}
+	if len(_c.mutation.ProviderIDs()) == 0 {
+		return &ValidationError{Name: "provider", err: errors.New(`ent: missing required edge "Report.provider"`)}
 	}
 	return nil
 }
@@ -343,6 +377,14 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
 	}
+	if value, ok := _c.mutation.Model(); ok {
+		_spec.SetField(report.FieldModel, field.TypeString, value)
+		_node.Model = value
+	}
+	if value, ok := _c.mutation.Effort(); ok {
+		_spec.SetField(report.FieldEffort, field.TypeEnum, value)
+		_node.Effort = &value
+	}
 	if nodes := _c.mutation.McpServersIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
@@ -392,21 +434,21 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.AiModelIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.ProviderIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   report.AiModelTable,
-			Columns: []string{report.AiModelColumn},
+			Table:   report.ProviderTable,
+			Columns: []string{report.ProviderColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(aimodel.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(provider.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.report_ai_model = &nodes[0]
+		_node.report_provider = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

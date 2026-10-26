@@ -7,9 +7,9 @@ import (
 	"database/sql/driver"
 	"fmt"
 	"math"
-	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
 	"modlet/ent/predicate"
+	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 	"modlet/ent/review"
@@ -31,7 +31,7 @@ type ReportQuery struct {
 	withMcpServers *MCPServerQuery
 	withCategory   *ReportCategoryQuery
 	withReviews    *ReviewQuery
-	withAiModel    *AIModelQuery
+	withProvider   *ProviderQuery
 	withFKs        bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -135,9 +135,9 @@ func (_q *ReportQuery) QueryReviews() *ReviewQuery {
 	return query
 }
 
-// QueryAiModel chains the current query on the "ai_model" edge.
-func (_q *ReportQuery) QueryAiModel() *AIModelQuery {
-	query := (&AIModelClient{config: _q.config}).Query()
+// QueryProvider chains the current query on the "provider" edge.
+func (_q *ReportQuery) QueryProvider() *ProviderQuery {
+	query := (&ProviderClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -148,8 +148,8 @@ func (_q *ReportQuery) QueryAiModel() *AIModelQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(report.Table, report.FieldID, selector),
-			sqlgraph.To(aimodel.Table, aimodel.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, report.AiModelTable, report.AiModelColumn),
+			sqlgraph.To(provider.Table, provider.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, report.ProviderTable, report.ProviderColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -352,7 +352,7 @@ func (_q *ReportQuery) Clone() *ReportQuery {
 		withMcpServers: _q.withMcpServers.Clone(),
 		withCategory:   _q.withCategory.Clone(),
 		withReviews:    _q.withReviews.Clone(),
-		withAiModel:    _q.withAiModel.Clone(),
+		withProvider:   _q.withProvider.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -392,14 +392,14 @@ func (_q *ReportQuery) WithReviews(opts ...func(*ReviewQuery)) *ReportQuery {
 	return _q
 }
 
-// WithAiModel tells the query-builder to eager-load the nodes that are connected to
-// the "ai_model" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ReportQuery) WithAiModel(opts ...func(*AIModelQuery)) *ReportQuery {
-	query := (&AIModelClient{config: _q.config}).Query()
+// WithProvider tells the query-builder to eager-load the nodes that are connected to
+// the "provider" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ReportQuery) WithProvider(opts ...func(*ProviderQuery)) *ReportQuery {
+	query := (&ProviderClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withAiModel = query
+	_q.withProvider = query
 	return _q
 }
 
@@ -486,10 +486,10 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 			_q.withMcpServers != nil,
 			_q.withCategory != nil,
 			_q.withReviews != nil,
-			_q.withAiModel != nil,
+			_q.withProvider != nil,
 		}
 	)
-	if _q.withCategory != nil || _q.withAiModel != nil {
+	if _q.withCategory != nil || _q.withProvider != nil {
 		withFKs = true
 	}
 	if withFKs {
@@ -533,9 +533,9 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 			return nil, err
 		}
 	}
-	if query := _q.withAiModel; query != nil {
-		if err := _q.loadAiModel(ctx, query, nodes, nil,
-			func(n *Report, e *AIModel) { n.Edges.AiModel = e }); err != nil {
+	if query := _q.withProvider; query != nil {
+		if err := _q.loadProvider(ctx, query, nodes, nil,
+			func(n *Report, e *Provider) { n.Edges.Provider = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -666,14 +666,14 @@ func (_q *ReportQuery) loadReviews(ctx context.Context, query *ReviewQuery, node
 	}
 	return nil
 }
-func (_q *ReportQuery) loadAiModel(ctx context.Context, query *AIModelQuery, nodes []*Report, init func(*Report), assign func(*Report, *AIModel)) error {
+func (_q *ReportQuery) loadProvider(ctx context.Context, query *ProviderQuery, nodes []*Report, init func(*Report), assign func(*Report, *Provider)) error {
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Report)
 	for i := range nodes {
-		if nodes[i].report_ai_model == nil {
+		if nodes[i].report_provider == nil {
 			continue
 		}
-		fk := *nodes[i].report_ai_model
+		fk := *nodes[i].report_provider
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -682,7 +682,7 @@ func (_q *ReportQuery) loadAiModel(ctx context.Context, query *AIModelQuery, nod
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(aimodel.IDIn(ids...))
+	query.Where(provider.IDIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -690,7 +690,7 @@ func (_q *ReportQuery) loadAiModel(ctx context.Context, query *AIModelQuery, nod
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "report_ai_model" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "report_provider" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)

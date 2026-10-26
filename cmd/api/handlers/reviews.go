@@ -61,7 +61,6 @@ func (h *ReviewHandler) ListReviews(ctx context.Context, request *ListReviewsReq
 
 	reviews, err := query.
 		WithReport().
-		WithAiModel().
 		Order(review.ByID()).
 		Offset(request.Offset).
 		Limit(request.Limit).
@@ -100,7 +99,6 @@ func (h *ReviewHandler) GetReviewById(ctx context.Context, request *GetReviewByI
 		Query().
 		Where(review.ID(request.Id)).
 		WithReport().
-		WithAiModel().
 		Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, huma.Error404NotFound("Review not found")

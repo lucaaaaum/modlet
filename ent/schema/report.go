@@ -1,6 +1,8 @@
 package schema
 
 import (
+	"modlet/internal/domain/ai"
+
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
@@ -19,7 +21,8 @@ func (Report) Mixin() []ent.Mixin {
 	}
 }
 
-// Fields of the Report.
+// Fields of the Report. The model is the provider's own identifier for it;
+// together with the provider's name it forms the "provider/model" reference.
 func (Report) Fields() []ent.Field {
 	return []ent.Field{
 		field.Enum("severity").Values("low", "medium", "high", "extreme").Default("medium"),
@@ -27,6 +30,8 @@ func (Report) Fields() []ent.Field {
 		field.Time("reviewed_at").Optional().Nillable(),
 		field.Time("resolved_at").Optional().Nillable(),
 		field.Enum("status").Values("pending", "reviewed", "resolved", "canceled").Default("pending"),
+		field.String("model").MaxLen(200).NotEmpty().Immutable(),
+		field.Enum("effort").GoType(ai.Effort("")).Optional().Nillable().Immutable(),
 	}
 }
 
@@ -38,7 +43,7 @@ func (Report) Edges() []ent.Edge {
 			Annotations(entsql.OnDelete(entsql.SetNull)),
 		edge.To("reviews", Review.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
-		edge.To("ai_model", AIModel.Type).Unique().Required().Immutable().
+		edge.To("provider", Provider.Type).Unique().Required().Immutable().
 			Annotations(entsql.OnDelete(entsql.Restrict)),
 	}
 }

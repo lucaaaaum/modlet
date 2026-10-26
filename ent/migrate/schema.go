@@ -119,8 +119,10 @@ var (
 		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "resolved", "canceled"}, Default: "pending"},
+		{Name: "model", Type: field.TypeString, Size: 200},
+		{Name: "effort", Type: field.TypeEnum, Nullable: true, Enums: []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}},
 		{Name: "report_category", Type: field.TypeUUID, Nullable: true},
-		{Name: "report_ai_model", Type: field.TypeUUID},
+		{Name: "report_provider", Type: field.TypeUUID},
 	}
 	// ReportsTable holds the schema information for the "reports" table.
 	ReportsTable = &schema.Table{
@@ -130,14 +132,14 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "reports_report_categories_category",
-				Columns:    []*schema.Column{ReportsColumns[8]},
+				Columns:    []*schema.Column{ReportsColumns[10]},
 				RefColumns: []*schema.Column{ReportCategoriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "reports_ai_models_ai_model",
-				Columns:    []*schema.Column{ReportsColumns[9]},
-				RefColumns: []*schema.Column{AiModelsColumns[0]},
+				Symbol:     "reports_providers_provider",
+				Columns:    []*schema.Column{ReportsColumns[11]},
+				RefColumns: []*schema.Column{ProvidersColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 		},
@@ -165,7 +167,6 @@ var (
 		{Name: "review_summary", Type: field.TypeString, Size: 500},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"inconclusive", "positive", "negative"}, Default: "inconclusive"},
 		{Name: "report_reviews", Type: field.TypeUUID},
-		{Name: "review_ai_model", Type: field.TypeUUID},
 	}
 	// ReviewsTable holds the schema information for the "reviews" table.
 	ReviewsTable = &schema.Table{
@@ -178,12 +179,6 @@ var (
 				Columns:    []*schema.Column{ReviewsColumns[6]},
 				RefColumns: []*schema.Column{ReportsColumns[0]},
 				OnDelete:   schema.Cascade,
-			},
-			{
-				Symbol:     "reviews_ai_models_ai_model",
-				Columns:    []*schema.Column{ReviewsColumns[7]},
-				RefColumns: []*schema.Column{AiModelsColumns[0]},
-				OnDelete:   schema.Restrict,
 			},
 		},
 	}
@@ -230,9 +225,8 @@ func init() {
 	McpToolsTable.ForeignKeys[0].RefTable = McpServersTable
 	McpToolCallsTable.ForeignKeys[0].RefTable = McpToolsTable
 	ReportsTable.ForeignKeys[0].RefTable = ReportCategoriesTable
-	ReportsTable.ForeignKeys[1].RefTable = AiModelsTable
+	ReportsTable.ForeignKeys[1].RefTable = ProvidersTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable
-	ReviewsTable.ForeignKeys[1].RefTable = AiModelsTable
 	ReportMcpServersTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
 }
