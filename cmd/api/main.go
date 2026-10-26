@@ -154,4 +154,5 @@ func mapEndpoints(api huma.API, unitOfWorkManager *uow.Manager, riverClient *riv
 	ai := huma.NewGroup(api, "/ai")
 	handlers.NewMcpHandler(unitOfWorkManager).MapEndpoints(ai)
 	handlers.NewProviderHandler(unitOfWorkManager).MapEndpoints(ai)
+	handlers.NewProfileHandler(unitOfWorkManager).MapEndpoints(ai)
 }
