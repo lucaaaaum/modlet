@@ -9,23 +9,20 @@ import (
 	"modlet/internal/domain/moderation"
 
 	"charm.land/fantasy"
-	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type FantasyModerator struct {
-	provider        fantasy.Provider
-	model           string
-	mcpServers      []ai.McpServerDto
-	openConnections map[uuid.UUID]*mcp.ClientSession
+	provider   fantasy.Provider
+	model      string
+	mcpServers []ai.McpServerDto
 }
 
 func NewFantasyModerator(provider fantasy.Provider, model string, mcpServers []ai.McpServerDto) *FantasyModerator {
 	return &FantasyModerator{
-		provider:        provider,
-		model:           model,
-		mcpServers:      mcpServers,
-		openConnections: make(map[uuid.UUID]*mcp.ClientSession),
+		provider:   provider,
+		model:      model,
+		mcpServers: mcpServers,
 	}
 }
 
@@ -46,7 +43,7 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 		if err != nil {
 			return nil, err
 		}
-		f.openConnections[mcpServer.Id] = session
+		defer session.Close()
 
 		result, err := session.ListTools(ctx, &mcp.ListToolsParams{})
 		if err != nil {

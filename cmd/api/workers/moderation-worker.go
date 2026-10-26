@@ -7,7 +7,9 @@ import (
 	"log"
 	"modlet/ent"
 	"modlet/ent/aimodel"
+	"modlet/ent/mcpserver"
 	"modlet/ent/report"
+	"modlet/internal/application/ai"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/moderation"
 	"modlet/internal/infrastructure/config"
@@ -78,7 +80,11 @@ func (w *ModerationWorker) moderate(ctx context.Context, args ModerationArgs) er
 		return err
 	}
 
-	moderator := fantasymoderator.NewFantasyModerator(provider, model.Model, nil)
+	mcpServers := make([]ai.McpServerDto, len(reportEntity.Edges.McpServers))
+	for i, mcpServer := range reportEntity.Edges.McpServers {
+		mcpServers[i] = *ai.ToMCPServerDto(mcpServer)
+	}
+	moderator := fantasymoderator.NewFantasyModerator(provider, model.Model, mcpServers)
 
 	response, err := moderator.Moderate(ctx, moderation.ModerationRequest{
 		Payload: reportEntity.Payload,
@@ -98,7 +104,12 @@ func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.
 		if err != nil {
 			return err
 		}
-		reportEntity, err = client.Report.Query().Where(report.ID(args.ReportId)).Only(ctx)
+		reportEntity, err = client.Report.Query().
+			Where(report.ID(args.ReportId)).
+			WithMcpServers(func(query *ent.MCPServerQuery) {
+				query.Where(mcpserver.StatusEQ(mcpserver.StatusActive))
+			}).
+			Only(ctx)
 		if err != nil {
 			return fmt.Errorf("loading report %s: %w", args.ReportId, err)
 		}
