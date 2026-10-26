@@ -6,7 +6,9 @@ import (
 	"modlet/cmd/api/handlers"
 	"modlet/cmd/api/workers"
 	"modlet/ent"
+	"modlet/ent/provider"
 	"modlet/internal/application/uow"
+	"modlet/internal/domain/ai"
 	"modlet/internal/infrastructure/config"
 	"net/http"
 	"time"
@@ -35,6 +37,7 @@ func main() {
 	}
 
 	unitOfWorkManager := uow.NewManager(entClient)
+	seedOpenAIProvider(unitOfWorkManager, cfg)
 
 	riverClient := buildRiverClient(unitOfWorkManager, cfg)
 	defer riverClient.Stop(context.Background())
@@ -51,6 +54,34 @@ func main() {
 
 	log.Info("starting the server", "addr", ":8080")
 	log.Fatal(http.ListenAndServe(":8080", mux))
+}
+
+// seedOpenAIProvider keeps OPENAI_API_KEY working as a way to configure the
+// openai provider, without overriding a key rotated through the API since.
+func seedOpenAIProvider(unitOfWorkManager *uow.Manager, cfg config.Config) {
+	if cfg.OpenAIAPIKey == "" {
+		return
+	}
+	err := unitOfWorkManager.Write(context.Background(), func(ctx context.Context) error {
+		client, err := uow.Client(ctx)
+		if err != nil {
+			return err
+		}
+		exists, err := client.Provider.Query().Where(provider.Name(string(ai.ProviderKindOpenAI))).Exist(ctx)
+		if err != nil || exists {
+			return err
+		}
+		_, err = client.Provider.Create().
+			SetName(string(ai.ProviderKindOpenAI)).
+			SetKind(ai.ProviderKindOpenAI).
+			SetDescription("Seeded from OPENAI_API_KEY").
+			SetAPIKey(cfg.OpenAIAPIKey).
+			Save(ctx)
+		return err
+	})
+	if err != nil {
+		log.Fatal("failed to seed the openai provider: " + err.Error())
+	}
 }
 
 func buildRiverClient(unitOfWorkManager *uow.Manager, cfg config.Config) *river.Client[pgx.Tx] {
