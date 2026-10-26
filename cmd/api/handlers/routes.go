@@ -68,3 +68,7 @@ func toStatusError(err error) error {
 func post[Input, Output any](router router, path string, operation operation[Input, Output], modifiers ...func(*huma.Operation)) {
 	register(router, huma.Post[Input, Output], path, operation, modifiers)
 }
+
+func patch[Input, Output any](router router, path string, operation operation[Input, Output], modifiers ...func(*huma.Operation)) {
+	register(router, huma.Patch[Input, Output], path, operation, modifiers)
+}
