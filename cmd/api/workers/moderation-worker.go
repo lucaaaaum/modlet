@@ -1,6 +1,7 @@
 package workers
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -9,17 +10,13 @@ import (
 	"modlet/ent/aimodel"
 	"modlet/ent/mcpserver"
 	"modlet/ent/report"
-	"modlet/internal/application/ai"
 	"modlet/internal/application/uow"
+	"modlet/internal/domain/ai"
 	"modlet/internal/domain/moderation"
 	"modlet/internal/infrastructure/config"
 	fantasymoderator "modlet/internal/infrastructure/fantasy"
-	"net/http"
-	"strings"
 	"time"
 
-	"charm.land/fantasy"
-	fantasyopenai "charm.land/fantasy/providers/openai"
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 )
@@ -75,19 +72,25 @@ func (w *ModerationWorker) moderate(ctx context.Context, args ModerationArgs) er
 		return err
 	}
 
-	provider, err := w.buildProvider(model)
+	providerConfig, err := w.providerConfig(model)
 	if err != nil {
 		return err
 	}
 
-	mcpServers := make([]ai.McpServerDto, len(reportEntity.Edges.McpServers))
-	for i, mcpServer := range reportEntity.Edges.McpServers {
-		mcpServers[i] = *ai.ToMCPServerDto(mcpServer)
+	moderator, err := fantasymoderator.NewFantasyModerator(providerConfig)
+	if err != nil {
+		return err
 	}
-	moderator := fantasymoderator.NewFantasyModerator(provider, model.Model, mcpServers)
+
+	mcpServers := make([]moderation.MCPServer, len(reportEntity.Edges.McpServers))
+	for i, mcpServer := range reportEntity.Edges.McpServers {
+		mcpServers[i] = moderation.MCPServer{Name: mcpServer.Name, URL: mcpServer.URL}
+	}
 
 	response, err := moderator.Moderate(ctx, moderation.ModerationRequest{
-		Payload: reportEntity.Payload,
+		Model:      model.Model,
+		MCPServers: mcpServers,
+		Payload:    reportEntity.Payload,
 	})
 	if err != nil {
 		return fmt.Errorf("moderating report %s: %w", reportEntity.ID, err)
@@ -131,36 +134,19 @@ func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.
 	return reportEntity, model, nil
 }
 
-func (w *ModerationWorker) buildProvider(model *ent.AIModel) (fantasy.Provider, error) {
-	httpClient := &http.Client{Timeout: 5 * time.Minute}
-
-	var provider fantasy.Provider
-	var err error
+func (w *ModerationWorker) providerConfig(model *ent.AIModel) (fantasymoderator.ProviderConfig, error) {
 	switch model.Provider {
 	case aimodel.ProviderOllama:
-		provider, err = fantasyopenai.New(
-			fantasyopenai.WithBaseURL(strings.TrimSuffix(w.cfg.OllamaHost, "/")+"/v1"),
-			fantasyopenai.WithHTTPClient(httpClient),
-		)
+		return fantasymoderator.ProviderConfig{Kind: ai.ProviderKindOllama, BaseURL: w.cfg.OllamaHost}, nil
 	case aimodel.ProviderOpenai:
-		apiKey := model.APIKey
+		apiKey := cmp.Or(model.APIKey, w.cfg.OpenAIAPIKey)
 		if apiKey == "" {
-			apiKey = w.cfg.OpenAIAPIKey
+			return fantasymoderator.ProviderConfig{}, fmt.Errorf("OPENAI_API_KEY is not configured")
 		}
-		if apiKey == "" {
-			return nil, fmt.Errorf("OPENAI_API_KEY is not configured")
-		}
-		provider, err = fantasyopenai.New(
-			fantasyopenai.WithAPIKey(apiKey),
-			fantasyopenai.WithHTTPClient(httpClient),
-		)
+		return fantasymoderator.ProviderConfig{Kind: ai.ProviderKindOpenAI, BaseURL: model.URL, APIKey: apiKey}, nil
 	default:
-		return nil, fmt.Errorf("unsupported AI model provider: %s", model.Provider)
+		return fantasymoderator.ProviderConfig{}, fmt.Errorf("unsupported AI model provider: %s", model.Provider)
 	}
-	if err != nil {
-		return nil, fmt.Errorf("creating provider for AI model %s: %w", model.ID, err)
-	}
-	return provider, nil
 }
 
 func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report, model *ent.AIModel, response *moderation.ModerationResponse) error {
