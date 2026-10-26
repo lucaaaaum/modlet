@@ -24,8 +24,7 @@ direnv allow
 
 Environment variables (see `internal/infrastructure/config/config.go`):
 - `DATABASE_URL` — Postgres connection string (default `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`)
-- `OPENAI_API_KEY` — used when an `AIModel`'s provider is `openai` and it has no per-model key
-- `OLLAMA_HOST` — used when an `AIModel`'s provider is `ollama` (default `http://localhost:11434`)
+- `OPENAI_API_KEY` — optional; at boot, creates a provider named `openai` with this key if none exists yet (it never overwrites one, so keys rotated through `PATCH /ai/providers/{id}` stick). Every other provider is registered through the API.
 
 There are currently no `*_test.go` files in the repo. When adding tests, run them with the standard `go test ./...` (or `go test ./path/to/pkg -run TestName` for a single test).
 
@@ -35,8 +34,10 @@ After changing anything under `ent/schema/`:
 
 ```sh
 go generate ./ent
-go mod tidy && go mod vendor   # when generation pulls in new ent packages
+go mod tidy && go mod vendor   # always: generation leaves the ent CLI's deps in go.sum
 ```
+
+Removing a schema doesn't remove its generated code: delete `ent/<entity>/` and `ent/<entity>*.go` by hand before regenerating.
 
 ### API documentation
 
@@ -54,15 +55,16 @@ The OpenAPI spec is generated at runtime by [Huma v2](https://huma.rocks) from t
 
 The code follows a light domain/application/infrastructure split under `internal/`, with `ent` as the ORM/persistence layer and `cmd/api` as the HTTP + worker entrypoint:
 
-- **`internal/domain/moderation`** — core domain type: the `Moderator` interface (`Moderate(ctx, ModerationRequest) (*ModerationResponse, error)`). This is the seam between "something moderates a report" and any specific LLM backend.
-- **`internal/infrastructure/fantasy`** — the concrete `Moderator` implementation (`FantasyModerator`) built on `charm.land/fantasy`. It connects to each configured MCP server over `mcp.StreamableClientTransport`, exposes their tools to the agent as `fantasy.AgentTool`s (see `mcp_tool.go`), runs the agent loop (capped via `fantasy.StepCountIs(10)`), then makes a second structured-output call (`model.GenerateObject`) against a fixed JSON schema to get the final `report_summary` / `review_summary` / `status` verdict.
+- **`internal/domain/moderation`** — core domain type: the `Moderator` interface (`Moderate(ctx, ModerationRequest) (*ModerationResponse, error)`). This is the seam between "something moderates a report" and any specific LLM backend. A `ModerationRequest` carries the model, the effort, an optional system prompt and step limit (zero means the moderator's default), the MCP servers and the payload.
+- **`internal/domain/ai`** — `ProviderKind`, `Effort` (`none` … `max`) and `ModelRef` (`ParseModelRef("provider/model")`, split on the first slash). ent uses the two enums through `GoType`, so they are the single source of their values.
+- **`internal/infrastructure/fantasy`** — the concrete `Moderator` implementation (`FantasyModerator`) built on `charm.land/fantasy`. `NewFantasyModerator(ProviderConfig{Kind, BaseURL, APIKey})` builds the fantasy provider for the kind (`provider.go`: `openai`, `anthropic`, `google`, `openrouter`, and `openai_compat` / `ollama` through the OpenAI-compatible provider; `ollama`'s base URL is the server root and defaults to `http://localhost:11434`). `effortOptions` maps the domain effort to each provider's options, approximating levels a provider lacks to the closest one (e.g. Anthropic has no `none`/`minimal`, so they become `low`; Google tops out at `HIGH`). Moderating connects to each configured MCP server over `mcp.StreamableClientTransport`, exposes their tools to the agent as `fantasy.AgentTool`s (see `mcp_tool.go`), runs the agent loop (capped at the request's step limit, 10 by default), closes the MCP sessions when done, then makes a second structured-output call (`model.GenerateObject`) against a fixed JSON schema to get the final `report_summary` / `review_summary` / `status` verdict.
 - **`internal/application/{ai,moderation}`** — DTOs and entity→DTO mapping (e.g. `moderation.FromEntity`) used by HTTP handlers, decoupling the wire format from `ent` generated types. DTO fields carry Huma `doc:` (and `enum:` for ent enums) tags, since they define the OpenAPI contract.
 - **`internal/application/uow`** — the unit of work (`uow.Manager`). See *Unit of work* below.
 - **`internal/infrastructure/config`** — env-based config loading.
 - **`ent/schema`** — source of truth for the data model; everything else under `ent/` is generated — never hand-edit generated files, change the schema and regenerate. See *Ent conventions* below.
-- **`cmd/api/handlers`** — Huma operations, one file per resource (`reports.go`, `reviews.go`, `mcp.go`, `aimodels.go`). Each handler exposes `MapEndpoints(huma.API)`, which opens a `huma.NewGroup` tagged with the resource name and registers its operations through the route helpers in `routes.go`; `pagination.go` holds `PageRequest` / `PageBody[T]` / `PageResponse[T]` (`limit`/`offset`, `total_count`/`items`). Each operation has its own input struct (path/query params plus a `Body`), and each resource has one response type (`ReportResponse{Body *moderation.ReportDto}`) reused by its endpoints.
-- **`cmd/api/workers`** — River queue workers. `ModerationWorker` is the only one today: it loads the `Report` and `AIModel` in a read transaction, builds a `fantasy.Provider` for the model's provider (`openai` or `ollama`, both currently routed through the OpenAI-compatible `fantasyopenai` provider — `ollama` just points the base URL at the local Ollama server), runs `FantasyModerator.Moderate` outside any transaction, then persists the resulting `Review` and marks the `Report` `reviewed` in a single write transaction. The worker is idempotent: River may retry a job whose write already committed (its own completion runs on a separate pgx pool, so it is not atomic with ours), so a report that is no longer `pending` ends the job successfully without a new review. The report is updated with a `status = pending` predicate *before* the review is inserted, so its row lock serializes concurrent runs of the same job.
-- **`cmd/api/main.go`** — wires everything: ent client / schema creation, the `uow.Manager`, River client + migrations + worker registration, a `net/http` mux served on `:8080` with the Huma API on top (`humago` adapter, Scalar docs, request logging middleware via `charm.land/log`), a plain `GET /ping`, and the route groups (`/reports`, `/reviews`, `/ai/mcp`, `/ai/models`).
+- **`cmd/api/handlers`** — Huma operations, one file per resource (`reports.go`, `reviews.go`, `mcp.go`, `providers.go`, `profiles.go`). Each handler exposes `MapEndpoints(huma.API)`, which opens a `huma.NewGroup` tagged with the resource name and registers its operations through the route helpers in `routes.go`; `pagination.go` holds `PageRequest` / `PageBody[T]` / `PageResponse[T]` (`limit`/`offset`, `total_count`/`items`). Each operation has its own input struct (path/query params plus a `Body`), and each resource has one response type (`ReportResponse{Body *moderation.ReportDto}`) reused by its endpoints.
+- **`cmd/api/workers`** — River queue workers. `ModerationWorker` is the only one today: it loads the `Report` with its `Provider`, `Profile` and active `MCPServer`s in a read transaction (rejecting inactive providers), builds a `FantasyModerator` from the provider, runs `FantasyModerator.Moderate` outside any transaction (with the report's model, effort and MCP servers, plus the profile's system prompt and step limit when the report has one), then persists the resulting `Review` and marks the `Report` `reviewed` in a single write transaction. The worker is idempotent: River may retry a job whose write already committed (its own completion runs on a separate pgx pool, so it is not atomic with ours), so a report that is no longer `pending` ends the job successfully without a new review. The report is updated with a `status = pending` predicate *before* the review is inserted, so its row lock serializes concurrent runs of the same job.
+- **`cmd/api/main.go`** — wires everything: ent client / schema creation, the `uow.Manager`, River client + migrations + worker registration, a `net/http` mux served on `:8080` with the Huma API on top (`humago` adapter, Scalar docs, request logging middleware via `charm.land/log`), a plain `GET /ping`, and the route groups (`/reports`, `/reviews`, `/ai/mcp`, `/ai/providers`, `/ai/profiles`), and the seeding of the `openai` provider from `OPENAI_API_KEY`.
 
 ### Unit of work
 
@@ -79,21 +81,23 @@ Every HTTP operation and every worker step runs in exactly one database transact
 
 - Every entity embeds `BaseMixin` (`ent/schema/mixin.go`): a UUIDv7 `id` plus `created_at` / `updated_at`, always in UTC. Do not declare these fields by hand.
 - String fields always set `MaxLen`.
-- Every FK sets its `OnDelete` explicitly with `entsql.OnDelete`: `Cascade` for rows meaningless without their parent (a report's reviews, a server's tools, a tool's calls), `Restrict` for references that must not disappear under history (the `AIModel` behind reports and reviews — deactivate it instead), `SetNull` for optional references (a report's category). Many-to-many join tables always cascade.
+- Enums whose values the domain also needs are declared in `internal/domain` with a `Values()` method and used through `field.Enum(...).GoType(...)`, never duplicated with `Values(...)`.
+- Every FK sets its `OnDelete` explicitly with `entsql.OnDelete`: `Cascade` for rows meaningless without their parent (a report's reviews, a server's tools, a tool's calls), `Restrict` for references that must not disappear under history (the `Provider` behind reports and profiles, the `Profile` behind reports — deactivate them instead), `SetNull` for optional references (a report's category). Many-to-many join tables always cascade.
 - Don't flip an edge's direction (`edge.To` ↔ `edge.From`) on an existing relation: ent derives the FK column name from it, so the column would be renamed and existing data orphaned.
 - Entities are read from the generated structs and changed only through ent builders, so validators and defaults always run. Don't wrap ent in generic CRUD repositories.
 
 ### Data model (`ent/schema`)
 
-- `Report` — has a JSON `payload`, a `severity`, a `status` lifecycle (`pending` → `reviewed`/`resolved`/`canceled`), a required immutable edge to the `AIModel` used to moderate it, edges to the `MCPServer`s it may consult, an optional `ReportCategory`, and one-or-more `Review`s.
-- `Review` — the verdict for a report: summaries plus `status` (`inconclusive`/`positive`/`negative`), tied immutably to the `Report` and the `AIModel` that produced it.
-- `AIModel` — a configured LLM backend: `provider` enum (`openai`/`anthropic`/`google`/`ollama`/`custom`), model name/tag/version, optional per-model `api_key` and `url`, `supports_mcp` flag, and an `active`/`inactive` `status` (inactive models are rejected by the moderation worker).
+- `Report` — has a JSON `payload`, a `severity`, a `status` lifecycle (`pending` → `reviewed`/`resolved`/`canceled`), the `model` (the provider's own identifier) and optional `effort` it is moderated with, a required immutable edge to its `Provider`, an optional immutable edge to the `Profile` it was registered with, edges to the `MCPServer`s it may consult, an optional `ReportCategory`, and one-or-more `Review`s.
+- `Review` — the verdict for a report: summaries plus `status` (`inconclusive`/`positive`/`negative`), tied immutably to the `Report`. It has no model of its own: the report's setup is immutable, so all its reviews share it.
+- `Provider` — one account on an LLM API: a unique, immutable `name` (lowercase, no slash, since it prefixes model references), an immutable `kind`, an optional `base_url`, a sensitive `api_key` (write-only in the API, which only reports `has_api_key`), and an `active`/`inactive` `status`. `openai_compat` needs a `base_url`; every kind but `openai_compat` and `ollama` needs an `api_key`.
+- `Profile` — a named moderation setup: provider, `model`, `effort`, `system_prompt`, `max_steps` (1–50, default 10) and MCP servers. Everything but `description` and `status` is immutable, so a profile keeps describing the reports that used it; create a new one to change it.
 - `MCPServer` / `MCPTool` / `MCPToolCall` — registered MCP tool servers, the tools they expose, and a call log (`MCPToolCall` → `MCPTool`, timestamped by `created_at`).
 
 ### Request flow
 
-1. `POST /reports` (`handlers.ReportHandler.RegisterReport`) creates a `Report` tied to an `AIModel` and an optional set of `MCPServer`s, then enqueues a `workers.ModerationArgs{ReportId, AIModelId}` River job once the transaction commits.
-2. `ModerationWorker.Work` picks up the job, resolves the `AIModel`, builds the matching `fantasy.Provider`, and calls `FantasyModerator.Moderate` with the report's raw JSON payload.
+1. `POST /reports` (`handlers.ReportHandler.RegisterReport`) takes either a `profile` name or a `model` reference (`"provider/model"`, with optional `effort` and `mcp_servers`), never both. It resolves the active provider (and profile), copies the setup onto a new `Report`, so the worker reads one shape either way, then enqueues a `workers.ModerationArgs{ReportId}` River job once the transaction commits.
+2. `ModerationWorker.Work` picks up the job, loads the report and its provider, builds the `FantasyModerator`, and calls `Moderate` with the report's setup and raw JSON payload.
 3. The moderator runs the agent (with MCP tools attached), then extracts a structured verdict and returns it.
 4. The worker persists a `Review` and flips the `Report` to `reviewed`.
-5. `GET /reports/:id` and `GET /reviews`/`GET /reviews/:id` (with `category`/`ai_model` eager-loaded) expose the results.
+5. `GET /reports/:id` and `GET /reviews`/`GET /reviews/:id` (reports with their `category`, `provider` and `profile` eager-loaded) expose the results.
