@@ -28,6 +28,7 @@ type MCPServerQuery struct {
 	predicates  []predicate.MCPServer
 	withReport  *ReportQuery
 	withMcpTool *MCPToolQuery
+	withFKs     bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -407,12 +408,16 @@ func (_q *MCPServerQuery) prepareQuery(ctx context.Context) error {
 func (_q *MCPServerQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*MCPServer, error) {
 	var (
 		nodes       = []*MCPServer{}
+		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
 		loadedTypes = [2]bool{
 			_q.withReport != nil,
 			_q.withMcpTool != nil,
 		}
 	)
+	if withFKs {
+		_spec.Node.Columns = append(_spec.Node.Columns, mcpserver.ForeignKeys...)
+	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*MCPServer).scanValues(nil, columns)
 	}

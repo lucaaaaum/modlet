@@ -17,12 +17,21 @@ var (
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "url", Type: field.TypeString, Unique: true, Size: 200},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
+		{Name: "profile_mcp_servers", Type: field.TypeUUID, Nullable: true},
 	}
 	// McpServersTable holds the schema information for the "mcp_servers" table.
 	McpServersTable = &schema.Table{
 		Name:       "mcp_servers",
 		Columns:    McpServersColumns,
 		PrimaryKey: []*schema.Column{McpServersColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "mcp_servers_profiles_mcp_servers",
+				Columns:    []*schema.Column{McpServersColumns[7]},
+				RefColumns: []*schema.Column{ProfilesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
 	}
 	// McpToolsColumns holds the columns for the "mcp_tools" table.
 	McpToolsColumns = []*schema.Column{
@@ -66,6 +75,34 @@ var (
 				Columns:    []*schema.Column{McpToolCallsColumns[3]},
 				RefColumns: []*schema.Column{McpToolsColumns[0]},
 				OnDelete:   schema.Cascade,
+			},
+		},
+	}
+	// ProfilesColumns holds the columns for the "profiles" table.
+	ProfilesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Unique: true, Size: 100},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "model", Type: field.TypeString, Size: 200},
+		{Name: "effort", Type: field.TypeEnum, Nullable: true, Enums: []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}},
+		{Name: "system_prompt", Type: field.TypeString, Nullable: true, Size: 20000},
+		{Name: "max_steps", Type: field.TypeInt, Default: 10},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
+		{Name: "profile_provider", Type: field.TypeUUID},
+	}
+	// ProfilesTable holds the schema information for the "profiles" table.
+	ProfilesTable = &schema.Table{
+		Name:       "profiles",
+		Columns:    ProfilesColumns,
+		PrimaryKey: []*schema.Column{ProfilesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "profiles_providers_provider",
+				Columns:    []*schema.Column{ProfilesColumns[10]},
+				RefColumns: []*schema.Column{ProvidersColumns[0]},
+				OnDelete:   schema.Restrict,
 			},
 		},
 	}
@@ -190,6 +227,7 @@ var (
 		McpServersTable,
 		McpToolsTable,
 		McpToolCallsTable,
+		ProfilesTable,
 		ProvidersTable,
 		ReportsTable,
 		ReportCategoriesTable,
@@ -199,8 +237,10 @@ var (
 )
 
 func init() {
+	McpServersTable.ForeignKeys[0].RefTable = ProfilesTable
 	McpToolsTable.ForeignKeys[0].RefTable = McpServersTable
 	McpToolCallsTable.ForeignKeys[0].RefTable = McpToolsTable
+	ProfilesTable.ForeignKeys[0].RefTable = ProvidersTable
 	ReportsTable.ForeignKeys[0].RefTable = ReportCategoriesTable
 	ReportsTable.ForeignKeys[1].RefTable = ProvidersTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable

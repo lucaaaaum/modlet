@@ -18,6 +18,8 @@ type Tx struct {
 	MCPTool *MCPToolClient
 	// MCPToolCall is the client for interacting with the MCPToolCall builders.
 	MCPToolCall *MCPToolCallClient
+	// Profile is the client for interacting with the Profile builders.
+	Profile *ProfileClient
 	// Provider is the client for interacting with the Provider builders.
 	Provider *ProviderClient
 	// Report is the client for interacting with the Report builders.
@@ -160,6 +162,7 @@ func (tx *Tx) init() {
 	tx.MCPServer = NewMCPServerClient(tx.config)
 	tx.MCPTool = NewMCPToolClient(tx.config)
 	tx.MCPToolCall = NewMCPToolCallClient(tx.config)
+	tx.Profile = NewProfileClient(tx.config)
 	tx.Provider = NewProviderClient(tx.config)
 	tx.Report = NewReportClient(tx.config)
 	tx.ReportCategory = NewReportCategoryClient(tx.config)

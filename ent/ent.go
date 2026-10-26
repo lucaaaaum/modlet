@@ -9,6 +9,7 @@ import (
 	"modlet/ent/mcpserver"
 	"modlet/ent/mcptool"
 	"modlet/ent/mcptoolcall"
+	"modlet/ent/profile"
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
@@ -82,6 +83,7 @@ func checkColumn(t, c string) error {
 			mcpserver.Table:      mcpserver.ValidColumn,
 			mcptool.Table:        mcptool.ValidColumn,
 			mcptoolcall.Table:    mcptoolcall.ValidColumn,
+			profile.Table:        profile.ValidColumn,
 			provider.Table:       provider.ValidColumn,
 			report.Table:         report.ValidColumn,
 			reportcategory.Table: reportcategory.ValidColumn,

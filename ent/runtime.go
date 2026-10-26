@@ -6,6 +6,7 @@ import (
 	"modlet/ent/mcpserver"
 	"modlet/ent/mcptool"
 	"modlet/ent/mcptoolcall"
+	"modlet/ent/profile"
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
@@ -129,6 +130,75 @@ func init() {
 	mcptoolcallDescID := mcptoolcallMixinFields0[0].Descriptor()
 	// mcptoolcall.DefaultID holds the default value on creation for the id field.
 	mcptoolcall.DefaultID = mcptoolcallDescID.Default.(func() uuid.UUID)
+	profileMixin := schema.Profile{}.Mixin()
+	profileMixinFields0 := profileMixin[0].Fields()
+	_ = profileMixinFields0
+	profileFields := schema.Profile{}.Fields()
+	_ = profileFields
+	// profileDescCreatedAt is the schema descriptor for created_at field.
+	profileDescCreatedAt := profileMixinFields0[1].Descriptor()
+	// profile.DefaultCreatedAt holds the default value on creation for the created_at field.
+	profile.DefaultCreatedAt = profileDescCreatedAt.Default.(func() time.Time)
+	// profileDescUpdatedAt is the schema descriptor for updated_at field.
+	profileDescUpdatedAt := profileMixinFields0[2].Descriptor()
+	// profile.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	profile.DefaultUpdatedAt = profileDescUpdatedAt.Default.(func() time.Time)
+	// profile.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	profile.UpdateDefaultUpdatedAt = profileDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// profileDescName is the schema descriptor for name field.
+	profileDescName := profileFields[0].Descriptor()
+	// profile.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	profile.NameValidator = func() func(string) error {
+		validators := profileDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// profileDescDescription is the schema descriptor for description field.
+	profileDescDescription := profileFields[1].Descriptor()
+	// profile.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
+	profile.DescriptionValidator = profileDescDescription.Validators[0].(func(string) error)
+	// profileDescModel is the schema descriptor for model field.
+	profileDescModel := profileFields[2].Descriptor()
+	// profile.ModelValidator is a validator for the "model" field. It is called by the builders before save.
+	profile.ModelValidator = func() func(string) error {
+		validators := profileDescModel.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(model string) error {
+			for _, fn := range fns {
+				if err := fn(model); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// profileDescSystemPrompt is the schema descriptor for system_prompt field.
+	profileDescSystemPrompt := profileFields[4].Descriptor()
+	// profile.SystemPromptValidator is a validator for the "system_prompt" field. It is called by the builders before save.
+	profile.SystemPromptValidator = profileDescSystemPrompt.Validators[0].(func(string) error)
+	// profileDescMaxSteps is the schema descriptor for max_steps field.
+	profileDescMaxSteps := profileFields[5].Descriptor()
+	// profile.DefaultMaxSteps holds the default value on creation for the max_steps field.
+	profile.DefaultMaxSteps = profileDescMaxSteps.Default.(int)
+	// profile.MaxStepsValidator is a validator for the "max_steps" field. It is called by the builders before save.
+	profile.MaxStepsValidator = profileDescMaxSteps.Validators[0].(func(int) error)
+	// profileDescID is the schema descriptor for id field.
+	profileDescID := profileMixinFields0[0].Descriptor()
+	// profile.DefaultID holds the default value on creation for the id field.
+	profile.DefaultID = profileDescID.Default.(func() uuid.UUID)
 	providerMixin := schema.Provider{}.Mixin()
 	providerMixinFields0 := providerMixin[0].Fields()
 	_ = providerMixinFields0

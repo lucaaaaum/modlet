@@ -15,6 +15,9 @@ type MCPTool func(*sql.Selector)
 // MCPToolCall is the predicate function for mcptoolcall builders.
 type MCPToolCall func(*sql.Selector)
 
+// Profile is the predicate function for profile builders.
+type Profile func(*sql.Selector)
+
 // Provider is the predicate function for provider builders.
 type Provider func(*sql.Selector)
 

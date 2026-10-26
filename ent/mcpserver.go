@@ -32,8 +32,9 @@ type MCPServer struct {
 	Status mcpserver.Status `json:"status,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the MCPServerQuery when eager-loading is set.
-	Edges        MCPServerEdges `json:"edges"`
-	selectValues sql.SelectValues
+	Edges               MCPServerEdges `json:"edges"`
+	profile_mcp_servers *uuid.UUID
+	selectValues        sql.SelectValues
 }
 
 // MCPServerEdges holds the relations/edges for other nodes in the graph.
@@ -76,6 +77,8 @@ func (*MCPServer) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullTime)
 		case mcpserver.FieldID:
 			values[i] = new(uuid.UUID)
+		case mcpserver.ForeignKeys[0]: // profile_mcp_servers
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -132,6 +135,13 @@ func (_m *MCPServer) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
 				_m.Status = mcpserver.Status(value.String)
+			}
+		case mcpserver.ForeignKeys[0]:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field profile_mcp_servers", values[i])
+			} else if value.Valid {
+				_m.profile_mcp_servers = new(uuid.UUID)
+				*_m.profile_mcp_servers = *value.S.(*uuid.UUID)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
