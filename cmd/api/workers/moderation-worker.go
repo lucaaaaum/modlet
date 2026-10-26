@@ -2,6 +2,7 @@ package workers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"modlet/ent"
@@ -48,7 +49,26 @@ func NewModerationWorker(uow *uow.Manager, cfg config.Config) *ModerationWorker 
 func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationArgs]) error {
 	fmt.Printf("starting job %v with args: %+v\n", job.ID, job.Args)
 
-	reportEntity, model, err := w.load(ctx, job.Args)
+	err := w.moderate(ctx, job.Args)
+	if errors.Is(err, errReportNotPending) {
+		log.Printf("skipping job %v: report %s is no longer pending\n", job.ID, job.Args.ReportId)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	log.Printf("finished job %v with args: %+v\n", job.ID, job.Args)
+
+	return nil
+}
+
+// errReportNotPending marks a job whose report was already handled, which
+// happens when River retries a job whose review was committed before the job
+// itself could be marked as completed.
+var errReportNotPending = errors.New("report is no longer pending")
+
+func (w *ModerationWorker) moderate(ctx context.Context, args ModerationArgs) error {
+	reportEntity, model, err := w.load(ctx, args)
 	if err != nil {
 		return err
 	}
@@ -67,13 +87,7 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 		return fmt.Errorf("moderating report %s: %w", reportEntity.ID, err)
 	}
 
-	if err := w.persist(ctx, reportEntity, model, response); err != nil {
-		log.Printf("error persisting review for report %s: %v\n", reportEntity.ID, err)
-		return err
-	}
-	log.Printf("finished job %v with args: %+v\n", job.ID, job.Args)
-
-	return nil
+	return w.persist(ctx, reportEntity, model, response)
 }
 
 func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.Report, *ent.AIModel, error) {
@@ -87,6 +101,9 @@ func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.
 		reportEntity, err = client.Report.Query().Where(report.ID(args.ReportId)).Only(ctx)
 		if err != nil {
 			return fmt.Errorf("loading report %s: %w", args.ReportId, err)
+		}
+		if reportEntity.Status != report.StatusPending {
+			return errReportNotPending
 		}
 		model, err = client.AIModel.Query().Where(aimodel.ID(args.AIModelId)).Only(ctx)
 		if err != nil {
@@ -142,7 +159,22 @@ func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report
 			return err
 		}
 
-		reviewEntity, err := client.Review.Create().
+		// The report is updated before the review is created so its row lock
+		// serializes concurrent runs of the same job: the second one blocks,
+		// then sees the report already reviewed and matches no row.
+		_, err = client.Report.UpdateOneID(reportEntity.ID).
+			Where(report.StatusEQ(report.StatusPending)).
+			SetStatus(report.StatusReviewed).
+			SetReviewedAt(time.Now().UTC()).
+			Save(ctx)
+		if ent.IsNotFound(err) {
+			return errReportNotPending
+		}
+		if err != nil {
+			return fmt.Errorf("marking report %s as reviewed: %w", reportEntity.ID, err)
+		}
+
+		_, err = client.Review.Create().
 			SetReportID(reportEntity.ID).
 			SetAiModelID(model.ID).
 			SetReportSummary(response.ReportSummary).
@@ -151,13 +183,6 @@ func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report
 			Save(ctx)
 		if err != nil {
 			return fmt.Errorf("creating review for report %s: %w", reportEntity.ID, err)
-		}
-
-		if _, err := client.Report.UpdateOneID(reportEntity.ID).
-			SetStatus(report.StatusReviewed).
-			SetReviewedAt(time.Now().UTC()).
-			Save(ctx); err != nil {
-			return fmt.Errorf("linking review %s to report %s: %w", reviewEntity.ID, reportEntity.ID, err)
 		}
 		return nil
 	})
