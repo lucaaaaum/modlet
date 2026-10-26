@@ -20,50 +20,133 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	aimodelMixin := schema.AIModel{}.Mixin()
+	aimodelMixinFields0 := aimodelMixin[0].Fields()
+	_ = aimodelMixinFields0
 	aimodelFields := schema.AIModel{}.Fields()
 	_ = aimodelFields
+	// aimodelDescCreatedAt is the schema descriptor for created_at field.
+	aimodelDescCreatedAt := aimodelMixinFields0[1].Descriptor()
+	// aimodel.DefaultCreatedAt holds the default value on creation for the created_at field.
+	aimodel.DefaultCreatedAt = aimodelDescCreatedAt.Default.(func() time.Time)
+	// aimodelDescUpdatedAt is the schema descriptor for updated_at field.
+	aimodelDescUpdatedAt := aimodelMixinFields0[2].Descriptor()
+	// aimodel.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	aimodel.DefaultUpdatedAt = aimodelDescUpdatedAt.Default.(func() time.Time)
+	// aimodel.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	aimodel.UpdateDefaultUpdatedAt = aimodelDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// aimodelDescModel is the schema descriptor for model field.
-	aimodelDescModel := aimodelFields[2].Descriptor()
+	aimodelDescModel := aimodelFields[1].Descriptor()
 	// aimodel.ModelValidator is a validator for the "model" field. It is called by the builders before save.
-	aimodel.ModelValidator = aimodelDescModel.Validators[0].(func(string) error)
+	aimodel.ModelValidator = func() func(string) error {
+		validators := aimodelDescModel.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(model string) error {
+			for _, fn := range fns {
+				if err := fn(model); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// aimodelDescModelTag is the schema descriptor for model_tag field.
+	aimodelDescModelTag := aimodelFields[2].Descriptor()
+	// aimodel.ModelTagValidator is a validator for the "model_tag" field. It is called by the builders before save.
+	aimodel.ModelTagValidator = aimodelDescModelTag.Validators[0].(func(string) error)
 	// aimodelDescVersion is the schema descriptor for version field.
-	aimodelDescVersion := aimodelFields[4].Descriptor()
+	aimodelDescVersion := aimodelFields[3].Descriptor()
 	// aimodel.DefaultVersion holds the default value on creation for the version field.
 	aimodel.DefaultVersion = aimodelDescVersion.Default.(int)
 	// aimodelDescName is the schema descriptor for name field.
-	aimodelDescName := aimodelFields[5].Descriptor()
+	aimodelDescName := aimodelFields[4].Descriptor()
 	// aimodel.NameValidator is a validator for the "name" field. It is called by the builders before save.
-	aimodel.NameValidator = aimodelDescName.Validators[0].(func(string) error)
+	aimodel.NameValidator = func() func(string) error {
+		validators := aimodelDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// aimodelDescDescription is the schema descriptor for description field.
+	aimodelDescDescription := aimodelFields[5].Descriptor()
+	// aimodel.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
+	aimodel.DescriptionValidator = aimodelDescDescription.Validators[0].(func(string) error)
+	// aimodelDescURL is the schema descriptor for url field.
+	aimodelDescURL := aimodelFields[6].Descriptor()
+	// aimodel.URLValidator is a validator for the "url" field. It is called by the builders before save.
+	aimodel.URLValidator = aimodelDescURL.Validators[0].(func(string) error)
 	// aimodelDescSupportsMcp is the schema descriptor for supports_mcp field.
-	aimodelDescSupportsMcp := aimodelFields[8].Descriptor()
+	aimodelDescSupportsMcp := aimodelFields[7].Descriptor()
 	// aimodel.DefaultSupportsMcp holds the default value on creation for the supports_mcp field.
 	aimodel.DefaultSupportsMcp = aimodelDescSupportsMcp.Default.(bool)
+	// aimodelDescAPIKey is the schema descriptor for api_key field.
+	aimodelDescAPIKey := aimodelFields[8].Descriptor()
+	// aimodel.APIKeyValidator is a validator for the "api_key" field. It is called by the builders before save.
+	aimodel.APIKeyValidator = aimodelDescAPIKey.Validators[0].(func(string) error)
 	// aimodelDescID is the schema descriptor for id field.
-	aimodelDescID := aimodelFields[0].Descriptor()
+	aimodelDescID := aimodelMixinFields0[0].Descriptor()
 	// aimodel.DefaultID holds the default value on creation for the id field.
 	aimodel.DefaultID = aimodelDescID.Default.(func() uuid.UUID)
+	mcpserverMixin := schema.MCPServer{}.Mixin()
+	mcpserverMixinFields0 := mcpserverMixin[0].Fields()
+	_ = mcpserverMixinFields0
 	mcpserverFields := schema.MCPServer{}.Fields()
 	_ = mcpserverFields
+	// mcpserverDescCreatedAt is the schema descriptor for created_at field.
+	mcpserverDescCreatedAt := mcpserverMixinFields0[1].Descriptor()
+	// mcpserver.DefaultCreatedAt holds the default value on creation for the created_at field.
+	mcpserver.DefaultCreatedAt = mcpserverDescCreatedAt.Default.(func() time.Time)
+	// mcpserverDescUpdatedAt is the schema descriptor for updated_at field.
+	mcpserverDescUpdatedAt := mcpserverMixinFields0[2].Descriptor()
+	// mcpserver.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	mcpserver.DefaultUpdatedAt = mcpserverDescUpdatedAt.Default.(func() time.Time)
+	// mcpserver.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	mcpserver.UpdateDefaultUpdatedAt = mcpserverDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// mcpserverDescName is the schema descriptor for name field.
-	mcpserverDescName := mcpserverFields[1].Descriptor()
+	mcpserverDescName := mcpserverFields[0].Descriptor()
 	// mcpserver.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	mcpserver.NameValidator = mcpserverDescName.Validators[0].(func(string) error)
 	// mcpserverDescDescription is the schema descriptor for description field.
-	mcpserverDescDescription := mcpserverFields[2].Descriptor()
+	mcpserverDescDescription := mcpserverFields[1].Descriptor()
 	// mcpserver.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	mcpserver.DescriptionValidator = mcpserverDescDescription.Validators[0].(func(string) error)
 	// mcpserverDescURL is the schema descriptor for url field.
-	mcpserverDescURL := mcpserverFields[3].Descriptor()
+	mcpserverDescURL := mcpserverFields[2].Descriptor()
 	// mcpserver.URLValidator is a validator for the "url" field. It is called by the builders before save.
 	mcpserver.URLValidator = mcpserverDescURL.Validators[0].(func(string) error)
 	// mcpserverDescID is the schema descriptor for id field.
-	mcpserverDescID := mcpserverFields[0].Descriptor()
+	mcpserverDescID := mcpserverMixinFields0[0].Descriptor()
 	// mcpserver.DefaultID holds the default value on creation for the id field.
 	mcpserver.DefaultID = mcpserverDescID.Default.(func() uuid.UUID)
+	mcptoolMixin := schema.MCPTool{}.Mixin()
+	mcptoolMixinFields0 := mcptoolMixin[0].Fields()
+	_ = mcptoolMixinFields0
 	mcptoolFields := schema.MCPTool{}.Fields()
 	_ = mcptoolFields
+	// mcptoolDescCreatedAt is the schema descriptor for created_at field.
+	mcptoolDescCreatedAt := mcptoolMixinFields0[1].Descriptor()
+	// mcptool.DefaultCreatedAt holds the default value on creation for the created_at field.
+	mcptool.DefaultCreatedAt = mcptoolDescCreatedAt.Default.(func() time.Time)
+	// mcptoolDescUpdatedAt is the schema descriptor for updated_at field.
+	mcptoolDescUpdatedAt := mcptoolMixinFields0[2].Descriptor()
+	// mcptool.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	mcptool.DefaultUpdatedAt = mcptoolDescUpdatedAt.Default.(func() time.Time)
+	// mcptool.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	mcptool.UpdateDefaultUpdatedAt = mcptoolDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// mcptoolDescName is the schema descriptor for name field.
-	mcptoolDescName := mcptoolFields[1].Descriptor()
+	mcptoolDescName := mcptoolFields[0].Descriptor()
 	// mcptool.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	mcptool.NameValidator = func() func(string) error {
 		validators := mcptoolDescName.Validators
@@ -81,11 +164,11 @@ func init() {
 		}
 	}()
 	// mcptoolDescDescription is the schema descriptor for description field.
-	mcptoolDescDescription := mcptoolFields[2].Descriptor()
+	mcptoolDescDescription := mcptoolFields[1].Descriptor()
 	// mcptool.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	mcptool.DescriptionValidator = mcptoolDescDescription.Validators[0].(func(string) error)
 	// mcptoolDescVersion is the schema descriptor for version field.
-	mcptoolDescVersion := mcptoolFields[3].Descriptor()
+	mcptoolDescVersion := mcptoolFields[2].Descriptor()
 	// mcptool.VersionValidator is a validator for the "version" field. It is called by the builders before save.
 	mcptool.VersionValidator = func() func(string) error {
 		validators := mcptoolDescVersion.Validators
@@ -103,59 +186,103 @@ func init() {
 		}
 	}()
 	// mcptoolDescID is the schema descriptor for id field.
-	mcptoolDescID := mcptoolFields[0].Descriptor()
+	mcptoolDescID := mcptoolMixinFields0[0].Descriptor()
 	// mcptool.DefaultID holds the default value on creation for the id field.
 	mcptool.DefaultID = mcptoolDescID.Default.(func() uuid.UUID)
+	mcptoolcallMixin := schema.MCPToolCall{}.Mixin()
+	mcptoolcallMixinFields0 := mcptoolcallMixin[0].Fields()
+	_ = mcptoolcallMixinFields0
 	mcptoolcallFields := schema.MCPToolCall{}.Fields()
 	_ = mcptoolcallFields
-	// mcptoolcallDescTimestamp is the schema descriptor for timestamp field.
-	mcptoolcallDescTimestamp := mcptoolcallFields[1].Descriptor()
-	// mcptoolcall.DefaultTimestamp holds the default value on creation for the timestamp field.
-	mcptoolcall.DefaultTimestamp = mcptoolcallDescTimestamp.Default.(func() time.Time)
+	// mcptoolcallDescCreatedAt is the schema descriptor for created_at field.
+	mcptoolcallDescCreatedAt := mcptoolcallMixinFields0[1].Descriptor()
+	// mcptoolcall.DefaultCreatedAt holds the default value on creation for the created_at field.
+	mcptoolcall.DefaultCreatedAt = mcptoolcallDescCreatedAt.Default.(func() time.Time)
+	// mcptoolcallDescUpdatedAt is the schema descriptor for updated_at field.
+	mcptoolcallDescUpdatedAt := mcptoolcallMixinFields0[2].Descriptor()
+	// mcptoolcall.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	mcptoolcall.DefaultUpdatedAt = mcptoolcallDescUpdatedAt.Default.(func() time.Time)
+	// mcptoolcall.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	mcptoolcall.UpdateDefaultUpdatedAt = mcptoolcallDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// mcptoolcallDescID is the schema descriptor for id field.
-	mcptoolcallDescID := mcptoolcallFields[0].Descriptor()
+	mcptoolcallDescID := mcptoolcallMixinFields0[0].Descriptor()
 	// mcptoolcall.DefaultID holds the default value on creation for the id field.
 	mcptoolcall.DefaultID = mcptoolcallDescID.Default.(func() uuid.UUID)
+	reportMixin := schema.Report{}.Mixin()
+	reportMixinFields0 := reportMixin[0].Fields()
+	_ = reportMixinFields0
 	reportFields := schema.Report{}.Fields()
 	_ = reportFields
-	// reportDescPayload is the schema descriptor for payload field.
-	reportDescPayload := reportFields[2].Descriptor()
-	// report.DefaultPayload holds the default value on creation for the payload field.
-	report.DefaultPayload = reportDescPayload.Default.([]uint8)
 	// reportDescCreatedAt is the schema descriptor for created_at field.
-	reportDescCreatedAt := reportFields[3].Descriptor()
+	reportDescCreatedAt := reportMixinFields0[1].Descriptor()
 	// report.DefaultCreatedAt holds the default value on creation for the created_at field.
 	report.DefaultCreatedAt = reportDescCreatedAt.Default.(func() time.Time)
+	// reportDescUpdatedAt is the schema descriptor for updated_at field.
+	reportDescUpdatedAt := reportMixinFields0[2].Descriptor()
+	// report.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	report.DefaultUpdatedAt = reportDescUpdatedAt.Default.(func() time.Time)
+	// report.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	report.UpdateDefaultUpdatedAt = reportDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// reportDescPayload is the schema descriptor for payload field.
+	reportDescPayload := reportFields[1].Descriptor()
+	// report.DefaultPayload holds the default value on creation for the payload field.
+	report.DefaultPayload = reportDescPayload.Default.([]uint8)
 	// reportDescID is the schema descriptor for id field.
-	reportDescID := reportFields[0].Descriptor()
+	reportDescID := reportMixinFields0[0].Descriptor()
 	// report.DefaultID holds the default value on creation for the id field.
 	report.DefaultID = reportDescID.Default.(func() uuid.UUID)
+	reportcategoryMixin := schema.ReportCategory{}.Mixin()
+	reportcategoryMixinFields0 := reportcategoryMixin[0].Fields()
+	_ = reportcategoryMixinFields0
 	reportcategoryFields := schema.ReportCategory{}.Fields()
 	_ = reportcategoryFields
+	// reportcategoryDescCreatedAt is the schema descriptor for created_at field.
+	reportcategoryDescCreatedAt := reportcategoryMixinFields0[1].Descriptor()
+	// reportcategory.DefaultCreatedAt holds the default value on creation for the created_at field.
+	reportcategory.DefaultCreatedAt = reportcategoryDescCreatedAt.Default.(func() time.Time)
+	// reportcategoryDescUpdatedAt is the schema descriptor for updated_at field.
+	reportcategoryDescUpdatedAt := reportcategoryMixinFields0[2].Descriptor()
+	// reportcategory.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	reportcategory.DefaultUpdatedAt = reportcategoryDescUpdatedAt.Default.(func() time.Time)
+	// reportcategory.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	reportcategory.UpdateDefaultUpdatedAt = reportcategoryDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// reportcategoryDescName is the schema descriptor for name field.
-	reportcategoryDescName := reportcategoryFields[1].Descriptor()
+	reportcategoryDescName := reportcategoryFields[0].Descriptor()
 	// reportcategory.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	reportcategory.NameValidator = reportcategoryDescName.Validators[0].(func(string) error)
 	// reportcategoryDescDescription is the schema descriptor for description field.
-	reportcategoryDescDescription := reportcategoryFields[2].Descriptor()
+	reportcategoryDescDescription := reportcategoryFields[1].Descriptor()
 	// reportcategory.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	reportcategory.DescriptionValidator = reportcategoryDescDescription.Validators[0].(func(string) error)
 	// reportcategoryDescID is the schema descriptor for id field.
-	reportcategoryDescID := reportcategoryFields[0].Descriptor()
+	reportcategoryDescID := reportcategoryMixinFields0[0].Descriptor()
 	// reportcategory.DefaultID holds the default value on creation for the id field.
 	reportcategory.DefaultID = reportcategoryDescID.Default.(func() uuid.UUID)
+	reviewMixin := schema.Review{}.Mixin()
+	reviewMixinFields0 := reviewMixin[0].Fields()
+	_ = reviewMixinFields0
 	reviewFields := schema.Review{}.Fields()
 	_ = reviewFields
+	// reviewDescCreatedAt is the schema descriptor for created_at field.
+	reviewDescCreatedAt := reviewMixinFields0[1].Descriptor()
+	// review.DefaultCreatedAt holds the default value on creation for the created_at field.
+	review.DefaultCreatedAt = reviewDescCreatedAt.Default.(func() time.Time)
+	// reviewDescUpdatedAt is the schema descriptor for updated_at field.
+	reviewDescUpdatedAt := reviewMixinFields0[2].Descriptor()
+	// review.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	review.DefaultUpdatedAt = reviewDescUpdatedAt.Default.(func() time.Time)
+	// review.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	review.UpdateDefaultUpdatedAt = reviewDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// reviewDescReportSummary is the schema descriptor for report_summary field.
-	reviewDescReportSummary := reviewFields[1].Descriptor()
+	reviewDescReportSummary := reviewFields[0].Descriptor()
 	// review.ReportSummaryValidator is a validator for the "report_summary" field. It is called by the builders before save.
 	review.ReportSummaryValidator = reviewDescReportSummary.Validators[0].(func(string) error)
 	// reviewDescReviewSummary is the schema descriptor for review_summary field.
-	reviewDescReviewSummary := reviewFields[2].Descriptor()
+	reviewDescReviewSummary := reviewFields[1].Descriptor()
 	// review.ReviewSummaryValidator is a validator for the "review_summary" field. It is called by the builders before save.
 	review.ReviewSummaryValidator = reviewDescReviewSummary.Validators[0].(func(string) error)
 	// reviewDescID is the schema descriptor for id field.
-	reviewDescID := reviewFields[0].Descriptor()
+	reviewDescID := reviewMixinFields0[0].Descriptor()
 	// review.DefaultID holds the default value on creation for the id field.
 	review.DefaultID = reviewDescID.Default.(func() uuid.UUID)
 }

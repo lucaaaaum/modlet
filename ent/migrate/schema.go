@@ -11,15 +11,17 @@ var (
 	// AiModelsColumns holds the columns for the "ai_models" table.
 	AiModelsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "provider", Type: field.TypeEnum, Enums: []string{"openai", "anthropic", "google", "ollama", "custom"}},
-		{Name: "model", Type: field.TypeString},
-		{Name: "model_tag", Type: field.TypeString, Nullable: true},
+		{Name: "model", Type: field.TypeString, Size: 100},
+		{Name: "model_tag", Type: field.TypeString, Nullable: true, Size: 100},
 		{Name: "version", Type: field.TypeInt, Default: 1},
-		{Name: "name", Type: field.TypeString},
-		{Name: "description", Type: field.TypeString, Nullable: true},
-		{Name: "url", Type: field.TypeString, Nullable: true},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "url", Type: field.TypeString, Nullable: true, Size: 200},
 		{Name: "supports_mcp", Type: field.TypeBool, Default: false},
-		{Name: "api_key", Type: field.TypeString, Nullable: true},
+		{Name: "api_key", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
 	}
 	// AiModelsTable holds the schema information for the "ai_models" table.
@@ -31,6 +33,8 @@ var (
 	// McpServersColumns holds the columns for the "mcp_servers" table.
 	McpServersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "name", Type: field.TypeString, Unique: true, Size: 100},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "url", Type: field.TypeString, Unique: true, Size: 200},
@@ -45,6 +49,8 @@ var (
 	// McpToolsColumns holds the columns for the "mcp_tools" table.
 	McpToolsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "name", Type: field.TypeString, Unique: true, Size: 250},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "version", Type: field.TypeString, Size: 50},
@@ -58,16 +64,17 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "mcp_tools_mcp_servers_mcp_server",
-				Columns:    []*schema.Column{McpToolsColumns[4]},
+				Columns:    []*schema.Column{McpToolsColumns[6]},
 				RefColumns: []*schema.Column{McpServersColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Cascade,
 			},
 		},
 	}
 	// McpToolCallsColumns holds the columns for the "mcp_tool_calls" table.
 	McpToolCallsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "timestamp", Type: field.TypeTime},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "mcp_tool_call_mcp_tool", Type: field.TypeUUID},
 	}
 	// McpToolCallsTable holds the schema information for the "mcp_tool_calls" table.
@@ -78,18 +85,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "mcp_tool_calls_mcp_tools_mcp_tool",
-				Columns:    []*schema.Column{McpToolCallsColumns[2]},
+				Columns:    []*schema.Column{McpToolCallsColumns[3]},
 				RefColumns: []*schema.Column{McpToolsColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Cascade,
 			},
 		},
 	}
 	// ReportsColumns holds the columns for the "reports" table.
 	ReportsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "severity", Type: field.TypeEnum, Enums: []string{"low", "medium", "high", "extreme"}, Default: "medium"},
 		{Name: "payload", Type: field.TypeJSON},
-		{Name: "created_at", Type: field.TypeTime},
 		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "resolved", "canceled"}, Default: "pending"},
@@ -104,21 +112,23 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "reports_report_categories_category",
-				Columns:    []*schema.Column{ReportsColumns[7]},
+				Columns:    []*schema.Column{ReportsColumns[8]},
 				RefColumns: []*schema.Column{ReportCategoriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "reports_ai_models_ai_model",
-				Columns:    []*schema.Column{ReportsColumns[8]},
+				Columns:    []*schema.Column{ReportsColumns[9]},
 				RefColumns: []*schema.Column{AiModelsColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Restrict,
 			},
 		},
 	}
 	// ReportCategoriesColumns holds the columns for the "report_categories" table.
 	ReportCategoriesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "name", Type: field.TypeString, Unique: true, Size: 100},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
 	}
@@ -131,6 +141,8 @@ var (
 	// ReviewsColumns holds the columns for the "reviews" table.
 	ReviewsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "report_summary", Type: field.TypeString, Size: 500},
 		{Name: "review_summary", Type: field.TypeString, Size: 500},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"inconclusive", "positive", "negative"}, Default: "inconclusive"},
@@ -145,15 +157,15 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "reviews_reports_reviews",
-				Columns:    []*schema.Column{ReviewsColumns[4]},
+				Columns:    []*schema.Column{ReviewsColumns[6]},
 				RefColumns: []*schema.Column{ReportsColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "reviews_ai_models_ai_model",
-				Columns:    []*schema.Column{ReviewsColumns[5]},
+				Columns:    []*schema.Column{ReviewsColumns[7]},
 				RefColumns: []*schema.Column{AiModelsColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Restrict,
 			},
 		},
 	}

@@ -336,12 +336,12 @@ func (_q *MCPServerQuery) WithMcpTool(opts ...func(*MCPToolQuery)) *MCPServerQue
 // Example:
 //
 //	var v []struct {
-//		Name string `json:"name,omitempty"`
+//		CreatedAt time.Time `json:"created_at,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.MCPServer.Query().
-//		GroupBy(mcpserver.FieldName).
+//		GroupBy(mcpserver.FieldCreatedAt).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *MCPServerQuery) GroupBy(field string, fields ...string) *MCPServerGroupBy {
@@ -359,11 +359,11 @@ func (_q *MCPServerQuery) GroupBy(field string, fields ...string) *MCPServerGrou
 // Example:
 //
 //	var v []struct {
-//		Name string `json:"name,omitempty"`
+//		CreatedAt time.Time `json:"created_at,omitempty"`
 //	}
 //
 //	client.MCPServer.Query().
-//		Select(mcpserver.FieldName).
+//		Select(mcpserver.FieldCreatedAt).
 //		Scan(ctx, &v)
 func (_q *MCPServerQuery) Select(fields ...string) *MCPServerSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

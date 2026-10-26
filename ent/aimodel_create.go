@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"modlet/ent/aimodel"
+	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
@@ -18,6 +19,34 @@ type AIModelCreate struct {
 	config
 	mutation *AIModelMutation
 	hooks    []Hook
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (_c *AIModelCreate) SetCreatedAt(v time.Time) *AIModelCreate {
+	_c.mutation.SetCreatedAt(v)
+	return _c
+}
+
+// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
+func (_c *AIModelCreate) SetNillableCreatedAt(v *time.Time) *AIModelCreate {
+	if v != nil {
+		_c.SetCreatedAt(*v)
+	}
+	return _c
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (_c *AIModelCreate) SetUpdatedAt(v time.Time) *AIModelCreate {
+	_c.mutation.SetUpdatedAt(v)
+	return _c
+}
+
+// SetNillableUpdatedAt sets the "updated_at" field if the given value is not nil.
+func (_c *AIModelCreate) SetNillableUpdatedAt(v *time.Time) *AIModelCreate {
+	if v != nil {
+		_c.SetUpdatedAt(*v)
+	}
+	return _c
 }
 
 // SetProvider sets the "provider" field.
@@ -185,6 +214,14 @@ func (_c *AIModelCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *AIModelCreate) defaults() {
+	if _, ok := _c.mutation.CreatedAt(); !ok {
+		v := aimodel.DefaultCreatedAt()
+		_c.mutation.SetCreatedAt(v)
+	}
+	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		v := aimodel.DefaultUpdatedAt()
+		_c.mutation.SetUpdatedAt(v)
+	}
 	if _, ok := _c.mutation.Version(); !ok {
 		v := aimodel.DefaultVersion
 		_c.mutation.SetVersion(v)
@@ -205,6 +242,12 @@ func (_c *AIModelCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *AIModelCreate) check() error {
+	if _, ok := _c.mutation.CreatedAt(); !ok {
+		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "AIModel.created_at"`)}
+	}
+	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "AIModel.updated_at"`)}
+	}
 	if _, ok := _c.mutation.Provider(); !ok {
 		return &ValidationError{Name: "provider", err: errors.New(`ent: missing required field "AIModel.provider"`)}
 	}
@@ -221,6 +264,11 @@ func (_c *AIModelCreate) check() error {
 			return &ValidationError{Name: "model", err: fmt.Errorf(`ent: validator failed for field "AIModel.model": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.ModelTag(); ok {
+		if err := aimodel.ModelTagValidator(v); err != nil {
+			return &ValidationError{Name: "model_tag", err: fmt.Errorf(`ent: validator failed for field "AIModel.model_tag": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Version(); !ok {
 		return &ValidationError{Name: "version", err: errors.New(`ent: missing required field "AIModel.version"`)}
 	}
@@ -232,8 +280,23 @@ func (_c *AIModelCreate) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "AIModel.name": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.Description(); ok {
+		if err := aimodel.DescriptionValidator(v); err != nil {
+			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "AIModel.description": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.URL(); ok {
+		if err := aimodel.URLValidator(v); err != nil {
+			return &ValidationError{Name: "url", err: fmt.Errorf(`ent: validator failed for field "AIModel.url": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.SupportsMcp(); !ok {
 		return &ValidationError{Name: "supports_mcp", err: errors.New(`ent: missing required field "AIModel.supports_mcp"`)}
+	}
+	if v, ok := _c.mutation.APIKey(); ok {
+		if err := aimodel.APIKeyValidator(v); err != nil {
+			return &ValidationError{Name: "api_key", err: fmt.Errorf(`ent: validator failed for field "AIModel.api_key": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "AIModel.status"`)}
@@ -277,6 +340,14 @@ func (_c *AIModelCreate) createSpec() (*AIModel, *sqlgraph.CreateSpec) {
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
+	}
+	if value, ok := _c.mutation.CreatedAt(); ok {
+		_spec.SetField(aimodel.FieldCreatedAt, field.TypeTime, value)
+		_node.CreatedAt = value
+	}
+	if value, ok := _c.mutation.UpdatedAt(); ok {
+		_spec.SetField(aimodel.FieldUpdatedAt, field.TypeTime, value)
+		_node.UpdatedAt = value
 	}
 	if value, ok := _c.mutation.Provider(); ok {
 		_spec.SetField(aimodel.FieldProvider, field.TypeEnum, value)

@@ -10,6 +10,7 @@ import (
 	"modlet/ent/mcptool"
 	"modlet/ent/predicate"
 	"modlet/ent/report"
+	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -27,6 +28,12 @@ type MCPServerUpdate struct {
 // Where appends a list predicates to the MCPServerUpdate builder.
 func (_u *MCPServerUpdate) Where(ps ...predicate.MCPServer) *MCPServerUpdate {
 	_u.mutation.Where(ps...)
+	return _u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (_u *MCPServerUpdate) SetUpdatedAt(v time.Time) *MCPServerUpdate {
+	_u.mutation.SetUpdatedAt(v)
 	return _u
 }
 
@@ -171,6 +178,7 @@ func (_u *MCPServerUpdate) RemoveMcpTool(v ...*MCPTool) *MCPServerUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *MCPServerUpdate) Save(ctx context.Context) (int, error) {
+	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -193,6 +201,14 @@ func (_u *MCPServerUpdate) Exec(ctx context.Context) error {
 func (_u *MCPServerUpdate) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
+	}
+}
+
+// defaults sets the default values of the builder before save.
+func (_u *MCPServerUpdate) defaults() {
+	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		v := mcpserver.UpdateDefaultUpdatedAt()
+		_u.mutation.SetUpdatedAt(v)
 	}
 }
 
@@ -232,6 +248,9 @@ func (_u *MCPServerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.UpdatedAt(); ok {
+		_spec.SetField(mcpserver.FieldUpdatedAt, field.TypeTime, value)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(mcpserver.FieldName, field.TypeString, value)
@@ -356,6 +375,12 @@ type MCPServerUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *MCPServerMutation
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (_u *MCPServerUpdateOne) SetUpdatedAt(v time.Time) *MCPServerUpdateOne {
+	_u.mutation.SetUpdatedAt(v)
+	return _u
 }
 
 // SetName sets the "name" field.
@@ -512,6 +537,7 @@ func (_u *MCPServerUpdateOne) Select(field string, fields ...string) *MCPServerU
 
 // Save executes the query and returns the updated MCPServer entity.
 func (_u *MCPServerUpdateOne) Save(ctx context.Context) (*MCPServer, error) {
+	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -534,6 +560,14 @@ func (_u *MCPServerUpdateOne) Exec(ctx context.Context) error {
 func (_u *MCPServerUpdateOne) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
+	}
+}
+
+// defaults sets the default values of the builder before save.
+func (_u *MCPServerUpdateOne) defaults() {
+	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		v := mcpserver.UpdateDefaultUpdatedAt()
+		_u.mutation.SetUpdatedAt(v)
 	}
 }
 
@@ -590,6 +624,9 @@ func (_u *MCPServerUpdateOne) sqlSave(ctx context.Context) (_node *MCPServer, er
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.UpdatedAt(); ok {
+		_spec.SetField(mcpserver.FieldUpdatedAt, field.TypeTime, value)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(mcpserver.FieldName, field.TypeString, value)

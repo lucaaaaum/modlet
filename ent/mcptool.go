@@ -7,6 +7,7 @@ import (
 	"modlet/ent/mcpserver"
 	"modlet/ent/mcptool"
 	"strings"
+	"time"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
@@ -18,6 +19,10 @@ type MCPTool struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
+	// CreatedAt holds the value of the "created_at" field.
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	// UpdatedAt holds the value of the "updated_at" field.
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// Name holds the value of the "name" field.
 	Name string `json:"name,omitempty"`
 	// Description holds the value of the "description" field.
@@ -69,6 +74,8 @@ func (*MCPTool) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case mcptool.FieldName, mcptool.FieldDescription, mcptool.FieldVersion:
 			values[i] = new(sql.NullString)
+		case mcptool.FieldCreatedAt, mcptool.FieldUpdatedAt:
+			values[i] = new(sql.NullTime)
 		case mcptool.FieldID:
 			values[i] = new(uuid.UUID)
 		case mcptool.ForeignKeys[0]: // mcp_tool_mcp_server
@@ -93,6 +100,18 @@ func (_m *MCPTool) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.ID = *value
+			}
+		case mcptool.FieldCreatedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field created_at", values[i])
+			} else if value.Valid {
+				_m.CreatedAt = value.Time
+			}
+		case mcptool.FieldUpdatedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
+			} else if value.Valid {
+				_m.UpdatedAt = value.Time
 			}
 		case mcptool.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -165,6 +184,12 @@ func (_m *MCPTool) String() string {
 	var builder strings.Builder
 	builder.WriteString("MCPTool(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
+	builder.WriteString("created_at=")
+	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("updated_at=")
+	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
 	builder.WriteString(", ")

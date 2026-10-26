@@ -25,6 +25,34 @@ type ReportCreate struct {
 	hooks    []Hook
 }
 
+// SetCreatedAt sets the "created_at" field.
+func (_c *ReportCreate) SetCreatedAt(v time.Time) *ReportCreate {
+	_c.mutation.SetCreatedAt(v)
+	return _c
+}
+
+// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
+func (_c *ReportCreate) SetNillableCreatedAt(v *time.Time) *ReportCreate {
+	if v != nil {
+		_c.SetCreatedAt(*v)
+	}
+	return _c
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (_c *ReportCreate) SetUpdatedAt(v time.Time) *ReportCreate {
+	_c.mutation.SetUpdatedAt(v)
+	return _c
+}
+
+// SetNillableUpdatedAt sets the "updated_at" field if the given value is not nil.
+func (_c *ReportCreate) SetNillableUpdatedAt(v *time.Time) *ReportCreate {
+	if v != nil {
+		_c.SetUpdatedAt(*v)
+	}
+	return _c
+}
+
 // SetSeverity sets the "severity" field.
 func (_c *ReportCreate) SetSeverity(v report.Severity) *ReportCreate {
 	_c.mutation.SetSeverity(v)
@@ -42,20 +70,6 @@ func (_c *ReportCreate) SetNillableSeverity(v *report.Severity) *ReportCreate {
 // SetPayload sets the "payload" field.
 func (_c *ReportCreate) SetPayload(v []uint8) *ReportCreate {
 	_c.mutation.SetPayload(v)
-	return _c
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (_c *ReportCreate) SetCreatedAt(v time.Time) *ReportCreate {
-	_c.mutation.SetCreatedAt(v)
-	return _c
-}
-
-// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
-func (_c *ReportCreate) SetNillableCreatedAt(v *time.Time) *ReportCreate {
-	if v != nil {
-		_c.SetCreatedAt(*v)
-	}
 	return _c
 }
 
@@ -210,6 +224,14 @@ func (_c *ReportCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *ReportCreate) defaults() {
+	if _, ok := _c.mutation.CreatedAt(); !ok {
+		v := report.DefaultCreatedAt()
+		_c.mutation.SetCreatedAt(v)
+	}
+	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		v := report.DefaultUpdatedAt()
+		_c.mutation.SetUpdatedAt(v)
+	}
 	if _, ok := _c.mutation.Severity(); !ok {
 		v := report.DefaultSeverity
 		_c.mutation.SetSeverity(v)
@@ -217,10 +239,6 @@ func (_c *ReportCreate) defaults() {
 	if _, ok := _c.mutation.Payload(); !ok {
 		v := report.DefaultPayload
 		_c.mutation.SetPayload(v)
-	}
-	if _, ok := _c.mutation.CreatedAt(); !ok {
-		v := report.DefaultCreatedAt()
-		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := report.DefaultStatus
@@ -234,6 +252,12 @@ func (_c *ReportCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *ReportCreate) check() error {
+	if _, ok := _c.mutation.CreatedAt(); !ok {
+		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Report.created_at"`)}
+	}
+	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Report.updated_at"`)}
+	}
 	if _, ok := _c.mutation.Severity(); !ok {
 		return &ValidationError{Name: "severity", err: errors.New(`ent: missing required field "Report.severity"`)}
 	}
@@ -244,9 +268,6 @@ func (_c *ReportCreate) check() error {
 	}
 	if _, ok := _c.mutation.Payload(); !ok {
 		return &ValidationError{Name: "payload", err: errors.New(`ent: missing required field "Report.payload"`)}
-	}
-	if _, ok := _c.mutation.CreatedAt(); !ok {
-		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Report.created_at"`)}
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Report.status"`)}
@@ -294,6 +315,14 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
+	if value, ok := _c.mutation.CreatedAt(); ok {
+		_spec.SetField(report.FieldCreatedAt, field.TypeTime, value)
+		_node.CreatedAt = value
+	}
+	if value, ok := _c.mutation.UpdatedAt(); ok {
+		_spec.SetField(report.FieldUpdatedAt, field.TypeTime, value)
+		_node.UpdatedAt = value
+	}
 	if value, ok := _c.mutation.Severity(); ok {
 		_spec.SetField(report.FieldSeverity, field.TypeEnum, value)
 		_node.Severity = value
@@ -301,10 +330,6 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Payload(); ok {
 		_spec.SetField(report.FieldPayload, field.TypeJSON, value)
 		_node.Payload = value
-	}
-	if value, ok := _c.mutation.CreatedAt(); ok {
-		_spec.SetField(report.FieldCreatedAt, field.TypeTime, value)
-		_node.CreatedAt = value
 	}
 	if value, ok := _c.mutation.ReviewedAt(); ok {
 		_spec.SetField(report.FieldReviewedAt, field.TypeTime, value)

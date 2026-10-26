@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"modlet/ent/aimodel"
 	"strings"
+	"time"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
@@ -17,6 +18,10 @@ type AIModel struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
+	// CreatedAt holds the value of the "created_at" field.
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	// UpdatedAt holds the value of the "updated_at" field.
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// Provider holds the value of the "provider" field.
 	Provider aimodel.Provider `json:"provider,omitempty"`
 	// Model holds the value of the "model" field.
@@ -34,7 +39,7 @@ type AIModel struct {
 	// SupportsMcp holds the value of the "supports_mcp" field.
 	SupportsMcp bool `json:"supports_mcp,omitempty"`
 	// APIKey holds the value of the "api_key" field.
-	APIKey string `json:"api_key,omitempty"`
+	APIKey string `json:"-"`
 	// Status holds the value of the "status" field.
 	Status       aimodel.Status `json:"status,omitempty"`
 	selectValues sql.SelectValues
@@ -51,6 +56,8 @@ func (*AIModel) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case aimodel.FieldProvider, aimodel.FieldModel, aimodel.FieldModelTag, aimodel.FieldName, aimodel.FieldDescription, aimodel.FieldURL, aimodel.FieldAPIKey, aimodel.FieldStatus:
 			values[i] = new(sql.NullString)
+		case aimodel.FieldCreatedAt, aimodel.FieldUpdatedAt:
+			values[i] = new(sql.NullTime)
 		case aimodel.FieldID:
 			values[i] = new(uuid.UUID)
 		default:
@@ -73,6 +80,18 @@ func (_m *AIModel) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.ID = *value
+			}
+		case aimodel.FieldCreatedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field created_at", values[i])
+			} else if value.Valid {
+				_m.CreatedAt = value.Time
+			}
+		case aimodel.FieldUpdatedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
+			} else if value.Valid {
+				_m.UpdatedAt = value.Time
 			}
 		case aimodel.FieldProvider:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -170,6 +189,12 @@ func (_m *AIModel) String() string {
 	var builder strings.Builder
 	builder.WriteString("AIModel(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
+	builder.WriteString("created_at=")
+	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("updated_at=")
+	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
 	builder.WriteString("provider=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Provider))
 	builder.WriteString(", ")
@@ -194,8 +219,7 @@ func (_m *AIModel) String() string {
 	builder.WriteString("supports_mcp=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SupportsMcp))
 	builder.WriteString(", ")
-	builder.WriteString("api_key=")
-	builder.WriteString(_m.APIKey)
+	builder.WriteString("api_key=<sensitive>")
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))

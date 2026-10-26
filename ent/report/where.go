@@ -61,6 +61,11 @@ func CreatedAt(v time.Time) predicate.Report {
 	return predicate.Report(sql.FieldEQ(FieldCreatedAt, v))
 }
 
+// UpdatedAt applies equality check predicate on the "updated_at" field. It's identical to UpdatedAtEQ.
+func UpdatedAt(v time.Time) predicate.Report {
+	return predicate.Report(sql.FieldEQ(FieldUpdatedAt, v))
+}
+
 // ReviewedAt applies equality check predicate on the "reviewed_at" field. It's identical to ReviewedAtEQ.
 func ReviewedAt(v time.Time) predicate.Report {
 	return predicate.Report(sql.FieldEQ(FieldReviewedAt, v))
@@ -69,26 +74,6 @@ func ReviewedAt(v time.Time) predicate.Report {
 // ResolvedAt applies equality check predicate on the "resolved_at" field. It's identical to ResolvedAtEQ.
 func ResolvedAt(v time.Time) predicate.Report {
 	return predicate.Report(sql.FieldEQ(FieldResolvedAt, v))
-}
-
-// SeverityEQ applies the EQ predicate on the "severity" field.
-func SeverityEQ(v Severity) predicate.Report {
-	return predicate.Report(sql.FieldEQ(FieldSeverity, v))
-}
-
-// SeverityNEQ applies the NEQ predicate on the "severity" field.
-func SeverityNEQ(v Severity) predicate.Report {
-	return predicate.Report(sql.FieldNEQ(FieldSeverity, v))
-}
-
-// SeverityIn applies the In predicate on the "severity" field.
-func SeverityIn(vs ...Severity) predicate.Report {
-	return predicate.Report(sql.FieldIn(FieldSeverity, vs...))
-}
-
-// SeverityNotIn applies the NotIn predicate on the "severity" field.
-func SeverityNotIn(vs ...Severity) predicate.Report {
-	return predicate.Report(sql.FieldNotIn(FieldSeverity, vs...))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -129,6 +114,66 @@ func CreatedAtLT(v time.Time) predicate.Report {
 // CreatedAtLTE applies the LTE predicate on the "created_at" field.
 func CreatedAtLTE(v time.Time) predicate.Report {
 	return predicate.Report(sql.FieldLTE(FieldCreatedAt, v))
+}
+
+// UpdatedAtEQ applies the EQ predicate on the "updated_at" field.
+func UpdatedAtEQ(v time.Time) predicate.Report {
+	return predicate.Report(sql.FieldEQ(FieldUpdatedAt, v))
+}
+
+// UpdatedAtNEQ applies the NEQ predicate on the "updated_at" field.
+func UpdatedAtNEQ(v time.Time) predicate.Report {
+	return predicate.Report(sql.FieldNEQ(FieldUpdatedAt, v))
+}
+
+// UpdatedAtIn applies the In predicate on the "updated_at" field.
+func UpdatedAtIn(vs ...time.Time) predicate.Report {
+	return predicate.Report(sql.FieldIn(FieldUpdatedAt, vs...))
+}
+
+// UpdatedAtNotIn applies the NotIn predicate on the "updated_at" field.
+func UpdatedAtNotIn(vs ...time.Time) predicate.Report {
+	return predicate.Report(sql.FieldNotIn(FieldUpdatedAt, vs...))
+}
+
+// UpdatedAtGT applies the GT predicate on the "updated_at" field.
+func UpdatedAtGT(v time.Time) predicate.Report {
+	return predicate.Report(sql.FieldGT(FieldUpdatedAt, v))
+}
+
+// UpdatedAtGTE applies the GTE predicate on the "updated_at" field.
+func UpdatedAtGTE(v time.Time) predicate.Report {
+	return predicate.Report(sql.FieldGTE(FieldUpdatedAt, v))
+}
+
+// UpdatedAtLT applies the LT predicate on the "updated_at" field.
+func UpdatedAtLT(v time.Time) predicate.Report {
+	return predicate.Report(sql.FieldLT(FieldUpdatedAt, v))
+}
+
+// UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
+func UpdatedAtLTE(v time.Time) predicate.Report {
+	return predicate.Report(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// SeverityEQ applies the EQ predicate on the "severity" field.
+func SeverityEQ(v Severity) predicate.Report {
+	return predicate.Report(sql.FieldEQ(FieldSeverity, v))
+}
+
+// SeverityNEQ applies the NEQ predicate on the "severity" field.
+func SeverityNEQ(v Severity) predicate.Report {
+	return predicate.Report(sql.FieldNEQ(FieldSeverity, v))
+}
+
+// SeverityIn applies the In predicate on the "severity" field.
+func SeverityIn(vs ...Severity) predicate.Report {
+	return predicate.Report(sql.FieldIn(FieldSeverity, vs...))
+}
+
+// SeverityNotIn applies the NotIn predicate on the "severity" field.
+func SeverityNotIn(vs ...Severity) predicate.Report {
+	return predicate.Report(sql.FieldNotIn(FieldSeverity, vs...))
 }
 
 // ReviewedAtEQ applies the EQ predicate on the "reviewed_at" field.

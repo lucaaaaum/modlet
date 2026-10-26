@@ -9,6 +9,7 @@ import (
 	"modlet/ent/aimodel"
 	"modlet/ent/report"
 	"modlet/ent/review"
+	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
@@ -20,6 +21,34 @@ type ReviewCreate struct {
 	config
 	mutation *ReviewMutation
 	hooks    []Hook
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (_c *ReviewCreate) SetCreatedAt(v time.Time) *ReviewCreate {
+	_c.mutation.SetCreatedAt(v)
+	return _c
+}
+
+// SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
+func (_c *ReviewCreate) SetNillableCreatedAt(v *time.Time) *ReviewCreate {
+	if v != nil {
+		_c.SetCreatedAt(*v)
+	}
+	return _c
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (_c *ReviewCreate) SetUpdatedAt(v time.Time) *ReviewCreate {
+	_c.mutation.SetUpdatedAt(v)
+	return _c
+}
+
+// SetNillableUpdatedAt sets the "updated_at" field if the given value is not nil.
+func (_c *ReviewCreate) SetNillableUpdatedAt(v *time.Time) *ReviewCreate {
+	if v != nil {
+		_c.SetUpdatedAt(*v)
+	}
+	return _c
 }
 
 // SetReportSummary sets the "report_summary" field.
@@ -119,6 +148,14 @@ func (_c *ReviewCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *ReviewCreate) defaults() {
+	if _, ok := _c.mutation.CreatedAt(); !ok {
+		v := review.DefaultCreatedAt()
+		_c.mutation.SetCreatedAt(v)
+	}
+	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		v := review.DefaultUpdatedAt()
+		_c.mutation.SetUpdatedAt(v)
+	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := review.DefaultStatus
 		_c.mutation.SetStatus(v)
@@ -131,6 +168,12 @@ func (_c *ReviewCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *ReviewCreate) check() error {
+	if _, ok := _c.mutation.CreatedAt(); !ok {
+		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Review.created_at"`)}
+	}
+	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Review.updated_at"`)}
+	}
 	if _, ok := _c.mutation.ReportSummary(); !ok {
 		return &ValidationError{Name: "report_summary", err: errors.New(`ent: missing required field "Review.report_summary"`)}
 	}
@@ -195,6 +238,14 @@ func (_c *ReviewCreate) createSpec() (*Review, *sqlgraph.CreateSpec) {
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
+	}
+	if value, ok := _c.mutation.CreatedAt(); ok {
+		_spec.SetField(review.FieldCreatedAt, field.TypeTime, value)
+		_node.CreatedAt = value
+	}
+	if value, ok := _c.mutation.UpdatedAt(); ok {
+		_spec.SetField(review.FieldUpdatedAt, field.TypeTime, value)
+		_node.UpdatedAt = value
 	}
 	if value, ok := _c.mutation.ReportSummary(); ok {
 		_spec.SetField(review.FieldReportSummary, field.TypeString, value)

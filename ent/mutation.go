@@ -46,6 +46,8 @@ type AIModelMutation struct {
 	op            Op
 	typ           string
 	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
 	provider      *aimodel.Provider
 	model         *string
 	model_tag     *string
@@ -165,6 +167,78 @@ func (m *AIModelMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 	default:
 		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
 	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *AIModelMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *AIModelMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the AIModel entity.
+// If the AIModel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AIModelMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *AIModelMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *AIModelMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *AIModelMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the AIModel entity.
+// If the AIModel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AIModelMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *AIModelMutation) ResetUpdatedAt() {
+	m.updated_at = nil
 }
 
 // SetProvider sets the "provider" field.
@@ -633,7 +707,13 @@ func (m *AIModelMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AIModelMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 12)
+	if m.created_at != nil {
+		fields = append(fields, aimodel.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, aimodel.FieldUpdatedAt)
+	}
 	if m.provider != nil {
 		fields = append(fields, aimodel.FieldProvider)
 	}
@@ -672,6 +752,10 @@ func (m *AIModelMutation) Fields() []string {
 // schema.
 func (m *AIModelMutation) Field(name string) (ent.Value, bool) {
 	switch name {
+	case aimodel.FieldCreatedAt:
+		return m.CreatedAt()
+	case aimodel.FieldUpdatedAt:
+		return m.UpdatedAt()
 	case aimodel.FieldProvider:
 		return m.Provider()
 	case aimodel.FieldModel:
@@ -701,6 +785,10 @@ func (m *AIModelMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *AIModelMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
+	case aimodel.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case aimodel.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
 	case aimodel.FieldProvider:
 		return m.OldProvider(ctx)
 	case aimodel.FieldModel:
@@ -730,6 +818,20 @@ func (m *AIModelMutation) OldField(ctx context.Context, name string) (ent.Value,
 // type.
 func (m *AIModelMutation) SetField(name string, value ent.Value) error {
 	switch name {
+	case aimodel.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case aimodel.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
 	case aimodel.FieldProvider:
 		v, ok := value.(aimodel.Provider)
 		if !ok {
@@ -891,6 +993,12 @@ func (m *AIModelMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *AIModelMutation) ResetField(name string) error {
 	switch name {
+	case aimodel.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case aimodel.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
 	case aimodel.FieldProvider:
 		m.ResetProvider()
 		return nil
@@ -979,6 +1087,8 @@ type MCPServerMutation struct {
 	op              Op
 	typ             string
 	id              *uuid.UUID
+	created_at      *time.Time
+	updated_at      *time.Time
 	name            *string
 	description     *string
 	url             *string
@@ -1097,6 +1207,78 @@ func (m *MCPServerMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 	default:
 		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
 	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *MCPServerMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *MCPServerMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the MCPServer entity.
+// If the MCPServer object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MCPServerMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *MCPServerMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *MCPServerMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *MCPServerMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the MCPServer entity.
+// If the MCPServer object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MCPServerMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *MCPServerMutation) ResetUpdatedAt() {
+	m.updated_at = nil
 }
 
 // SetName sets the "name" field.
@@ -1398,7 +1580,13 @@ func (m *MCPServerMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MCPServerMutation) Fields() []string {
-	fields := make([]string, 0, 4)
+	fields := make([]string, 0, 6)
+	if m.created_at != nil {
+		fields = append(fields, mcpserver.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, mcpserver.FieldUpdatedAt)
+	}
 	if m.name != nil {
 		fields = append(fields, mcpserver.FieldName)
 	}
@@ -1419,6 +1607,10 @@ func (m *MCPServerMutation) Fields() []string {
 // schema.
 func (m *MCPServerMutation) Field(name string) (ent.Value, bool) {
 	switch name {
+	case mcpserver.FieldCreatedAt:
+		return m.CreatedAt()
+	case mcpserver.FieldUpdatedAt:
+		return m.UpdatedAt()
 	case mcpserver.FieldName:
 		return m.Name()
 	case mcpserver.FieldDescription:
@@ -1436,6 +1628,10 @@ func (m *MCPServerMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *MCPServerMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
+	case mcpserver.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case mcpserver.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
 	case mcpserver.FieldName:
 		return m.OldName(ctx)
 	case mcpserver.FieldDescription:
@@ -1453,6 +1649,20 @@ func (m *MCPServerMutation) OldField(ctx context.Context, name string) (ent.Valu
 // type.
 func (m *MCPServerMutation) SetField(name string, value ent.Value) error {
 	switch name {
+	case mcpserver.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case mcpserver.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
 	case mcpserver.FieldName:
 		v, ok := value.(string)
 		if !ok {
@@ -1539,6 +1749,12 @@ func (m *MCPServerMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *MCPServerMutation) ResetField(name string) error {
 	switch name {
+	case mcpserver.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case mcpserver.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
 	case mcpserver.FieldName:
 		m.ResetName()
 		return nil
@@ -1671,6 +1887,8 @@ type MCPToolMutation struct {
 	op                   Op
 	typ                  string
 	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
 	name                 *string
 	description          *string
 	version              *string
@@ -1787,6 +2005,78 @@ func (m *MCPToolMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 	default:
 		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
 	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *MCPToolMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *MCPToolMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the MCPTool entity.
+// If the MCPTool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MCPToolMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *MCPToolMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *MCPToolMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *MCPToolMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the MCPTool entity.
+// If the MCPTool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MCPToolMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *MCPToolMutation) ResetUpdatedAt() {
+	m.updated_at = nil
 }
 
 // SetName sets the "name" field.
@@ -2037,7 +2327,13 @@ func (m *MCPToolMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MCPToolMutation) Fields() []string {
-	fields := make([]string, 0, 3)
+	fields := make([]string, 0, 5)
+	if m.created_at != nil {
+		fields = append(fields, mcptool.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, mcptool.FieldUpdatedAt)
+	}
 	if m.name != nil {
 		fields = append(fields, mcptool.FieldName)
 	}
@@ -2055,6 +2351,10 @@ func (m *MCPToolMutation) Fields() []string {
 // schema.
 func (m *MCPToolMutation) Field(name string) (ent.Value, bool) {
 	switch name {
+	case mcptool.FieldCreatedAt:
+		return m.CreatedAt()
+	case mcptool.FieldUpdatedAt:
+		return m.UpdatedAt()
 	case mcptool.FieldName:
 		return m.Name()
 	case mcptool.FieldDescription:
@@ -2070,6 +2370,10 @@ func (m *MCPToolMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *MCPToolMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
+	case mcptool.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case mcptool.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
 	case mcptool.FieldName:
 		return m.OldName(ctx)
 	case mcptool.FieldDescription:
@@ -2085,6 +2389,20 @@ func (m *MCPToolMutation) OldField(ctx context.Context, name string) (ent.Value,
 // type.
 func (m *MCPToolMutation) SetField(name string, value ent.Value) error {
 	switch name {
+	case mcptool.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case mcptool.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
 	case mcptool.FieldName:
 		v, ok := value.(string)
 		if !ok {
@@ -2164,6 +2482,12 @@ func (m *MCPToolMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *MCPToolMutation) ResetField(name string) error {
 	switch name {
+	case mcptool.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case mcptool.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
 	case mcptool.FieldName:
 		m.ResetName()
 		return nil
@@ -2285,7 +2609,8 @@ type MCPToolCallMutation struct {
 	op              Op
 	typ             string
 	id              *uuid.UUID
-	timestamp       *time.Time
+	created_at      *time.Time
+	updated_at      *time.Time
 	clearedFields   map[string]struct{}
 	mcp_tool        *uuid.UUID
 	clearedmcp_tool bool
@@ -2398,40 +2723,76 @@ func (m *MCPToolCallMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 	}
 }
 
-// SetTimestamp sets the "timestamp" field.
-func (m *MCPToolCallMutation) SetTimestamp(t time.Time) {
-	m.timestamp = &t
+// SetCreatedAt sets the "created_at" field.
+func (m *MCPToolCallMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
 }
 
-// Timestamp returns the value of the "timestamp" field in the mutation.
-func (m *MCPToolCallMutation) Timestamp() (r time.Time, exists bool) {
-	v := m.timestamp
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *MCPToolCallMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldTimestamp returns the old "timestamp" field's value of the MCPToolCall entity.
+// OldCreatedAt returns the old "created_at" field's value of the MCPToolCall entity.
 // If the MCPToolCall object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *MCPToolCallMutation) OldTimestamp(ctx context.Context) (v time.Time, err error) {
+func (m *MCPToolCallMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTimestamp is only allowed on UpdateOne operations")
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTimestamp requires an ID field in the mutation")
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTimestamp: %w", err)
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
 	}
-	return oldValue.Timestamp, nil
+	return oldValue.CreatedAt, nil
 }
 
-// ResetTimestamp resets all changes to the "timestamp" field.
-func (m *MCPToolCallMutation) ResetTimestamp() {
-	m.timestamp = nil
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *MCPToolCallMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *MCPToolCallMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *MCPToolCallMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the MCPToolCall entity.
+// If the MCPToolCall object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MCPToolCallMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *MCPToolCallMutation) ResetUpdatedAt() {
+	m.updated_at = nil
 }
 
 // SetMcpToolID sets the "mcp_tool" edge to the MCPTool entity by id.
@@ -2507,9 +2868,12 @@ func (m *MCPToolCallMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MCPToolCallMutation) Fields() []string {
-	fields := make([]string, 0, 1)
-	if m.timestamp != nil {
-		fields = append(fields, mcptoolcall.FieldTimestamp)
+	fields := make([]string, 0, 2)
+	if m.created_at != nil {
+		fields = append(fields, mcptoolcall.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, mcptoolcall.FieldUpdatedAt)
 	}
 	return fields
 }
@@ -2519,8 +2883,10 @@ func (m *MCPToolCallMutation) Fields() []string {
 // schema.
 func (m *MCPToolCallMutation) Field(name string) (ent.Value, bool) {
 	switch name {
-	case mcptoolcall.FieldTimestamp:
-		return m.Timestamp()
+	case mcptoolcall.FieldCreatedAt:
+		return m.CreatedAt()
+	case mcptoolcall.FieldUpdatedAt:
+		return m.UpdatedAt()
 	}
 	return nil, false
 }
@@ -2530,8 +2896,10 @@ func (m *MCPToolCallMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *MCPToolCallMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case mcptoolcall.FieldTimestamp:
-		return m.OldTimestamp(ctx)
+	case mcptoolcall.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case mcptoolcall.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
 	}
 	return nil, fmt.Errorf("unknown MCPToolCall field %s", name)
 }
@@ -2541,12 +2909,19 @@ func (m *MCPToolCallMutation) OldField(ctx context.Context, name string) (ent.Va
 // type.
 func (m *MCPToolCallMutation) SetField(name string, value ent.Value) error {
 	switch name {
-	case mcptoolcall.FieldTimestamp:
+	case mcptoolcall.FieldCreatedAt:
 		v, ok := value.(time.Time)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetTimestamp(v)
+		m.SetCreatedAt(v)
+		return nil
+	case mcptoolcall.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
 		return nil
 	}
 	return fmt.Errorf("unknown MCPToolCall field %s", name)
@@ -2597,8 +2972,11 @@ func (m *MCPToolCallMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *MCPToolCallMutation) ResetField(name string) error {
 	switch name {
-	case mcptoolcall.FieldTimestamp:
-		m.ResetTimestamp()
+	case mcptoolcall.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case mcptoolcall.FieldUpdatedAt:
+		m.ResetUpdatedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown MCPToolCall field %s", name)
@@ -2684,10 +3062,11 @@ type ReportMutation struct {
 	op                 Op
 	typ                string
 	id                 *uuid.UUID
+	created_at         *time.Time
+	updated_at         *time.Time
 	severity           *report.Severity
 	payload            *[]uint8
 	appendpayload      []uint8
-	created_at         *time.Time
 	reviewed_at        *time.Time
 	resolved_at        *time.Time
 	status             *report.Status
@@ -2811,6 +3190,78 @@ func (m *ReportMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 	}
 }
 
+// SetCreatedAt sets the "created_at" field.
+func (m *ReportMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ReportMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the Report entity.
+// If the Report object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ReportMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ReportMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ReportMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the Report entity.
+// If the Report object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ReportMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
 // SetSeverity sets the "severity" field.
 func (m *ReportMutation) SetSeverity(r report.Severity) {
 	m.severity = &r
@@ -2896,42 +3347,6 @@ func (m *ReportMutation) AppendedPayload() ([]uint8, bool) {
 func (m *ReportMutation) ResetPayload() {
 	m.payload = nil
 	m.appendpayload = nil
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (m *ReportMutation) SetCreatedAt(t time.Time) {
-	m.created_at = &t
-}
-
-// CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *ReportMutation) CreatedAt() (r time.Time, exists bool) {
-	v := m.created_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedAt returns the old "created_at" field's value of the Report entity.
-// If the Report object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReportMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
-	}
-	return oldValue.CreatedAt, nil
-}
-
-// ResetCreatedAt resets all changes to the "created_at" field.
-func (m *ReportMutation) ResetCreatedAt() {
-	m.created_at = nil
 }
 
 // SetReviewedAt sets the "reviewed_at" field.
@@ -3288,15 +3703,18 @@ func (m *ReportMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReportMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 7)
+	if m.created_at != nil {
+		fields = append(fields, report.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, report.FieldUpdatedAt)
+	}
 	if m.severity != nil {
 		fields = append(fields, report.FieldSeverity)
 	}
 	if m.payload != nil {
 		fields = append(fields, report.FieldPayload)
-	}
-	if m.created_at != nil {
-		fields = append(fields, report.FieldCreatedAt)
 	}
 	if m.reviewed_at != nil {
 		fields = append(fields, report.FieldReviewedAt)
@@ -3315,12 +3733,14 @@ func (m *ReportMutation) Fields() []string {
 // schema.
 func (m *ReportMutation) Field(name string) (ent.Value, bool) {
 	switch name {
+	case report.FieldCreatedAt:
+		return m.CreatedAt()
+	case report.FieldUpdatedAt:
+		return m.UpdatedAt()
 	case report.FieldSeverity:
 		return m.Severity()
 	case report.FieldPayload:
 		return m.Payload()
-	case report.FieldCreatedAt:
-		return m.CreatedAt()
 	case report.FieldReviewedAt:
 		return m.ReviewedAt()
 	case report.FieldResolvedAt:
@@ -3336,12 +3756,14 @@ func (m *ReportMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *ReportMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
+	case report.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case report.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
 	case report.FieldSeverity:
 		return m.OldSeverity(ctx)
 	case report.FieldPayload:
 		return m.OldPayload(ctx)
-	case report.FieldCreatedAt:
-		return m.OldCreatedAt(ctx)
 	case report.FieldReviewedAt:
 		return m.OldReviewedAt(ctx)
 	case report.FieldResolvedAt:
@@ -3357,6 +3779,20 @@ func (m *ReportMutation) OldField(ctx context.Context, name string) (ent.Value, 
 // type.
 func (m *ReportMutation) SetField(name string, value ent.Value) error {
 	switch name {
+	case report.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case report.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
 	case report.FieldSeverity:
 		v, ok := value.(report.Severity)
 		if !ok {
@@ -3370,13 +3806,6 @@ func (m *ReportMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetPayload(v)
-		return nil
-	case report.FieldCreatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedAt(v)
 		return nil
 	case report.FieldReviewedAt:
 		v, ok := value.(time.Time)
@@ -3463,14 +3892,17 @@ func (m *ReportMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *ReportMutation) ResetField(name string) error {
 	switch name {
+	case report.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case report.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
 	case report.FieldSeverity:
 		m.ResetSeverity()
 		return nil
 	case report.FieldPayload:
 		m.ResetPayload()
-		return nil
-	case report.FieldCreatedAt:
-		m.ResetCreatedAt()
 		return nil
 	case report.FieldReviewedAt:
 		m.ResetReviewedAt()
@@ -3637,6 +4069,8 @@ type ReportCategoryMutation struct {
 	op            Op
 	typ           string
 	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
 	name          *string
 	description   *string
 	clearedFields map[string]struct{}
@@ -3750,6 +4184,78 @@ func (m *ReportCategoryMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 	default:
 		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
 	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ReportCategoryMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ReportCategoryMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ReportCategory entity.
+// If the ReportCategory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportCategoryMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ReportCategoryMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ReportCategoryMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ReportCategoryMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ReportCategory entity.
+// If the ReportCategory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportCategoryMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ReportCategoryMutation) ResetUpdatedAt() {
+	m.updated_at = nil
 }
 
 // SetName sets the "name" field.
@@ -3925,7 +4431,13 @@ func (m *ReportCategoryMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReportCategoryMutation) Fields() []string {
-	fields := make([]string, 0, 2)
+	fields := make([]string, 0, 4)
+	if m.created_at != nil {
+		fields = append(fields, reportcategory.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, reportcategory.FieldUpdatedAt)
+	}
 	if m.name != nil {
 		fields = append(fields, reportcategory.FieldName)
 	}
@@ -3940,6 +4452,10 @@ func (m *ReportCategoryMutation) Fields() []string {
 // schema.
 func (m *ReportCategoryMutation) Field(name string) (ent.Value, bool) {
 	switch name {
+	case reportcategory.FieldCreatedAt:
+		return m.CreatedAt()
+	case reportcategory.FieldUpdatedAt:
+		return m.UpdatedAt()
 	case reportcategory.FieldName:
 		return m.Name()
 	case reportcategory.FieldDescription:
@@ -3953,6 +4469,10 @@ func (m *ReportCategoryMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *ReportCategoryMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
+	case reportcategory.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case reportcategory.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
 	case reportcategory.FieldName:
 		return m.OldName(ctx)
 	case reportcategory.FieldDescription:
@@ -3966,6 +4486,20 @@ func (m *ReportCategoryMutation) OldField(ctx context.Context, name string) (ent
 // type.
 func (m *ReportCategoryMutation) SetField(name string, value ent.Value) error {
 	switch name {
+	case reportcategory.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case reportcategory.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
 	case reportcategory.FieldName:
 		v, ok := value.(string)
 		if !ok {
@@ -4038,6 +4572,12 @@ func (m *ReportCategoryMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *ReportCategoryMutation) ResetField(name string) error {
 	switch name {
+	case reportcategory.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case reportcategory.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
 	case reportcategory.FieldName:
 		m.ResetName()
 		return nil
@@ -4138,6 +4678,8 @@ type ReviewMutation struct {
 	op              Op
 	typ             string
 	id              *uuid.UUID
+	created_at      *time.Time
+	updated_at      *time.Time
 	report_summary  *string
 	review_summary  *string
 	status          *review.Status
@@ -4253,6 +4795,78 @@ func (m *ReviewMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 	default:
 		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
 	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ReviewMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ReviewMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the Review entity.
+// If the Review object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReviewMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ReviewMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ReviewMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ReviewMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the Review entity.
+// If the Review object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReviewMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ReviewMutation) ResetUpdatedAt() {
+	m.updated_at = nil
 }
 
 // SetReportSummary sets the "report_summary" field.
@@ -4475,7 +5089,13 @@ func (m *ReviewMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReviewMutation) Fields() []string {
-	fields := make([]string, 0, 3)
+	fields := make([]string, 0, 5)
+	if m.created_at != nil {
+		fields = append(fields, review.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, review.FieldUpdatedAt)
+	}
 	if m.report_summary != nil {
 		fields = append(fields, review.FieldReportSummary)
 	}
@@ -4493,6 +5113,10 @@ func (m *ReviewMutation) Fields() []string {
 // schema.
 func (m *ReviewMutation) Field(name string) (ent.Value, bool) {
 	switch name {
+	case review.FieldCreatedAt:
+		return m.CreatedAt()
+	case review.FieldUpdatedAt:
+		return m.UpdatedAt()
 	case review.FieldReportSummary:
 		return m.ReportSummary()
 	case review.FieldReviewSummary:
@@ -4508,6 +5132,10 @@ func (m *ReviewMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *ReviewMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
+	case review.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case review.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
 	case review.FieldReportSummary:
 		return m.OldReportSummary(ctx)
 	case review.FieldReviewSummary:
@@ -4523,6 +5151,20 @@ func (m *ReviewMutation) OldField(ctx context.Context, name string) (ent.Value, 
 // type.
 func (m *ReviewMutation) SetField(name string, value ent.Value) error {
 	switch name {
+	case review.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case review.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
 	case review.FieldReportSummary:
 		v, ok := value.(string)
 		if !ok {
@@ -4593,6 +5235,12 @@ func (m *ReviewMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *ReviewMutation) ResetField(name string) error {
 	switch name {
+	case review.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case review.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
 	case review.FieldReportSummary:
 		m.ResetReportSummary()
 		return nil

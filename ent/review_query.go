@@ -336,12 +336,12 @@ func (_q *ReviewQuery) WithAiModel(opts ...func(*AIModelQuery)) *ReviewQuery {
 // Example:
 //
 //	var v []struct {
-//		ReportSummary string `json:"report_summary,omitempty"`
+//		CreatedAt time.Time `json:"created_at,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.Review.Query().
-//		GroupBy(review.FieldReportSummary).
+//		GroupBy(review.FieldCreatedAt).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *ReviewQuery) GroupBy(field string, fields ...string) *ReviewGroupBy {
@@ -359,11 +359,11 @@ func (_q *ReviewQuery) GroupBy(field string, fields ...string) *ReviewGroupBy {
 // Example:
 //
 //	var v []struct {
-//		ReportSummary string `json:"report_summary,omitempty"`
+//		CreatedAt time.Time `json:"created_at,omitempty"`
 //	}
 //
 //	client.Review.Query().
-//		Select(review.FieldReportSummary).
+//		Select(review.FieldCreatedAt).
 //		Scan(ctx, &v)
 func (_q *ReviewQuery) Select(fields ...string) *ReviewSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

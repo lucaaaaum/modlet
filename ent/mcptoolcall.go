@@ -19,8 +19,10 @@ type MCPToolCall struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
-	// Timestamp holds the value of the "timestamp" field.
-	Timestamp time.Time `json:"timestamp,omitempty"`
+	// CreatedAt holds the value of the "created_at" field.
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	// UpdatedAt holds the value of the "updated_at" field.
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the MCPToolCallQuery when eager-loading is set.
 	Edges                  MCPToolCallEdges `json:"edges"`
@@ -53,7 +55,7 @@ func (*MCPToolCall) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case mcptoolcall.FieldTimestamp:
+		case mcptoolcall.FieldCreatedAt, mcptoolcall.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		case mcptoolcall.FieldID:
 			values[i] = new(uuid.UUID)
@@ -80,11 +82,17 @@ func (_m *MCPToolCall) assignValues(columns []string, values []any) error {
 			} else if value != nil {
 				_m.ID = *value
 			}
-		case mcptoolcall.FieldTimestamp:
+		case mcptoolcall.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field timestamp", values[i])
+				return fmt.Errorf("unexpected type %T for field created_at", values[i])
 			} else if value.Valid {
-				_m.Timestamp = value.Time
+				_m.CreatedAt = value.Time
+			}
+		case mcptoolcall.FieldUpdatedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
+			} else if value.Valid {
+				_m.UpdatedAt = value.Time
 			}
 		case mcptoolcall.ForeignKeys[0]:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
@@ -134,8 +142,11 @@ func (_m *MCPToolCall) String() string {
 	var builder strings.Builder
 	builder.WriteString("MCPToolCall(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
-	builder.WriteString("timestamp=")
-	builder.WriteString(_m.Timestamp.Format(time.ANSIC))
+	builder.WriteString("created_at=")
+	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("updated_at=")
+	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteByte(')')
 	return builder.String()
 }

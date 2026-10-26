@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"modlet/ent/aimodel"
 	"modlet/ent/predicate"
+	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -24,6 +25,12 @@ type AIModelUpdate struct {
 // Where appends a list predicates to the AIModelUpdate builder.
 func (_u *AIModelUpdate) Where(ps ...predicate.AIModel) *AIModelUpdate {
 	_u.mutation.Where(ps...)
+	return _u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (_u *AIModelUpdate) SetUpdatedAt(v time.Time) *AIModelUpdate {
+	_u.mutation.SetUpdatedAt(v)
 	return _u
 }
 
@@ -48,6 +55,7 @@ func (_u *AIModelUpdate) Mutation() *AIModelMutation {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *AIModelUpdate) Save(ctx context.Context) (int, error) {
+	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -73,6 +81,14 @@ func (_u *AIModelUpdate) ExecX(ctx context.Context) {
 	}
 }
 
+// defaults sets the default values of the builder before save.
+func (_u *AIModelUpdate) defaults() {
+	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		v := aimodel.UpdateDefaultUpdatedAt()
+		_u.mutation.SetUpdatedAt(v)
+	}
+}
+
 // check runs all checks and user-defined validators on the builder.
 func (_u *AIModelUpdate) check() error {
 	if v, ok := _u.mutation.Status(); ok {
@@ -94,6 +110,9 @@ func (_u *AIModelUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.UpdatedAt(); ok {
+		_spec.SetField(aimodel.FieldUpdatedAt, field.TypeTime, value)
 	}
 	if _u.mutation.ModelTagCleared() {
 		_spec.ClearField(aimodel.FieldModelTag, field.TypeString)
@@ -130,6 +149,12 @@ type AIModelUpdateOne struct {
 	mutation *AIModelMutation
 }
 
+// SetUpdatedAt sets the "updated_at" field.
+func (_u *AIModelUpdateOne) SetUpdatedAt(v time.Time) *AIModelUpdateOne {
+	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
 // SetStatus sets the "status" field.
 func (_u *AIModelUpdateOne) SetStatus(v aimodel.Status) *AIModelUpdateOne {
 	_u.mutation.SetStatus(v)
@@ -164,6 +189,7 @@ func (_u *AIModelUpdateOne) Select(field string, fields ...string) *AIModelUpdat
 
 // Save executes the query and returns the updated AIModel entity.
 func (_u *AIModelUpdateOne) Save(ctx context.Context) (*AIModel, error) {
+	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -186,6 +212,14 @@ func (_u *AIModelUpdateOne) Exec(ctx context.Context) error {
 func (_u *AIModelUpdateOne) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
+	}
+}
+
+// defaults sets the default values of the builder before save.
+func (_u *AIModelUpdateOne) defaults() {
+	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		v := aimodel.UpdateDefaultUpdatedAt()
+		_u.mutation.SetUpdatedAt(v)
 	}
 }
 
@@ -227,6 +261,9 @@ func (_u *AIModelUpdateOne) sqlSave(ctx context.Context) (_node *AIModel, err er
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.UpdatedAt(); ok {
+		_spec.SetField(aimodel.FieldUpdatedAt, field.TypeTime, value)
 	}
 	if _u.mutation.ModelTagCleared() {
 		_spec.ClearField(aimodel.FieldModelTag, field.TypeString)

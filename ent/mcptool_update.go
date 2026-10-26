@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"modlet/ent/mcptool"
 	"modlet/ent/predicate"
+	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -24,6 +25,12 @@ type MCPToolUpdate struct {
 // Where appends a list predicates to the MCPToolUpdate builder.
 func (_u *MCPToolUpdate) Where(ps ...predicate.MCPTool) *MCPToolUpdate {
 	_u.mutation.Where(ps...)
+	return _u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (_u *MCPToolUpdate) SetUpdatedAt(v time.Time) *MCPToolUpdate {
+	_u.mutation.SetUpdatedAt(v)
 	return _u
 }
 
@@ -54,6 +61,7 @@ func (_u *MCPToolUpdate) Mutation() *MCPToolMutation {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *MCPToolUpdate) Save(ctx context.Context) (int, error) {
+	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -76,6 +84,14 @@ func (_u *MCPToolUpdate) Exec(ctx context.Context) error {
 func (_u *MCPToolUpdate) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
+	}
+}
+
+// defaults sets the default values of the builder before save.
+func (_u *MCPToolUpdate) defaults() {
+	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		v := mcptool.UpdateDefaultUpdatedAt()
+		_u.mutation.SetUpdatedAt(v)
 	}
 }
 
@@ -104,6 +120,9 @@ func (_u *MCPToolUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			}
 		}
 	}
+	if value, ok := _u.mutation.UpdatedAt(); ok {
+		_spec.SetField(mcptool.FieldUpdatedAt, field.TypeTime, value)
+	}
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(mcptool.FieldDescription, field.TypeString, value)
 	}
@@ -128,6 +147,12 @@ type MCPToolUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *MCPToolMutation
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (_u *MCPToolUpdateOne) SetUpdatedAt(v time.Time) *MCPToolUpdateOne {
+	_u.mutation.SetUpdatedAt(v)
+	return _u
 }
 
 // SetDescription sets the "description" field.
@@ -170,6 +195,7 @@ func (_u *MCPToolUpdateOne) Select(field string, fields ...string) *MCPToolUpdat
 
 // Save executes the query and returns the updated MCPTool entity.
 func (_u *MCPToolUpdateOne) Save(ctx context.Context) (*MCPTool, error) {
+	_u.defaults()
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -192,6 +218,14 @@ func (_u *MCPToolUpdateOne) Exec(ctx context.Context) error {
 func (_u *MCPToolUpdateOne) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
+	}
+}
+
+// defaults sets the default values of the builder before save.
+func (_u *MCPToolUpdateOne) defaults() {
+	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		v := mcptool.UpdateDefaultUpdatedAt()
+		_u.mutation.SetUpdatedAt(v)
 	}
 }
 
@@ -236,6 +270,9 @@ func (_u *MCPToolUpdateOne) sqlSave(ctx context.Context) (_node *MCPTool, err er
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.UpdatedAt(); ok {
+		_spec.SetField(mcptool.FieldUpdatedAt, field.TypeTime, value)
 	}
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(mcptool.FieldDescription, field.TypeString, value)

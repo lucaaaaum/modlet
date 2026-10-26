@@ -409,12 +409,12 @@ func (_q *ReportQuery) WithAiModel(opts ...func(*AIModelQuery)) *ReportQuery {
 // Example:
 //
 //	var v []struct {
-//		Severity report.Severity `json:"severity,omitempty"`
+//		CreatedAt time.Time `json:"created_at,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.Report.Query().
-//		GroupBy(report.FieldSeverity).
+//		GroupBy(report.FieldCreatedAt).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *ReportQuery) GroupBy(field string, fields ...string) *ReportGroupBy {
@@ -432,11 +432,11 @@ func (_q *ReportQuery) GroupBy(field string, fields ...string) *ReportGroupBy {
 // Example:
 //
 //	var v []struct {
-//		Severity report.Severity `json:"severity,omitempty"`
+//		CreatedAt time.Time `json:"created_at,omitempty"`
 //	}
 //
 //	client.Report.Query().
-//		Select(report.FieldSeverity).
+//		Select(report.FieldCreatedAt).
 //		Scan(ctx, &v)
 func (_q *ReportQuery) Select(fields ...string) *ReportSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

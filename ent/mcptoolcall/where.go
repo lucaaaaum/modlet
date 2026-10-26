@@ -56,49 +56,94 @@ func IDLTE(id uuid.UUID) predicate.MCPToolCall {
 	return predicate.MCPToolCall(sql.FieldLTE(FieldID, id))
 }
 
-// Timestamp applies equality check predicate on the "timestamp" field. It's identical to TimestampEQ.
-func Timestamp(v time.Time) predicate.MCPToolCall {
-	return predicate.MCPToolCall(sql.FieldEQ(FieldTimestamp, v))
+// CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
+func CreatedAt(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldEQ(FieldCreatedAt, v))
 }
 
-// TimestampEQ applies the EQ predicate on the "timestamp" field.
-func TimestampEQ(v time.Time) predicate.MCPToolCall {
-	return predicate.MCPToolCall(sql.FieldEQ(FieldTimestamp, v))
+// UpdatedAt applies equality check predicate on the "updated_at" field. It's identical to UpdatedAtEQ.
+func UpdatedAt(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
-// TimestampNEQ applies the NEQ predicate on the "timestamp" field.
-func TimestampNEQ(v time.Time) predicate.MCPToolCall {
-	return predicate.MCPToolCall(sql.FieldNEQ(FieldTimestamp, v))
+// CreatedAtEQ applies the EQ predicate on the "created_at" field.
+func CreatedAtEQ(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldEQ(FieldCreatedAt, v))
 }
 
-// TimestampIn applies the In predicate on the "timestamp" field.
-func TimestampIn(vs ...time.Time) predicate.MCPToolCall {
-	return predicate.MCPToolCall(sql.FieldIn(FieldTimestamp, vs...))
+// CreatedAtNEQ applies the NEQ predicate on the "created_at" field.
+func CreatedAtNEQ(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNEQ(FieldCreatedAt, v))
 }
 
-// TimestampNotIn applies the NotIn predicate on the "timestamp" field.
-func TimestampNotIn(vs ...time.Time) predicate.MCPToolCall {
-	return predicate.MCPToolCall(sql.FieldNotIn(FieldTimestamp, vs...))
+// CreatedAtIn applies the In predicate on the "created_at" field.
+func CreatedAtIn(vs ...time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldIn(FieldCreatedAt, vs...))
 }
 
-// TimestampGT applies the GT predicate on the "timestamp" field.
-func TimestampGT(v time.Time) predicate.MCPToolCall {
-	return predicate.MCPToolCall(sql.FieldGT(FieldTimestamp, v))
+// CreatedAtNotIn applies the NotIn predicate on the "created_at" field.
+func CreatedAtNotIn(vs ...time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNotIn(FieldCreatedAt, vs...))
 }
 
-// TimestampGTE applies the GTE predicate on the "timestamp" field.
-func TimestampGTE(v time.Time) predicate.MCPToolCall {
-	return predicate.MCPToolCall(sql.FieldGTE(FieldTimestamp, v))
+// CreatedAtGT applies the GT predicate on the "created_at" field.
+func CreatedAtGT(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldGT(FieldCreatedAt, v))
 }
 
-// TimestampLT applies the LT predicate on the "timestamp" field.
-func TimestampLT(v time.Time) predicate.MCPToolCall {
-	return predicate.MCPToolCall(sql.FieldLT(FieldTimestamp, v))
+// CreatedAtGTE applies the GTE predicate on the "created_at" field.
+func CreatedAtGTE(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldGTE(FieldCreatedAt, v))
 }
 
-// TimestampLTE applies the LTE predicate on the "timestamp" field.
-func TimestampLTE(v time.Time) predicate.MCPToolCall {
-	return predicate.MCPToolCall(sql.FieldLTE(FieldTimestamp, v))
+// CreatedAtLT applies the LT predicate on the "created_at" field.
+func CreatedAtLT(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldLT(FieldCreatedAt, v))
+}
+
+// CreatedAtLTE applies the LTE predicate on the "created_at" field.
+func CreatedAtLTE(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldLTE(FieldCreatedAt, v))
+}
+
+// UpdatedAtEQ applies the EQ predicate on the "updated_at" field.
+func UpdatedAtEQ(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldEQ(FieldUpdatedAt, v))
+}
+
+// UpdatedAtNEQ applies the NEQ predicate on the "updated_at" field.
+func UpdatedAtNEQ(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNEQ(FieldUpdatedAt, v))
+}
+
+// UpdatedAtIn applies the In predicate on the "updated_at" field.
+func UpdatedAtIn(vs ...time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldIn(FieldUpdatedAt, vs...))
+}
+
+// UpdatedAtNotIn applies the NotIn predicate on the "updated_at" field.
+func UpdatedAtNotIn(vs ...time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNotIn(FieldUpdatedAt, vs...))
+}
+
+// UpdatedAtGT applies the GT predicate on the "updated_at" field.
+func UpdatedAtGT(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldGT(FieldUpdatedAt, v))
+}
+
+// UpdatedAtGTE applies the GTE predicate on the "updated_at" field.
+func UpdatedAtGTE(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldGTE(FieldUpdatedAt, v))
+}
+
+// UpdatedAtLT applies the LT predicate on the "updated_at" field.
+func UpdatedAtLT(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldLT(FieldUpdatedAt, v))
+}
+
+// UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
+func UpdatedAtLTE(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldLTE(FieldUpdatedAt, v))
 }
 
 // HasMcpTool applies the HasEdge predicate on the "mcp_tool" edge.

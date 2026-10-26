@@ -263,12 +263,12 @@ func (_q *AIModelQuery) Clone() *AIModelQuery {
 // Example:
 //
 //	var v []struct {
-//		Provider aimodel.Provider `json:"provider,omitempty"`
+//		CreatedAt time.Time `json:"created_at,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.AIModel.Query().
-//		GroupBy(aimodel.FieldProvider).
+//		GroupBy(aimodel.FieldCreatedAt).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *AIModelQuery) GroupBy(field string, fields ...string) *AIModelGroupBy {
@@ -286,11 +286,11 @@ func (_q *AIModelQuery) GroupBy(field string, fields ...string) *AIModelGroupBy 
 // Example:
 //
 //	var v []struct {
-//		Provider aimodel.Provider `json:"provider,omitempty"`
+//		CreatedAt time.Time `json:"created_at,omitempty"`
 //	}
 //
 //	client.AIModel.Query().
-//		Select(aimodel.FieldProvider).
+//		Select(aimodel.FieldCreatedAt).
 //		Scan(ctx, &v)
 func (_q *AIModelQuery) Select(fields ...string) *AIModelSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
