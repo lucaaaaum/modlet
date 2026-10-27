@@ -35,8 +35,8 @@ func main() {
 	}
 	entClient := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
 	defer entClient.Close()
-	if err := entClient.Schema.Create(context.Background()); err != nil {
-		log.Fatal("failed to create schema resources: " + err.Error())
+	if err := database.Migrate(context.Background(), db); err != nil {
+		log.Fatal("failed to migrate the database: " + err.Error())
 	}
 
 	unitOfWorkManager := uow.NewManager(entClient)
