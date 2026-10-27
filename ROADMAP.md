@@ -46,7 +46,7 @@
 ### Database
 
 - [x] Timestamps returned in UTC, guaranteed by the API itself, with nothing for the user to configure.
-- [ ] Versioned migrations instead of `Schema.Create`.
+- [x] Versioned migrations instead of `Schema.Create`.
 
 ### Server
 
