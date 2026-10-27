@@ -21,7 +21,7 @@
         ollama = pkgs.ollama;
         ollama-cuda = (pkgs.ollama.override { acceleration = "cuda"; });
         ollama-rocm = (pkgs.ollama.override { acceleration = "rocm"; });
-        go-migrate-sqlite = pkgs.buildGoModule rec {
+        golang-migrate = pkgs.buildGoModule rec {
           pname = "golang-migrate";
           version = "4.19.1";
           src = pkgs.fetchFromGitHub {
@@ -31,7 +31,10 @@
             sha256 = "sha256-Z8ufA2z5XeJ80Jfd6NSls/SurR8rMTO4zq88fQYGGpA=";
           };
           subPackages = [ "cmd/migrate" ];
-          tags = [ "sqlite3" ];
+          tags = [
+            "postgres"
+            "sqlite3"
+          ];
           vendorHash = "sha256-gGwdRyq8uzDwuq6JyxhEp/7M68GN4HG/vQ+ynhxbU1w=";
         };
         shellPackages = with pkgs; [
@@ -39,7 +42,7 @@
           gopls
           gotools
           go-tools
-          go-migrate-sqlite
+          golang-migrate
           ent-go
           postgresql
         ];
