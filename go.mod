@@ -3,6 +3,7 @@ module modlet
 go 1.27.0
 
 require (
+	ariga.io/atlas v0.36.2-0.20250730182955-2c6300d0a3e1
 	charm.land/fantasy v0.43.0
 	charm.land/log/v2 v2.0.1
 	entgo.io/ent v0.14.6
@@ -16,7 +17,6 @@ require (
 )
 
 require (
-	ariga.io/atlas v0.36.2-0.20250730182955-2c6300d0a3e1 // indirect
 	charm.land/lipgloss/v2 v2.0.5 // indirect
 	cloud.google.com/go v0.123.0 // indirect
 	cloud.google.com/go/auth v0.23.2 // indirect
