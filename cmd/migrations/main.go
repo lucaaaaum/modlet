@@ -17,7 +17,6 @@ import (
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/schema"
-	"entgo.io/ent/schema/field"
 	"github.com/lib/pq"
 	"modlet/ent/migrate"
 	"modlet/internal/infrastructure/config"
@@ -60,7 +59,6 @@ func generate(ctx context.Context, name string) (err error) {
 	if err != nil {
 		return err
 	}
-	boundStrings(migrate.Tables)
 	err = migrate.NewSchema(entsql.OpenDB(dialect.Postgres, db)).NamedDiff(ctx, name,
 		schema.WithDir(dir),
 		schema.WithFormatter(formatter),
@@ -123,20 +121,4 @@ func newFormatter() (atlasmigrate.Formatter, error) {
 
 func now() string {
 	return time.Now().UTC().Format("20060102150405")
-}
-
-// boundStrings makes Postgres enforce every MaxLen, since ent maps strings to
-// an unbounded varchar there and leaves the limit to its Go validators.
-func boundStrings(tables []*schema.Table) {
-	for _, table := range tables {
-		for _, column := range table.Columns {
-			if column.Type != field.TypeString || column.Size == 0 || column.SchemaType[dialect.Postgres] != "" {
-				continue
-			}
-			if column.SchemaType == nil {
-				column.SchemaType = map[string]string{}
-			}
-			column.SchemaType[dialect.Postgres] = fmt.Sprintf("varchar(%d)", column.Size)
-		}
-	}
 }

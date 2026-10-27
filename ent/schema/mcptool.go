@@ -23,9 +23,9 @@ func (MCPTool) Mixin() []ent.Mixin {
 // Fields of the MCPTool.
 func (MCPTool) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("name").MaxLen(250).NotEmpty().Immutable(),
-		field.String("description").MaxLen(500).Optional(),
-		field.String("version").MaxLen(50).NotEmpty().Immutable(),
+		varchar(field.String("name"), 250).NotEmpty().Immutable(),
+		varchar(field.String("description"), 500).Optional(),
+		varchar(field.String("version"), 50).NotEmpty().Immutable(),
 	}
 }
 

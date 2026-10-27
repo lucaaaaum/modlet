@@ -13,9 +13,9 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 100},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
-		{Name: "url", Type: field.TypeString, Unique: true, Size: 200},
+		{Name: "name", Type: field.TypeString, Unique: true, Size: 100, SchemaType: map[string]string{"postgres": "varchar(100)"}},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
+		{Name: "url", Type: field.TypeString, Unique: true, Size: 200, SchemaType: map[string]string{"postgres": "varchar(200)"}},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
 	}
 	// McpServersTable holds the schema information for the "mcp_servers" table.
@@ -29,9 +29,9 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "name", Type: field.TypeString, Size: 250},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
-		{Name: "version", Type: field.TypeString, Size: 50},
+		{Name: "name", Type: field.TypeString, Size: 250, SchemaType: map[string]string{"postgres": "varchar(250)"}},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
+		{Name: "version", Type: field.TypeString, Size: 50, SchemaType: map[string]string{"postgres": "varchar(50)"}},
 		{Name: "mcp_tool_mcp_server", Type: field.TypeUUID},
 	}
 	// McpToolsTable holds the schema information for the "mcp_tools" table.
@@ -81,11 +81,11 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 100},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
-		{Name: "model", Type: field.TypeString, Size: 200},
+		{Name: "name", Type: field.TypeString, Unique: true, Size: 100, SchemaType: map[string]string{"postgres": "varchar(100)"}},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
+		{Name: "model", Type: field.TypeString, Size: 200, SchemaType: map[string]string{"postgres": "varchar(200)"}},
 		{Name: "effort", Type: field.TypeEnum, Nullable: true, Enums: []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}},
-		{Name: "system_prompt", Type: field.TypeString, Nullable: true, Size: 20000},
+		{Name: "system_prompt", Type: field.TypeString, Nullable: true, Size: 20000, SchemaType: map[string]string{"postgres": "varchar(20000)"}},
 		{Name: "max_steps", Type: field.TypeInt, Default: 10},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
 		{Name: "profile_provider", Type: field.TypeUUID},
@@ -109,11 +109,11 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 50},
+		{Name: "name", Type: field.TypeString, Unique: true, Size: 50, SchemaType: map[string]string{"postgres": "varchar(50)"}},
 		{Name: "kind", Type: field.TypeEnum, Enums: []string{"openai", "anthropic", "google", "openrouter", "openai_compat", "ollama"}},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
-		{Name: "base_url", Type: field.TypeString, Nullable: true, Size: 200},
-		{Name: "api_key", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
+		{Name: "base_url", Type: field.TypeString, Nullable: true, Size: 200, SchemaType: map[string]string{"postgres": "varchar(200)"}},
+		{Name: "api_key", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
 	}
 	// ProvidersTable holds the schema information for the "providers" table.
@@ -132,7 +132,7 @@ var (
 		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "resolved", "canceled"}, Default: "pending"},
-		{Name: "model", Type: field.TypeString, Size: 200},
+		{Name: "model", Type: field.TypeString, Size: 200, SchemaType: map[string]string{"postgres": "varchar(200)"}},
 		{Name: "effort", Type: field.TypeEnum, Nullable: true, Enums: []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}},
 		{Name: "report_category", Type: field.TypeUUID, Nullable: true},
 		{Name: "report_provider", Type: field.TypeUUID},
@@ -169,8 +169,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 100},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "name", Type: field.TypeString, Unique: true, Size: 100, SchemaType: map[string]string{"postgres": "varchar(100)"}},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
 	}
 	// ReportCategoriesTable holds the schema information for the "report_categories" table.
 	ReportCategoriesTable = &schema.Table{
@@ -183,8 +183,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "report_summary", Type: field.TypeString, Size: 500},
-		{Name: "review_summary", Type: field.TypeString, Size: 500},
+		{Name: "report_summary", Type: field.TypeString, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
+		{Name: "review_summary", Type: field.TypeString, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"inconclusive", "positive", "negative"}, Default: "inconclusive"},
 		{Name: "report_reviews", Type: field.TypeUUID},
 	}

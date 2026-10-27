@@ -21,9 +21,9 @@ func (MCPServer) Mixin() []ent.Mixin {
 // Fields of the MCPServer.
 func (MCPServer) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("name").MaxLen(100).Unique(),
-		field.String("description").MaxLen(500).Optional(),
-		field.String("url").MaxLen(200).Unique(),
+		varchar(field.String("name"), 100).Unique(),
+		varchar(field.String("description"), 500).Optional(),
+		varchar(field.String("url"), 200).Unique(),
 		field.Enum("status").Values("active", "inactive").Default("active"),
 	}
 }
