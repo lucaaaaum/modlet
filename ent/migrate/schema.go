@@ -29,7 +29,7 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 250},
+		{Name: "name", Type: field.TypeString, Size: 250},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "version", Type: field.TypeString, Size: 50},
 		{Name: "mcp_tool_mcp_server", Type: field.TypeUUID},
@@ -45,6 +45,13 @@ var (
 				Columns:    []*schema.Column{McpToolsColumns[6]},
 				RefColumns: []*schema.Column{McpServersColumns[0]},
 				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "mcptool_name_mcp_tool_mcp_server",
+				Unique:  true,
+				Columns: []*schema.Column{McpToolsColumns[3], McpToolsColumns[6]},
 			},
 		},
 	}
