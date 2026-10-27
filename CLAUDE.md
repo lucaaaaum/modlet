@@ -18,11 +18,11 @@ nix build .#api
 go build ./...
 go run ./cmd/api
 
-# direnv (auto-loads env vars from the flake)
+# direnv (loads the dev shell, which sources the gitignored .env)
 direnv allow
 ```
 
-The Nix code lives under `nix/`, as in the Buraco do Mago projects: `nix/packages/api` builds the API (`buildGo127Module`, matching the `go` directive in `go.mod`; nixpkgs' default `go` lags behind it), and `nix/modules/api.nix` is the NixOS module exposed as `nixosModules.api` (`services.modlet.api`), which runs the API as a systemd service and loads its secrets (`DATABASE_URL`) from `secretsFile`. The flake itself only wires those and the dev shells.
+The Nix code lives under `nix/`, as in the Buraco do Mago projects: `nix/packages/api` builds the API (`buildGo127Module`, matching the `go` directive in `go.mod`; nixpkgs' default `go` lags behind it), and `nix/modules/api.nix` is the NixOS module exposed as `nixosModules.api` (`services.modlet.api`), which runs the API as a systemd service and loads its secrets (`DATABASE_URL`) from `secretsFile`. The flake itself only wires those and the dev shells: `default`, `cuda` and `rocm` differ only in the Ollama build, and all of them bring Go, ent, PostgreSQL and the golang-migrate CLI (built with the `postgres` and `sqlite3` drivers), and source the gitignored `.env` for local secrets.
 
 Environment variables (see `internal/infrastructure/config/config.go`):
 - `DATABASE_URL` — Postgres connection string (default `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`)
@@ -41,6 +41,8 @@ go run ./cmd/migrations <name>   # e.g. add_report_notes
 ```
 
 Migrations are versioned SQL files under `internal/infrastructure/database/migrations/`, embedded in the binary and applied by the API at boot (golang-migrate, under an advisory lock). `cmd/migrations` diffs the ent schema against what the existing files describe, by replaying them with Atlas on a throwaway database it creates on the `DATABASE_URL` server, and writes a new `<timestamp>_<name>.up.sql` plus `atlas.sum`. The schema only rolls forward: there are no down migrations, so undo a change with a new migration. Never edit a committed migration (`atlas.sum` makes the next generation fail if one changes), and review the generated SQL before committing it: a change that needs existing data handled (e.g. a new required column on a table with rows) has no hand-editing path yet, since `atlas.sum` would reject the edited file.
+
+A migration that fails midway leaves golang-migrate's `schema_migrations` row marked dirty, and the API refuses to boot until it is cleared: undo or finish the failed statements by hand, then record the last fully applied version with `migrate -path internal/infrastructure/database/migrations -database "$DATABASE_URL" force <version>` from the dev shell.
 
 Removing a schema doesn't remove its generated code: delete `ent/<entity>/` and `ent/<entity>*.go` by hand before regenerating.
 
@@ -77,7 +79,7 @@ The code follows a light domain/application/infrastructure split under `internal
 
 Every HTTP operation and every worker step runs in exactly one database transaction, opened and closed by `uow.Manager`. Nothing else begins, commits or rolls back a transaction.
 
-- Routes are registered through the helpers in `cmd/api/handlers/routes.go` (`get`, `post`, taking optional `func(*huma.Operation)` modifiers), never with `huma.Get` / `huma.Post` directly. `newReadWriteRouters(group, manager)` returns a `read` and a `write` router; choosing one declares whether the operation writes. `Manager.Read` uses a read-only transaction, which PostgreSQL enforces. Creating operations set `o.DefaultStatus = http.StatusCreated`.
+- Routes are registered through the helpers in `cmd/api/handlers/routes.go` (`get`, `post`, `patch`, taking optional `func(*huma.Operation)` modifiers), never with `huma.Get` / `huma.Post` directly. `newReadWriteRouters(group, manager)` returns a `read` and a `write` router; choosing one declares whether the operation writes. `Manager.Read` uses a read-only transaction, which PostgreSQL enforces. Creating operations set `o.DefaultStatus = http.StatusCreated`.
 - An operation is `func(context.Context, *Input) (*Output, error)`. Huma binds and validates `Input` (path, query, body) before the wrapper runs; the wrapper then runs the operation in the transaction and commits before Huma writes the response, so a failed commit never reaches the client as a success.
 - Errors map to HTTP in `toStatusError`: a `huma.StatusError` (e.g. `huma.Error404NotFound(...)`) passes through, ent not-found → 404, ent validation errors → 422, unique-constraint violations → 409, other constraint errors (such as a missing referenced row) → 422, anything else → logged and 500.
 - Handlers and workers get the transaction's client with `uow.Client(ctx)`. They hold no `*ent.Client` and never call `client.Tx`.
