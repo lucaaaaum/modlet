@@ -55,5 +55,5 @@
 
 ### Tests
 
-- [ ] Unit tests: effort mapping, `ParseModelRef`, request validations.
+- [x] Unit tests: effort mapping, `ParseModelRef`, request validations.
 - [ ] Integration test of the moderation worker against a fake LLM.
