@@ -38,7 +38,7 @@
           vendorHash = "sha256-gGwdRyq8uzDwuq6JyxhEp/7M68GN4HG/vQ+ynhxbU1w=";
         };
         shellPackages = with pkgs; [
-          go
+          go_1_27
           gopls
           gotools
           go-tools
@@ -58,7 +58,7 @@
         '';
       in
       {
-        packages.default = pkgs.buildGoModule {
+        packages.default = pkgs.buildGo127Module {
           pname = "modlet";
           version = "0.0.0-alfa";
           src = ./.;
