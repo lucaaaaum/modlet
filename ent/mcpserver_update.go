@@ -9,6 +9,7 @@ import (
 	"modlet/ent/mcpserver"
 	"modlet/ent/mcptool"
 	"modlet/ent/predicate"
+	"modlet/ent/profile"
 	"modlet/ent/report"
 	"time"
 
@@ -114,6 +115,21 @@ func (_u *MCPServerUpdate) AddReport(v ...*Report) *MCPServerUpdate {
 	return _u.AddReportIDs(ids...)
 }
 
+// AddProfileIDs adds the "profiles" edge to the Profile entity by IDs.
+func (_u *MCPServerUpdate) AddProfileIDs(ids ...uuid.UUID) *MCPServerUpdate {
+	_u.mutation.AddProfileIDs(ids...)
+	return _u
+}
+
+// AddProfiles adds the "profiles" edges to the Profile entity.
+func (_u *MCPServerUpdate) AddProfiles(v ...*Profile) *MCPServerUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddProfileIDs(ids...)
+}
+
 // AddMcpToolIDs adds the "mcp_tool" edge to the MCPTool entity by IDs.
 func (_u *MCPServerUpdate) AddMcpToolIDs(ids ...uuid.UUID) *MCPServerUpdate {
 	_u.mutation.AddMcpToolIDs(ids...)
@@ -153,6 +169,27 @@ func (_u *MCPServerUpdate) RemoveReport(v ...*Report) *MCPServerUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveReportIDs(ids...)
+}
+
+// ClearProfiles clears all "profiles" edges to the Profile entity.
+func (_u *MCPServerUpdate) ClearProfiles() *MCPServerUpdate {
+	_u.mutation.ClearProfiles()
+	return _u
+}
+
+// RemoveProfileIDs removes the "profiles" edge to Profile entities by IDs.
+func (_u *MCPServerUpdate) RemoveProfileIDs(ids ...uuid.UUID) *MCPServerUpdate {
+	_u.mutation.RemoveProfileIDs(ids...)
+	return _u
+}
+
+// RemoveProfiles removes "profiles" edges to Profile entities.
+func (_u *MCPServerUpdate) RemoveProfiles(v ...*Profile) *MCPServerUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveProfileIDs(ids...)
 }
 
 // ClearMcpTool clears all "mcp_tool" edges to the MCPTool entity.
@@ -312,6 +349,51 @@ func (_u *MCPServerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.ProfilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   mcpserver.ProfilesTable,
+			Columns: mcpserver.ProfilesPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedProfilesIDs(); len(nodes) > 0 && !_u.mutation.ProfilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   mcpserver.ProfilesTable,
+			Columns: mcpserver.ProfilesPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ProfilesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   mcpserver.ProfilesTable,
+			Columns: mcpserver.ProfilesPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _u.mutation.McpToolCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -460,6 +542,21 @@ func (_u *MCPServerUpdateOne) AddReport(v ...*Report) *MCPServerUpdateOne {
 	return _u.AddReportIDs(ids...)
 }
 
+// AddProfileIDs adds the "profiles" edge to the Profile entity by IDs.
+func (_u *MCPServerUpdateOne) AddProfileIDs(ids ...uuid.UUID) *MCPServerUpdateOne {
+	_u.mutation.AddProfileIDs(ids...)
+	return _u
+}
+
+// AddProfiles adds the "profiles" edges to the Profile entity.
+func (_u *MCPServerUpdateOne) AddProfiles(v ...*Profile) *MCPServerUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddProfileIDs(ids...)
+}
+
 // AddMcpToolIDs adds the "mcp_tool" edge to the MCPTool entity by IDs.
 func (_u *MCPServerUpdateOne) AddMcpToolIDs(ids ...uuid.UUID) *MCPServerUpdateOne {
 	_u.mutation.AddMcpToolIDs(ids...)
@@ -499,6 +596,27 @@ func (_u *MCPServerUpdateOne) RemoveReport(v ...*Report) *MCPServerUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveReportIDs(ids...)
+}
+
+// ClearProfiles clears all "profiles" edges to the Profile entity.
+func (_u *MCPServerUpdateOne) ClearProfiles() *MCPServerUpdateOne {
+	_u.mutation.ClearProfiles()
+	return _u
+}
+
+// RemoveProfileIDs removes the "profiles" edge to Profile entities by IDs.
+func (_u *MCPServerUpdateOne) RemoveProfileIDs(ids ...uuid.UUID) *MCPServerUpdateOne {
+	_u.mutation.RemoveProfileIDs(ids...)
+	return _u
+}
+
+// RemoveProfiles removes "profiles" edges to Profile entities.
+func (_u *MCPServerUpdateOne) RemoveProfiles(v ...*Profile) *MCPServerUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveProfileIDs(ids...)
 }
 
 // ClearMcpTool clears all "mcp_tool" edges to the MCPTool entity.
@@ -681,6 +799,51 @@ func (_u *MCPServerUpdateOne) sqlSave(ctx context.Context) (_node *MCPServer, er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ProfilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   mcpserver.ProfilesTable,
+			Columns: mcpserver.ProfilesPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedProfilesIDs(); len(nodes) > 0 && !_u.mutation.ProfilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   mcpserver.ProfilesTable,
+			Columns: mcpserver.ProfilesPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ProfilesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   mcpserver.ProfilesTable,
+			Columns: mcpserver.ProfilesPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

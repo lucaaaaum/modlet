@@ -389,6 +389,22 @@ func (c *MCPServerClient) QueryReport(_m *MCPServer) *ReportQuery {
 	return query
 }
 
+// QueryProfiles queries the profiles edge of a MCPServer.
+func (c *MCPServerClient) QueryProfiles(_m *MCPServer) *ProfileQuery {
+	query := (&ProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(mcpserver.Table, mcpserver.FieldID, id),
+			sqlgraph.To(profile.Table, profile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, mcpserver.ProfilesTable, mcpserver.ProfilesPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryMcpTool queries the mcp_tool edge of a MCPServer.
 func (c *MCPServerClient) QueryMcpTool(_m *MCPServer) *MCPToolQuery {
 	query := (&MCPToolClient{config: c.config}).Query()
@@ -876,7 +892,7 @@ func (c *ProfileClient) QueryMcpServers(_m *Profile) *MCPServerQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(profile.Table, profile.FieldID, id),
 			sqlgraph.To(mcpserver.Table, mcpserver.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, profile.McpServersTable, profile.McpServersColumn),
+			sqlgraph.Edge(sqlgraph.M2M, false, profile.McpServersTable, profile.McpServersPrimaryKey...),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil

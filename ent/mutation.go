@@ -59,6 +59,9 @@ type MCPServerMutation struct {
 	report          map[uuid.UUID]struct{}
 	removedreport   map[uuid.UUID]struct{}
 	clearedreport   bool
+	profiles        map[uuid.UUID]struct{}
+	removedprofiles map[uuid.UUID]struct{}
+	clearedprofiles bool
 	mcp_tool        map[uuid.UUID]struct{}
 	removedmcp_tool map[uuid.UUID]struct{}
 	clearedmcp_tool bool
@@ -454,6 +457,60 @@ func (m *MCPServerMutation) ResetReport() {
 	m.removedreport = nil
 }
 
+// AddProfileIDs adds the "profiles" edge to the Profile entity by ids.
+func (m *MCPServerMutation) AddProfileIDs(ids ...uuid.UUID) {
+	if m.profiles == nil {
+		m.profiles = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.profiles[ids[i]] = struct{}{}
+	}
+}
+
+// ClearProfiles clears the "profiles" edge to the Profile entity.
+func (m *MCPServerMutation) ClearProfiles() {
+	m.clearedprofiles = true
+}
+
+// ProfilesCleared reports if the "profiles" edge to the Profile entity was cleared.
+func (m *MCPServerMutation) ProfilesCleared() bool {
+	return m.clearedprofiles
+}
+
+// RemoveProfileIDs removes the "profiles" edge to the Profile entity by IDs.
+func (m *MCPServerMutation) RemoveProfileIDs(ids ...uuid.UUID) {
+	if m.removedprofiles == nil {
+		m.removedprofiles = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.profiles, ids[i])
+		m.removedprofiles[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedProfiles returns the removed IDs of the "profiles" edge to the Profile entity.
+func (m *MCPServerMutation) RemovedProfilesIDs() (ids []uuid.UUID) {
+	for id := range m.removedprofiles {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ProfilesIDs returns the "profiles" edge IDs in the mutation.
+func (m *MCPServerMutation) ProfilesIDs() (ids []uuid.UUID) {
+	for id := range m.profiles {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetProfiles resets all changes to the "profiles" edge.
+func (m *MCPServerMutation) ResetProfiles() {
+	m.profiles = nil
+	m.clearedprofiles = false
+	m.removedprofiles = nil
+}
+
 // AddMcpToolIDs adds the "mcp_tool" edge to the MCPTool entity by ids.
 func (m *MCPServerMutation) AddMcpToolIDs(ids ...uuid.UUID) {
 	if m.mcp_tool == nil {
@@ -735,9 +792,12 @@ func (m *MCPServerMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *MCPServerMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.report != nil {
 		edges = append(edges, mcpserver.EdgeReport)
+	}
+	if m.profiles != nil {
+		edges = append(edges, mcpserver.EdgeProfiles)
 	}
 	if m.mcp_tool != nil {
 		edges = append(edges, mcpserver.EdgeMcpTool)
@@ -755,6 +815,12 @@ func (m *MCPServerMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case mcpserver.EdgeProfiles:
+		ids := make([]ent.Value, 0, len(m.profiles))
+		for id := range m.profiles {
+			ids = append(ids, id)
+		}
+		return ids
 	case mcpserver.EdgeMcpTool:
 		ids := make([]ent.Value, 0, len(m.mcp_tool))
 		for id := range m.mcp_tool {
@@ -767,9 +833,12 @@ func (m *MCPServerMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *MCPServerMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.removedreport != nil {
 		edges = append(edges, mcpserver.EdgeReport)
+	}
+	if m.removedprofiles != nil {
+		edges = append(edges, mcpserver.EdgeProfiles)
 	}
 	if m.removedmcp_tool != nil {
 		edges = append(edges, mcpserver.EdgeMcpTool)
@@ -787,6 +856,12 @@ func (m *MCPServerMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case mcpserver.EdgeProfiles:
+		ids := make([]ent.Value, 0, len(m.removedprofiles))
+		for id := range m.removedprofiles {
+			ids = append(ids, id)
+		}
+		return ids
 	case mcpserver.EdgeMcpTool:
 		ids := make([]ent.Value, 0, len(m.removedmcp_tool))
 		for id := range m.removedmcp_tool {
@@ -799,9 +874,12 @@ func (m *MCPServerMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *MCPServerMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.clearedreport {
 		edges = append(edges, mcpserver.EdgeReport)
+	}
+	if m.clearedprofiles {
+		edges = append(edges, mcpserver.EdgeProfiles)
 	}
 	if m.clearedmcp_tool {
 		edges = append(edges, mcpserver.EdgeMcpTool)
@@ -815,6 +893,8 @@ func (m *MCPServerMutation) EdgeCleared(name string) bool {
 	switch name {
 	case mcpserver.EdgeReport:
 		return m.clearedreport
+	case mcpserver.EdgeProfiles:
+		return m.clearedprofiles
 	case mcpserver.EdgeMcpTool:
 		return m.clearedmcp_tool
 	}
@@ -835,6 +915,9 @@ func (m *MCPServerMutation) ResetEdge(name string) error {
 	switch name {
 	case mcpserver.EdgeReport:
 		m.ResetReport()
+		return nil
+	case mcpserver.EdgeProfiles:
+		m.ResetProfiles()
 		return nil
 	case mcpserver.EdgeMcpTool:
 		m.ResetMcpTool()

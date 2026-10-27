@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"modlet/ent/mcpserver"
 	"modlet/ent/mcptool"
+	"modlet/ent/profile"
 	"modlet/ent/report"
 	"time"
 
@@ -118,6 +119,21 @@ func (_c *MCPServerCreate) AddReport(v ...*Report) *MCPServerCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddReportIDs(ids...)
+}
+
+// AddProfileIDs adds the "profiles" edge to the Profile entity by IDs.
+func (_c *MCPServerCreate) AddProfileIDs(ids ...uuid.UUID) *MCPServerCreate {
+	_c.mutation.AddProfileIDs(ids...)
+	return _c
+}
+
+// AddProfiles adds the "profiles" edges to the Profile entity.
+func (_c *MCPServerCreate) AddProfiles(v ...*Profile) *MCPServerCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddProfileIDs(ids...)
 }
 
 // AddMcpToolIDs adds the "mcp_tool" edge to the MCPTool entity by IDs.
@@ -293,6 +309,22 @@ func (_c *MCPServerCreate) createSpec() (*MCPServer, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ProfilesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   mcpserver.ProfilesTable,
+			Columns: mcpserver.ProfilesPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

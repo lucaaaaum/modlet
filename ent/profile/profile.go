@@ -48,13 +48,11 @@ const (
 	ProviderInverseTable = "providers"
 	// ProviderColumn is the table column denoting the provider relation/edge.
 	ProviderColumn = "profile_provider"
-	// McpServersTable is the table that holds the mcp_servers relation/edge.
-	McpServersTable = "mcp_servers"
+	// McpServersTable is the table that holds the mcp_servers relation/edge. The primary key declared below.
+	McpServersTable = "profile_mcp_servers"
 	// McpServersInverseTable is the table name for the MCPServer entity.
 	// It exists in this package in order to avoid circular dependency with the "mcpserver" package.
 	McpServersInverseTable = "mcp_servers"
-	// McpServersColumn is the table column denoting the mcp_servers relation/edge.
-	McpServersColumn = "profile_mcp_servers"
 )
 
 // Columns holds all SQL columns for profile fields.
@@ -76,6 +74,12 @@ var Columns = []string{
 var ForeignKeys = []string{
 	"profile_provider",
 }
+
+var (
+	// McpServersPrimaryKey and McpServersColumn2 are the table columns denoting the
+	// primary key for the mcp_servers relation (M2M).
+	McpServersPrimaryKey = []string{"profile_id", "mcp_server_id"}
+)
 
 // ValidColumn reports if the column name is valid (part of the table columns).
 func ValidColumn(column string) bool {
@@ -235,6 +239,6 @@ func newMcpServersStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(McpServersInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, McpServersTable, McpServersColumn),
+		sqlgraph.Edge(sqlgraph.M2M, false, McpServersTable, McpServersPrimaryKey...),
 	)
 }

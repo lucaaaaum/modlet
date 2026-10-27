@@ -32,20 +32,21 @@ type MCPServer struct {
 	Status mcpserver.Status `json:"status,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the MCPServerQuery when eager-loading is set.
-	Edges               MCPServerEdges `json:"edges"`
-	profile_mcp_servers *uuid.UUID
-	selectValues        sql.SelectValues
+	Edges        MCPServerEdges `json:"edges"`
+	selectValues sql.SelectValues
 }
 
 // MCPServerEdges holds the relations/edges for other nodes in the graph.
 type MCPServerEdges struct {
 	// Report holds the value of the report edge.
 	Report []*Report `json:"report,omitempty"`
+	// Profiles holds the value of the profiles edge.
+	Profiles []*Profile `json:"profiles,omitempty"`
 	// McpTool holds the value of the mcp_tool edge.
 	McpTool []*MCPTool `json:"mcp_tool,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // ReportOrErr returns the Report value or an error if the edge
@@ -57,10 +58,19 @@ func (e MCPServerEdges) ReportOrErr() ([]*Report, error) {
 	return nil, &NotLoadedError{edge: "report"}
 }
 
+// ProfilesOrErr returns the Profiles value or an error if the edge
+// was not loaded in eager-loading.
+func (e MCPServerEdges) ProfilesOrErr() ([]*Profile, error) {
+	if e.loadedTypes[1] {
+		return e.Profiles, nil
+	}
+	return nil, &NotLoadedError{edge: "profiles"}
+}
+
 // McpToolOrErr returns the McpTool value or an error if the edge
 // was not loaded in eager-loading.
 func (e MCPServerEdges) McpToolOrErr() ([]*MCPTool, error) {
-	if e.loadedTypes[1] {
+	if e.loadedTypes[2] {
 		return e.McpTool, nil
 	}
 	return nil, &NotLoadedError{edge: "mcp_tool"}
@@ -77,8 +87,6 @@ func (*MCPServer) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullTime)
 		case mcpserver.FieldID:
 			values[i] = new(uuid.UUID)
-		case mcpserver.ForeignKeys[0]: // profile_mcp_servers
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -136,13 +144,6 @@ func (_m *MCPServer) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Status = mcpserver.Status(value.String)
 			}
-		case mcpserver.ForeignKeys[0]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field profile_mcp_servers", values[i])
-			} else if value.Valid {
-				_m.profile_mcp_servers = new(uuid.UUID)
-				*_m.profile_mcp_servers = *value.S.(*uuid.UUID)
-			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -159,6 +160,11 @@ func (_m *MCPServer) Value(name string) (ent.Value, error) {
 // QueryReport queries the "report" edge of the MCPServer entity.
 func (_m *MCPServer) QueryReport() *ReportQuery {
 	return NewMCPServerClient(_m.config).QueryReport(_m)
+}
+
+// QueryProfiles queries the "profiles" edge of the MCPServer entity.
+func (_m *MCPServer) QueryProfiles() *ProfileQuery {
+	return NewMCPServerClient(_m.config).QueryProfiles(_m)
 }
 
 // QueryMcpTool queries the "mcp_tool" edge of the MCPServer entity.

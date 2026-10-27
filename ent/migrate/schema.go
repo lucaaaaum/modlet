@@ -17,21 +17,12 @@ var (
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
 		{Name: "url", Type: field.TypeString, Unique: true, Size: 200},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
-		{Name: "profile_mcp_servers", Type: field.TypeUUID, Nullable: true},
 	}
 	// McpServersTable holds the schema information for the "mcp_servers" table.
 	McpServersTable = &schema.Table{
 		Name:       "mcp_servers",
 		Columns:    McpServersColumns,
 		PrimaryKey: []*schema.Column{McpServersColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "mcp_servers_profiles_mcp_servers",
-				Columns:    []*schema.Column{McpServersColumns[7]},
-				RefColumns: []*schema.Column{ProfilesColumns[0]},
-				OnDelete:   schema.SetNull,
-			},
-		},
 	}
 	// McpToolsColumns holds the columns for the "mcp_tools" table.
 	McpToolsColumns = []*schema.Column{
@@ -204,6 +195,31 @@ var (
 			},
 		},
 	}
+	// ProfileMcpServersColumns holds the columns for the "profile_mcp_servers" table.
+	ProfileMcpServersColumns = []*schema.Column{
+		{Name: "profile_id", Type: field.TypeUUID},
+		{Name: "mcp_server_id", Type: field.TypeUUID},
+	}
+	// ProfileMcpServersTable holds the schema information for the "profile_mcp_servers" table.
+	ProfileMcpServersTable = &schema.Table{
+		Name:       "profile_mcp_servers",
+		Columns:    ProfileMcpServersColumns,
+		PrimaryKey: []*schema.Column{ProfileMcpServersColumns[0], ProfileMcpServersColumns[1]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "profile_mcp_servers_profile_id",
+				Columns:    []*schema.Column{ProfileMcpServersColumns[0]},
+				RefColumns: []*schema.Column{ProfilesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "profile_mcp_servers_mcp_server_id",
+				Columns:    []*schema.Column{ProfileMcpServersColumns[1]},
+				RefColumns: []*schema.Column{McpServersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
 	// ReportMcpServersColumns holds the columns for the "report_mcp_servers" table.
 	ReportMcpServersColumns = []*schema.Column{
 		{Name: "report_id", Type: field.TypeUUID},
@@ -239,12 +255,12 @@ var (
 		ReportsTable,
 		ReportCategoriesTable,
 		ReviewsTable,
+		ProfileMcpServersTable,
 		ReportMcpServersTable,
 	}
 )
 
 func init() {
-	McpServersTable.ForeignKeys[0].RefTable = ProfilesTable
 	McpToolsTable.ForeignKeys[0].RefTable = McpServersTable
 	McpToolCallsTable.ForeignKeys[0].RefTable = McpToolsTable
 	ProfilesTable.ForeignKeys[0].RefTable = ProvidersTable
@@ -252,6 +268,8 @@ func init() {
 	ReportsTable.ForeignKeys[1].RefTable = ProvidersTable
 	ReportsTable.ForeignKeys[2].RefTable = ProfilesTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable
+	ProfileMcpServersTable.ForeignKeys[0].RefTable = ProfilesTable
+	ProfileMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
 	ReportMcpServersTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
 }
