@@ -58,18 +58,7 @@
         '';
       in
       {
-        packages.default = pkgs.buildGo127Module {
-          pname = "modlet";
-          version = "0.0.0-alfa";
-          src = ./.;
-          vendorHash = null;
-          nativeBuildInput = with pkgs; [
-            go
-            gopls
-            gotools
-            go-tools
-          ];
-        };
+        packages.api = pkgs.callPackage ./nix/packages/api/default.nix { src = self; };
         devShells = {
           default = pkgs.mkShell {
             buildInputs = shellPackages ++ [ ollama ];
