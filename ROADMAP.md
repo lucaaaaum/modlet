@@ -2,6 +2,10 @@
 
 ## Moderation
 
+### Worker
+
+- [ ] Restructure and rewrite the moderation worker.
+
 ### Reliability
 
 - [ ] Verdict summaries within the 500 characters a `Review` accepts, so a longer answer doesn't fail the job and pay for the LLM call again on every retry.
@@ -56,4 +60,4 @@
 ### Tests
 
 - [x] Unit tests: effort mapping, `ParseModelRef`, request validations.
-- [ ] Integration test of the moderation worker against a fake LLM.
+- [ ] Integration test of the moderation worker against a fake LLM, once the worker is rewritten.
