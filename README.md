@@ -9,7 +9,7 @@ Did I forget saying it's packed with agentic AI functionality?
 *Just use nix*:
 
 ```sh
-nix build .
+nix build .#api
 ```
 
 If you badly want to use another build system, you can use the regular `go build` command, but you'll need to ensure dependencies are installed.
@@ -39,13 +39,7 @@ direnv allow
 Regular go builds command will work just fine, and are recommended while developing. However, as we use nix flakes for building it to ensure that all dependencies are available, we recommend using the following command to build the project:
 
 ```sh
-nix build .
-```
-
-As other packages are added, the command may look different and you may need to explicitly tell which package you wish to build:
-
-```sh
-nix build .#modlet-subapp
+nix build .#api
 ```
 
 ### Updating Swagger docs

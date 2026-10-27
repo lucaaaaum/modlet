@@ -12,7 +12,7 @@ This project uses Nix flakes for reproducible dependencies. Vendored Go modules 
 
 ```sh
 # Preferred build (uses nix + flakes)
-nix build .
+nix build .#api
 
 # Regular Go build/run, recommended while iterating
 go build ./...
@@ -21,6 +21,8 @@ go run ./cmd/api
 # direnv (auto-loads env vars from the flake)
 direnv allow
 ```
+
+The Nix code lives under `nix/`, as in the Buraco do Mago projects: `nix/packages/api` builds the API (`buildGo127Module`, matching the `go` directive in `go.mod`; nixpkgs' default `go` lags behind it), and `nix/modules/api.nix` is the NixOS module exposed as `nixosModules.api` (`services.modlet.api`), which runs the API as a systemd service and loads its secrets (`DATABASE_URL`) from `secretsFile`. The flake itself only wires those and the dev shells.
 
 Environment variables (see `internal/infrastructure/config/config.go`):
 - `DATABASE_URL` — Postgres connection string (default `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`)
