@@ -28,14 +28,17 @@ Environment variables (see `internal/infrastructure/config/config.go`):
 
 There are currently no `*_test.go` files in the repo. When adding tests, run them with the standard `go test ./...` (or `go test ./path/to/pkg -run TestName` for a single test).
 
-### Regenerating ent code
+### Changing the schema
 
-After changing anything under `ent/schema/`:
+After changing anything under `ent/schema/`, regenerate ent and write the migration for the change:
 
 ```sh
 go generate ./ent
-go mod tidy && go mod vendor   # always: generation leaves the ent CLI's deps in go.sum
+go mod tidy && go mod vendor     # always: generation leaves the ent CLI's deps in go.sum
+go run ./cmd/migrations <name>   # e.g. add_report_notes
 ```
+
+Migrations are versioned SQL files under `internal/infrastructure/database/migrations/`, embedded in the binary and applied by the API at boot (golang-migrate, under an advisory lock). `cmd/migrations` diffs the ent schema against what the existing files describe, by replaying them with Atlas on a throwaway database it creates on the `DATABASE_URL` server, and writes a new `<timestamp>_<name>.up.sql` plus `atlas.sum`. The schema only rolls forward: there are no down migrations, so undo a change with a new migration. Never edit a committed migration (`atlas.sum` makes the next generation fail if one changes), and review the generated SQL before committing it: a change that needs existing data handled (e.g. a new required column on a table with rows) has no hand-editing path yet, since `atlas.sum` would reject the edited file.
 
 Removing a schema doesn't remove its generated code: delete `ent/<entity>/` and `ent/<entity>*.go` by hand before regenerating.
 
@@ -61,10 +64,12 @@ The code follows a light domain/application/infrastructure split under `internal
 - **`internal/application/{ai,moderation}`** — DTOs and entity→DTO mapping (e.g. `moderation.FromEntity`) used by HTTP handlers, decoupling the wire format from `ent` generated types. DTO fields carry Huma `doc:` (and `enum:` for ent enums) tags, since they define the OpenAPI contract.
 - **`internal/application/uow`** — the unit of work (`uow.Manager`). See *Unit of work* below.
 - **`internal/infrastructure/config`** — env-based config loading.
+- **`internal/infrastructure/database`** — `Open` (the `*sql.DB`, with the session time zone pinned to UTC) and `Migrate` (the embedded migrations). See *Changing the schema* above.
+- **`cmd/migrations`** — the migration generator. It also turns every string `MaxLen` into a `varchar(n)`, since ent leaves Postgres strings unbounded.
 - **`ent/schema`** — source of truth for the data model; everything else under `ent/` is generated — never hand-edit generated files, change the schema and regenerate. See *Ent conventions* below.
 - **`cmd/api/handlers`** — Huma operations, one file per resource (`reports.go`, `reviews.go`, `mcp.go`, `providers.go`, `profiles.go`). Each handler exposes `MapEndpoints(huma.API)`, which opens a `huma.NewGroup` tagged with the resource name and registers its operations through the route helpers in `routes.go`; `pagination.go` holds `PageRequest` / `PageBody[T]` / `PageResponse[T]` (`limit`/`offset`, `total_count`/`items`). Each operation has its own input struct (path/query params plus a `Body`), and each resource has one response type (`ReportResponse{Body *moderation.ReportDto}`) reused by its endpoints.
 - **`cmd/api/workers`** — River queue workers. `ModerationWorker` is the only one today: it loads the `Report` with its `Provider`, `Profile` and active `MCPServer`s in a read transaction (rejecting inactive providers), builds a `FantasyModerator` from the provider, runs `FantasyModerator.Moderate` outside any transaction (with the report's model, effort and MCP servers, plus the profile's system prompt and step limit when the report has one), then persists the resulting `Review` and marks the `Report` `reviewed` in a single write transaction. The worker is idempotent: River may retry a job whose write already committed (its own completion runs on a separate pgx pool, so it is not atomic with ours), so a report that is no longer `pending` ends the job successfully without a new review. The report is updated with a `status = pending` predicate *before* the review is inserted, so its row lock serializes concurrent runs of the same job.
-- **`cmd/api/main.go`** — wires everything: ent client / schema creation, the `uow.Manager`, River client + migrations + worker registration, a `net/http` mux served on `:8080` with the Huma API on top (`humago` adapter, Scalar docs, request logging middleware via `charm.land/log`), a plain `GET /ping`, and the route groups (`/reports`, `/reviews`, `/ai/mcp`, `/ai/providers`, `/ai/profiles`), and the seeding of the `openai` provider from `OPENAI_API_KEY`.
+- **`cmd/api/main.go`** — wires everything: the database connection and its migrations, the ent client on top of it, the `uow.Manager`, River client + migrations + worker registration, a `net/http` mux served on `:8080` with the Huma API on top (`humago` adapter, Scalar docs, request logging middleware via `charm.land/log`), a plain `GET /ping`, and the route groups (`/reports`, `/reviews`, `/ai/mcp`, `/ai/providers`, `/ai/profiles`), and the seeding of the `openai` provider from `OPENAI_API_KEY`.
 
 ### Unit of work
 
@@ -80,10 +85,11 @@ Every HTTP operation and every worker step runs in exactly one database transact
 ### Ent conventions
 
 - Every entity embeds `BaseMixin` (`ent/schema/mixin.go`): a UUIDv7 `id` plus `created_at` / `updated_at`, always in UTC. Do not declare these fields by hand.
-- String fields always set `MaxLen`.
+- String fields always set `MaxLen`; the migrations enforce it as `varchar(n)`.
 - Enums whose values the domain also needs are declared in `internal/domain` with a `Values()` method and used through `field.Enum(...).GoType(...)`, never duplicated with `Values(...)`.
 - Every FK sets its `OnDelete` explicitly with `entsql.OnDelete`: `Cascade` for rows meaningless without their parent (a report's reviews, a server's tools, a tool's calls), `Restrict` for references that must not disappear under history (the `Provider` behind reports and profiles, the `Profile` behind reports — deactivate them instead), `SetNull` for optional references (a report's category). Many-to-many join tables always cascade.
 - Don't flip an edge's direction (`edge.To` ↔ `edge.From`) on an existing relation: ent derives the FK column name from it, so the column would be renamed and existing data orphaned.
+- A many-to-many needs the inverse `edge.From(...).Ref(...)` on the other entity: without it ent makes the edge one-to-many, with an FK on the target that lets each target row belong to a single owner.
 - Entities are read from the generated structs and changed only through ent builders, so validators and defaults always run. Don't wrap ent in generic CRUD repositories.
 
 ### Data model (`ent/schema`)
@@ -91,8 +97,8 @@ Every HTTP operation and every worker step runs in exactly one database transact
 - `Report` — has a JSON `payload`, a `severity`, a `status` lifecycle (`pending` → `reviewed`/`resolved`/`canceled`), the `model` (the provider's own identifier) and optional `effort` it is moderated with, a required immutable edge to its `Provider`, an optional immutable edge to the `Profile` it was registered with, edges to the `MCPServer`s it may consult, an optional `ReportCategory`, and one-or-more `Review`s.
 - `Review` — the verdict for a report: summaries plus `status` (`inconclusive`/`positive`/`negative`), tied immutably to the `Report`. It has no model of its own: the report's setup is immutable, so all its reviews share it.
 - `Provider` — one account on an LLM API: a unique, immutable `name` (lowercase, no slash, since it prefixes model references), an immutable `kind`, an optional `base_url`, a sensitive `api_key` (write-only in the API, which only reports `has_api_key`), and an `active`/`inactive` `status`. `openai_compat` needs a `base_url`; every kind but `openai_compat` and `ollama` needs an `api_key`.
-- `Profile` — a named moderation setup: provider, `model`, `effort`, `system_prompt`, `max_steps` (1–50, default 10) and MCP servers. Everything but `description` and `status` is immutable, so a profile keeps describing the reports that used it; create a new one to change it.
-- `MCPServer` / `MCPTool` / `MCPToolCall` — registered MCP tool servers, the tools they expose, and a call log (`MCPToolCall` → `MCPTool`, timestamped by `created_at`).
+- `Profile` — a named moderation setup: provider, `model`, `effort`, `system_prompt`, `max_steps` (1–50, default 10) and MCP servers (many-to-many, like a report's). Everything but `description` and `status` is immutable, so a profile keeps describing the reports that used it; create a new one to change it.
+- `MCPServer` / `MCPTool` / `MCPToolCall` — registered MCP tool servers, the tools they expose (names unique per server), and a call log (`MCPToolCall` → `MCPTool`, timestamped by `created_at`).
 
 ### Request flow
 
