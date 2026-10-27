@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"modlet/ent"
 	"modlet/ent/mcpserver"
 	"modlet/ent/provider"
@@ -14,6 +13,7 @@ import (
 	fantasymoderator "modlet/internal/infrastructure/fantasy"
 	"time"
 
+	"charm.land/log/v2"
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 )
@@ -40,17 +40,17 @@ func NewModerationWorker(uow *uow.Manager) *ModerationWorker {
 // Work keeps the moderation call outside any transaction, because it can take
 // minutes and would otherwise hold a database connection open the whole time.
 func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationArgs]) error {
-	fmt.Printf("starting job %v with args: %+v\n", job.ID, job.Args)
+	log.Infof("starting job %v with args: %+v", job.ID, job.Args)
 
 	err := w.moderate(ctx, job.Args)
 	if errors.Is(err, errReportNotPending) {
-		log.Printf("skipping job %v: report %s is no longer pending\n", job.ID, job.Args.ReportId)
+		log.Infof("skipping job %v: report %s is no longer pending", job.ID, job.Args.ReportId)
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	log.Printf("finished job %v with args: %+v\n", job.ID, job.Args)
+	log.Infof("finished job %v with args: %+v", job.ID, job.Args)
 
 	return nil
 }
