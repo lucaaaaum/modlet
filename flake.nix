@@ -74,5 +74,8 @@
           };
         };
       }
-    );
+    )
+    // {
+      nixosModules.api = import ./nix/modules/api.nix self;
+    };
 }
