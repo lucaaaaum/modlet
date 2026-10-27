@@ -30,6 +30,8 @@ const (
 	FieldStatus = "status"
 	// EdgeReport holds the string denoting the report edge name in mutations.
 	EdgeReport = "report"
+	// EdgeProfiles holds the string denoting the profiles edge name in mutations.
+	EdgeProfiles = "profiles"
 	// EdgeMcpTool holds the string denoting the mcp_tool edge name in mutations.
 	EdgeMcpTool = "mcp_tool"
 	// Table holds the table name of the mcpserver in the database.
@@ -39,6 +41,11 @@ const (
 	// ReportInverseTable is the table name for the Report entity.
 	// It exists in this package in order to avoid circular dependency with the "report" package.
 	ReportInverseTable = "reports"
+	// ProfilesTable is the table that holds the profiles relation/edge. The primary key declared below.
+	ProfilesTable = "profile_mcp_servers"
+	// ProfilesInverseTable is the table name for the Profile entity.
+	// It exists in this package in order to avoid circular dependency with the "profile" package.
+	ProfilesInverseTable = "profiles"
 	// McpToolTable is the table that holds the mcp_tool relation/edge.
 	McpToolTable = "mcp_tools"
 	// McpToolInverseTable is the table name for the MCPTool entity.
@@ -59,27 +66,19 @@ var Columns = []string{
 	FieldStatus,
 }
 
-// ForeignKeys holds the SQL foreign-keys that are owned by the "mcp_servers"
-// table and are not defined as standalone fields in the schema.
-var ForeignKeys = []string{
-	"profile_mcp_servers",
-}
-
 var (
 	// ReportPrimaryKey and ReportColumn2 are the table columns denoting the
 	// primary key for the report relation (M2M).
 	ReportPrimaryKey = []string{"report_id", "mcp_server_id"}
+	// ProfilesPrimaryKey and ProfilesColumn2 are the table columns denoting the
+	// primary key for the profiles relation (M2M).
+	ProfilesPrimaryKey = []string{"profile_id", "mcp_server_id"}
 )
 
 // ValidColumn reports if the column name is valid (part of the table columns).
 func ValidColumn(column string) bool {
 	for i := range Columns {
 		if column == Columns[i] {
-			return true
-		}
-	}
-	for i := range ForeignKeys {
-		if column == ForeignKeys[i] {
 			return true
 		}
 	}
@@ -181,6 +180,20 @@ func ByReport(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByProfilesCount orders the results by profiles count.
+func ByProfilesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newProfilesStep(), opts...)
+	}
+}
+
+// ByProfiles orders the results by profiles terms.
+func ByProfiles(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newProfilesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByMcpToolCount orders the results by mcp_tool count.
 func ByMcpToolCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -199,6 +212,13 @@ func newReportStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ReportInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2M, true, ReportTable, ReportPrimaryKey...),
+	)
+}
+func newProfilesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ProfilesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2M, true, ProfilesTable, ProfilesPrimaryKey...),
 	)
 }
 func newMcpToolStep() *sqlgraph.Step {

@@ -21,8 +21,8 @@ func (Review) Mixin() []ent.Mixin {
 // Fields of the Review.
 func (Review) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("report_summary").MaxLen(500).Immutable(),
-		field.String("review_summary").MaxLen(500).Immutable(),
+		varchar(field.String("report_summary"), 500).Immutable(),
+		varchar(field.String("review_summary"), 500).Immutable(),
 		field.Enum("status").Values("inconclusive", "positive", "negative").Default("inconclusive").Immutable(),
 	}
 }

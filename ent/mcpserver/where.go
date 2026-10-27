@@ -409,6 +409,29 @@ func HasReportWith(preds ...predicate.Report) predicate.MCPServer {
 	})
 }
 
+// HasProfiles applies the HasEdge predicate on the "profiles" edge.
+func HasProfiles() predicate.MCPServer {
+	return predicate.MCPServer(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, ProfilesTable, ProfilesPrimaryKey...),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasProfilesWith applies the HasEdge predicate on the "profiles" edge with a given conditions (other predicates).
+func HasProfilesWith(preds ...predicate.Profile) predicate.MCPServer {
+	return predicate.MCPServer(func(s *sql.Selector) {
+		step := newProfilesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasMcpTool applies the HasEdge predicate on the "mcp_tool" edge.
 func HasMcpTool() predicate.MCPServer {
 	return predicate.MCPServer(func(s *sql.Selector) {

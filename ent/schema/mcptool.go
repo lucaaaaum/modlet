@@ -5,6 +5,7 @@ import (
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
 )
 
 // MCPTool holds the schema definition for the MCPTool entity.
@@ -22,9 +23,9 @@ func (MCPTool) Mixin() []ent.Mixin {
 // Fields of the MCPTool.
 func (MCPTool) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("name").MaxLen(250).Unique().NotEmpty().Immutable(),
-		field.String("description").MaxLen(500).Optional(),
-		field.String("version").MaxLen(50).NotEmpty().Immutable(),
+		varchar(field.String("name"), 250).NotEmpty().Immutable(),
+		varchar(field.String("description"), 500).Optional(),
+		varchar(field.String("version"), 50).NotEmpty().Immutable(),
 	}
 }
 
@@ -34,5 +35,12 @@ func (MCPTool) Edges() []ent.Edge {
 		edge.To("mcp_server", MCPServer.Type).Unique().Required().Immutable().
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.From("mcp_tool_call", MCPToolCall.Type).Ref("mcp_tool").Immutable(),
+	}
+}
+
+// Indexes of the MCPTool.
+func (MCPTool) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("name").Edges("mcp_server").Unique(),
 	}
 }

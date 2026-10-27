@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"log/slog"
 	"modlet/cmd/api/handlers"
 	"modlet/cmd/api/workers"
@@ -11,6 +10,7 @@ import (
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/ai"
 	"modlet/internal/infrastructure/config"
+	"modlet/internal/infrastructure/database"
 	"net/http"
 	"time"
 
@@ -21,7 +21,6 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/lib/pq"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivermigrate"
@@ -30,13 +29,14 @@ import (
 func main() {
 	cfg := config.Load()
 
-	entClient, err := openEntClient(cfg.DatabaseURL)
+	db, err := database.Open(cfg.DatabaseURL)
 	if err != nil {
 		log.Fatal("failed to connect to database: " + err.Error())
 	}
+	entClient := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
 	defer entClient.Close()
-	if err := entClient.Schema.Create(context.Background()); err != nil {
-		log.Fatal("failed to create schema resources: " + err.Error())
+	if err := database.Migrate(context.Background(), db); err != nil {
+		log.Fatal("failed to migrate the database: " + err.Error())
 	}
 
 	unitOfWorkManager := uow.NewManager(entClient)
@@ -57,27 +57,6 @@ func main() {
 
 	log.Info("starting the server", "addr", ":8080")
 	log.Fatal(http.ListenAndServe(":8080", mux))
-}
-
-// openEntClient pins the session time zone to UTC whatever the DSN or the
-// server say, because lib/pq returns timestamps in the session's time zone
-// and the API promises UTC.
-func openEntClient(databaseURL string) (*ent.Client, error) {
-	pqConfig, err := pq.NewConfig(databaseURL)
-	if err != nil {
-		return nil, err
-	}
-	if pqConfig.Runtime == nil {
-		pqConfig.Runtime = map[string]string{}
-	}
-	pqConfig.Runtime["timezone"] = "UTC"
-
-	connector, err := pq.NewConnectorConfig(pqConfig)
-	if err != nil {
-		return nil, err
-	}
-	driver := entsql.OpenDB(dialect.Postgres, sql.OpenDB(connector))
-	return ent.NewClient(ent.Driver(driver)), nil
 }
 
 // seedOpenAIProvider keeps OPENAI_API_KEY working as a way to configure the

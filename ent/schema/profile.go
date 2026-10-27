@@ -28,11 +28,11 @@ func (Profile) Mixin() []ent.Mixin {
 // describing how they were moderated: create a new profile instead.
 func (Profile) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("name").MaxLen(100).Match(regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)).Unique().Immutable(),
-		field.String("description").MaxLen(500).Optional(),
-		field.String("model").MaxLen(200).NotEmpty().Immutable(),
+		varchar(field.String("name"), 100).Match(regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)).Unique().Immutable(),
+		varchar(field.String("description"), 500).Optional(),
+		varchar(field.String("model"), 200).NotEmpty().Immutable(),
 		field.Enum("effort").GoType(ai.Effort("")).Optional().Nillable().Immutable(),
-		field.String("system_prompt").MaxLen(20000).Optional().Immutable(),
+		varchar(field.String("system_prompt"), 20000).Optional().Immutable(),
 		field.Int("max_steps").Range(1, 50).Default(10).Immutable(),
 		field.Enum("status").Values("active", "inactive").Default("active"),
 	}

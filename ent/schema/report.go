@@ -30,7 +30,7 @@ func (Report) Fields() []ent.Field {
 		field.Time("reviewed_at").Optional().Nillable(),
 		field.Time("resolved_at").Optional().Nillable(),
 		field.Enum("status").Values("pending", "reviewed", "resolved", "canceled").Default("pending"),
-		field.String("model").MaxLen(200).NotEmpty().Immutable(),
+		varchar(field.String("model"), 200).NotEmpty().Immutable(),
 		field.Enum("effort").GoType(ai.Effort("")).Optional().Nillable().Immutable(),
 	}
 }

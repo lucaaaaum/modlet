@@ -13,34 +13,25 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 100},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
-		{Name: "url", Type: field.TypeString, Unique: true, Size: 200},
+		{Name: "name", Type: field.TypeString, Unique: true, Size: 100, SchemaType: map[string]string{"postgres": "varchar(100)"}},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
+		{Name: "url", Type: field.TypeString, Unique: true, Size: 200, SchemaType: map[string]string{"postgres": "varchar(200)"}},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
-		{Name: "profile_mcp_servers", Type: field.TypeUUID, Nullable: true},
 	}
 	// McpServersTable holds the schema information for the "mcp_servers" table.
 	McpServersTable = &schema.Table{
 		Name:       "mcp_servers",
 		Columns:    McpServersColumns,
 		PrimaryKey: []*schema.Column{McpServersColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "mcp_servers_profiles_mcp_servers",
-				Columns:    []*schema.Column{McpServersColumns[7]},
-				RefColumns: []*schema.Column{ProfilesColumns[0]},
-				OnDelete:   schema.SetNull,
-			},
-		},
 	}
 	// McpToolsColumns holds the columns for the "mcp_tools" table.
 	McpToolsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 250},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
-		{Name: "version", Type: field.TypeString, Size: 50},
+		{Name: "name", Type: field.TypeString, Size: 250, SchemaType: map[string]string{"postgres": "varchar(250)"}},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
+		{Name: "version", Type: field.TypeString, Size: 50, SchemaType: map[string]string{"postgres": "varchar(50)"}},
 		{Name: "mcp_tool_mcp_server", Type: field.TypeUUID},
 	}
 	// McpToolsTable holds the schema information for the "mcp_tools" table.
@@ -54,6 +45,13 @@ var (
 				Columns:    []*schema.Column{McpToolsColumns[6]},
 				RefColumns: []*schema.Column{McpServersColumns[0]},
 				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "mcptool_name_mcp_tool_mcp_server",
+				Unique:  true,
+				Columns: []*schema.Column{McpToolsColumns[3], McpToolsColumns[6]},
 			},
 		},
 	}
@@ -83,11 +81,11 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 100},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
-		{Name: "model", Type: field.TypeString, Size: 200},
+		{Name: "name", Type: field.TypeString, Unique: true, Size: 100, SchemaType: map[string]string{"postgres": "varchar(100)"}},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
+		{Name: "model", Type: field.TypeString, Size: 200, SchemaType: map[string]string{"postgres": "varchar(200)"}},
 		{Name: "effort", Type: field.TypeEnum, Nullable: true, Enums: []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}},
-		{Name: "system_prompt", Type: field.TypeString, Nullable: true, Size: 20000},
+		{Name: "system_prompt", Type: field.TypeString, Nullable: true, Size: 20000, SchemaType: map[string]string{"postgres": "varchar(20000)"}},
 		{Name: "max_steps", Type: field.TypeInt, Default: 10},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
 		{Name: "profile_provider", Type: field.TypeUUID},
@@ -111,11 +109,11 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 50},
+		{Name: "name", Type: field.TypeString, Unique: true, Size: 50, SchemaType: map[string]string{"postgres": "varchar(50)"}},
 		{Name: "kind", Type: field.TypeEnum, Enums: []string{"openai", "anthropic", "google", "openrouter", "openai_compat", "ollama"}},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
-		{Name: "base_url", Type: field.TypeString, Nullable: true, Size: 200},
-		{Name: "api_key", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
+		{Name: "base_url", Type: field.TypeString, Nullable: true, Size: 200, SchemaType: map[string]string{"postgres": "varchar(200)"}},
+		{Name: "api_key", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
 	}
 	// ProvidersTable holds the schema information for the "providers" table.
@@ -134,7 +132,7 @@ var (
 		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "resolved", "canceled"}, Default: "pending"},
-		{Name: "model", Type: field.TypeString, Size: 200},
+		{Name: "model", Type: field.TypeString, Size: 200, SchemaType: map[string]string{"postgres": "varchar(200)"}},
 		{Name: "effort", Type: field.TypeEnum, Nullable: true, Enums: []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}},
 		{Name: "report_category", Type: field.TypeUUID, Nullable: true},
 		{Name: "report_provider", Type: field.TypeUUID},
@@ -171,8 +169,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 100},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "name", Type: field.TypeString, Unique: true, Size: 100, SchemaType: map[string]string{"postgres": "varchar(100)"}},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
 	}
 	// ReportCategoriesTable holds the schema information for the "report_categories" table.
 	ReportCategoriesTable = &schema.Table{
@@ -185,8 +183,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "report_summary", Type: field.TypeString, Size: 500},
-		{Name: "review_summary", Type: field.TypeString, Size: 500},
+		{Name: "report_summary", Type: field.TypeString, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
+		{Name: "review_summary", Type: field.TypeString, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"inconclusive", "positive", "negative"}, Default: "inconclusive"},
 		{Name: "report_reviews", Type: field.TypeUUID},
 	}
@@ -200,6 +198,31 @@ var (
 				Symbol:     "reviews_reports_reviews",
 				Columns:    []*schema.Column{ReviewsColumns[6]},
 				RefColumns: []*schema.Column{ReportsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
+	// ProfileMcpServersColumns holds the columns for the "profile_mcp_servers" table.
+	ProfileMcpServersColumns = []*schema.Column{
+		{Name: "profile_id", Type: field.TypeUUID},
+		{Name: "mcp_server_id", Type: field.TypeUUID},
+	}
+	// ProfileMcpServersTable holds the schema information for the "profile_mcp_servers" table.
+	ProfileMcpServersTable = &schema.Table{
+		Name:       "profile_mcp_servers",
+		Columns:    ProfileMcpServersColumns,
+		PrimaryKey: []*schema.Column{ProfileMcpServersColumns[0], ProfileMcpServersColumns[1]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "profile_mcp_servers_profile_id",
+				Columns:    []*schema.Column{ProfileMcpServersColumns[0]},
+				RefColumns: []*schema.Column{ProfilesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "profile_mcp_servers_mcp_server_id",
+				Columns:    []*schema.Column{ProfileMcpServersColumns[1]},
+				RefColumns: []*schema.Column{McpServersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
@@ -239,12 +262,12 @@ var (
 		ReportsTable,
 		ReportCategoriesTable,
 		ReviewsTable,
+		ProfileMcpServersTable,
 		ReportMcpServersTable,
 	}
 )
 
 func init() {
-	McpServersTable.ForeignKeys[0].RefTable = ProfilesTable
 	McpToolsTable.ForeignKeys[0].RefTable = McpServersTable
 	McpToolCallsTable.ForeignKeys[0].RefTable = McpToolsTable
 	ProfilesTable.ForeignKeys[0].RefTable = ProvidersTable
@@ -252,6 +275,8 @@ func init() {
 	ReportsTable.ForeignKeys[1].RefTable = ProvidersTable
 	ReportsTable.ForeignKeys[2].RefTable = ProfilesTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable
+	ProfileMcpServersTable.ForeignKeys[0].RefTable = ProfilesTable
+	ProfileMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
 	ReportMcpServersTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
 }
