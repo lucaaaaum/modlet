@@ -40,7 +40,7 @@ func NewModerationWorker(uow *uow.Manager) *ModerationWorker {
 // Work keeps the moderation call outside any transaction, because it can take
 // minutes and would otherwise hold a database connection open the whole time.
 func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationArgs]) error {
-	log.Infof("starting job %v with args: %+v", job.ID, job.Args)
+	log.Infof("starting job %v", job.ID)
 
 	err := w.moderate(ctx, job.Args)
 	if errors.Is(err, errReportNotPending) {
@@ -50,7 +50,7 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 	if err != nil {
 		return err
 	}
-	log.Infof("finished job %v with args: %+v", job.ID, job.Args)
+	log.Infof("finished job %v", job.ID)
 
 	return nil
 }
