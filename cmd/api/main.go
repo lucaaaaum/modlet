@@ -31,12 +31,12 @@ func main() {
 
 	db, err := database.Open(cfg.DatabaseURL)
 	if err != nil {
-		log.Fatal("failed to connect to database: " + err.Error())
+		log.Fatal("failed to connect to database", "error", err)
 	}
 	entClient := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
 	defer entClient.Close()
 	if err := database.Migrate(context.Background(), db); err != nil {
-		log.Fatal("failed to migrate the database: " + err.Error())
+		log.Fatal("failed to migrate the database", "error", err)
 	}
 
 	unitOfWorkManager := uow.NewManager(entClient)
@@ -56,7 +56,7 @@ func main() {
 	mapEndpoints(api, unitOfWorkManager, riverClient)
 
 	log.Info("starting the server", "addr", ":8080")
-	log.Fatal(http.ListenAndServe(":8080", mux))
+	log.Fatal("failed to serve", "error", http.ListenAndServe(":8080", mux))
 }
 
 // seedOpenAIProvider keeps OPENAI_API_KEY working as a way to configure the
@@ -83,29 +83,29 @@ func seedOpenAIProvider(unitOfWorkManager *uow.Manager, cfg config.Config) {
 		return err
 	})
 	if err != nil {
-		log.Fatal("failed to seed the openai provider: " + err.Error())
+		log.Fatal("failed to seed the openai provider", "error", err)
 	}
 }
 
 func buildRiverClient(unitOfWorkManager *uow.Manager, cfg config.Config) *river.Client[pgx.Tx] {
 	riverWorkers := river.NewWorkers()
 	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager)); err != nil {
-		log.Fatal("failed to add moderation worker: " + err.Error())
+		log.Fatal("failed to add moderation worker", "error", err)
 	}
 
 	dbPool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
 	if err != nil {
-		log.Fatal("failed to create database pool: " + err.Error())
+		log.Fatal("failed to create database pool", "error", err)
 	}
 
 	migrator, err := rivermigrate.New(riverpgxv5.New(dbPool), nil)
 	if err != nil {
-		log.Fatal("failed to create river migrator: " + err.Error())
+		log.Fatal("failed to create river migrator", "error", err)
 	}
 
 	res, err := migrator.Migrate(context.Background(), rivermigrate.DirectionUp, nil)
 	if err != nil {
-		log.Fatal("failed to migrate river: " + err.Error())
+		log.Fatal("failed to migrate river", "error", err)
 	}
 
 	log.Info("migrated river to versions", "versions", res.Versions)
@@ -120,11 +120,11 @@ func buildRiverClient(unitOfWorkManager *uow.Manager, cfg config.Config) *river.
 	})
 
 	if err != nil {
-		log.Fatal("failed to create river client: " + err.Error())
+		log.Fatal("failed to create river client", "error", err)
 	}
 
 	if err := riverClient.Start(context.Background()); err != nil {
-		log.Fatal("failed to start river client: " + err.Error())
+		log.Fatal("failed to start river client", "error", err)
 	}
 	return riverClient
 }

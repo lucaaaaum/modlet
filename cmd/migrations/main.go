@@ -29,7 +29,7 @@ func main() {
 		log.Fatal("usage: go run ./cmd/migrations <name>")
 	}
 	if err := generate(context.Background(), os.Args[1]); err != nil {
-		log.Fatal("failed to generate the migration: " + err.Error())
+		log.Fatal("failed to generate the migration", "error", err)
 	}
 }
 
