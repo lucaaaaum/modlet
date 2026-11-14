@@ -52,11 +52,21 @@ The OpenAPI spec is generated at runtime by [Huma v2](https://huma.rocks) from t
 
 ## Conventions
 
-- **This is a Domain-Driven Design codebase.** Respect the `internal/domain` / `internal/application` / `internal/infrastructure` boundaries described below — domain types must stay free of framework/ORM/HTTP concerns, application code orchestrates and maps to DTOs, infrastructure holds the concrete adapters (ent, fantasy, huma, river). Don't leak `ent` types or third-party SDK types across a layer boundary; map through DTOs instead.
+- **This is a Domain-Driven Design codebase, and the ent schemas *are* the domain model.** See *Domain model* below.
 - **Comments**: avoid them as much as possible; the default is no comment at all. When one is truly necessary, it always explains *why* (a non-obvious constraint, a workaround, a tradeoff), never *how* or *what* the code does: if the code needs that, it isn't clear enough, and adding a comment instead of fixing the design is treated as sloppy design. Exported Go doc comments are the one other case, and they too state what the API promises and why, not how it is implemented. Follow the usual good practices: keep comments short, keep them true when the code changes, and never leave commented-out code, TODOs, or notes about the change history.
 - **Function/method ordering**: within a file, define functions and methods sequentially in depth-first order — i.e. a function is followed immediately by the functions it calls (each of those followed by what *they* call, recursively), before moving on to the next sibling. Don't group by kind (e.g. all handlers, then all helpers) or alphabetically.
 
 ## Architecture
+
+### Domain model
+
+- **Entities**: the ent entities, used as they are in every layer (domain contracts, application, handlers, workers). They are not copied into separate domain structs. Read them from the generated structs, and change them only through ent builders (`client.Report.UpdateOneID(id).SetStatus(…).Save(ctx)`), so validators, defaults and hooks always run.
+- **Value objects**: field-level rules (normalization, validation, formatting) live in ent validators and hooks. Field types with real behavior, or whose values the domain needs, become Go types in `internal/domain` bound to the field through `GoType` (`ai.Effort`, `ai.ProviderKind`).
+- **Invariants**: rules that span several fields or entities and must hold for every write are ent hooks or CHECK constraints.
+- **Application services**: use-case rules (validations, multi-step workflows) are plain functions on ent entities. Add a repository only where it encapsulates real access logic, never as a generic CRUD wrapper over what ent already generates. Queries must apply the same normalization as writes, because hooks run only on mutations.
+- **Domain copies are the exception**: an entity becomes a separate domain struct only when it gains behavior that ent builders cannot express (for example state transitions validated in memory). Do it per entity, not across the board.
+- **Domain contracts**: `internal/domain` holds the interfaces the domain depends on (`moderation.Moderator`) and pure domain rules (`ai.ParseModelRef`); `internal/infrastructure` holds their concrete adapters. Third-party SDK types (fantasy, MCP, River) never cross into the domain or the application.
+- **API layer (Huma)**: never return or accept ent structs. Each entity has one DTO plus one constructor from the entity (`moderation.ReportDto` / `moderation.FromEntity(*ent.Report)`), reused by every endpoint, and each operation has its own input struct, because create and update accept different fields.
 
 ### Layering
 
@@ -94,7 +104,6 @@ Every HTTP operation and every worker step runs in exactly one database transact
 - Every FK sets its `OnDelete` explicitly with `entsql.OnDelete`: `Cascade` for rows meaningless without their parent (a report's reviews, a server's tools, a tool's calls), `Restrict` for references that must not disappear under history (the `Provider` behind reports and profiles, the `Profile` behind reports — deactivate them instead), `SetNull` for optional references (a report's category). Many-to-many join tables always cascade.
 - Don't flip an edge's direction (`edge.To` ↔ `edge.From`) on an existing relation: ent derives the FK column name from it, so the column would be renamed and existing data orphaned.
 - A many-to-many needs the inverse `edge.From(...).Ref(...)` on the other entity: without it ent makes the edge one-to-many, with an FK on the target that lets each target row belong to a single owner.
-- Entities are read from the generated structs and changed only through ent builders, so validators and defaults always run. Don't wrap ent in generic CRUD repositories.
 
 ### Data model (`ent/schema`)
 
@@ -106,7 +115,7 @@ Every HTTP operation and every worker step runs in exactly one database transact
 
 ### Request flow
 
-1. `POST /reports` (`handlers.ReportHandler.RegisterReport`) takes either a `profile` name or a `model` reference (`"provider/model"`, with optional `effort` and `mcp_servers`), never both. It resolves the active provider (and profile), copies the setup onto a new `Report`, so the worker reads one shape either way, then enqueues a `workers.ModerationArgs{ReportId}` River job once the transaction commits.
+1. `POST /reports` (`handlers.ReportHandler.RegisterReport`) takes either a `profile` name or a `model` reference (`"provider/model"`, with optional `effort` and `mcp_servers`), never both. It resolves the active provider (and profile), copies the provider, model, effort and MCP servers onto a new `Report` (the system prompt and step limit stay on the profile, where the worker reads them), then enqueues a `workers.ModerationArgs{ReportId}` River job once the transaction commits.
 2. `ModerationWorker.Work` picks up the job, loads the report and its provider, builds the `FantasyModerator`, and calls `Moderate` with the report's setup and raw JSON payload.
 3. The moderator runs the agent (with MCP tools attached), then extracts a structured verdict and returns it.
 4. The worker persists a `Review` and flips the `Report` to `reviewed`.
