@@ -36,6 +36,8 @@ type Profile struct {
 	SystemPrompt string `json:"system_prompt,omitempty"`
 	// MaxSteps holds the value of the "max_steps" field.
 	MaxSteps int `json:"max_steps,omitempty"`
+	// ExtraReviewSchema holds the value of the "extra_review_schema" field.
+	ExtraReviewSchema *ai.OutputSchema `json:"extra_review_schema,omitempty"`
 	// Status holds the value of the "status" field.
 	Status profile.Status `json:"status,omitempty"`
 	// ProviderID holds the value of the "provider_id" field.
@@ -90,6 +92,8 @@ func (*Profile) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullTime)
 		case profile.FieldID, profile.FieldProviderID:
 			values[i] = new(uuid.UUID)
+		case profile.FieldExtraReviewSchema:
+			values[i] = profile.ValueScanner.ExtraReviewSchema.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -159,6 +163,12 @@ func (_m *Profile) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field max_steps", values[i])
 			} else if value.Valid {
 				_m.MaxSteps = int(value.Int64)
+			}
+		case profile.FieldExtraReviewSchema:
+			if value, err := profile.ValueScanner.ExtraReviewSchema.FromValue(values[i]); err != nil {
+				return err
+			} else {
+				_m.ExtraReviewSchema = value
 			}
 		case profile.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -243,6 +253,9 @@ func (_m *Profile) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("max_steps=")
 	builder.WriteString(fmt.Sprintf("%v", _m.MaxSteps))
+	builder.WriteString(", ")
+	builder.WriteString("extra_review_schema=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ExtraReviewSchema))
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))

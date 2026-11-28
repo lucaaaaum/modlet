@@ -98,6 +98,9 @@ func (_u *ReviewUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(review.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if _u.mutation.ExtraCleared() {
+		_spec.ClearField(review.FieldExtra, field.TypeJSON)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{review.Label}
@@ -217,6 +220,9 @@ func (_u *ReviewUpdateOne) sqlSave(ctx context.Context) (_node *Review, err erro
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(review.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ExtraCleared() {
+		_spec.ClearField(review.FieldExtra, field.TypeJSON)
 	}
 	_node = &Review{config: _u.config}
 	_spec.Assign = _node.assignValues

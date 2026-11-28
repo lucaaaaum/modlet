@@ -120,6 +120,12 @@ func (_c *ProfileCreate) SetNillableMaxSteps(v *int) *ProfileCreate {
 	return _c
 }
 
+// SetExtraReviewSchema sets the "extra_review_schema" field.
+func (_c *ProfileCreate) SetExtraReviewSchema(v *ai.OutputSchema) *ProfileCreate {
+	_c.mutation.SetExtraReviewSchema(v)
+	return _c
+}
+
 // SetStatus sets the "status" field.
 func (_c *ProfileCreate) SetStatus(v profile.Status) *ProfileCreate {
 	_c.mutation.SetStatus(v)
@@ -278,6 +284,11 @@ func (_c *ProfileCreate) check() error {
 			return &ValidationError{Name: "max_steps", err: fmt.Errorf(`ent: validator failed for field "Profile.max_steps": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.ExtraReviewSchema(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "extra_review_schema", err: fmt.Errorf(`ent: validator failed for field "Profile.extra_review_schema": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Profile.status"`)}
 	}
@@ -299,7 +310,10 @@ func (_c *ProfileCreate) sqlSave(ctx context.Context) (*Profile, error) {
 	if err := _c.check(); err != nil {
 		return nil, err
 	}
-	_node, _spec := _c.createSpec()
+	_node, _spec, err := _c.createSpec()
+	if err != nil {
+		return nil, err
+	}
 	if err := sqlgraph.CreateNode(ctx, _c.driver, _spec); err != nil {
 		if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
@@ -318,7 +332,7 @@ func (_c *ProfileCreate) sqlSave(ctx context.Context) (*Profile, error) {
 	return _node, nil
 }
 
-func (_c *ProfileCreate) createSpec() (*Profile, *sqlgraph.CreateSpec) {
+func (_c *ProfileCreate) createSpec() (*Profile, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &Profile{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(profile.Table, sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID))
@@ -359,6 +373,14 @@ func (_c *ProfileCreate) createSpec() (*Profile, *sqlgraph.CreateSpec) {
 		_spec.SetField(profile.FieldMaxSteps, field.TypeInt, value)
 		_node.MaxSteps = value
 	}
+	if value, ok := _c.mutation.ExtraReviewSchema(); ok {
+		vv, err := profile.ValueScanner.ExtraReviewSchema.Value(value)
+		if err != nil {
+			return nil, nil, err
+		}
+		_spec.SetField(profile.FieldExtraReviewSchema, field.TypeBytes, vv)
+		_node.ExtraReviewSchema = value
+	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(profile.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
@@ -396,7 +418,7 @@ func (_c *ProfileCreate) createSpec() (*Profile, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	return _node, _spec
+	return _node, _spec, nil
 }
 
 // ProfileCreateBulk is the builder for creating many Profile entities in bulk.
@@ -428,7 +450,10 @@ func (_c *ProfileCreateBulk) Save(ctx context.Context) ([]*Profile, error) {
 				}
 				builder.mutation = mutation
 				var err error
-				nodes[i], specs[i] = builder.createSpec()
+				nodes[i], specs[i], err = builder.createSpec()
+				if err != nil {
+					return nil, err
+				}
 				if i < len(mutators)-1 {
 					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
 				} else {

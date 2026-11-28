@@ -342,6 +342,16 @@ func ReportIDNotIn(vs ...uuid.UUID) predicate.Review {
 	return predicate.Review(sql.FieldNotIn(FieldReportID, vs...))
 }
 
+// ExtraIsNil applies the IsNil predicate on the "extra" field.
+func ExtraIsNil() predicate.Review {
+	return predicate.Review(sql.FieldIsNull(FieldExtra))
+}
+
+// ExtraNotNil applies the NotNil predicate on the "extra" field.
+func ExtraNotNil() predicate.Review {
+	return predicate.Review(sql.FieldNotNull(FieldExtra))
+}
+
 // HasReport applies the HasEdge predicate on the "report" edge.
 func HasReport() predicate.Review {
 	return predicate.Review(func(s *sql.Selector) {

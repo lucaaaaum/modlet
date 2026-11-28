@@ -87,6 +87,7 @@ var (
 		{Name: "effort", Type: field.TypeEnum, Nullable: true, Enums: []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}},
 		{Name: "system_prompt", Type: field.TypeString, Nullable: true, Size: 20000, SchemaType: map[string]string{"postgres": "varchar(20000)"}},
 		{Name: "max_steps", Type: field.TypeInt, Default: 10},
+		{Name: "extra_review_schema", Type: field.TypeBytes, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
 		{Name: "provider_id", Type: field.TypeUUID},
 	}
@@ -98,7 +99,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "profiles_providers_provider",
-				Columns:    []*schema.Column{ProfilesColumns[10]},
+				Columns:    []*schema.Column{ProfilesColumns[11]},
 				RefColumns: []*schema.Column{ProvidersColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -178,6 +179,7 @@ var (
 		{Name: "effort", Type: field.TypeEnum, Nullable: true, Enums: []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}},
 		{Name: "system_prompt", Type: field.TypeString, Nullable: true, Size: 20000, SchemaType: map[string]string{"postgres": "varchar(20000)"}},
 		{Name: "max_steps", Type: field.TypeInt, Default: 10},
+		{Name: "extra_review_schema", Type: field.TypeBytes, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
 		{Name: "report_id", Type: field.TypeUUID, Unique: true},
 		{Name: "provider_id", Type: field.TypeUUID},
 	}
@@ -189,13 +191,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "report_configurations_reports_configuration",
-				Columns:    []*schema.Column{ReportConfigurationsColumns[7]},
+				Columns:    []*schema.Column{ReportConfigurationsColumns[8]},
 				RefColumns: []*schema.Column{ReportsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "report_configurations_providers_provider",
-				Columns:    []*schema.Column{ReportConfigurationsColumns[8]},
+				Columns:    []*schema.Column{ReportConfigurationsColumns[9]},
 				RefColumns: []*schema.Column{ProvidersColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -209,6 +211,7 @@ var (
 		{Name: "report_summary", Type: field.TypeString, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
 		{Name: "review_summary", Type: field.TypeString, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"inconclusive", "positive", "negative"}, Default: "inconclusive"},
+		{Name: "extra", Type: field.TypeJSON, Nullable: true},
 		{Name: "report_id", Type: field.TypeUUID},
 	}
 	// ReviewsTable holds the schema information for the "reviews" table.
@@ -219,7 +222,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "reviews_reports_reviews",
-				Columns:    []*schema.Column{ReviewsColumns[6]},
+				Columns:    []*schema.Column{ReviewsColumns[7]},
 				RefColumns: []*schema.Column{ReportsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},

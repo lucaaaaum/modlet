@@ -2189,28 +2189,29 @@ func (m *MCPToolCallMutation) ResetEdge(name string) error {
 // ProfileMutation represents an operation that mutates the Profile nodes in the graph.
 type ProfileMutation struct {
 	config
-	op                 Op
-	typ                string
-	id                 *uuid.UUID
-	created_at         *time.Time
-	updated_at         *time.Time
-	name               *string
-	description        *string
-	model              *string
-	effort             *ai.Effort
-	system_prompt      *string
-	max_steps          *int
-	addmax_steps       *int
-	status             *profile.Status
-	clearedFields      map[string]struct{}
-	provider           *uuid.UUID
-	clearedprovider    bool
-	mcp_servers        map[uuid.UUID]struct{}
-	removedmcp_servers map[uuid.UUID]struct{}
-	clearedmcp_servers bool
-	done               bool
-	oldValue           func(context.Context) (*Profile, error)
-	predicates         []predicate.Profile
+	op                  Op
+	typ                 string
+	id                  *uuid.UUID
+	created_at          *time.Time
+	updated_at          *time.Time
+	name                *string
+	description         *string
+	model               *string
+	effort              *ai.Effort
+	system_prompt       *string
+	max_steps           *int
+	addmax_steps        *int
+	extra_review_schema **ai.OutputSchema
+	status              *profile.Status
+	clearedFields       map[string]struct{}
+	provider            *uuid.UUID
+	clearedprovider     bool
+	mcp_servers         map[uuid.UUID]struct{}
+	removedmcp_servers  map[uuid.UUID]struct{}
+	clearedmcp_servers  bool
+	done                bool
+	oldValue            func(context.Context) (*Profile, error)
+	predicates          []predicate.Profile
 }
 
 var _ ent.Mutation = (*ProfileMutation)(nil)
@@ -2664,6 +2665,55 @@ func (m *ProfileMutation) ResetMaxSteps() {
 	m.addmax_steps = nil
 }
 
+// SetExtraReviewSchema sets the "extra_review_schema" field.
+func (m *ProfileMutation) SetExtraReviewSchema(as *ai.OutputSchema) {
+	m.extra_review_schema = &as
+}
+
+// ExtraReviewSchema returns the value of the "extra_review_schema" field in the mutation.
+func (m *ProfileMutation) ExtraReviewSchema() (r *ai.OutputSchema, exists bool) {
+	v := m.extra_review_schema
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtraReviewSchema returns the old "extra_review_schema" field's value of the Profile entity.
+// If the Profile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProfileMutation) OldExtraReviewSchema(ctx context.Context) (v *ai.OutputSchema, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtraReviewSchema is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtraReviewSchema requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtraReviewSchema: %w", err)
+	}
+	return oldValue.ExtraReviewSchema, nil
+}
+
+// ClearExtraReviewSchema clears the value of the "extra_review_schema" field.
+func (m *ProfileMutation) ClearExtraReviewSchema() {
+	m.extra_review_schema = nil
+	m.clearedFields[profile.FieldExtraReviewSchema] = struct{}{}
+}
+
+// ExtraReviewSchemaCleared returns if the "extra_review_schema" field was cleared in this mutation.
+func (m *ProfileMutation) ExtraReviewSchemaCleared() bool {
+	_, ok := m.clearedFields[profile.FieldExtraReviewSchema]
+	return ok
+}
+
+// ResetExtraReviewSchema resets all changes to the "extra_review_schema" field.
+func (m *ProfileMutation) ResetExtraReviewSchema() {
+	m.extra_review_schema = nil
+	delete(m.clearedFields, profile.FieldExtraReviewSchema)
+}
+
 // SetStatus sets the "status" field.
 func (m *ProfileMutation) SetStatus(pr profile.Status) {
 	m.status = &pr
@@ -2851,7 +2901,7 @@ func (m *ProfileMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ProfileMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, profile.FieldCreatedAt)
 	}
@@ -2875,6 +2925,9 @@ func (m *ProfileMutation) Fields() []string {
 	}
 	if m.max_steps != nil {
 		fields = append(fields, profile.FieldMaxSteps)
+	}
+	if m.extra_review_schema != nil {
+		fields = append(fields, profile.FieldExtraReviewSchema)
 	}
 	if m.status != nil {
 		fields = append(fields, profile.FieldStatus)
@@ -2906,6 +2959,8 @@ func (m *ProfileMutation) Field(name string) (ent.Value, bool) {
 		return m.SystemPrompt()
 	case profile.FieldMaxSteps:
 		return m.MaxSteps()
+	case profile.FieldExtraReviewSchema:
+		return m.ExtraReviewSchema()
 	case profile.FieldStatus:
 		return m.Status()
 	case profile.FieldProviderID:
@@ -2935,6 +2990,8 @@ func (m *ProfileMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldSystemPrompt(ctx)
 	case profile.FieldMaxSteps:
 		return m.OldMaxSteps(ctx)
+	case profile.FieldExtraReviewSchema:
+		return m.OldExtraReviewSchema(ctx)
 	case profile.FieldStatus:
 		return m.OldStatus(ctx)
 	case profile.FieldProviderID:
@@ -3004,6 +3061,13 @@ func (m *ProfileMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetMaxSteps(v)
 		return nil
+	case profile.FieldExtraReviewSchema:
+		v, ok := value.(*ai.OutputSchema)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtraReviewSchema(v)
+		return nil
 	case profile.FieldStatus:
 		v, ok := value.(profile.Status)
 		if !ok {
@@ -3072,6 +3136,9 @@ func (m *ProfileMutation) ClearedFields() []string {
 	if m.FieldCleared(profile.FieldSystemPrompt) {
 		fields = append(fields, profile.FieldSystemPrompt)
 	}
+	if m.FieldCleared(profile.FieldExtraReviewSchema) {
+		fields = append(fields, profile.FieldExtraReviewSchema)
+	}
 	return fields
 }
 
@@ -3094,6 +3161,9 @@ func (m *ProfileMutation) ClearField(name string) error {
 		return nil
 	case profile.FieldSystemPrompt:
 		m.ClearSystemPrompt()
+		return nil
+	case profile.FieldExtraReviewSchema:
+		m.ClearExtraReviewSchema()
 		return nil
 	}
 	return fmt.Errorf("unknown Profile nullable field %s", name)
@@ -3126,6 +3196,9 @@ func (m *ProfileMutation) ResetField(name string) error {
 		return nil
 	case profile.FieldMaxSteps:
 		m.ResetMaxSteps()
+		return nil
+	case profile.FieldExtraReviewSchema:
+		m.ResetExtraReviewSchema()
 		return nil
 	case profile.FieldStatus:
 		m.ResetStatus()
@@ -5724,27 +5797,28 @@ func (m *ReportCategoryMutation) ResetEdge(name string) error {
 // ReportConfigurationMutation represents an operation that mutates the ReportConfiguration nodes in the graph.
 type ReportConfigurationMutation struct {
 	config
-	op                 Op
-	typ                string
-	id                 *uuid.UUID
-	created_at         *time.Time
-	updated_at         *time.Time
-	model              *string
-	effort             *ai.Effort
-	system_prompt      *string
-	max_steps          *int
-	addmax_steps       *int
-	clearedFields      map[string]struct{}
-	report             *uuid.UUID
-	clearedreport      bool
-	provider           *uuid.UUID
-	clearedprovider    bool
-	mcp_servers        map[uuid.UUID]struct{}
-	removedmcp_servers map[uuid.UUID]struct{}
-	clearedmcp_servers bool
-	done               bool
-	oldValue           func(context.Context) (*ReportConfiguration, error)
-	predicates         []predicate.ReportConfiguration
+	op                  Op
+	typ                 string
+	id                  *uuid.UUID
+	created_at          *time.Time
+	updated_at          *time.Time
+	model               *string
+	effort              *ai.Effort
+	system_prompt       *string
+	max_steps           *int
+	addmax_steps        *int
+	extra_review_schema **ai.OutputSchema
+	clearedFields       map[string]struct{}
+	report              *uuid.UUID
+	clearedreport       bool
+	provider            *uuid.UUID
+	clearedprovider     bool
+	mcp_servers         map[uuid.UUID]struct{}
+	removedmcp_servers  map[uuid.UUID]struct{}
+	clearedmcp_servers  bool
+	done                bool
+	oldValue            func(context.Context) (*ReportConfiguration, error)
+	predicates          []predicate.ReportConfiguration
 }
 
 var _ ent.Mutation = (*ReportConfigurationMutation)(nil)
@@ -6185,6 +6259,55 @@ func (m *ReportConfigurationMutation) ResetMaxSteps() {
 	m.addmax_steps = nil
 }
 
+// SetExtraReviewSchema sets the "extra_review_schema" field.
+func (m *ReportConfigurationMutation) SetExtraReviewSchema(as *ai.OutputSchema) {
+	m.extra_review_schema = &as
+}
+
+// ExtraReviewSchema returns the value of the "extra_review_schema" field in the mutation.
+func (m *ReportConfigurationMutation) ExtraReviewSchema() (r *ai.OutputSchema, exists bool) {
+	v := m.extra_review_schema
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtraReviewSchema returns the old "extra_review_schema" field's value of the ReportConfiguration entity.
+// If the ReportConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportConfigurationMutation) OldExtraReviewSchema(ctx context.Context) (v *ai.OutputSchema, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtraReviewSchema is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtraReviewSchema requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtraReviewSchema: %w", err)
+	}
+	return oldValue.ExtraReviewSchema, nil
+}
+
+// ClearExtraReviewSchema clears the value of the "extra_review_schema" field.
+func (m *ReportConfigurationMutation) ClearExtraReviewSchema() {
+	m.extra_review_schema = nil
+	m.clearedFields[reportconfiguration.FieldExtraReviewSchema] = struct{}{}
+}
+
+// ExtraReviewSchemaCleared returns if the "extra_review_schema" field was cleared in this mutation.
+func (m *ReportConfigurationMutation) ExtraReviewSchemaCleared() bool {
+	_, ok := m.clearedFields[reportconfiguration.FieldExtraReviewSchema]
+	return ok
+}
+
+// ResetExtraReviewSchema resets all changes to the "extra_review_schema" field.
+func (m *ReportConfigurationMutation) ResetExtraReviewSchema() {
+	m.extra_review_schema = nil
+	delete(m.clearedFields, reportconfiguration.FieldExtraReviewSchema)
+}
+
 // ClearReport clears the "report" edge to the Report entity.
 func (m *ReportConfigurationMutation) ClearReport() {
 	m.clearedreport = true
@@ -6327,7 +6450,7 @@ func (m *ReportConfigurationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReportConfigurationMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, reportconfiguration.FieldCreatedAt)
 	}
@@ -6351,6 +6474,9 @@ func (m *ReportConfigurationMutation) Fields() []string {
 	}
 	if m.max_steps != nil {
 		fields = append(fields, reportconfiguration.FieldMaxSteps)
+	}
+	if m.extra_review_schema != nil {
+		fields = append(fields, reportconfiguration.FieldExtraReviewSchema)
 	}
 	return fields
 }
@@ -6376,6 +6502,8 @@ func (m *ReportConfigurationMutation) Field(name string) (ent.Value, bool) {
 		return m.SystemPrompt()
 	case reportconfiguration.FieldMaxSteps:
 		return m.MaxSteps()
+	case reportconfiguration.FieldExtraReviewSchema:
+		return m.ExtraReviewSchema()
 	}
 	return nil, false
 }
@@ -6401,6 +6529,8 @@ func (m *ReportConfigurationMutation) OldField(ctx context.Context, name string)
 		return m.OldSystemPrompt(ctx)
 	case reportconfiguration.FieldMaxSteps:
 		return m.OldMaxSteps(ctx)
+	case reportconfiguration.FieldExtraReviewSchema:
+		return m.OldExtraReviewSchema(ctx)
 	}
 	return nil, fmt.Errorf("unknown ReportConfiguration field %s", name)
 }
@@ -6466,6 +6596,13 @@ func (m *ReportConfigurationMutation) SetField(name string, value ent.Value) err
 		}
 		m.SetMaxSteps(v)
 		return nil
+	case reportconfiguration.FieldExtraReviewSchema:
+		v, ok := value.(*ai.OutputSchema)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtraReviewSchema(v)
+		return nil
 	}
 	return fmt.Errorf("unknown ReportConfiguration field %s", name)
 }
@@ -6517,6 +6654,9 @@ func (m *ReportConfigurationMutation) ClearedFields() []string {
 	if m.FieldCleared(reportconfiguration.FieldSystemPrompt) {
 		fields = append(fields, reportconfiguration.FieldSystemPrompt)
 	}
+	if m.FieldCleared(reportconfiguration.FieldExtraReviewSchema) {
+		fields = append(fields, reportconfiguration.FieldExtraReviewSchema)
+	}
 	return fields
 }
 
@@ -6536,6 +6676,9 @@ func (m *ReportConfigurationMutation) ClearField(name string) error {
 		return nil
 	case reportconfiguration.FieldSystemPrompt:
 		m.ClearSystemPrompt()
+		return nil
+	case reportconfiguration.FieldExtraReviewSchema:
+		m.ClearExtraReviewSchema()
 		return nil
 	}
 	return fmt.Errorf("unknown ReportConfiguration nullable field %s", name)
@@ -6568,6 +6711,9 @@ func (m *ReportConfigurationMutation) ResetField(name string) error {
 		return nil
 	case reportconfiguration.FieldMaxSteps:
 		m.ResetMaxSteps()
+		return nil
+	case reportconfiguration.FieldExtraReviewSchema:
+		m.ResetExtraReviewSchema()
 		return nil
 	}
 	return fmt.Errorf("unknown ReportConfiguration field %s", name)
@@ -6704,6 +6850,7 @@ type ReviewMutation struct {
 	report_summary *string
 	review_summary *string
 	status         *moderation.Verdict
+	extra          *map[string]interface{}
 	clearedFields  map[string]struct{}
 	report         *uuid.UUID
 	clearedreport  bool
@@ -7032,6 +7179,55 @@ func (m *ReviewMutation) ResetReportID() {
 	m.report = nil
 }
 
+// SetExtra sets the "extra" field.
+func (m *ReviewMutation) SetExtra(value map[string]interface{}) {
+	m.extra = &value
+}
+
+// Extra returns the value of the "extra" field in the mutation.
+func (m *ReviewMutation) Extra() (r map[string]interface{}, exists bool) {
+	v := m.extra
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtra returns the old "extra" field's value of the Review entity.
+// If the Review object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReviewMutation) OldExtra(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtra is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtra requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtra: %w", err)
+	}
+	return oldValue.Extra, nil
+}
+
+// ClearExtra clears the value of the "extra" field.
+func (m *ReviewMutation) ClearExtra() {
+	m.extra = nil
+	m.clearedFields[review.FieldExtra] = struct{}{}
+}
+
+// ExtraCleared returns if the "extra" field was cleared in this mutation.
+func (m *ReviewMutation) ExtraCleared() bool {
+	_, ok := m.clearedFields[review.FieldExtra]
+	return ok
+}
+
+// ResetExtra resets all changes to the "extra" field.
+func (m *ReviewMutation) ResetExtra() {
+	m.extra = nil
+	delete(m.clearedFields, review.FieldExtra)
+}
+
 // ClearReport clears the "report" edge to the Report entity.
 func (m *ReviewMutation) ClearReport() {
 	m.clearedreport = true
@@ -7093,7 +7289,7 @@ func (m *ReviewMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReviewMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 7)
 	if m.created_at != nil {
 		fields = append(fields, review.FieldCreatedAt)
 	}
@@ -7111,6 +7307,9 @@ func (m *ReviewMutation) Fields() []string {
 	}
 	if m.report != nil {
 		fields = append(fields, review.FieldReportID)
+	}
+	if m.extra != nil {
+		fields = append(fields, review.FieldExtra)
 	}
 	return fields
 }
@@ -7132,6 +7331,8 @@ func (m *ReviewMutation) Field(name string) (ent.Value, bool) {
 		return m.Status()
 	case review.FieldReportID:
 		return m.ReportID()
+	case review.FieldExtra:
+		return m.Extra()
 	}
 	return nil, false
 }
@@ -7153,6 +7354,8 @@ func (m *ReviewMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldStatus(ctx)
 	case review.FieldReportID:
 		return m.OldReportID(ctx)
+	case review.FieldExtra:
+		return m.OldExtra(ctx)
 	}
 	return nil, fmt.Errorf("unknown Review field %s", name)
 }
@@ -7204,6 +7407,13 @@ func (m *ReviewMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetReportID(v)
 		return nil
+	case review.FieldExtra:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtra(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Review field %s", name)
 }
@@ -7233,7 +7443,11 @@ func (m *ReviewMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *ReviewMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(review.FieldExtra) {
+		fields = append(fields, review.FieldExtra)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -7246,6 +7460,11 @@ func (m *ReviewMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *ReviewMutation) ClearField(name string) error {
+	switch name {
+	case review.FieldExtra:
+		m.ClearExtra()
+		return nil
+	}
 	return fmt.Errorf("unknown Review nullable field %s", name)
 }
 
@@ -7270,6 +7489,9 @@ func (m *ReviewMutation) ResetField(name string) error {
 		return nil
 	case review.FieldReportID:
 		m.ResetReportID()
+		return nil
+	case review.FieldExtra:
+		m.ResetExtra()
 		return nil
 	}
 	return fmt.Errorf("unknown Review field %s", name)

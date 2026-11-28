@@ -13,9 +13,12 @@ import (
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
 	"modlet/ent/schema"
+	"modlet/internal/domain/ai"
 	"time"
 
 	"github.com/google/uuid"
+
+	"entgo.io/ent/schema/field"
 )
 
 // The init function reads all schema descriptors with runtime code
@@ -196,6 +199,9 @@ func init() {
 	profile.DefaultMaxSteps = profileDescMaxSteps.Default.(int)
 	// profile.MaxStepsValidator is a validator for the "max_steps" field. It is called by the builders before save.
 	profile.MaxStepsValidator = profileDescMaxSteps.Validators[0].(func(int) error)
+	// profileDescExtraReviewSchema is the schema descriptor for extra_review_schema field.
+	profileDescExtraReviewSchema := profileFields[6].Descriptor()
+	profile.ValueScanner.ExtraReviewSchema = profileDescExtraReviewSchema.ValueScanner.(field.TypeValueScanner[*ai.OutputSchema])
 	// profileDescID is the schema descriptor for id field.
 	profileDescID := profileMixinFields0[0].Descriptor()
 	// profile.DefaultID holds the default value on creation for the id field.
@@ -342,6 +348,9 @@ func init() {
 	reportconfiguration.DefaultMaxSteps = reportconfigurationDescMaxSteps.Default.(int)
 	// reportconfiguration.MaxStepsValidator is a validator for the "max_steps" field. It is called by the builders before save.
 	reportconfiguration.MaxStepsValidator = reportconfigurationDescMaxSteps.Validators[0].(func(int) error)
+	// reportconfigurationDescExtraReviewSchema is the schema descriptor for extra_review_schema field.
+	reportconfigurationDescExtraReviewSchema := reportconfigurationFields[6].Descriptor()
+	reportconfiguration.ValueScanner.ExtraReviewSchema = reportconfigurationDescExtraReviewSchema.ValueScanner.(field.TypeValueScanner[*ai.OutputSchema])
 	// reportconfigurationDescID is the schema descriptor for id field.
 	reportconfigurationDescID := reportconfigurationMixinFields0[0].Descriptor()
 	// reportconfiguration.DefaultID holds the default value on creation for the id field.

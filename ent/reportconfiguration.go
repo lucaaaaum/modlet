@@ -37,6 +37,8 @@ type ReportConfiguration struct {
 	SystemPrompt string `json:"system_prompt,omitempty"`
 	// MaxSteps holds the value of the "max_steps" field.
 	MaxSteps int `json:"max_steps,omitempty"`
+	// ExtraReviewSchema holds the value of the "extra_review_schema" field.
+	ExtraReviewSchema *ai.OutputSchema `json:"extra_review_schema,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ReportConfigurationQuery when eager-loading is set.
 	Edges        ReportConfigurationEdges `json:"edges"`
@@ -100,6 +102,8 @@ func (*ReportConfiguration) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullTime)
 		case reportconfiguration.FieldID, reportconfiguration.FieldReportID, reportconfiguration.FieldProviderID:
 			values[i] = new(uuid.UUID)
+		case reportconfiguration.FieldExtraReviewSchema:
+			values[i] = reportconfiguration.ValueScanner.ExtraReviewSchema.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -169,6 +173,12 @@ func (_m *ReportConfiguration) assignValues(columns []string, values []any) erro
 				return fmt.Errorf("unexpected type %T for field max_steps", values[i])
 			} else if value.Valid {
 				_m.MaxSteps = int(value.Int64)
+			}
+		case reportconfiguration.FieldExtraReviewSchema:
+			if value, err := reportconfiguration.ValueScanner.ExtraReviewSchema.FromValue(values[i]); err != nil {
+				return err
+			} else {
+				_m.ExtraReviewSchema = value
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -246,6 +256,9 @@ func (_m *ReportConfiguration) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("max_steps=")
 	builder.WriteString(fmt.Sprintf("%v", _m.MaxSteps))
+	builder.WriteString(", ")
+	builder.WriteString("extra_review_schema=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ExtraReviewSchema))
 	builder.WriteByte(')')
 	return builder.String()
 }

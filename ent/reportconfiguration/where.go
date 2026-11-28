@@ -432,6 +432,16 @@ func MaxStepsLTE(v int) predicate.ReportConfiguration {
 	return predicate.ReportConfiguration(sql.FieldLTE(FieldMaxSteps, v))
 }
 
+// ExtraReviewSchemaIsNil applies the IsNil predicate on the "extra_review_schema" field.
+func ExtraReviewSchemaIsNil() predicate.ReportConfiguration {
+	return predicate.ReportConfiguration(sql.FieldIsNull(FieldExtraReviewSchema))
+}
+
+// ExtraReviewSchemaNotNil applies the NotNil predicate on the "extra_review_schema" field.
+func ExtraReviewSchemaNotNil() predicate.ReportConfiguration {
+	return predicate.ReportConfiguration(sql.FieldNotNull(FieldExtraReviewSchema))
+}
+
 // HasReport applies the HasEdge predicate on the "report" edge.
 func HasReport() predicate.ReportConfiguration {
 	return predicate.ReportConfiguration(func(s *sql.Selector) {

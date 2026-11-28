@@ -18,6 +18,17 @@ type MCPToolCall func(*sql.Selector)
 // Profile is the predicate function for profile builders.
 type Profile func(*sql.Selector)
 
+// ProfileOrErr calls the predicate only if the error is not nit.
+func ProfileOrErr(p Profile, err error) Profile {
+	return func(s *sql.Selector) {
+		if err != nil {
+			s.AddError(err)
+			return
+		}
+		p(s)
+	}
+}
+
 // Provider is the predicate function for provider builders.
 type Provider func(*sql.Selector)
 
@@ -29,6 +40,17 @@ type ReportCategory func(*sql.Selector)
 
 // ReportConfiguration is the predicate function for reportconfiguration builders.
 type ReportConfiguration func(*sql.Selector)
+
+// ReportConfigurationOrErr calls the predicate only if the error is not nit.
+func ReportConfigurationOrErr(p ReportConfiguration, err error) ReportConfiguration {
+	return func(s *sql.Selector) {
+		if err != nil {
+			s.AddError(err)
+			return
+		}
+		p(s)
+	}
+}
 
 // Review is the predicate function for review builders.
 type Review func(*sql.Selector)

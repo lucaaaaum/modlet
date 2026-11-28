@@ -537,6 +537,16 @@ func MaxStepsLTE(v int) predicate.Profile {
 	return predicate.Profile(sql.FieldLTE(FieldMaxSteps, v))
 }
 
+// ExtraReviewSchemaIsNil applies the IsNil predicate on the "extra_review_schema" field.
+func ExtraReviewSchemaIsNil() predicate.Profile {
+	return predicate.Profile(sql.FieldIsNull(FieldExtraReviewSchema))
+}
+
+// ExtraReviewSchemaNotNil applies the NotNil predicate on the "extra_review_schema" field.
+func ExtraReviewSchemaNotNil() predicate.Profile {
+	return predicate.Profile(sql.FieldNotNull(FieldExtraReviewSchema))
+}
+
 // StatusEQ applies the EQ predicate on the "status" field.
 func StatusEQ(v Status) predicate.Profile {
 	return predicate.Profile(sql.FieldEQ(FieldStatus, v))

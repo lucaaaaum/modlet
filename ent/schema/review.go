@@ -28,6 +28,7 @@ func (Review) Fields() []ent.Field {
 		varchar(field.String("review_summary"), 500).Immutable(),
 		field.Enum("status").GoType(moderation.Verdict("")).Default(string(moderation.VerdictInconclusive)).Immutable(),
 		field.UUID("report_id", uuid.UUID{}).Immutable(),
+		field.JSON("extra", map[string]any{}).Optional().Immutable(),
 	}
 }
 

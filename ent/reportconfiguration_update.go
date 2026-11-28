@@ -107,6 +107,9 @@ func (_u *ReportConfigurationUpdate) sqlSave(ctx context.Context) (_node int, er
 	if _u.mutation.SystemPromptCleared() {
 		_spec.ClearField(reportconfiguration.FieldSystemPrompt, field.TypeString)
 	}
+	if _u.mutation.ExtraReviewSchemaCleared() {
+		_spec.ClearField(reportconfiguration.FieldExtraReviewSchema, field.TypeBytes)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{reportconfiguration.Label}
@@ -235,6 +238,9 @@ func (_u *ReportConfigurationUpdateOne) sqlSave(ctx context.Context) (_node *Rep
 	}
 	if _u.mutation.SystemPromptCleared() {
 		_spec.ClearField(reportconfiguration.FieldSystemPrompt, field.TypeString)
+	}
+	if _u.mutation.ExtraReviewSchemaCleared() {
+		_spec.ClearField(reportconfiguration.FieldExtraReviewSchema, field.TypeBytes)
 	}
 	_node = &ReportConfiguration{config: _u.config}
 	_spec.Assign = _node.assignValues

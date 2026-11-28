@@ -9,6 +9,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 )
 
@@ -33,6 +34,8 @@ const (
 	FieldSystemPrompt = "system_prompt"
 	// FieldMaxSteps holds the string denoting the max_steps field in the database.
 	FieldMaxSteps = "max_steps"
+	// FieldExtraReviewSchema holds the string denoting the extra_review_schema field in the database.
+	FieldExtraReviewSchema = "extra_review_schema"
 	// EdgeReport holds the string denoting the report edge name in mutations.
 	EdgeReport = "report"
 	// EdgeProvider holds the string denoting the provider edge name in mutations.
@@ -73,6 +76,7 @@ var Columns = []string{
 	FieldEffort,
 	FieldSystemPrompt,
 	FieldMaxSteps,
+	FieldExtraReviewSchema,
 }
 
 var (
@@ -108,6 +112,10 @@ var (
 	MaxStepsValidator func(int) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
+	// ValueScanner of all ReportConfiguration fields.
+	ValueScanner struct {
+		ExtraReviewSchema field.TypeValueScanner[*ai.OutputSchema]
+	}
 )
 
 // EffortValidator is a validator for the "effort" field enum values. It is called by the builders before save.

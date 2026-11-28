@@ -83,6 +83,12 @@ func (_c *ReviewCreate) SetReportID(v uuid.UUID) *ReviewCreate {
 	return _c
 }
 
+// SetExtra sets the "extra" field.
+func (_c *ReviewCreate) SetExtra(v map[string]interface{}) *ReviewCreate {
+	_c.mutation.SetExtra(v)
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ReviewCreate) SetID(v uuid.UUID) *ReviewCreate {
 	_c.mutation.SetID(v)
@@ -247,6 +253,10 @@ func (_c *ReviewCreate) createSpec() (*Review, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(review.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
+	}
+	if value, ok := _c.mutation.Extra(); ok {
+		_spec.SetField(review.FieldExtra, field.TypeJSON, value)
+		_node.Extra = value
 	}
 	if nodes := _c.mutation.ReportIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

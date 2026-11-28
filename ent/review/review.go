@@ -29,6 +29,8 @@ const (
 	FieldStatus = "status"
 	// FieldReportID holds the string denoting the report_id field in the database.
 	FieldReportID = "report_id"
+	// FieldExtra holds the string denoting the extra field in the database.
+	FieldExtra = "extra"
 	// EdgeReport holds the string denoting the report edge name in mutations.
 	EdgeReport = "report"
 	// Table holds the table name of the review in the database.
@@ -51,6 +53,7 @@ var Columns = []string{
 	FieldReviewSummary,
 	FieldStatus,
 	FieldReportID,
+	FieldExtra,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).

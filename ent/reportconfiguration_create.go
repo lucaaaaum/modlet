@@ -113,6 +113,12 @@ func (_c *ReportConfigurationCreate) SetNillableMaxSteps(v *int) *ReportConfigur
 	return _c
 }
 
+// SetExtraReviewSchema sets the "extra_review_schema" field.
+func (_c *ReportConfigurationCreate) SetExtraReviewSchema(v *ai.OutputSchema) *ReportConfigurationCreate {
+	_c.mutation.SetExtraReviewSchema(v)
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ReportConfigurationCreate) SetID(v uuid.UUID) *ReportConfigurationCreate {
 	_c.mutation.SetID(v)
@@ -245,6 +251,11 @@ func (_c *ReportConfigurationCreate) check() error {
 			return &ValidationError{Name: "max_steps", err: fmt.Errorf(`ent: validator failed for field "ReportConfiguration.max_steps": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.ExtraReviewSchema(); ok {
+		if err := v.Validate(); err != nil {
+			return &ValidationError{Name: "extra_review_schema", err: fmt.Errorf(`ent: validator failed for field "ReportConfiguration.extra_review_schema": %w`, err)}
+		}
+	}
 	if len(_c.mutation.ReportIDs()) == 0 {
 		return &ValidationError{Name: "report", err: errors.New(`ent: missing required edge "ReportConfiguration.report"`)}
 	}
@@ -258,7 +269,10 @@ func (_c *ReportConfigurationCreate) sqlSave(ctx context.Context) (*ReportConfig
 	if err := _c.check(); err != nil {
 		return nil, err
 	}
-	_node, _spec := _c.createSpec()
+	_node, _spec, err := _c.createSpec()
+	if err != nil {
+		return nil, err
+	}
 	if err := sqlgraph.CreateNode(ctx, _c.driver, _spec); err != nil {
 		if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
@@ -277,7 +291,7 @@ func (_c *ReportConfigurationCreate) sqlSave(ctx context.Context) (*ReportConfig
 	return _node, nil
 }
 
-func (_c *ReportConfigurationCreate) createSpec() (*ReportConfiguration, *sqlgraph.CreateSpec) {
+func (_c *ReportConfigurationCreate) createSpec() (*ReportConfiguration, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &ReportConfiguration{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(reportconfiguration.Table, sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID))
@@ -309,6 +323,14 @@ func (_c *ReportConfigurationCreate) createSpec() (*ReportConfiguration, *sqlgra
 	if value, ok := _c.mutation.MaxSteps(); ok {
 		_spec.SetField(reportconfiguration.FieldMaxSteps, field.TypeInt, value)
 		_node.MaxSteps = value
+	}
+	if value, ok := _c.mutation.ExtraReviewSchema(); ok {
+		vv, err := reportconfiguration.ValueScanner.ExtraReviewSchema.Value(value)
+		if err != nil {
+			return nil, nil, err
+		}
+		_spec.SetField(reportconfiguration.FieldExtraReviewSchema, field.TypeBytes, vv)
+		_node.ExtraReviewSchema = value
 	}
 	if nodes := _c.mutation.ReportIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -360,7 +382,7 @@ func (_c *ReportConfigurationCreate) createSpec() (*ReportConfiguration, *sqlgra
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	return _node, _spec
+	return _node, _spec, nil
 }
 
 // ReportConfigurationCreateBulk is the builder for creating many ReportConfiguration entities in bulk.
@@ -392,7 +414,10 @@ func (_c *ReportConfigurationCreateBulk) Save(ctx context.Context) ([]*ReportCon
 				}
 				builder.mutation = mutation
 				var err error
-				nodes[i], specs[i] = builder.createSpec()
+				nodes[i], specs[i], err = builder.createSpec()
+				if err != nil {
+					return nil, err
+				}
 				if i < len(mutators)-1 {
 					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
 				} else {

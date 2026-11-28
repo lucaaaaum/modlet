@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"modlet/ent/report"
 	"modlet/ent/review"
@@ -32,6 +33,8 @@ type Review struct {
 	Status moderation.Verdict `json:"status,omitempty"`
 	// ReportID holds the value of the "report_id" field.
 	ReportID uuid.UUID `json:"report_id,omitempty"`
+	// Extra holds the value of the "extra" field.
+	Extra map[string]interface{} `json:"extra,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ReviewQuery when eager-loading is set.
 	Edges        ReviewEdges `json:"edges"`
@@ -63,6 +66,8 @@ func (*Review) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case review.FieldExtra:
+			values[i] = new([]byte)
 		case review.FieldReportSummary, review.FieldReviewSummary, review.FieldStatus:
 			values[i] = new(sql.NullString)
 		case review.FieldCreatedAt, review.FieldUpdatedAt:
@@ -126,6 +131,14 @@ func (_m *Review) assignValues(columns []string, values []any) error {
 			} else if value != nil {
 				_m.ReportID = *value
 			}
+		case review.FieldExtra:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field extra", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Extra); err != nil {
+					return fmt.Errorf("unmarshal field extra: %w", err)
+				}
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -184,6 +197,9 @@ func (_m *Review) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("report_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ReportID))
+	builder.WriteString(", ")
+	builder.WriteString("extra=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Extra))
 	builder.WriteByte(')')
 	return builder.String()
 }
