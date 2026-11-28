@@ -54,11 +54,17 @@ type RegisterReportRequest struct {
 }
 
 type RegisterReportBody struct {
-	Profile    string          `json:"profile,omitempty" maxLength:"100" doc:"Name of the profile to moderate the report with. Mutually exclusive with model, effort and mcp_servers"`
-	Model      string          `json:"model,omitempty" minLength:"3" maxLength:"251" doc:"Model that moderates the report, as \"provider/model\" (e.g. openai/gpt-5 or openrouter/anthropic/claude-sonnet-5-5), where provider is the name of a registered provider. Required unless profile is given"`
-	Effort     *ai.Effort      `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"How much the model reasons before answering; providers that lack a level get the closest one. Omit for the provider's default"`
-	MCPServers []uuid.UUID     `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating"`
-	Payload    json.RawMessage `json:"payload" doc:"Reported content, in any JSON shape the client platform uses"`
+	Profile       *uuid.UUID               `json:"profile,omitempty" doc:"Profile whose setup moderates the report; the fields given in configuration override it"`
+	Configuration *ReportConfigurationBody `json:"configuration,omitempty" doc:"Setup that moderates the report, applied over the profile's. Must name a model unless profile is given"`
+	Payload       json.RawMessage          `json:"payload" doc:"Reported content, in any JSON shape the client platform uses"`
+}
+
+type ReportConfigurationBody struct {
+	Model        string      `json:"model,omitempty" minLength:"3" maxLength:"251" doc:"Model that moderates the report, as \"provider/model\" (e.g. openai/gpt-5 or openrouter/anthropic/claude-sonnet-5-5), where provider is the name of a registered provider"`
+	Effort       *ai.Effort  `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"How much the model reasons before answering; providers that lack a level get the closest one. Omit for the profile's, or else the provider's default"`
+	SystemPrompt *string     `json:"system_prompt,omitempty" maxLength:"20000" doc:"Instructions the model gets before the report"`
+	MaxSteps     *int        `json:"max_steps,omitempty" minimum:"1" maximum:"50" doc:"Most steps the agent may take while moderating (10 unless the profile sets another)"`
+	MCPServers   []uuid.UUID `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating. Replaces the profile's list, so an empty one leaves the agent with none"`
 }
 
 type ReportResponse struct {
@@ -71,12 +77,32 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 		return nil, err
 	}
 
-	create := client.Report.Create().SetPayload(request.Body.Payload)
-	if err := applySetup(ctx, client, create, request.Body); err != nil {
+	setup, err := resolveSetup(ctx, client, request.Body)
+	if err != nil {
 		return nil, err
 	}
 
-	newReport, err := create.Save(ctx)
+	newReport, err := client.Report.Create().
+		SetPayload(request.Body.Payload).
+		SetNillableProfileID(setup.profileId).
+		SetProvider(setup.provider).
+		SetModel(setup.model).
+		SetNillableEffort(setup.effort).
+		AddMcpServerIDs(setup.mcpServers...).
+		Save(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = client.ReportConfiguration.Create().
+		SetReport(newReport).
+		SetProvider(setup.provider).
+		SetModel(setup.model).
+		SetNillableEffort(setup.effort).
+		SetSystemPrompt(setup.systemPrompt).
+		SetNillableMaxSteps(setup.maxSteps).
+		AddMcpServerIDs(setup.mcpServers...).
+		Save(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -102,67 +128,98 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 	return &ReportResponse{Body: moderation.FromEntity(reportEntity)}, nil
 }
 
-// applySetup copies a profile's setup onto the report instead of leaving the
-// worker to read it from the profile, so every report carries the model it is
-// moderated with whether it came from a profile or not.
-func applySetup(ctx context.Context, client *ent.Client, create *ent.ReportCreate, body RegisterReportBody) error {
-	switch {
-	case body.Profile != "" && (body.Model != "" || body.Effort != nil || len(body.MCPServers) > 0):
-		return huma.Error422UnprocessableEntity("profile can't be combined with model, effort or mcp_servers")
-	case body.Profile != "":
-		return applyProfile(ctx, client, create, body.Profile)
-	case body.Model != "":
-		return applyModel(ctx, client, create, body)
-	default:
-		return huma.Error422UnprocessableEntity("either profile or model is required")
-	}
+type reportSetup struct {
+	profileId    *uuid.UUID
+	provider     *ent.Provider
+	model        string
+	effort       *ai.Effort
+	systemPrompt string
+	maxSteps     *int
+	mcpServers   []uuid.UUID
 }
 
-func applyProfile(ctx context.Context, client *ent.Client, create *ent.ReportCreate, name string) error {
+func resolveSetup(ctx context.Context, client *ent.Client, body RegisterReportBody) (reportSetup, error) {
+	configuration := ReportConfigurationBody{}
+	if body.Configuration != nil {
+		configuration = *body.Configuration
+	}
+	if body.Profile == nil && configuration.Model == "" {
+		return reportSetup{}, huma.Error422UnprocessableEntity("either profile or configuration.model is required")
+	}
+
+	setup := reportSetup{}
+	if body.Profile != nil {
+		var err error
+		if setup, err = profileSetup(ctx, client, *body.Profile); err != nil {
+			return reportSetup{}, err
+		}
+	}
+	if err := overrideSetup(ctx, client, &setup, configuration); err != nil {
+		return reportSetup{}, err
+	}
+
+	if setup.provider.Status != provider.StatusActive {
+		return reportSetup{}, huma.Error422UnprocessableEntity(fmt.Sprintf("provider %q is inactive", setup.provider.Name))
+	}
+	return setup, nil
+}
+
+func profileSetup(ctx context.Context, client *ent.Client, id uuid.UUID) (reportSetup, error) {
 	profileEntity, err := client.Profile.Query().
-		Where(profile.Name(name)).
+		Where(profile.ID(id)).
 		WithProvider().
 		WithMcpServers().
 		Only(ctx)
 	if ent.IsNotFound(err) {
-		return huma.Error422UnprocessableEntity(fmt.Sprintf("profile %q does not exist", name))
+		return reportSetup{}, huma.Error422UnprocessableEntity(fmt.Sprintf("profile %s does not exist", id))
 	}
 	if err != nil {
-		return err
+		return reportSetup{}, err
 	}
 	if profileEntity.Status != profile.StatusActive {
-		return huma.Error422UnprocessableEntity(fmt.Sprintf("profile %q is inactive", name))
-	}
-	providerEntity := profileEntity.Edges.Provider
-	if providerEntity.Status != provider.StatusActive {
-		return huma.Error422UnprocessableEntity(fmt.Sprintf("provider %q is inactive", providerEntity.Name))
+		return reportSetup{}, huma.Error422UnprocessableEntity(fmt.Sprintf("profile %q is inactive", profileEntity.Name))
 	}
 
-	create.
-		SetProfile(profileEntity).
-		SetProvider(providerEntity).
-		SetModel(profileEntity.Model).
-		SetNillableEffort(profileEntity.Effort).
-		AddMcpServers(profileEntity.Edges.McpServers...)
-	return nil
+	mcpServers := make([]uuid.UUID, 0, len(profileEntity.Edges.McpServers))
+	for _, server := range profileEntity.Edges.McpServers {
+		mcpServers = append(mcpServers, server.ID)
+	}
+	return reportSetup{
+		profileId:    &profileEntity.ID,
+		provider:     profileEntity.Edges.Provider,
+		model:        profileEntity.Model,
+		effort:       profileEntity.Effort,
+		systemPrompt: profileEntity.SystemPrompt,
+		maxSteps:     &profileEntity.MaxSteps,
+		mcpServers:   mcpServers,
+	}, nil
 }
 
-func applyModel(ctx context.Context, client *ent.Client, create *ent.ReportCreate, body RegisterReportBody) error {
-	modelRef, err := ai.ParseModelRef(body.Model)
-	if err != nil {
-		return huma.Error422UnprocessableEntity(err.Error())
+func overrideSetup(ctx context.Context, client *ent.Client, setup *reportSetup, configuration ReportConfigurationBody) error {
+	if configuration.Model != "" {
+		modelRef, err := ai.ParseModelRef(configuration.Model)
+		if err != nil {
+			return huma.Error422UnprocessableEntity(err.Error())
+		}
+		providerEntity, err := activeProvider(ctx, client, modelRef.Provider)
+		if err != nil {
+			return err
+		}
+		setup.provider = providerEntity
+		setup.model = modelRef.Model
 	}
-
-	providerEntity, err := activeProvider(ctx, client, modelRef.Provider)
-	if err != nil {
-		return err
+	if configuration.Effort != nil {
+		setup.effort = configuration.Effort
 	}
-
-	create.
-		SetProvider(providerEntity).
-		SetModel(modelRef.Model).
-		SetNillableEffort(body.Effort).
-		AddMcpServerIDs(body.MCPServers...)
+	if configuration.SystemPrompt != nil {
+		setup.systemPrompt = *configuration.SystemPrompt
+	}
+	if configuration.MaxSteps != nil {
+		setup.maxSteps = configuration.MaxSteps
+	}
+	if configuration.MCPServers != nil {
+		setup.mcpServers = configuration.MCPServers
+	}
 	return nil
 }
 
