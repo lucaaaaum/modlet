@@ -8,6 +8,7 @@ import (
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 )
 
 // Profile holds the schema definition for the Profile entity.
@@ -35,13 +36,14 @@ func (Profile) Fields() []ent.Field {
 		varchar(field.String("system_prompt"), 20000).Optional().Immutable(),
 		field.Int("max_steps").Range(1, 50).Default(10).Immutable(),
 		field.Enum("status").Values("active", "inactive").Default("active"),
+		field.UUID("provider_id", uuid.UUID{}).Immutable(),
 	}
 }
 
 // Edges of the Profile.
 func (Profile) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("provider", Provider.Type).Unique().Required().Immutable().
+		edge.To("provider", Provider.Type).Field("provider_id").Unique().Required().Immutable().
 			Annotations(entsql.OnDelete(entsql.Restrict)),
 		edge.To("mcp_servers", MCPServer.Type),
 	}

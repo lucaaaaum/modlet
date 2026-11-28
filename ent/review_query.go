@@ -25,7 +25,6 @@ type ReviewQuery struct {
 	inters     []Interceptor
 	predicates []predicate.Review
 	withReport *ReportQuery
-	withFKs    bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -371,18 +370,11 @@ func (_q *ReviewQuery) prepareQuery(ctx context.Context) error {
 func (_q *ReviewQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Review, error) {
 	var (
 		nodes       = []*Review{}
-		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
 		loadedTypes = [1]bool{
 			_q.withReport != nil,
 		}
 	)
-	if _q.withReport != nil {
-		withFKs = true
-	}
-	if withFKs {
-		_spec.Node.Columns = append(_spec.Node.Columns, review.ForeignKeys...)
-	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*Review).scanValues(nil, columns)
 	}
@@ -414,10 +406,7 @@ func (_q *ReviewQuery) loadReport(ctx context.Context, query *ReportQuery, nodes
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Review)
 	for i := range nodes {
-		if nodes[i].report_reviews == nil {
-			continue
-		}
-		fk := *nodes[i].report_reviews
+		fk := nodes[i].ReportID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -434,7 +423,7 @@ func (_q *ReviewQuery) loadReport(ctx context.Context, query *ReportQuery, nodes
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "report_reviews" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "report_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -467,6 +456,9 @@ func (_q *ReviewQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != review.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withReport != nil {
+			_spec.Node.AddColumnOnce(review.FieldReportID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

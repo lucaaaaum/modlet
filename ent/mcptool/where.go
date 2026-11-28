@@ -81,6 +81,11 @@ func Version(v string) predicate.MCPTool {
 	return predicate.MCPTool(sql.FieldEQ(FieldVersion, v))
 }
 
+// McpServerID applies equality check predicate on the "mcp_server_id" field. It's identical to McpServerIDEQ.
+func McpServerID(v uuid.UUID) predicate.MCPTool {
+	return predicate.MCPTool(sql.FieldEQ(FieldMcpServerID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.MCPTool {
 	return predicate.MCPTool(sql.FieldEQ(FieldCreatedAt, v))
@@ -364,6 +369,26 @@ func VersionEqualFold(v string) predicate.MCPTool {
 // VersionContainsFold applies the ContainsFold predicate on the "version" field.
 func VersionContainsFold(v string) predicate.MCPTool {
 	return predicate.MCPTool(sql.FieldContainsFold(FieldVersion, v))
+}
+
+// McpServerIDEQ applies the EQ predicate on the "mcp_server_id" field.
+func McpServerIDEQ(v uuid.UUID) predicate.MCPTool {
+	return predicate.MCPTool(sql.FieldEQ(FieldMcpServerID, v))
+}
+
+// McpServerIDNEQ applies the NEQ predicate on the "mcp_server_id" field.
+func McpServerIDNEQ(v uuid.UUID) predicate.MCPTool {
+	return predicate.MCPTool(sql.FieldNEQ(FieldMcpServerID, v))
+}
+
+// McpServerIDIn applies the In predicate on the "mcp_server_id" field.
+func McpServerIDIn(vs ...uuid.UUID) predicate.MCPTool {
+	return predicate.MCPTool(sql.FieldIn(FieldMcpServerID, vs...))
+}
+
+// McpServerIDNotIn applies the NotIn predicate on the "mcp_server_id" field.
+func McpServerIDNotIn(vs ...uuid.UUID) predicate.MCPTool {
+	return predicate.MCPTool(sql.FieldNotIn(FieldMcpServerID, vs...))
 }
 
 // HasMcpServer applies the HasEdge predicate on the "mcp_server" edge.

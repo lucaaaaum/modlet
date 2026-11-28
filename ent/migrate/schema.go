@@ -32,7 +32,7 @@ var (
 		{Name: "name", Type: field.TypeString, Size: 250, SchemaType: map[string]string{"postgres": "varchar(250)"}},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
 		{Name: "version", Type: field.TypeString, Size: 50, SchemaType: map[string]string{"postgres": "varchar(50)"}},
-		{Name: "mcp_tool_mcp_server", Type: field.TypeUUID},
+		{Name: "mcp_server_id", Type: field.TypeUUID},
 	}
 	// McpToolsTable holds the schema information for the "mcp_tools" table.
 	McpToolsTable = &schema.Table{
@@ -49,7 +49,7 @@ var (
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "mcptool_name_mcp_tool_mcp_server",
+				Name:    "mcptool_name_mcp_server_id",
 				Unique:  true,
 				Columns: []*schema.Column{McpToolsColumns[3], McpToolsColumns[6]},
 			},
@@ -60,7 +60,7 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "mcp_tool_call_mcp_tool", Type: field.TypeUUID},
+		{Name: "mcp_tool_id", Type: field.TypeUUID},
 	}
 	// McpToolCallsTable holds the schema information for the "mcp_tool_calls" table.
 	McpToolCallsTable = &schema.Table{
@@ -88,7 +88,7 @@ var (
 		{Name: "system_prompt", Type: field.TypeString, Nullable: true, Size: 20000, SchemaType: map[string]string{"postgres": "varchar(20000)"}},
 		{Name: "max_steps", Type: field.TypeInt, Default: 10},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
-		{Name: "profile_provider", Type: field.TypeUUID},
+		{Name: "provider_id", Type: field.TypeUUID},
 	}
 	// ProfilesTable holds the schema information for the "profiles" table.
 	ProfilesTable = &schema.Table{
@@ -134,9 +134,9 @@ var (
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "resolved", "canceled"}, Default: "pending"},
 		{Name: "model", Type: field.TypeString, Size: 200, SchemaType: map[string]string{"postgres": "varchar(200)"}},
 		{Name: "effort", Type: field.TypeEnum, Nullable: true, Enums: []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}},
-		{Name: "report_category", Type: field.TypeUUID, Nullable: true},
-		{Name: "report_provider", Type: field.TypeUUID},
-		{Name: "report_profile", Type: field.TypeUUID, Nullable: true},
+		{Name: "category_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "provider_id", Type: field.TypeUUID},
+		{Name: "profile_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// ReportsTable holds the schema information for the "reports" table.
 	ReportsTable = &schema.Table{
@@ -218,7 +218,7 @@ var (
 		{Name: "report_summary", Type: field.TypeString, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
 		{Name: "review_summary", Type: field.TypeString, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"inconclusive", "positive", "negative"}, Default: "inconclusive"},
-		{Name: "report_reviews", Type: field.TypeUUID},
+		{Name: "report_id", Type: field.TypeUUID},
 	}
 	// ReviewsTable holds the schema information for the "reviews" table.
 	ReviewsTable = &schema.Table{

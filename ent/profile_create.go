@@ -134,6 +134,12 @@ func (_c *ProfileCreate) SetNillableStatus(v *profile.Status) *ProfileCreate {
 	return _c
 }
 
+// SetProviderID sets the "provider_id" field.
+func (_c *ProfileCreate) SetProviderID(v uuid.UUID) *ProfileCreate {
+	_c.mutation.SetProviderID(v)
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ProfileCreate) SetID(v uuid.UUID) *ProfileCreate {
 	_c.mutation.SetID(v)
@@ -145,12 +151,6 @@ func (_c *ProfileCreate) SetNillableID(v *uuid.UUID) *ProfileCreate {
 	if v != nil {
 		_c.SetID(*v)
 	}
-	return _c
-}
-
-// SetProviderID sets the "provider" edge to the Provider entity by ID.
-func (_c *ProfileCreate) SetProviderID(id uuid.UUID) *ProfileCreate {
-	_c.mutation.SetProviderID(id)
 	return _c
 }
 
@@ -286,6 +286,9 @@ func (_c *ProfileCreate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Profile.status": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.ProviderID(); !ok {
+		return &ValidationError{Name: "provider_id", err: errors.New(`ent: missing required field "Profile.provider_id"`)}
+	}
 	if len(_c.mutation.ProviderIDs()) == 0 {
 		return &ValidationError{Name: "provider", err: errors.New(`ent: missing required edge "Profile.provider"`)}
 	}
@@ -374,7 +377,7 @@ func (_c *ProfileCreate) createSpec() (*Profile, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.profile_provider = &nodes[0]
+		_node.ProviderID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.McpServersIDs(); len(nodes) > 0 {

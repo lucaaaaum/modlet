@@ -35,6 +35,12 @@ const (
 	FieldModel = "model"
 	// FieldEffort holds the string denoting the effort field in the database.
 	FieldEffort = "effort"
+	// FieldCategoryID holds the string denoting the category_id field in the database.
+	FieldCategoryID = "category_id"
+	// FieldProviderID holds the string denoting the provider_id field in the database.
+	FieldProviderID = "provider_id"
+	// FieldProfileID holds the string denoting the profile_id field in the database.
+	FieldProfileID = "profile_id"
 	// EdgeMcpServers holds the string denoting the mcp_servers edge name in mutations.
 	EdgeMcpServers = "mcp_servers"
 	// EdgeCategory holds the string denoting the category edge name in mutations.
@@ -60,28 +66,28 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "reportcategory" package.
 	CategoryInverseTable = "report_categories"
 	// CategoryColumn is the table column denoting the category relation/edge.
-	CategoryColumn = "report_category"
+	CategoryColumn = "category_id"
 	// ReviewsTable is the table that holds the reviews relation/edge.
 	ReviewsTable = "reviews"
 	// ReviewsInverseTable is the table name for the Review entity.
 	// It exists in this package in order to avoid circular dependency with the "review" package.
 	ReviewsInverseTable = "reviews"
 	// ReviewsColumn is the table column denoting the reviews relation/edge.
-	ReviewsColumn = "report_reviews"
+	ReviewsColumn = "report_id"
 	// ProviderTable is the table that holds the provider relation/edge.
 	ProviderTable = "reports"
 	// ProviderInverseTable is the table name for the Provider entity.
 	// It exists in this package in order to avoid circular dependency with the "provider" package.
 	ProviderInverseTable = "providers"
 	// ProviderColumn is the table column denoting the provider relation/edge.
-	ProviderColumn = "report_provider"
+	ProviderColumn = "provider_id"
 	// ProfileTable is the table that holds the profile relation/edge.
 	ProfileTable = "reports"
 	// ProfileInverseTable is the table name for the Profile entity.
 	// It exists in this package in order to avoid circular dependency with the "profile" package.
 	ProfileInverseTable = "profiles"
 	// ProfileColumn is the table column denoting the profile relation/edge.
-	ProfileColumn = "report_profile"
+	ProfileColumn = "profile_id"
 	// ConfigurationTable is the table that holds the configuration relation/edge.
 	ConfigurationTable = "report_configurations"
 	// ConfigurationInverseTable is the table name for the ReportConfiguration entity.
@@ -103,14 +109,9 @@ var Columns = []string{
 	FieldStatus,
 	FieldModel,
 	FieldEffort,
-}
-
-// ForeignKeys holds the SQL foreign-keys that are owned by the "reports"
-// table and are not defined as standalone fields in the schema.
-var ForeignKeys = []string{
-	"report_category",
-	"report_provider",
-	"report_profile",
+	FieldCategoryID,
+	FieldProviderID,
+	FieldProfileID,
 }
 
 var (
@@ -123,11 +124,6 @@ var (
 func ValidColumn(column string) bool {
 	for i := range Columns {
 		if column == Columns[i] {
-			return true
-		}
-	}
-	for i := range ForeignKeys {
-		if column == ForeignKeys[i] {
 			return true
 		}
 	}
@@ -261,6 +257,21 @@ func ByModel(opts ...sql.OrderTermOption) OrderOption {
 // ByEffort orders the results by the effort field.
 func ByEffort(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldEffort, opts...).ToFunc()
+}
+
+// ByCategoryID orders the results by the category_id field.
+func ByCategoryID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCategoryID, opts...).ToFunc()
+}
+
+// ByProviderID orders the results by the provider_id field.
+func ByProviderID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProviderID, opts...).ToFunc()
+}
+
+// ByProfileID orders the results by the profile_id field.
+func ByProfileID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProfileID, opts...).ToFunc()
 }
 
 // ByMcpServersCount orders the results by mcp_servers count.

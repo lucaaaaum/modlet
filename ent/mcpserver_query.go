@@ -731,7 +731,9 @@ func (_q *MCPServerQuery) loadMcpTool(ctx context.Context, query *MCPToolQuery, 
 			init(nodes[i])
 		}
 	}
-	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(mcptool.FieldMcpServerID)
+	}
 	query.Where(predicate.MCPTool(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(mcpserver.McpToolColumn), fks...))
 	}))
@@ -740,13 +742,10 @@ func (_q *MCPServerQuery) loadMcpTool(ctx context.Context, query *MCPToolQuery, 
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.mcp_tool_mcp_server
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "mcp_tool_mcp_server" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
+		fk := n.McpServerID
+		node, ok := nodeids[fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "mcp_tool_mcp_server" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "mcp_server_id" returned %v for node %v`, fk, n.ID)
 		}
 		assign(node, n)
 	}

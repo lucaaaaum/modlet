@@ -76,6 +76,12 @@ func (_c *ReviewCreate) SetNillableStatus(v *review.Status) *ReviewCreate {
 	return _c
 }
 
+// SetReportID sets the "report_id" field.
+func (_c *ReviewCreate) SetReportID(v uuid.UUID) *ReviewCreate {
+	_c.mutation.SetReportID(v)
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ReviewCreate) SetID(v uuid.UUID) *ReviewCreate {
 	_c.mutation.SetID(v)
@@ -87,12 +93,6 @@ func (_c *ReviewCreate) SetNillableID(v *uuid.UUID) *ReviewCreate {
 	if v != nil {
 		_c.SetID(*v)
 	}
-	return _c
-}
-
-// SetReportID sets the "report" edge to the Report entity by ID.
-func (_c *ReviewCreate) SetReportID(id uuid.UUID) *ReviewCreate {
-	_c.mutation.SetReportID(id)
 	return _c
 }
 
@@ -186,6 +186,9 @@ func (_c *ReviewCreate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Review.status": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.ReportID(); !ok {
+		return &ValidationError{Name: "report_id", err: errors.New(`ent: missing required field "Review.report_id"`)}
+	}
 	if len(_c.mutation.ReportIDs()) == 0 {
 		return &ValidationError{Name: "report", err: errors.New(`ent: missing required edge "Review.report"`)}
 	}
@@ -258,7 +261,7 @@ func (_c *ReviewCreate) createSpec() (*Review, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.report_reviews = &nodes[0]
+		_node.ReportID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

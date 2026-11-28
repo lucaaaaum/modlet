@@ -25,7 +25,6 @@ type MCPToolCallQuery struct {
 	inters      []Interceptor
 	predicates  []predicate.MCPToolCall
 	withMcpTool *MCPToolQuery
-	withFKs     bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -371,18 +370,11 @@ func (_q *MCPToolCallQuery) prepareQuery(ctx context.Context) error {
 func (_q *MCPToolCallQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*MCPToolCall, error) {
 	var (
 		nodes       = []*MCPToolCall{}
-		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
 		loadedTypes = [1]bool{
 			_q.withMcpTool != nil,
 		}
 	)
-	if _q.withMcpTool != nil {
-		withFKs = true
-	}
-	if withFKs {
-		_spec.Node.Columns = append(_spec.Node.Columns, mcptoolcall.ForeignKeys...)
-	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*MCPToolCall).scanValues(nil, columns)
 	}
@@ -414,10 +406,7 @@ func (_q *MCPToolCallQuery) loadMcpTool(ctx context.Context, query *MCPToolQuery
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*MCPToolCall)
 	for i := range nodes {
-		if nodes[i].mcp_tool_call_mcp_tool == nil {
-			continue
-		}
-		fk := *nodes[i].mcp_tool_call_mcp_tool
+		fk := nodes[i].McpToolID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -434,7 +423,7 @@ func (_q *MCPToolCallQuery) loadMcpTool(ctx context.Context, query *MCPToolQuery
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "mcp_tool_call_mcp_tool" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "mcp_tool_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -467,6 +456,9 @@ func (_q *MCPToolCallQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != mcptoolcall.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withMcpTool != nil {
+			_spec.Node.AddColumnOnce(mcptoolcall.FieldMcpToolID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

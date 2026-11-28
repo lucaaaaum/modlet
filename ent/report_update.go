@@ -120,6 +120,26 @@ func (_u *ReportUpdate) SetNillableStatus(v *report.Status) *ReportUpdate {
 	return _u
 }
 
+// SetCategoryID sets the "category_id" field.
+func (_u *ReportUpdate) SetCategoryID(v uuid.UUID) *ReportUpdate {
+	_u.mutation.SetCategoryID(v)
+	return _u
+}
+
+// SetNillableCategoryID sets the "category_id" field if the given value is not nil.
+func (_u *ReportUpdate) SetNillableCategoryID(v *uuid.UUID) *ReportUpdate {
+	if v != nil {
+		_u.SetCategoryID(*v)
+	}
+	return _u
+}
+
+// ClearCategoryID clears the value of the "category_id" field.
+func (_u *ReportUpdate) ClearCategoryID() *ReportUpdate {
+	_u.mutation.ClearCategoryID()
+	return _u
+}
+
 // AddMcpServerIDs adds the "mcp_servers" edge to the MCPServer entity by IDs.
 func (_u *ReportUpdate) AddMcpServerIDs(ids ...uuid.UUID) *ReportUpdate {
 	_u.mutation.AddMcpServerIDs(ids...)
@@ -133,20 +153,6 @@ func (_u *ReportUpdate) AddMcpServers(v ...*MCPServer) *ReportUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.AddMcpServerIDs(ids...)
-}
-
-// SetCategoryID sets the "category" edge to the ReportCategory entity by ID.
-func (_u *ReportUpdate) SetCategoryID(id uuid.UUID) *ReportUpdate {
-	_u.mutation.SetCategoryID(id)
-	return _u
-}
-
-// SetNillableCategoryID sets the "category" edge to the ReportCategory entity by ID if the given value is not nil.
-func (_u *ReportUpdate) SetNillableCategoryID(id *uuid.UUID) *ReportUpdate {
-	if id != nil {
-		_u = _u.SetCategoryID(*id)
-	}
-	return _u
 }
 
 // SetCategory sets the "category" edge to the ReportCategory entity.
@@ -599,6 +605,26 @@ func (_u *ReportUpdateOne) SetNillableStatus(v *report.Status) *ReportUpdateOne 
 	return _u
 }
 
+// SetCategoryID sets the "category_id" field.
+func (_u *ReportUpdateOne) SetCategoryID(v uuid.UUID) *ReportUpdateOne {
+	_u.mutation.SetCategoryID(v)
+	return _u
+}
+
+// SetNillableCategoryID sets the "category_id" field if the given value is not nil.
+func (_u *ReportUpdateOne) SetNillableCategoryID(v *uuid.UUID) *ReportUpdateOne {
+	if v != nil {
+		_u.SetCategoryID(*v)
+	}
+	return _u
+}
+
+// ClearCategoryID clears the value of the "category_id" field.
+func (_u *ReportUpdateOne) ClearCategoryID() *ReportUpdateOne {
+	_u.mutation.ClearCategoryID()
+	return _u
+}
+
 // AddMcpServerIDs adds the "mcp_servers" edge to the MCPServer entity by IDs.
 func (_u *ReportUpdateOne) AddMcpServerIDs(ids ...uuid.UUID) *ReportUpdateOne {
 	_u.mutation.AddMcpServerIDs(ids...)
@@ -612,20 +638,6 @@ func (_u *ReportUpdateOne) AddMcpServers(v ...*MCPServer) *ReportUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.AddMcpServerIDs(ids...)
-}
-
-// SetCategoryID sets the "category" edge to the ReportCategory entity by ID.
-func (_u *ReportUpdateOne) SetCategoryID(id uuid.UUID) *ReportUpdateOne {
-	_u.mutation.SetCategoryID(id)
-	return _u
-}
-
-// SetNillableCategoryID sets the "category" edge to the ReportCategory entity by ID if the given value is not nil.
-func (_u *ReportUpdateOne) SetNillableCategoryID(id *uuid.UUID) *ReportUpdateOne {
-	if id != nil {
-		_u = _u.SetCategoryID(*id)
-	}
-	return _u
 }
 
 // SetCategory sets the "category" edge to the ReportCategory entity.

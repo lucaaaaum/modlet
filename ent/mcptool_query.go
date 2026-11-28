@@ -28,7 +28,6 @@ type MCPToolQuery struct {
 	predicates      []predicate.MCPTool
 	withMcpServer   *MCPServerQuery
 	withMcpToolCall *MCPToolCallQuery
-	withFKs         bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -408,19 +407,12 @@ func (_q *MCPToolQuery) prepareQuery(ctx context.Context) error {
 func (_q *MCPToolQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*MCPTool, error) {
 	var (
 		nodes       = []*MCPTool{}
-		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
 		loadedTypes = [2]bool{
 			_q.withMcpServer != nil,
 			_q.withMcpToolCall != nil,
 		}
 	)
-	if _q.withMcpServer != nil {
-		withFKs = true
-	}
-	if withFKs {
-		_spec.Node.Columns = append(_spec.Node.Columns, mcptool.ForeignKeys...)
-	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*MCPTool).scanValues(nil, columns)
 	}
@@ -459,10 +451,7 @@ func (_q *MCPToolQuery) loadMcpServer(ctx context.Context, query *MCPServerQuery
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*MCPTool)
 	for i := range nodes {
-		if nodes[i].mcp_tool_mcp_server == nil {
-			continue
-		}
-		fk := *nodes[i].mcp_tool_mcp_server
+		fk := nodes[i].McpServerID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -479,7 +468,7 @@ func (_q *MCPToolQuery) loadMcpServer(ctx context.Context, query *MCPServerQuery
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "mcp_tool_mcp_server" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "mcp_server_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -497,7 +486,9 @@ func (_q *MCPToolQuery) loadMcpToolCall(ctx context.Context, query *MCPToolCallQ
 			init(nodes[i])
 		}
 	}
-	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(mcptoolcall.FieldMcpToolID)
+	}
 	query.Where(predicate.MCPToolCall(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(mcptool.McpToolCallColumn), fks...))
 	}))
@@ -506,13 +497,10 @@ func (_q *MCPToolQuery) loadMcpToolCall(ctx context.Context, query *MCPToolCallQ
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.mcp_tool_call_mcp_tool
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "mcp_tool_call_mcp_tool" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
+		fk := n.McpToolID
+		node, ok := nodeids[fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "mcp_tool_call_mcp_tool" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "mcp_tool_id" returned %v for node %v`, fk, n.ID)
 		}
 		assign(node, n)
 	}
@@ -543,6 +531,9 @@ func (_q *MCPToolQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != mcptool.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withMcpServer != nil {
+			_spec.Node.AddColumnOnce(mcptool.FieldMcpServerID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

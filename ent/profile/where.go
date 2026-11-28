@@ -92,6 +92,11 @@ func MaxSteps(v int) predicate.Profile {
 	return predicate.Profile(sql.FieldEQ(FieldMaxSteps, v))
 }
 
+// ProviderID applies equality check predicate on the "provider_id" field. It's identical to ProviderIDEQ.
+func ProviderID(v uuid.UUID) predicate.Profile {
+	return predicate.Profile(sql.FieldEQ(FieldProviderID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Profile {
 	return predicate.Profile(sql.FieldEQ(FieldCreatedAt, v))
@@ -550,6 +555,26 @@ func StatusIn(vs ...Status) predicate.Profile {
 // StatusNotIn applies the NotIn predicate on the "status" field.
 func StatusNotIn(vs ...Status) predicate.Profile {
 	return predicate.Profile(sql.FieldNotIn(FieldStatus, vs...))
+}
+
+// ProviderIDEQ applies the EQ predicate on the "provider_id" field.
+func ProviderIDEQ(v uuid.UUID) predicate.Profile {
+	return predicate.Profile(sql.FieldEQ(FieldProviderID, v))
+}
+
+// ProviderIDNEQ applies the NEQ predicate on the "provider_id" field.
+func ProviderIDNEQ(v uuid.UUID) predicate.Profile {
+	return predicate.Profile(sql.FieldNEQ(FieldProviderID, v))
+}
+
+// ProviderIDIn applies the In predicate on the "provider_id" field.
+func ProviderIDIn(vs ...uuid.UUID) predicate.Profile {
+	return predicate.Profile(sql.FieldIn(FieldProviderID, vs...))
+}
+
+// ProviderIDNotIn applies the NotIn predicate on the "provider_id" field.
+func ProviderIDNotIn(vs ...uuid.UUID) predicate.Profile {
+	return predicate.Profile(sql.FieldNotIn(FieldProviderID, vs...))
 }
 
 // HasProvider applies the HasEdge predicate on the "provider" edge.

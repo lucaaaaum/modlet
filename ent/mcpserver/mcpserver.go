@@ -59,7 +59,7 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "mcptool" package.
 	McpToolInverseTable = "mcp_tools"
 	// McpToolColumn is the table column denoting the mcp_tool relation/edge.
-	McpToolColumn = "mcp_tool_mcp_server"
+	McpToolColumn = "mcp_server_id"
 )
 
 // Columns holds all SQL columns for mcpserver fields.

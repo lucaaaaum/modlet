@@ -29,11 +29,12 @@ type MCPTool struct {
 	Description string `json:"description,omitempty"`
 	// Version holds the value of the "version" field.
 	Version string `json:"version,omitempty"`
+	// McpServerID holds the value of the "mcp_server_id" field.
+	McpServerID uuid.UUID `json:"mcp_server_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the MCPToolQuery when eager-loading is set.
-	Edges               MCPToolEdges `json:"edges"`
-	mcp_tool_mcp_server *uuid.UUID
-	selectValues        sql.SelectValues
+	Edges        MCPToolEdges `json:"edges"`
+	selectValues sql.SelectValues
 }
 
 // MCPToolEdges holds the relations/edges for other nodes in the graph.
@@ -76,10 +77,8 @@ func (*MCPTool) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullString)
 		case mcptool.FieldCreatedAt, mcptool.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
-		case mcptool.FieldID:
+		case mcptool.FieldID, mcptool.FieldMcpServerID:
 			values[i] = new(uuid.UUID)
-		case mcptool.ForeignKeys[0]: // mcp_tool_mcp_server
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -131,12 +130,11 @@ func (_m *MCPTool) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Version = value.String
 			}
-		case mcptool.ForeignKeys[0]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field mcp_tool_mcp_server", values[i])
-			} else if value.Valid {
-				_m.mcp_tool_mcp_server = new(uuid.UUID)
-				*_m.mcp_tool_mcp_server = *value.S.(*uuid.UUID)
+		case mcptool.FieldMcpServerID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field mcp_server_id", values[i])
+			} else if value != nil {
+				_m.McpServerID = *value
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -198,6 +196,9 @@ func (_m *MCPTool) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("version=")
 	builder.WriteString(_m.Version)
+	builder.WriteString(", ")
+	builder.WriteString("mcp_server_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.McpServerID))
 	builder.WriteByte(')')
 	return builder.String()
 }

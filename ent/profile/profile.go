@@ -35,6 +35,8 @@ const (
 	FieldMaxSteps = "max_steps"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldProviderID holds the string denoting the provider_id field in the database.
+	FieldProviderID = "provider_id"
 	// EdgeProvider holds the string denoting the provider edge name in mutations.
 	EdgeProvider = "provider"
 	// EdgeMcpServers holds the string denoting the mcp_servers edge name in mutations.
@@ -47,7 +49,7 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "provider" package.
 	ProviderInverseTable = "providers"
 	// ProviderColumn is the table column denoting the provider relation/edge.
-	ProviderColumn = "profile_provider"
+	ProviderColumn = "provider_id"
 	// McpServersTable is the table that holds the mcp_servers relation/edge. The primary key declared below.
 	McpServersTable = "profile_mcp_servers"
 	// McpServersInverseTable is the table name for the MCPServer entity.
@@ -67,12 +69,7 @@ var Columns = []string{
 	FieldSystemPrompt,
 	FieldMaxSteps,
 	FieldStatus,
-}
-
-// ForeignKeys holds the SQL foreign-keys that are owned by the "profiles"
-// table and are not defined as standalone fields in the schema.
-var ForeignKeys = []string{
-	"profile_provider",
+	FieldProviderID,
 }
 
 var (
@@ -85,11 +82,6 @@ var (
 func ValidColumn(column string) bool {
 	for i := range Columns {
 		if column == Columns[i] {
-			return true
-		}
-	}
-	for i := range ForeignKeys {
-		if column == ForeignKeys[i] {
 			return true
 		}
 	}
@@ -206,6 +198,11 @@ func ByMaxSteps(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// ByProviderID orders the results by the provider_id field.
+func ByProviderID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProviderID, opts...).ToFunc()
 }
 
 // ByProviderField orders the results by provider field.

@@ -50,6 +50,12 @@ func (_c *MCPToolCallCreate) SetNillableUpdatedAt(v *time.Time) *MCPToolCallCrea
 	return _c
 }
 
+// SetMcpToolID sets the "mcp_tool_id" field.
+func (_c *MCPToolCallCreate) SetMcpToolID(v uuid.UUID) *MCPToolCallCreate {
+	_c.mutation.SetMcpToolID(v)
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *MCPToolCallCreate) SetID(v uuid.UUID) *MCPToolCallCreate {
 	_c.mutation.SetID(v)
@@ -61,12 +67,6 @@ func (_c *MCPToolCallCreate) SetNillableID(v *uuid.UUID) *MCPToolCallCreate {
 	if v != nil {
 		_c.SetID(*v)
 	}
-	return _c
-}
-
-// SetMcpToolID sets the "mcp_tool" edge to the MCPTool entity by ID.
-func (_c *MCPToolCallCreate) SetMcpToolID(id uuid.UUID) *MCPToolCallCreate {
-	_c.mutation.SetMcpToolID(id)
 	return _c
 }
 
@@ -132,6 +132,9 @@ func (_c *MCPToolCallCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "MCPToolCall.updated_at"`)}
 	}
+	if _, ok := _c.mutation.McpToolID(); !ok {
+		return &ValidationError{Name: "mcp_tool_id", err: errors.New(`ent: missing required field "MCPToolCall.mcp_tool_id"`)}
+	}
 	if len(_c.mutation.McpToolIDs()) == 0 {
 		return &ValidationError{Name: "mcp_tool", err: errors.New(`ent: missing required edge "MCPToolCall.mcp_tool"`)}
 	}
@@ -192,7 +195,7 @@ func (_c *MCPToolCallCreate) createSpec() (*MCPToolCall, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.mcp_tool_call_mcp_tool = &nodes[0]
+		_node.McpToolID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

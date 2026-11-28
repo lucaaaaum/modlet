@@ -4,6 +4,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 )
 
 // Review holds the schema definition for the Review entity.
@@ -24,12 +25,13 @@ func (Review) Fields() []ent.Field {
 		varchar(field.String("report_summary"), 500).Immutable(),
 		varchar(field.String("review_summary"), 500).Immutable(),
 		field.Enum("status").Values("inconclusive", "positive", "negative").Default("inconclusive").Immutable(),
+		field.UUID("report_id", uuid.UUID{}).Immutable(),
 	}
 }
 
 // Edges of the Review.
 func (Review) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.From("report", Report.Type).Ref("reviews").Unique().Required().Immutable(),
+		edge.From("report", Report.Type).Ref("reviews").Field("report_id").Unique().Required().Immutable(),
 	}
 }

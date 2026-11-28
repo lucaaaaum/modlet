@@ -76,6 +76,11 @@ func ReviewSummary(v string) predicate.Review {
 	return predicate.Review(sql.FieldEQ(FieldReviewSummary, v))
 }
 
+// ReportID applies equality check predicate on the "report_id" field. It's identical to ReportIDEQ.
+func ReportID(v uuid.UUID) predicate.Review {
+	return predicate.Review(sql.FieldEQ(FieldReportID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Review {
 	return predicate.Review(sql.FieldEQ(FieldCreatedAt, v))
@@ -304,6 +309,26 @@ func StatusIn(vs ...Status) predicate.Review {
 // StatusNotIn applies the NotIn predicate on the "status" field.
 func StatusNotIn(vs ...Status) predicate.Review {
 	return predicate.Review(sql.FieldNotIn(FieldStatus, vs...))
+}
+
+// ReportIDEQ applies the EQ predicate on the "report_id" field.
+func ReportIDEQ(v uuid.UUID) predicate.Review {
+	return predicate.Review(sql.FieldEQ(FieldReportID, v))
+}
+
+// ReportIDNEQ applies the NEQ predicate on the "report_id" field.
+func ReportIDNEQ(v uuid.UUID) predicate.Review {
+	return predicate.Review(sql.FieldNEQ(FieldReportID, v))
+}
+
+// ReportIDIn applies the In predicate on the "report_id" field.
+func ReportIDIn(vs ...uuid.UUID) predicate.Review {
+	return predicate.Review(sql.FieldIn(FieldReportID, vs...))
+}
+
+// ReportIDNotIn applies the NotIn predicate on the "report_id" field.
+func ReportIDNotIn(vs ...uuid.UUID) predicate.Review {
+	return predicate.Review(sql.FieldNotIn(FieldReportID, vs...))
 }
 
 // HasReport applies the HasEdge predicate on the "report" edge.

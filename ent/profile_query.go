@@ -28,7 +28,6 @@ type ProfileQuery struct {
 	predicates     []predicate.Profile
 	withProvider   *ProviderQuery
 	withMcpServers *MCPServerQuery
-	withFKs        bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -408,19 +407,12 @@ func (_q *ProfileQuery) prepareQuery(ctx context.Context) error {
 func (_q *ProfileQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Profile, error) {
 	var (
 		nodes       = []*Profile{}
-		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
 		loadedTypes = [2]bool{
 			_q.withProvider != nil,
 			_q.withMcpServers != nil,
 		}
 	)
-	if _q.withProvider != nil {
-		withFKs = true
-	}
-	if withFKs {
-		_spec.Node.Columns = append(_spec.Node.Columns, profile.ForeignKeys...)
-	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*Profile).scanValues(nil, columns)
 	}
@@ -459,10 +451,7 @@ func (_q *ProfileQuery) loadProvider(ctx context.Context, query *ProviderQuery, 
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Profile)
 	for i := range nodes {
-		if nodes[i].profile_provider == nil {
-			continue
-		}
-		fk := *nodes[i].profile_provider
+		fk := nodes[i].ProviderID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -479,7 +468,7 @@ func (_q *ProfileQuery) loadProvider(ctx context.Context, query *ProviderQuery, 
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "profile_provider" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "provider_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -573,6 +562,9 @@ func (_q *ProfileQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != profile.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withProvider != nil {
+			_spec.Node.AddColumnOnce(profile.FieldProviderID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

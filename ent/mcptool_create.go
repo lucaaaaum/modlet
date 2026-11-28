@@ -77,6 +77,12 @@ func (_c *MCPToolCreate) SetVersion(v string) *MCPToolCreate {
 	return _c
 }
 
+// SetMcpServerID sets the "mcp_server_id" field.
+func (_c *MCPToolCreate) SetMcpServerID(v uuid.UUID) *MCPToolCreate {
+	_c.mutation.SetMcpServerID(v)
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *MCPToolCreate) SetID(v uuid.UUID) *MCPToolCreate {
 	_c.mutation.SetID(v)
@@ -88,12 +94,6 @@ func (_c *MCPToolCreate) SetNillableID(v *uuid.UUID) *MCPToolCreate {
 	if v != nil {
 		_c.SetID(*v)
 	}
-	return _c
-}
-
-// SetMcpServerID sets the "mcp_server" edge to the MCPServer entity by ID.
-func (_c *MCPToolCreate) SetMcpServerID(id uuid.UUID) *MCPToolCreate {
-	_c.mutation.SetMcpServerID(id)
 	return _c
 }
 
@@ -195,6 +195,9 @@ func (_c *MCPToolCreate) check() error {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`ent: validator failed for field "MCPTool.version": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.McpServerID(); !ok {
+		return &ValidationError{Name: "mcp_server_id", err: errors.New(`ent: missing required field "MCPTool.mcp_server_id"`)}
+	}
 	if len(_c.mutation.McpServerIDs()) == 0 {
 		return &ValidationError{Name: "mcp_server", err: errors.New(`ent: missing required edge "MCPTool.mcp_server"`)}
 	}
@@ -267,7 +270,7 @@ func (_c *MCPToolCreate) createSpec() (*MCPTool, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.mcp_tool_mcp_server = &nodes[0]
+		_node.McpServerID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.McpToolCallIDs(); len(nodes) > 0 {

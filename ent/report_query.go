@@ -36,7 +36,6 @@ type ReportQuery struct {
 	withProvider      *ProviderQuery
 	withProfile       *ProfileQuery
 	withConfiguration *ReportConfigurationQuery
-	withFKs           bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -552,7 +551,6 @@ func (_q *ReportQuery) prepareQuery(ctx context.Context) error {
 func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Report, error) {
 	var (
 		nodes       = []*Report{}
-		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
 		loadedTypes = [6]bool{
 			_q.withMcpServers != nil,
@@ -563,12 +561,6 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 			_q.withConfiguration != nil,
 		}
 	)
-	if _q.withCategory != nil || _q.withProvider != nil || _q.withProfile != nil {
-		withFKs = true
-	}
-	if withFKs {
-		_spec.Node.Columns = append(_spec.Node.Columns, report.ForeignKeys...)
-	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*Report).scanValues(nil, columns)
 	}
@@ -693,10 +685,10 @@ func (_q *ReportQuery) loadCategory(ctx context.Context, query *ReportCategoryQu
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Report)
 	for i := range nodes {
-		if nodes[i].report_category == nil {
+		if nodes[i].CategoryID == nil {
 			continue
 		}
-		fk := *nodes[i].report_category
+		fk := *nodes[i].CategoryID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -713,7 +705,7 @@ func (_q *ReportQuery) loadCategory(ctx context.Context, query *ReportCategoryQu
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "report_category" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "category_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -731,7 +723,9 @@ func (_q *ReportQuery) loadReviews(ctx context.Context, query *ReviewQuery, node
 			init(nodes[i])
 		}
 	}
-	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(review.FieldReportID)
+	}
 	query.Where(predicate.Review(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(report.ReviewsColumn), fks...))
 	}))
@@ -740,13 +734,10 @@ func (_q *ReportQuery) loadReviews(ctx context.Context, query *ReviewQuery, node
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.report_reviews
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "report_reviews" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
+		fk := n.ReportID
+		node, ok := nodeids[fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "report_reviews" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "report_id" returned %v for node %v`, fk, n.ID)
 		}
 		assign(node, n)
 	}
@@ -756,10 +747,7 @@ func (_q *ReportQuery) loadProvider(ctx context.Context, query *ProviderQuery, n
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Report)
 	for i := range nodes {
-		if nodes[i].report_provider == nil {
-			continue
-		}
-		fk := *nodes[i].report_provider
+		fk := nodes[i].ProviderID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -776,7 +764,7 @@ func (_q *ReportQuery) loadProvider(ctx context.Context, query *ProviderQuery, n
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "report_provider" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "provider_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -788,10 +776,10 @@ func (_q *ReportQuery) loadProfile(ctx context.Context, query *ProfileQuery, nod
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Report)
 	for i := range nodes {
-		if nodes[i].report_profile == nil {
+		if nodes[i].ProfileID == nil {
 			continue
 		}
-		fk := *nodes[i].report_profile
+		fk := *nodes[i].ProfileID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -808,7 +796,7 @@ func (_q *ReportQuery) loadProfile(ctx context.Context, query *ProfileQuery, nod
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "report_profile" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "profile_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -868,6 +856,15 @@ func (_q *ReportQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != report.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withCategory != nil {
+			_spec.Node.AddColumnOnce(report.FieldCategoryID)
+		}
+		if _q.withProvider != nil {
+			_spec.Node.AddColumnOnce(report.FieldProviderID)
+		}
+		if _q.withProfile != nil {
+			_spec.Node.AddColumnOnce(report.FieldProfileID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

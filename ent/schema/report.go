@@ -7,6 +7,7 @@ import (
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 )
 
 // Report holds the schema definition for the Report entity.
@@ -32,6 +33,9 @@ func (Report) Fields() []ent.Field {
 		field.Enum("status").Values("pending", "reviewed", "resolved", "canceled").Default("pending"),
 		varchar(field.String("model"), 200).NotEmpty().Immutable(),
 		field.Enum("effort").GoType(ai.Effort("")).Optional().Nillable().Immutable(),
+		field.UUID("category_id", uuid.UUID{}).Optional().Nillable(),
+		field.UUID("provider_id", uuid.UUID{}).Immutable(),
+		field.UUID("profile_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 	}
 }
 
@@ -39,13 +43,13 @@ func (Report) Fields() []ent.Field {
 func (Report) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("mcp_servers", MCPServer.Type),
-		edge.To("category", ReportCategory.Type).Unique().
+		edge.To("category", ReportCategory.Type).Field("category_id").Unique().
 			Annotations(entsql.OnDelete(entsql.SetNull)),
 		edge.To("reviews", Review.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
-		edge.To("provider", Provider.Type).Unique().Required().Immutable().
+		edge.To("provider", Provider.Type).Field("provider_id").Unique().Required().Immutable().
 			Annotations(entsql.OnDelete(entsql.Restrict)),
-		edge.To("profile", Profile.Type).Unique().Immutable().
+		edge.To("profile", Profile.Type).Field("profile_id").Unique().Immutable().
 			Annotations(entsql.OnDelete(entsql.Restrict)),
 		edge.To("configuration", ReportConfiguration.Type).Unique().
 			Annotations(entsql.OnDelete(entsql.Cascade)),

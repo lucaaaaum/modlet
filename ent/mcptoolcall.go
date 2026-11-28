@@ -23,11 +23,12 @@ type MCPToolCall struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// McpToolID holds the value of the "mcp_tool_id" field.
+	McpToolID uuid.UUID `json:"mcp_tool_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the MCPToolCallQuery when eager-loading is set.
-	Edges                  MCPToolCallEdges `json:"edges"`
-	mcp_tool_call_mcp_tool *uuid.UUID
-	selectValues           sql.SelectValues
+	Edges        MCPToolCallEdges `json:"edges"`
+	selectValues sql.SelectValues
 }
 
 // MCPToolCallEdges holds the relations/edges for other nodes in the graph.
@@ -57,10 +58,8 @@ func (*MCPToolCall) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case mcptoolcall.FieldCreatedAt, mcptoolcall.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
-		case mcptoolcall.FieldID:
+		case mcptoolcall.FieldID, mcptoolcall.FieldMcpToolID:
 			values[i] = new(uuid.UUID)
-		case mcptoolcall.ForeignKeys[0]: // mcp_tool_call_mcp_tool
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -94,12 +93,11 @@ func (_m *MCPToolCall) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
-		case mcptoolcall.ForeignKeys[0]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field mcp_tool_call_mcp_tool", values[i])
-			} else if value.Valid {
-				_m.mcp_tool_call_mcp_tool = new(uuid.UUID)
-				*_m.mcp_tool_call_mcp_tool = *value.S.(*uuid.UUID)
+		case mcptoolcall.FieldMcpToolID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field mcp_tool_id", values[i])
+			} else if value != nil {
+				_m.McpToolID = *value
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -147,6 +145,9 @@ func (_m *MCPToolCall) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("mcp_tool_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.McpToolID))
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -42,13 +42,16 @@ type Report struct {
 	Model string `json:"model,omitempty"`
 	// Effort holds the value of the "effort" field.
 	Effort *ai.Effort `json:"effort,omitempty"`
+	// CategoryID holds the value of the "category_id" field.
+	CategoryID *uuid.UUID `json:"category_id,omitempty"`
+	// ProviderID holds the value of the "provider_id" field.
+	ProviderID uuid.UUID `json:"provider_id,omitempty"`
+	// ProfileID holds the value of the "profile_id" field.
+	ProfileID *uuid.UUID `json:"profile_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ReportQuery when eager-loading is set.
-	Edges           ReportEdges `json:"edges"`
-	report_category *uuid.UUID
-	report_provider *uuid.UUID
-	report_profile  *uuid.UUID
-	selectValues    sql.SelectValues
+	Edges        ReportEdges `json:"edges"`
+	selectValues sql.SelectValues
 }
 
 // ReportEdges holds the relations/edges for other nodes in the graph.
@@ -137,20 +140,16 @@ func (*Report) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case report.FieldCategoryID, report.FieldProfileID:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case report.FieldPayload:
 			values[i] = new([]byte)
 		case report.FieldSeverity, report.FieldStatus, report.FieldModel, report.FieldEffort:
 			values[i] = new(sql.NullString)
 		case report.FieldCreatedAt, report.FieldUpdatedAt, report.FieldReviewedAt, report.FieldResolvedAt:
 			values[i] = new(sql.NullTime)
-		case report.FieldID:
+		case report.FieldID, report.FieldProviderID:
 			values[i] = new(uuid.UUID)
-		case report.ForeignKeys[0]: // report_category
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case report.ForeignKeys[1]: // report_provider
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case report.ForeignKeys[2]: // report_profile
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -231,26 +230,25 @@ func (_m *Report) assignValues(columns []string, values []any) error {
 				_m.Effort = new(ai.Effort)
 				*_m.Effort = ai.Effort(value.String)
 			}
-		case report.ForeignKeys[0]:
+		case report.FieldCategoryID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field report_category", values[i])
+				return fmt.Errorf("unexpected type %T for field category_id", values[i])
 			} else if value.Valid {
-				_m.report_category = new(uuid.UUID)
-				*_m.report_category = *value.S.(*uuid.UUID)
+				_m.CategoryID = new(uuid.UUID)
+				*_m.CategoryID = *value.S.(*uuid.UUID)
 			}
-		case report.ForeignKeys[1]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field report_provider", values[i])
-			} else if value.Valid {
-				_m.report_provider = new(uuid.UUID)
-				*_m.report_provider = *value.S.(*uuid.UUID)
+		case report.FieldProviderID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field provider_id", values[i])
+			} else if value != nil {
+				_m.ProviderID = *value
 			}
-		case report.ForeignKeys[2]:
+		case report.FieldProfileID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field report_profile", values[i])
+				return fmt.Errorf("unexpected type %T for field profile_id", values[i])
 			} else if value.Valid {
-				_m.report_profile = new(uuid.UUID)
-				*_m.report_profile = *value.S.(*uuid.UUID)
+				_m.ProfileID = new(uuid.UUID)
+				*_m.ProfileID = *value.S.(*uuid.UUID)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -348,6 +346,19 @@ func (_m *Report) String() string {
 	builder.WriteString(", ")
 	if v := _m.Effort; v != nil {
 		builder.WriteString("effort=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.CategoryID; v != nil {
+		builder.WriteString("category_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("provider_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ProviderID))
+	builder.WriteString(", ")
+	if v := _m.ProfileID; v != nil {
+		builder.WriteString("profile_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteByte(')')
