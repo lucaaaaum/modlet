@@ -6,14 +6,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"modlet/ent/mcpserver"
 	"modlet/ent/profile"
-	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
-	"modlet/internal/domain/ai"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -118,26 +115,6 @@ func (_c *ReportCreate) SetNillableStatus(v *report.Status) *ReportCreate {
 	return _c
 }
 
-// SetModel sets the "model" field.
-func (_c *ReportCreate) SetModel(v string) *ReportCreate {
-	_c.mutation.SetModel(v)
-	return _c
-}
-
-// SetEffort sets the "effort" field.
-func (_c *ReportCreate) SetEffort(v ai.Effort) *ReportCreate {
-	_c.mutation.SetEffort(v)
-	return _c
-}
-
-// SetNillableEffort sets the "effort" field if the given value is not nil.
-func (_c *ReportCreate) SetNillableEffort(v *ai.Effort) *ReportCreate {
-	if v != nil {
-		_c.SetEffort(*v)
-	}
-	return _c
-}
-
 // SetCategoryID sets the "category_id" field.
 func (_c *ReportCreate) SetCategoryID(v uuid.UUID) *ReportCreate {
 	_c.mutation.SetCategoryID(v)
@@ -149,12 +126,6 @@ func (_c *ReportCreate) SetNillableCategoryID(v *uuid.UUID) *ReportCreate {
 	if v != nil {
 		_c.SetCategoryID(*v)
 	}
-	return _c
-}
-
-// SetProviderID sets the "provider_id" field.
-func (_c *ReportCreate) SetProviderID(v uuid.UUID) *ReportCreate {
-	_c.mutation.SetProviderID(v)
 	return _c
 }
 
@@ -186,21 +157,6 @@ func (_c *ReportCreate) SetNillableID(v *uuid.UUID) *ReportCreate {
 	return _c
 }
 
-// AddMcpServerIDs adds the "mcp_servers" edge to the MCPServer entity by IDs.
-func (_c *ReportCreate) AddMcpServerIDs(ids ...uuid.UUID) *ReportCreate {
-	_c.mutation.AddMcpServerIDs(ids...)
-	return _c
-}
-
-// AddMcpServers adds the "mcp_servers" edges to the MCPServer entity.
-func (_c *ReportCreate) AddMcpServers(v ...*MCPServer) *ReportCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddMcpServerIDs(ids...)
-}
-
 // SetCategory sets the "category" edge to the ReportCategory entity.
 func (_c *ReportCreate) SetCategory(v *ReportCategory) *ReportCreate {
 	return _c.SetCategoryID(v.ID)
@@ -219,11 +175,6 @@ func (_c *ReportCreate) AddReviews(v ...*Review) *ReportCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddReviewIDs(ids...)
-}
-
-// SetProvider sets the "provider" edge to the Provider entity.
-func (_c *ReportCreate) SetProvider(v *Provider) *ReportCreate {
-	return _c.SetProviderID(v.ID)
 }
 
 // SetProfile sets the "profile" edge to the Profile entity.
@@ -338,25 +289,6 @@ func (_c *ReportCreate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.Model(); !ok {
-		return &ValidationError{Name: "model", err: errors.New(`ent: missing required field "Report.model"`)}
-	}
-	if v, ok := _c.mutation.Model(); ok {
-		if err := report.ModelValidator(v); err != nil {
-			return &ValidationError{Name: "model", err: fmt.Errorf(`ent: validator failed for field "Report.model": %w`, err)}
-		}
-	}
-	if v, ok := _c.mutation.Effort(); ok {
-		if err := report.EffortValidator(v); err != nil {
-			return &ValidationError{Name: "effort", err: fmt.Errorf(`ent: validator failed for field "Report.effort": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.ProviderID(); !ok {
-		return &ValidationError{Name: "provider_id", err: errors.New(`ent: missing required field "Report.provider_id"`)}
-	}
-	if len(_c.mutation.ProviderIDs()) == 0 {
-		return &ValidationError{Name: "provider", err: errors.New(`ent: missing required edge "Report.provider"`)}
-	}
 	return nil
 }
 
@@ -420,30 +352,6 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
 	}
-	if value, ok := _c.mutation.Model(); ok {
-		_spec.SetField(report.FieldModel, field.TypeString, value)
-		_node.Model = value
-	}
-	if value, ok := _c.mutation.Effort(); ok {
-		_spec.SetField(report.FieldEffort, field.TypeEnum, value)
-		_node.Effort = &value
-	}
-	if nodes := _c.mutation.McpServersIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2M,
-			Inverse: false,
-			Table:   report.McpServersTable,
-			Columns: report.McpServersPrimaryKey,
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
 	if nodes := _c.mutation.CategoryIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -475,23 +383,6 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ProviderIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   report.ProviderTable,
-			Columns: []string{report.ProviderColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(provider.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.ProviderID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ProfileIDs(); len(nodes) > 0 {

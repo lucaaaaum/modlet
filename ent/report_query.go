@@ -7,10 +7,8 @@ import (
 	"database/sql/driver"
 	"fmt"
 	"math"
-	"modlet/ent/mcpserver"
 	"modlet/ent/predicate"
 	"modlet/ent/profile"
-	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 	"modlet/ent/reportconfiguration"
@@ -30,10 +28,8 @@ type ReportQuery struct {
 	order             []report.OrderOption
 	inters            []Interceptor
 	predicates        []predicate.Report
-	withMcpServers    *MCPServerQuery
 	withCategory      *ReportCategoryQuery
 	withReviews       *ReviewQuery
-	withProvider      *ProviderQuery
 	withProfile       *ProfileQuery
 	withConfiguration *ReportConfigurationQuery
 	// intermediate query (i.e. traversal path).
@@ -70,28 +66,6 @@ func (_q *ReportQuery) Unique(unique bool) *ReportQuery {
 func (_q *ReportQuery) Order(o ...report.OrderOption) *ReportQuery {
 	_q.order = append(_q.order, o...)
 	return _q
-}
-
-// QueryMcpServers chains the current query on the "mcp_servers" edge.
-func (_q *ReportQuery) QueryMcpServers() *MCPServerQuery {
-	query := (&MCPServerClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(report.Table, report.FieldID, selector),
-			sqlgraph.To(mcpserver.Table, mcpserver.FieldID),
-			sqlgraph.Edge(sqlgraph.M2M, false, report.McpServersTable, report.McpServersPrimaryKey...),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
 }
 
 // QueryCategory chains the current query on the "category" edge.
@@ -131,28 +105,6 @@ func (_q *ReportQuery) QueryReviews() *ReviewQuery {
 			sqlgraph.From(report.Table, report.FieldID, selector),
 			sqlgraph.To(review.Table, review.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, report.ReviewsTable, report.ReviewsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryProvider chains the current query on the "provider" edge.
-func (_q *ReportQuery) QueryProvider() *ProviderQuery {
-	query := (&ProviderClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(report.Table, report.FieldID, selector),
-			sqlgraph.To(provider.Table, provider.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, report.ProviderTable, report.ProviderColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -396,27 +348,14 @@ func (_q *ReportQuery) Clone() *ReportQuery {
 		order:             append([]report.OrderOption{}, _q.order...),
 		inters:            append([]Interceptor{}, _q.inters...),
 		predicates:        append([]predicate.Report{}, _q.predicates...),
-		withMcpServers:    _q.withMcpServers.Clone(),
 		withCategory:      _q.withCategory.Clone(),
 		withReviews:       _q.withReviews.Clone(),
-		withProvider:      _q.withProvider.Clone(),
 		withProfile:       _q.withProfile.Clone(),
 		withConfiguration: _q.withConfiguration.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
-}
-
-// WithMcpServers tells the query-builder to eager-load the nodes that are connected to
-// the "mcp_servers" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ReportQuery) WithMcpServers(opts ...func(*MCPServerQuery)) *ReportQuery {
-	query := (&MCPServerClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withMcpServers = query
-	return _q
 }
 
 // WithCategory tells the query-builder to eager-load the nodes that are connected to
@@ -438,17 +377,6 @@ func (_q *ReportQuery) WithReviews(opts ...func(*ReviewQuery)) *ReportQuery {
 		opt(query)
 	}
 	_q.withReviews = query
-	return _q
-}
-
-// WithProvider tells the query-builder to eager-load the nodes that are connected to
-// the "provider" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ReportQuery) WithProvider(opts ...func(*ProviderQuery)) *ReportQuery {
-	query := (&ProviderClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withProvider = query
 	return _q
 }
 
@@ -552,11 +480,9 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 	var (
 		nodes       = []*Report{}
 		_spec       = _q.querySpec()
-		loadedTypes = [6]bool{
-			_q.withMcpServers != nil,
+		loadedTypes = [4]bool{
 			_q.withCategory != nil,
 			_q.withReviews != nil,
-			_q.withProvider != nil,
 			_q.withProfile != nil,
 			_q.withConfiguration != nil,
 		}
@@ -579,13 +505,6 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withMcpServers; query != nil {
-		if err := _q.loadMcpServers(ctx, query, nodes,
-			func(n *Report) { n.Edges.McpServers = []*MCPServer{} },
-			func(n *Report, e *MCPServer) { n.Edges.McpServers = append(n.Edges.McpServers, e) }); err != nil {
-			return nil, err
-		}
-	}
 	if query := _q.withCategory; query != nil {
 		if err := _q.loadCategory(ctx, query, nodes, nil,
 			func(n *Report, e *ReportCategory) { n.Edges.Category = e }); err != nil {
@@ -596,12 +515,6 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 		if err := _q.loadReviews(ctx, query, nodes,
 			func(n *Report) { n.Edges.Reviews = []*Review{} },
 			func(n *Report, e *Review) { n.Edges.Reviews = append(n.Edges.Reviews, e) }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withProvider; query != nil {
-		if err := _q.loadProvider(ctx, query, nodes, nil,
-			func(n *Report, e *Provider) { n.Edges.Provider = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -620,67 +533,6 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 	return nodes, nil
 }
 
-func (_q *ReportQuery) loadMcpServers(ctx context.Context, query *MCPServerQuery, nodes []*Report, init func(*Report), assign func(*Report, *MCPServer)) error {
-	edgeIDs := make([]driver.Value, len(nodes))
-	byID := make(map[uuid.UUID]*Report)
-	nids := make(map[uuid.UUID]map[*Report]struct{})
-	for i, node := range nodes {
-		edgeIDs[i] = node.ID
-		byID[node.ID] = node
-		if init != nil {
-			init(node)
-		}
-	}
-	query.Where(func(s *sql.Selector) {
-		joinT := sql.Table(report.McpServersTable)
-		s.Join(joinT).On(s.C(mcpserver.FieldID), joinT.C(report.McpServersPrimaryKey[1]))
-		s.Where(sql.InValues(joinT.C(report.McpServersPrimaryKey[0]), edgeIDs...))
-		columns := s.SelectedColumns()
-		s.Select(joinT.C(report.McpServersPrimaryKey[0]))
-		s.AppendSelect(columns...)
-		s.SetDistinct(false)
-	})
-	if err := query.prepareQuery(ctx); err != nil {
-		return err
-	}
-	qr := QuerierFunc(func(ctx context.Context, q Query) (Value, error) {
-		return query.sqlAll(ctx, func(_ context.Context, spec *sqlgraph.QuerySpec) {
-			assign := spec.Assign
-			values := spec.ScanValues
-			spec.ScanValues = func(columns []string) ([]any, error) {
-				values, err := values(columns[1:])
-				if err != nil {
-					return nil, err
-				}
-				return append([]any{new(uuid.UUID)}, values...), nil
-			}
-			spec.Assign = func(columns []string, values []any) error {
-				outValue := *values[0].(*uuid.UUID)
-				inValue := *values[1].(*uuid.UUID)
-				if nids[inValue] == nil {
-					nids[inValue] = map[*Report]struct{}{byID[outValue]: {}}
-					return assign(columns[1:], values[1:])
-				}
-				nids[inValue][byID[outValue]] = struct{}{}
-				return nil
-			}
-		})
-	})
-	neighbors, err := withInterceptors[[]*MCPServer](ctx, query, qr, query.inters)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		nodes, ok := nids[n.ID]
-		if !ok {
-			return fmt.Errorf(`unexpected "mcp_servers" node returned %v`, n.ID)
-		}
-		for kn := range nodes {
-			assign(kn, n)
-		}
-	}
-	return nil
-}
 func (_q *ReportQuery) loadCategory(ctx context.Context, query *ReportCategoryQuery, nodes []*Report, init func(*Report), assign func(*Report, *ReportCategory)) error {
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Report)
@@ -740,35 +592,6 @@ func (_q *ReportQuery) loadReviews(ctx context.Context, query *ReviewQuery, node
 			return fmt.Errorf(`unexpected referenced foreign-key "report_id" returned %v for node %v`, fk, n.ID)
 		}
 		assign(node, n)
-	}
-	return nil
-}
-func (_q *ReportQuery) loadProvider(ctx context.Context, query *ProviderQuery, nodes []*Report, init func(*Report), assign func(*Report, *Provider)) error {
-	ids := make([]uuid.UUID, 0, len(nodes))
-	nodeids := make(map[uuid.UUID][]*Report)
-	for i := range nodes {
-		fk := nodes[i].ProviderID
-		if _, ok := nodeids[fk]; !ok {
-			ids = append(ids, fk)
-		}
-		nodeids[fk] = append(nodeids[fk], nodes[i])
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	query.Where(provider.IDIn(ids...))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		nodes, ok := nodeids[n.ID]
-		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "provider_id" returned %v`, n.ID)
-		}
-		for i := range nodes {
-			assign(nodes[i], n)
-		}
 	}
 	return nil
 }
@@ -859,9 +682,6 @@ func (_q *ReportQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withCategory != nil {
 			_spec.Node.AddColumnOnce(report.FieldCategoryID)
-		}
-		if _q.withProvider != nil {
-			_spec.Node.AddColumnOnce(report.FieldProviderID)
 		}
 		if _q.withProfile != nil {
 			_spec.Node.AddColumnOnce(report.FieldProfileID)

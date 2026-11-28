@@ -381,22 +381,6 @@ func (c *MCPServerClient) GetX(ctx context.Context, id uuid.UUID) *MCPServer {
 	return obj
 }
 
-// QueryReport queries the report edge of a MCPServer.
-func (c *MCPServerClient) QueryReport(_m *MCPServer) *ReportQuery {
-	query := (&ReportClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(mcpserver.Table, mcpserver.FieldID, id),
-			sqlgraph.To(report.Table, report.FieldID),
-			sqlgraph.Edge(sqlgraph.M2M, true, mcpserver.ReportTable, mcpserver.ReportPrimaryKey...),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryProfiles queries the profiles edge of a MCPServer.
 func (c *MCPServerClient) QueryProfiles(_m *MCPServer) *ProfileQuery {
 	query := (&ProfileClient{config: c.config}).Query()
@@ -1190,22 +1174,6 @@ func (c *ReportClient) GetX(ctx context.Context, id uuid.UUID) *Report {
 	return obj
 }
 
-// QueryMcpServers queries the mcp_servers edge of a Report.
-func (c *ReportClient) QueryMcpServers(_m *Report) *MCPServerQuery {
-	query := (&MCPServerClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(report.Table, report.FieldID, id),
-			sqlgraph.To(mcpserver.Table, mcpserver.FieldID),
-			sqlgraph.Edge(sqlgraph.M2M, false, report.McpServersTable, report.McpServersPrimaryKey...),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryCategory queries the category edge of a Report.
 func (c *ReportClient) QueryCategory(_m *Report) *ReportCategoryQuery {
 	query := (&ReportCategoryClient{config: c.config}).Query()
@@ -1231,22 +1199,6 @@ func (c *ReportClient) QueryReviews(_m *Report) *ReviewQuery {
 			sqlgraph.From(report.Table, report.FieldID, id),
 			sqlgraph.To(review.Table, review.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, report.ReviewsTable, report.ReviewsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryProvider queries the provider edge of a Report.
-func (c *ReportClient) QueryProvider(_m *Report) *ProviderQuery {
-	query := (&ProviderClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(report.Table, report.FieldID, id),
-			sqlgraph.To(provider.Table, provider.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, report.ProviderTable, report.ProviderColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil

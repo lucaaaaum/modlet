@@ -24,7 +24,8 @@ func (ReportConfiguration) Mixin() []ent.Mixin {
 
 // Fields of the ReportConfiguration. It is the profile's setup with the
 // request's overrides applied, kept immutable as the record of how the report
-// was moderated.
+// was moderated. The model is the provider's own identifier for it; together
+// with the provider's name it forms the "provider/model" reference.
 func (ReportConfiguration) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("report_id", uuid.UUID{}).Immutable(),

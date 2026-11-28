@@ -28,8 +28,6 @@ const (
 	FieldURL = "url"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
-	// EdgeReport holds the string denoting the report edge name in mutations.
-	EdgeReport = "report"
 	// EdgeProfiles holds the string denoting the profiles edge name in mutations.
 	EdgeProfiles = "profiles"
 	// EdgeReportConfigurations holds the string denoting the report_configurations edge name in mutations.
@@ -38,11 +36,6 @@ const (
 	EdgeMcpTool = "mcp_tool"
 	// Table holds the table name of the mcpserver in the database.
 	Table = "mcp_servers"
-	// ReportTable is the table that holds the report relation/edge. The primary key declared below.
-	ReportTable = "report_mcp_servers"
-	// ReportInverseTable is the table name for the Report entity.
-	// It exists in this package in order to avoid circular dependency with the "report" package.
-	ReportInverseTable = "reports"
 	// ProfilesTable is the table that holds the profiles relation/edge. The primary key declared below.
 	ProfilesTable = "profile_mcp_servers"
 	// ProfilesInverseTable is the table name for the Profile entity.
@@ -74,9 +67,6 @@ var Columns = []string{
 }
 
 var (
-	// ReportPrimaryKey and ReportColumn2 are the table columns denoting the
-	// primary key for the report relation (M2M).
-	ReportPrimaryKey = []string{"report_id", "mcp_server_id"}
 	// ProfilesPrimaryKey and ProfilesColumn2 are the table columns denoting the
 	// primary key for the profiles relation (M2M).
 	ProfilesPrimaryKey = []string{"profile_id", "mcp_server_id"}
@@ -176,20 +166,6 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
 }
 
-// ByReportCount orders the results by report count.
-func ByReportCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newReportStep(), opts...)
-	}
-}
-
-// ByReport orders the results by report terms.
-func ByReport(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newReportStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
 // ByProfilesCount orders the results by profiles count.
 func ByProfilesCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -230,13 +206,6 @@ func ByMcpTool(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newMcpToolStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
-}
-func newReportStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ReportInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2M, true, ReportTable, ReportPrimaryKey...),
-	)
 }
 func newProfilesStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(

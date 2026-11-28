@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"modlet/ent/mcpserver"
 	"modlet/ent/predicate"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
@@ -140,21 +139,6 @@ func (_u *ReportUpdate) ClearCategoryID() *ReportUpdate {
 	return _u
 }
 
-// AddMcpServerIDs adds the "mcp_servers" edge to the MCPServer entity by IDs.
-func (_u *ReportUpdate) AddMcpServerIDs(ids ...uuid.UUID) *ReportUpdate {
-	_u.mutation.AddMcpServerIDs(ids...)
-	return _u
-}
-
-// AddMcpServers adds the "mcp_servers" edges to the MCPServer entity.
-func (_u *ReportUpdate) AddMcpServers(v ...*MCPServer) *ReportUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddMcpServerIDs(ids...)
-}
-
 // SetCategory sets the "category" edge to the ReportCategory entity.
 func (_u *ReportUpdate) SetCategory(v *ReportCategory) *ReportUpdate {
 	return _u.SetCategoryID(v.ID)
@@ -197,27 +181,6 @@ func (_u *ReportUpdate) SetConfiguration(v *ReportConfiguration) *ReportUpdate {
 // Mutation returns the ReportMutation object of the builder.
 func (_u *ReportUpdate) Mutation() *ReportMutation {
 	return _u.mutation
-}
-
-// ClearMcpServers clears all "mcp_servers" edges to the MCPServer entity.
-func (_u *ReportUpdate) ClearMcpServers() *ReportUpdate {
-	_u.mutation.ClearMcpServers()
-	return _u
-}
-
-// RemoveMcpServerIDs removes the "mcp_servers" edge to MCPServer entities by IDs.
-func (_u *ReportUpdate) RemoveMcpServerIDs(ids ...uuid.UUID) *ReportUpdate {
-	_u.mutation.RemoveMcpServerIDs(ids...)
-	return _u
-}
-
-// RemoveMcpServers removes "mcp_servers" edges to MCPServer entities.
-func (_u *ReportUpdate) RemoveMcpServers(v ...*MCPServer) *ReportUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveMcpServerIDs(ids...)
 }
 
 // ClearCategory clears the "category" edge to the ReportCategory entity.
@@ -301,9 +264,6 @@ func (_u *ReportUpdate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
 	}
-	if _u.mutation.ProviderCleared() && len(_u.mutation.ProviderIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Report.provider"`)
-	}
 	return nil
 }
 
@@ -347,54 +307,6 @@ func (_u *ReportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
-	}
-	if _u.mutation.EffortCleared() {
-		_spec.ClearField(report.FieldEffort, field.TypeEnum)
-	}
-	if _u.mutation.McpServersCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2M,
-			Inverse: false,
-			Table:   report.McpServersTable,
-			Columns: report.McpServersPrimaryKey,
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedMcpServersIDs(); len(nodes) > 0 && !_u.mutation.McpServersCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2M,
-			Inverse: false,
-			Table:   report.McpServersTable,
-			Columns: report.McpServersPrimaryKey,
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.McpServersIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2M,
-			Inverse: false,
-			Table:   report.McpServersTable,
-			Columns: report.McpServersPrimaryKey,
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.CategoryCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -625,21 +537,6 @@ func (_u *ReportUpdateOne) ClearCategoryID() *ReportUpdateOne {
 	return _u
 }
 
-// AddMcpServerIDs adds the "mcp_servers" edge to the MCPServer entity by IDs.
-func (_u *ReportUpdateOne) AddMcpServerIDs(ids ...uuid.UUID) *ReportUpdateOne {
-	_u.mutation.AddMcpServerIDs(ids...)
-	return _u
-}
-
-// AddMcpServers adds the "mcp_servers" edges to the MCPServer entity.
-func (_u *ReportUpdateOne) AddMcpServers(v ...*MCPServer) *ReportUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddMcpServerIDs(ids...)
-}
-
 // SetCategory sets the "category" edge to the ReportCategory entity.
 func (_u *ReportUpdateOne) SetCategory(v *ReportCategory) *ReportUpdateOne {
 	return _u.SetCategoryID(v.ID)
@@ -682,27 +579,6 @@ func (_u *ReportUpdateOne) SetConfiguration(v *ReportConfiguration) *ReportUpdat
 // Mutation returns the ReportMutation object of the builder.
 func (_u *ReportUpdateOne) Mutation() *ReportMutation {
 	return _u.mutation
-}
-
-// ClearMcpServers clears all "mcp_servers" edges to the MCPServer entity.
-func (_u *ReportUpdateOne) ClearMcpServers() *ReportUpdateOne {
-	_u.mutation.ClearMcpServers()
-	return _u
-}
-
-// RemoveMcpServerIDs removes the "mcp_servers" edge to MCPServer entities by IDs.
-func (_u *ReportUpdateOne) RemoveMcpServerIDs(ids ...uuid.UUID) *ReportUpdateOne {
-	_u.mutation.RemoveMcpServerIDs(ids...)
-	return _u
-}
-
-// RemoveMcpServers removes "mcp_servers" edges to MCPServer entities.
-func (_u *ReportUpdateOne) RemoveMcpServers(v ...*MCPServer) *ReportUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveMcpServerIDs(ids...)
 }
 
 // ClearCategory clears the "category" edge to the ReportCategory entity.
@@ -799,9 +675,6 @@ func (_u *ReportUpdateOne) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
 		}
 	}
-	if _u.mutation.ProviderCleared() && len(_u.mutation.ProviderIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Report.provider"`)
-	}
 	return nil
 }
 
@@ -862,54 +735,6 @@ func (_u *ReportUpdateOne) sqlSave(ctx context.Context) (_node *Report, err erro
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
-	}
-	if _u.mutation.EffortCleared() {
-		_spec.ClearField(report.FieldEffort, field.TypeEnum)
-	}
-	if _u.mutation.McpServersCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2M,
-			Inverse: false,
-			Table:   report.McpServersTable,
-			Columns: report.McpServersPrimaryKey,
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedMcpServersIDs(); len(nodes) > 0 && !_u.mutation.McpServersCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2M,
-			Inverse: false,
-			Table:   report.McpServersTable,
-			Columns: report.McpServersPrimaryKey,
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.McpServersIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2M,
-			Inverse: false,
-			Table:   report.McpServersTable,
-			Columns: report.McpServersPrimaryKey,
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.CategoryCleared() {
 		edge := &sqlgraph.EdgeSpec{

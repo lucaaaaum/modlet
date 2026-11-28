@@ -4,7 +4,6 @@ package report
 
 import (
 	"fmt"
-	"modlet/internal/domain/ai"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -31,35 +30,20 @@ const (
 	FieldResolvedAt = "resolved_at"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
-	// FieldModel holds the string denoting the model field in the database.
-	FieldModel = "model"
-	// FieldEffort holds the string denoting the effort field in the database.
-	FieldEffort = "effort"
 	// FieldCategoryID holds the string denoting the category_id field in the database.
 	FieldCategoryID = "category_id"
-	// FieldProviderID holds the string denoting the provider_id field in the database.
-	FieldProviderID = "provider_id"
 	// FieldProfileID holds the string denoting the profile_id field in the database.
 	FieldProfileID = "profile_id"
-	// EdgeMcpServers holds the string denoting the mcp_servers edge name in mutations.
-	EdgeMcpServers = "mcp_servers"
 	// EdgeCategory holds the string denoting the category edge name in mutations.
 	EdgeCategory = "category"
 	// EdgeReviews holds the string denoting the reviews edge name in mutations.
 	EdgeReviews = "reviews"
-	// EdgeProvider holds the string denoting the provider edge name in mutations.
-	EdgeProvider = "provider"
 	// EdgeProfile holds the string denoting the profile edge name in mutations.
 	EdgeProfile = "profile"
 	// EdgeConfiguration holds the string denoting the configuration edge name in mutations.
 	EdgeConfiguration = "configuration"
 	// Table holds the table name of the report in the database.
 	Table = "reports"
-	// McpServersTable is the table that holds the mcp_servers relation/edge. The primary key declared below.
-	McpServersTable = "report_mcp_servers"
-	// McpServersInverseTable is the table name for the MCPServer entity.
-	// It exists in this package in order to avoid circular dependency with the "mcpserver" package.
-	McpServersInverseTable = "mcp_servers"
 	// CategoryTable is the table that holds the category relation/edge.
 	CategoryTable = "reports"
 	// CategoryInverseTable is the table name for the ReportCategory entity.
@@ -74,13 +58,6 @@ const (
 	ReviewsInverseTable = "reviews"
 	// ReviewsColumn is the table column denoting the reviews relation/edge.
 	ReviewsColumn = "report_id"
-	// ProviderTable is the table that holds the provider relation/edge.
-	ProviderTable = "reports"
-	// ProviderInverseTable is the table name for the Provider entity.
-	// It exists in this package in order to avoid circular dependency with the "provider" package.
-	ProviderInverseTable = "providers"
-	// ProviderColumn is the table column denoting the provider relation/edge.
-	ProviderColumn = "provider_id"
 	// ProfileTable is the table that holds the profile relation/edge.
 	ProfileTable = "reports"
 	// ProfileInverseTable is the table name for the Profile entity.
@@ -107,18 +84,9 @@ var Columns = []string{
 	FieldReviewedAt,
 	FieldResolvedAt,
 	FieldStatus,
-	FieldModel,
-	FieldEffort,
 	FieldCategoryID,
-	FieldProviderID,
 	FieldProfileID,
 }
-
-var (
-	// McpServersPrimaryKey and McpServersColumn2 are the table columns denoting the
-	// primary key for the mcp_servers relation (M2M).
-	McpServersPrimaryKey = []string{"report_id", "mcp_server_id"}
-)
 
 // ValidColumn reports if the column name is valid (part of the table columns).
 func ValidColumn(column string) bool {
@@ -139,8 +107,6 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultPayload holds the default value on creation for the "payload" field.
 	DefaultPayload []uint8
-	// ModelValidator is a validator for the "model" field. It is called by the builders before save.
-	ModelValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -201,16 +167,6 @@ func StatusValidator(s Status) error {
 	}
 }
 
-// EffortValidator is a validator for the "effort" field enum values. It is called by the builders before save.
-func EffortValidator(e ai.Effort) error {
-	switch e {
-	case "none", "minimal", "low", "medium", "high", "xhigh", "max":
-		return nil
-	default:
-		return fmt.Errorf("report: invalid enum value for effort field: %q", e)
-	}
-}
-
 // OrderOption defines the ordering options for the Report queries.
 type OrderOption func(*sql.Selector)
 
@@ -249,43 +205,14 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
 }
 
-// ByModel orders the results by the model field.
-func ByModel(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldModel, opts...).ToFunc()
-}
-
-// ByEffort orders the results by the effort field.
-func ByEffort(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldEffort, opts...).ToFunc()
-}
-
 // ByCategoryID orders the results by the category_id field.
 func ByCategoryID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCategoryID, opts...).ToFunc()
 }
 
-// ByProviderID orders the results by the provider_id field.
-func ByProviderID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldProviderID, opts...).ToFunc()
-}
-
 // ByProfileID orders the results by the profile_id field.
 func ByProfileID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldProfileID, opts...).ToFunc()
-}
-
-// ByMcpServersCount orders the results by mcp_servers count.
-func ByMcpServersCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newMcpServersStep(), opts...)
-	}
-}
-
-// ByMcpServers orders the results by mcp_servers terms.
-func ByMcpServers(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newMcpServersStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
 }
 
 // ByCategoryField orders the results by category field.
@@ -309,13 +236,6 @@ func ByReviews(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
-// ByProviderField orders the results by provider field.
-func ByProviderField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newProviderStep(), sql.OrderByField(field, opts...))
-	}
-}
-
 // ByProfileField orders the results by profile field.
 func ByProfileField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -329,13 +249,6 @@ func ByConfigurationField(field string, opts ...sql.OrderTermOption) OrderOption
 		sqlgraph.OrderByNeighborTerms(s, newConfigurationStep(), sql.OrderByField(field, opts...))
 	}
 }
-func newMcpServersStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(McpServersInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2M, false, McpServersTable, McpServersPrimaryKey...),
-	)
-}
 func newCategoryStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -348,13 +261,6 @@ func newReviewsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ReviewsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, ReviewsTable, ReviewsColumn),
-	)
-}
-func newProviderStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ProviderInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, false, ProviderTable, ProviderColumn),
 	)
 }
 func newProfileStep() *sqlgraph.Step {

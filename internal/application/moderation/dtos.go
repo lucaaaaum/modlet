@@ -12,17 +12,16 @@ import (
 )
 
 type ReportDto struct {
-	Id         uuid.UUID       `json:"id" doc:"Unique identifier of the report (UUIDv7)"`
-	Model      string          `json:"model" doc:"Model that moderates the report, as \"provider/model\""`
-	Effort     *ai.Effort      `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Reasoning effort requested for the model; absent means the provider's default"`
-	Profile    string          `json:"profile,omitempty" doc:"Name of the profile the report was registered with, when it used one"`
-	Category   string          `json:"category,omitempty" doc:"Name of the report's category, when it has one"`
-	Severity   report.Severity `json:"severity" enum:"low,medium,high,extreme" doc:"How severe the reported content is"`
-	Payload    json.RawMessage `json:"payload" doc:"Reported content, as submitted by the client"`
-	CreatedAt  time.Time       `json:"created_at" doc:"When the report was registered (RFC 3339, UTC)"`
-	ReviewedAt *time.Time      `json:"reviewed_at,omitempty" doc:"When the report was last reviewed (RFC 3339, UTC)"`
-	ResolvedAt *time.Time      `json:"resolved_at,omitempty" doc:"When the report was resolved (RFC 3339, UTC)"`
-	Status     report.Status   `json:"status" enum:"pending,reviewed,resolved,canceled" doc:"Where the report is in its lifecycle"`
+	Id            uuid.UUID               `json:"id" doc:"Unique identifier of the report (UUIDv7)"`
+	ProfileId     *uuid.UUID              `json:"profile,omitempty" doc:"Profile the report was registered with, when it used one"`
+	Category      string                  `json:"category,omitempty" doc:"Name of the report's category, when it has one"`
+	Severity      report.Severity         `json:"severity" enum:"low,medium,high,extreme" doc:"How severe the reported content is"`
+	Payload       json.RawMessage         `json:"payload" doc:"Reported content, as submitted by the client"`
+	CreatedAt     time.Time               `json:"created_at" doc:"When the report was registered (RFC 3339, UTC)"`
+	ReviewedAt    *time.Time              `json:"reviewed_at,omitempty" doc:"When the report was last reviewed (RFC 3339, UTC)"`
+	ResolvedAt    *time.Time              `json:"resolved_at,omitempty" doc:"When the report was resolved (RFC 3339, UTC)"`
+	Status        report.Status           `json:"status" enum:"pending,reviewed,resolved,canceled" doc:"Where the report is in its lifecycle"`
+	Configuration *ReportConfigurationDto `json:"configuration,omitempty" doc:"Setup the report is moderated with: the profile's, with the overrides given at registration applied"`
 }
 
 func FromEntity(r *ent.Report) *ReportDto {
@@ -42,18 +41,38 @@ func FromEntity(r *ent.Report) *ReportDto {
 		ReviewedAt: r.ReviewedAt,
 		ResolvedAt: r.ResolvedAt,
 		Status:     r.Status,
-		Model:      r.Model,
-		Effort:     r.Effort,
+		ProfileId:  r.ProfileID,
 	}
 
-	if r.Edges.Provider != nil {
-		dto.Model = ai.ModelRef{Provider: r.Edges.Provider.Name, Model: r.Model}.String()
+	if r.Edges.Configuration != nil {
+		dto.Configuration = FromConfigurationEntity(r.Edges.Configuration)
 	}
 
-	if r.Edges.Profile != nil {
-		dto.Profile = r.Edges.Profile.Name
-	}
+	return dto
+}
 
+type ReportConfigurationDto struct {
+	Model        string      `json:"model" doc:"Model that moderates the report, as \"provider/model\""`
+	Effort       *ai.Effort  `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Reasoning effort requested for the model; absent means the provider's default"`
+	SystemPrompt string      `json:"system_prompt,omitempty" doc:"Instructions given to the model; absent means the built-in moderation prompt"`
+	MaxSteps     int         `json:"max_steps" doc:"Maximum number of agent steps (model calls) in the moderation"`
+	McpServers   []uuid.UUID `json:"mcp_servers" doc:"MCP servers the agent may consult while moderating"`
+}
+
+func FromConfigurationEntity(c *ent.ReportConfiguration) *ReportConfigurationDto {
+	dto := &ReportConfigurationDto{
+		Model:        c.Model,
+		Effort:       c.Effort,
+		SystemPrompt: c.SystemPrompt,
+		MaxSteps:     c.MaxSteps,
+		McpServers:   make([]uuid.UUID, len(c.Edges.McpServers)),
+	}
+	if c.Edges.Provider != nil {
+		dto.Model = ai.ModelRef{Provider: c.Edges.Provider.Name, Model: c.Model}.String()
+	}
+	for i, mcpServer := range c.Edges.McpServers {
+		dto.McpServers[i] = mcpServer.ID
+	}
 	return dto
 }
 

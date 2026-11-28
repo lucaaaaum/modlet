@@ -1,4 +1,5 @@
-h1:VN/enYU52N1spJ8okJgg5dVw1IxL58vYeCVS38jiLqc=
+h1:cFx57G6qLgFwgsNAXU6zwTehYSoKR5xTeQxji/WFh8o=
 20261027094356_init.up.sql h1:EPbUVhlozvypxOQzsTV7doTSa8EvlzcROGjv5+3rRHc=
 20261128185715_add_report_configurations.up.sql h1:E0pyOyBA6pjRhUm9FA1nSVUi482ws25+vIe6TD4hC/0=
 20261128190917_rename_foreign_keys.up.sql h1:vMYTgMFCSggPCnhOIGqmDvfM5uZ9wK6P0kdIVjwVWfQ=
+20261128200321_remove_report_setup.up.sql h1:j4l4PdGoKWOpJWUqFq7e3m0S2+CFp+ktQWODqVr60Ks=

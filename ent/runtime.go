@@ -268,24 +268,6 @@ func init() {
 	reportDescPayload := reportFields[1].Descriptor()
 	// report.DefaultPayload holds the default value on creation for the payload field.
 	report.DefaultPayload = reportDescPayload.Default.([]uint8)
-	// reportDescModel is the schema descriptor for model field.
-	reportDescModel := reportFields[5].Descriptor()
-	// report.ModelValidator is a validator for the "model" field. It is called by the builders before save.
-	report.ModelValidator = func() func(string) error {
-		validators := reportDescModel.Validators
-		fns := [...]func(string) error{
-			validators[0].(func(string) error),
-			validators[1].(func(string) error),
-		}
-		return func(model string) error {
-			for _, fn := range fns {
-				if err := fn(model); err != nil {
-					return err
-				}
-			}
-			return nil
-		}
-	}()
 	// reportDescID is the schema descriptor for id field.
 	reportDescID := reportMixinFields0[0].Descriptor()
 	// report.DefaultID holds the default value on creation for the id field.

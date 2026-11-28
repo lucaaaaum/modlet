@@ -132,10 +132,7 @@ var (
 		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "resolved", "canceled"}, Default: "pending"},
-		{Name: "model", Type: field.TypeString, Size: 200, SchemaType: map[string]string{"postgres": "varchar(200)"}},
-		{Name: "effort", Type: field.TypeEnum, Nullable: true, Enums: []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}},
 		{Name: "category_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "provider_id", Type: field.TypeUUID},
 		{Name: "profile_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// ReportsTable holds the schema information for the "reports" table.
@@ -146,19 +143,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "reports_report_categories_category",
-				Columns:    []*schema.Column{ReportsColumns[10]},
+				Columns:    []*schema.Column{ReportsColumns[8]},
 				RefColumns: []*schema.Column{ReportCategoriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "reports_providers_provider",
-				Columns:    []*schema.Column{ReportsColumns[11]},
-				RefColumns: []*schema.Column{ProvidersColumns[0]},
-				OnDelete:   schema.Restrict,
-			},
-			{
 				Symbol:     "reports_profiles_profile",
-				Columns:    []*schema.Column{ReportsColumns[12]},
+				Columns:    []*schema.Column{ReportsColumns[9]},
 				RefColumns: []*schema.Column{ProfilesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -259,31 +250,6 @@ var (
 			},
 		},
 	}
-	// ReportMcpServersColumns holds the columns for the "report_mcp_servers" table.
-	ReportMcpServersColumns = []*schema.Column{
-		{Name: "report_id", Type: field.TypeUUID},
-		{Name: "mcp_server_id", Type: field.TypeUUID},
-	}
-	// ReportMcpServersTable holds the schema information for the "report_mcp_servers" table.
-	ReportMcpServersTable = &schema.Table{
-		Name:       "report_mcp_servers",
-		Columns:    ReportMcpServersColumns,
-		PrimaryKey: []*schema.Column{ReportMcpServersColumns[0], ReportMcpServersColumns[1]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "report_mcp_servers_report_id",
-				Columns:    []*schema.Column{ReportMcpServersColumns[0]},
-				RefColumns: []*schema.Column{ReportsColumns[0]},
-				OnDelete:   schema.Cascade,
-			},
-			{
-				Symbol:     "report_mcp_servers_mcp_server_id",
-				Columns:    []*schema.Column{ReportMcpServersColumns[1]},
-				RefColumns: []*schema.Column{McpServersColumns[0]},
-				OnDelete:   schema.Cascade,
-			},
-		},
-	}
 	// ReportConfigurationMcpServersColumns holds the columns for the "report_configuration_mcp_servers" table.
 	ReportConfigurationMcpServersColumns = []*schema.Column{
 		{Name: "report_configuration_id", Type: field.TypeUUID},
@@ -321,7 +287,6 @@ var (
 		ReportConfigurationsTable,
 		ReviewsTable,
 		ProfileMcpServersTable,
-		ReportMcpServersTable,
 		ReportConfigurationMcpServersTable,
 	}
 )
@@ -331,15 +296,12 @@ func init() {
 	McpToolCallsTable.ForeignKeys[0].RefTable = McpToolsTable
 	ProfilesTable.ForeignKeys[0].RefTable = ProvidersTable
 	ReportsTable.ForeignKeys[0].RefTable = ReportCategoriesTable
-	ReportsTable.ForeignKeys[1].RefTable = ProvidersTable
-	ReportsTable.ForeignKeys[2].RefTable = ProfilesTable
+	ReportsTable.ForeignKeys[1].RefTable = ProfilesTable
 	ReportConfigurationsTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportConfigurationsTable.ForeignKeys[1].RefTable = ProvidersTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable
 	ProfileMcpServersTable.ForeignKeys[0].RefTable = ProfilesTable
 	ProfileMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
-	ReportMcpServersTable.ForeignKeys[0].RefTable = ReportsTable
-	ReportMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
 	ReportConfigurationMcpServersTable.ForeignKeys[0].RefTable = ReportConfigurationsTable
 	ReportConfigurationMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
 }

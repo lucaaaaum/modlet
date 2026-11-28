@@ -85,10 +85,6 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 	newReport, err := client.Report.Create().
 		SetPayload(request.Body.Payload).
 		SetNillableProfileID(setup.profileId).
-		SetProvider(setup.provider).
-		SetModel(setup.model).
-		SetNillableEffort(setup.effort).
-		AddMcpServerIDs(setup.mcpServers...).
 		Save(ctx)
 	if err != nil {
 		return nil, err
@@ -242,8 +238,9 @@ func queryReport(client *ent.Client, id uuid.UUID) *ent.ReportQuery {
 		Query().
 		Where(report.ID(id)).
 		WithCategory().
-		WithProvider().
-		WithProfile()
+		WithConfiguration(func(query *ent.ReportConfigurationQuery) {
+			query.WithProvider().WithMcpServers()
+		})
 }
 
 type GetReportByIdRequest struct {

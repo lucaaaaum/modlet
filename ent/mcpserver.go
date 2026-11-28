@@ -38,8 +38,6 @@ type MCPServer struct {
 
 // MCPServerEdges holds the relations/edges for other nodes in the graph.
 type MCPServerEdges struct {
-	// Report holds the value of the report edge.
-	Report []*Report `json:"report,omitempty"`
 	// Profiles holds the value of the profiles edge.
 	Profiles []*Profile `json:"profiles,omitempty"`
 	// ReportConfigurations holds the value of the report_configurations edge.
@@ -48,22 +46,13 @@ type MCPServerEdges struct {
 	McpTool []*MCPTool `json:"mcp_tool,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
-}
-
-// ReportOrErr returns the Report value or an error if the edge
-// was not loaded in eager-loading.
-func (e MCPServerEdges) ReportOrErr() ([]*Report, error) {
-	if e.loadedTypes[0] {
-		return e.Report, nil
-	}
-	return nil, &NotLoadedError{edge: "report"}
+	loadedTypes [3]bool
 }
 
 // ProfilesOrErr returns the Profiles value or an error if the edge
 // was not loaded in eager-loading.
 func (e MCPServerEdges) ProfilesOrErr() ([]*Profile, error) {
-	if e.loadedTypes[1] {
+	if e.loadedTypes[0] {
 		return e.Profiles, nil
 	}
 	return nil, &NotLoadedError{edge: "profiles"}
@@ -72,7 +61,7 @@ func (e MCPServerEdges) ProfilesOrErr() ([]*Profile, error) {
 // ReportConfigurationsOrErr returns the ReportConfigurations value or an error if the edge
 // was not loaded in eager-loading.
 func (e MCPServerEdges) ReportConfigurationsOrErr() ([]*ReportConfiguration, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[1] {
 		return e.ReportConfigurations, nil
 	}
 	return nil, &NotLoadedError{edge: "report_configurations"}
@@ -81,7 +70,7 @@ func (e MCPServerEdges) ReportConfigurationsOrErr() ([]*ReportConfiguration, err
 // McpToolOrErr returns the McpTool value or an error if the edge
 // was not loaded in eager-loading.
 func (e MCPServerEdges) McpToolOrErr() ([]*MCPTool, error) {
-	if e.loadedTypes[3] {
+	if e.loadedTypes[2] {
 		return e.McpTool, nil
 	}
 	return nil, &NotLoadedError{edge: "mcp_tool"}
@@ -166,11 +155,6 @@ func (_m *MCPServer) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *MCPServer) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
-}
-
-// QueryReport queries the "report" edge of the MCPServer entity.
-func (_m *MCPServer) QueryReport() *ReportQuery {
-	return NewMCPServerClient(_m.config).QueryReport(_m)
 }
 
 // QueryProfiles queries the "profiles" edge of the MCPServer entity.
