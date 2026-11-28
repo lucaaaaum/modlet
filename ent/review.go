@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"modlet/ent/report"
 	"modlet/ent/review"
+	"modlet/internal/domain/moderation"
 	"strings"
 	"time"
 
@@ -28,7 +29,7 @@ type Review struct {
 	// ReviewSummary holds the value of the "review_summary" field.
 	ReviewSummary string `json:"review_summary,omitempty"`
 	// Status holds the value of the "status" field.
-	Status review.Status `json:"status,omitempty"`
+	Status moderation.Verdict `json:"status,omitempty"`
 	// ReportID holds the value of the "report_id" field.
 	ReportID uuid.UUID `json:"report_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -117,7 +118,7 @@ func (_m *Review) assignValues(columns []string, values []any) error {
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
-				_m.Status = review.Status(value.String)
+				_m.Status = moderation.Verdict(value.String)
 			}
 		case review.FieldReportID:
 			if value, ok := values[i].(*uuid.UUID); !ok {

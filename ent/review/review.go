@@ -4,6 +4,7 @@ package review
 
 import (
 	"fmt"
+	"modlet/internal/domain/moderation"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -77,27 +78,12 @@ var (
 	DefaultID func() uuid.UUID
 )
 
-// Status defines the type for the "status" enum field.
-type Status string
-
-// StatusInconclusive is the default value of the Status enum.
-const DefaultStatus = StatusInconclusive
-
-// Status values.
-const (
-	StatusInconclusive Status = "inconclusive"
-	StatusPositive     Status = "positive"
-	StatusNegative     Status = "negative"
-)
-
-func (s Status) String() string {
-	return string(s)
-}
+const DefaultStatus moderation.Verdict = "inconclusive"
 
 // StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
-func StatusValidator(s Status) error {
+func StatusValidator(s moderation.Verdict) error {
 	switch s {
-	case StatusInconclusive, StatusPositive, StatusNegative:
+	case "inconclusive", "positive", "negative":
 		return nil
 	default:
 		return fmt.Errorf("review: invalid enum value for status field: %q", s)

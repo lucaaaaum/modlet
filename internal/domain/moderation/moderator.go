@@ -2,27 +2,45 @@ package moderation
 
 import (
 	"context"
-	"modlet/ent"
-	"modlet/ent/review"
+	"modlet/internal/domain/ai"
 )
+
+type Moderator interface {
+	Moderate(ctx context.Context, request ModerationRequest) (*ModerationResponse, error)
+}
+
+type ModerationRequest struct {
+	Configuration ModerationConfiguration
+	Payload       []byte
+}
+
+// ModerationConfiguration is how a report is moderated. An empty SystemPrompt
+// falls back to the moderator's default.
+type ModerationConfiguration struct {
+	Provider     Provider
+	Model        string
+	Effort       *ai.Effort
+	SystemPrompt string
+	MaxSteps     int
+	MCPServers   []MCPServer
+}
+
+// Provider is the LLM API account a report is moderated through. An empty
+// BaseURL means the provider's public endpoint (or, for ollama, a local server).
+type Provider struct {
+	Kind    ai.ProviderKind
+	BaseURL string
+	APIKey  string
+}
+
+// MCPServer is a tool server the moderator may consult.
+type MCPServer struct {
+	Name string
+	URL  string
+}
 
 type ModerationResponse struct {
 	ReportSummary string
 	ReviewSummary string
-	Status        review.Status
-}
-
-func NewModerationResponse(reportSummary, reviewSummary string, status review.Status) *ModerationResponse {
-	return &ModerationResponse{
-		ReportSummary: reportSummary,
-		ReviewSummary: reviewSummary,
-		Status:        status,
-	}
-}
-
-// Moderator moderates a report's payload with the report's configuration. The
-// configuration must come with its provider and MCP servers loaded: the
-// moderator runs outside any transaction, so it can't query them itself.
-type Moderator interface {
-	Moderate(ctx context.Context, configuration *ent.ReportConfiguration, payload []byte) (*ModerationResponse, error)
+	Verdict       Verdict
 }

@@ -5,9 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"modlet/ent"
-	"modlet/ent/review"
 	"modlet/internal/domain/moderation"
+	"slices"
 
 	"charm.land/fantasy"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -21,19 +20,11 @@ func NewFantasyModerator() *FantasyModerator {
 
 var defaultSystemMessage = "You are a content moderation assistant. You will be given a report and you will provide a summary of the report, a review of the report, and a status of the report. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."
 
-func (f FantasyModerator) Moderate(ctx context.Context, configuration *ent.ReportConfiguration, payload []byte) (*moderation.ModerationResponse, error) {
-	providerEntity, err := configuration.Edges.ProviderOrErr()
+func (f FantasyModerator) Moderate(ctx context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, error) {
+	configuration := request.Configuration
+	provider, err := newProvider(configuration.Provider)
 	if err != nil {
-		return nil, err
-	}
-	mcpServers, err := configuration.Edges.McpServersOrErr()
-	if err != nil {
-		return nil, err
-	}
-
-	provider, err := newProvider(providerEntity)
-	if err != nil {
-		return nil, fmt.Errorf("creating %s provider: %w", providerEntity.Kind, err)
+		return nil, fmt.Errorf("creating %s provider: %w", configuration.Provider.Kind, err)
 	}
 	model, err := provider.LanguageModel(ctx, configuration.Model)
 	if err != nil {
@@ -43,7 +34,7 @@ func (f FantasyModerator) Moderate(ctx context.Context, configuration *ent.Repor
 	mcpClient := mcp.NewClient(&mcp.Implementation{Name: "modlet", Version: "1.0.0"}, nil)
 
 	tools := make([]fantasy.AgentTool, 0)
-	for _, mcpServer := range mcpServers {
+	for _, mcpServer := range configuration.MCPServers {
 		transport := &mcp.StreamableClientTransport{Endpoint: mcpServer.URL}
 		session, err := mcpClient.Connect(ctx, transport, nil)
 		if err != nil {
@@ -62,12 +53,12 @@ func (f FantasyModerator) Moderate(ctx context.Context, configuration *ent.Repor
 	}
 
 	systemPrompt := cmp.Or(configuration.SystemPrompt, defaultSystemMessage)
-	providerOptions := effortOptions(providerEntity.Kind, configuration.Effort)
+	providerOptions := effortOptions(configuration.Provider.Kind, configuration.Effort)
 
 	agent := fantasy.NewAgent(model, fantasy.WithSystemPrompt(systemPrompt), fantasy.WithTools(tools...))
 
 	messages := []fantasy.Message{
-		fantasy.NewUserMessage(string(payload)),
+		fantasy.NewUserMessage(string(request.Payload)),
 	}
 
 	result, err := agent.Generate(ctx, fantasy.AgentCall{
@@ -103,9 +94,9 @@ func (f FantasyModerator) Moderate(ctx context.Context, configuration *ent.Repor
 				Type:        "string",
 				Description: "The moderation verdict for the report.",
 				Enum: []any{
-					string(review.StatusPositive),
-					string(review.StatusNegative),
-					string(review.StatusInconclusive),
+					string(moderation.VerdictPositive),
+					string(moderation.VerdictNegative),
+					string(moderation.VerdictInconclusive),
 				},
 			},
 		},
@@ -136,10 +127,13 @@ func (f FantasyModerator) Moderate(ctx context.Context, configuration *ent.Repor
 		return nil, err
 	}
 
-	status := review.Status(verdict.Status)
-	if err := review.StatusValidator(status); err != nil {
-		return nil, fmt.Errorf("moderation model returned invalid status %q: %w", verdict.Status, err)
+	if !slices.Contains(moderation.Verdict("").Values(), verdict.Status) {
+		return nil, fmt.Errorf("moderation model returned invalid status %q", verdict.Status)
 	}
 
-	return moderation.NewModerationResponse(verdict.ReportSummary, verdict.ReviewSummary, status), nil
+	return &moderation.ModerationResponse{
+		ReportSummary: verdict.ReportSummary,
+		ReviewSummary: verdict.ReviewSummary,
+		Verdict:       moderation.Verdict(verdict.Status),
+	}, nil
 }

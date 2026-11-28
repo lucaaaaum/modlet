@@ -4,6 +4,7 @@ package review
 
 import (
 	"modlet/ent/predicate"
+	"modlet/internal/domain/moderation"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -292,23 +293,33 @@ func ReviewSummaryContainsFold(v string) predicate.Review {
 }
 
 // StatusEQ applies the EQ predicate on the "status" field.
-func StatusEQ(v Status) predicate.Review {
-	return predicate.Review(sql.FieldEQ(FieldStatus, v))
+func StatusEQ(v moderation.Verdict) predicate.Review {
+	vc := v
+	return predicate.Review(sql.FieldEQ(FieldStatus, vc))
 }
 
 // StatusNEQ applies the NEQ predicate on the "status" field.
-func StatusNEQ(v Status) predicate.Review {
-	return predicate.Review(sql.FieldNEQ(FieldStatus, v))
+func StatusNEQ(v moderation.Verdict) predicate.Review {
+	vc := v
+	return predicate.Review(sql.FieldNEQ(FieldStatus, vc))
 }
 
 // StatusIn applies the In predicate on the "status" field.
-func StatusIn(vs ...Status) predicate.Review {
-	return predicate.Review(sql.FieldIn(FieldStatus, vs...))
+func StatusIn(vs ...moderation.Verdict) predicate.Review {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.Review(sql.FieldIn(FieldStatus, v...))
 }
 
 // StatusNotIn applies the NotIn predicate on the "status" field.
-func StatusNotIn(vs ...Status) predicate.Review {
-	return predicate.Review(sql.FieldNotIn(FieldStatus, vs...))
+func StatusNotIn(vs ...moderation.Verdict) predicate.Review {
+	v := make([]any, len(vs))
+	for i := range v {
+		v[i] = vs[i]
+	}
+	return predicate.Review(sql.FieldNotIn(FieldStatus, v...))
 }
 
 // ReportIDEQ applies the EQ predicate on the "report_id" field.

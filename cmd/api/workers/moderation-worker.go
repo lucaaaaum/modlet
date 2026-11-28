@@ -67,7 +67,7 @@ func (w *ModerationWorker) moderate(ctx context.Context, args ModerationArgs) er
 		return err
 	}
 
-	response, err := w.moderator.Moderate(ctx, reportEntity.Edges.Configuration, reportEntity.Payload)
+	response, err := w.moderator.Moderate(ctx, moderationRequest(reportEntity))
 	if err != nil {
 		return fmt.Errorf("moderating report %s: %w", reportEntity.ID, err)
 	}
@@ -111,6 +111,31 @@ func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.
 	return reportEntity, nil
 }
 
+func moderationRequest(reportEntity *ent.Report) moderation.ModerationRequest {
+	configuration := reportEntity.Edges.Configuration
+	providerEntity := configuration.Edges.Provider
+	mcpServers := make([]moderation.MCPServer, len(configuration.Edges.McpServers))
+	for i, mcpServer := range configuration.Edges.McpServers {
+		mcpServers[i] = moderation.MCPServer{Name: mcpServer.Name, URL: mcpServer.URL}
+	}
+
+	return moderation.ModerationRequest{
+		Configuration: moderation.ModerationConfiguration{
+			Provider: moderation.Provider{
+				Kind:    providerEntity.Kind,
+				BaseURL: providerEntity.BaseURL,
+				APIKey:  providerEntity.APIKey,
+			},
+			Model:        configuration.Model,
+			Effort:       configuration.Effort,
+			SystemPrompt: configuration.SystemPrompt,
+			MaxSteps:     configuration.MaxSteps,
+			MCPServers:   mcpServers,
+		},
+		Payload: reportEntity.Payload,
+	}
+}
+
 func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report, response *moderation.ModerationResponse) error {
 	return w.uow.Write(ctx, func(ctx context.Context) error {
 		client, err := uow.Client(ctx)
@@ -137,7 +162,7 @@ func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report
 			SetReportID(reportEntity.ID).
 			SetReportSummary(response.ReportSummary).
 			SetReviewSummary(response.ReviewSummary).
-			SetStatus(response.Status).
+			SetStatus(response.Verdict).
 			Save(ctx)
 		if err != nil {
 			return fmt.Errorf("creating review for report %s: %w", reportEntity.ID, err)

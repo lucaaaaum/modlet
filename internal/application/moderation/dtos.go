@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"modlet/ent"
 	"modlet/ent/report"
-	"modlet/ent/review"
 	"modlet/internal/domain/ai"
+	domainmoderation "modlet/internal/domain/moderation"
 	"time"
 
 	"github.com/google/uuid"
@@ -77,12 +77,12 @@ func FromConfigurationEntity(c *ent.ReportConfiguration) *ReportConfigurationDto
 }
 
 type ReviewDto struct {
-	Id            uuid.UUID     `json:"id" doc:"Unique identifier of the review (UUIDv7)"`
-	ReportId      uuid.UUID     `json:"report_id" doc:"Report the review is about"`
-	ReportSummary string        `json:"report_summary" doc:"Summary of the reported content"`
-	ReviewSummary string        `json:"review_summary" doc:"Reasoning behind the verdict"`
-	Status        review.Status `json:"status" enum:"inconclusive,positive,negative" doc:"Moderation verdict"`
-	CreatedAt     time.Time     `json:"created_at" doc:"When the review was produced (RFC 3339, UTC)"`
+	Id            uuid.UUID                `json:"id" doc:"Unique identifier of the review (UUIDv7)"`
+	ReportId      uuid.UUID                `json:"report_id" doc:"Report the review is about"`
+	ReportSummary string                   `json:"report_summary" doc:"Summary of the reported content"`
+	ReviewSummary string                   `json:"review_summary" doc:"Reasoning behind the verdict"`
+	Status        domainmoderation.Verdict `json:"status" enum:"inconclusive,positive,negative" doc:"Moderation verdict"`
+	CreatedAt     time.Time                `json:"created_at" doc:"When the review was produced (RFC 3339, UTC)"`
 }
 
 func FromReviewEntity(r *ent.Review) *ReviewDto {

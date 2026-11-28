@@ -1,6 +1,8 @@
 package schema
 
 import (
+	"modlet/internal/domain/moderation"
+
 	"entgo.io/ent"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
@@ -24,7 +26,7 @@ func (Review) Fields() []ent.Field {
 	return []ent.Field{
 		varchar(field.String("report_summary"), 500).Immutable(),
 		varchar(field.String("review_summary"), 500).Immutable(),
-		field.Enum("status").Values("inconclusive", "positive", "negative").Default("inconclusive").Immutable(),
+		field.Enum("status").GoType(moderation.Verdict("")).Default(string(moderation.VerdictInconclusive)).Immutable(),
 		field.UUID("report_id", uuid.UUID{}).Immutable(),
 	}
 }

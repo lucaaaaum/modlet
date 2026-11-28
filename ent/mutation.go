@@ -17,6 +17,7 @@ import (
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
 	"modlet/internal/domain/ai"
+	"modlet/internal/domain/moderation"
 	"sync"
 	"time"
 
@@ -6702,7 +6703,7 @@ type ReviewMutation struct {
 	updated_at     *time.Time
 	report_summary *string
 	review_summary *string
-	status         *review.Status
+	status         *moderation.Verdict
 	clearedFields  map[string]struct{}
 	report         *uuid.UUID
 	clearedreport  bool
@@ -6960,12 +6961,12 @@ func (m *ReviewMutation) ResetReviewSummary() {
 }
 
 // SetStatus sets the "status" field.
-func (m *ReviewMutation) SetStatus(r review.Status) {
-	m.status = &r
+func (m *ReviewMutation) SetStatus(value moderation.Verdict) {
+	m.status = &value
 }
 
 // Status returns the value of the "status" field in the mutation.
-func (m *ReviewMutation) Status() (r review.Status, exists bool) {
+func (m *ReviewMutation) Status() (r moderation.Verdict, exists bool) {
 	v := m.status
 	if v == nil {
 		return
@@ -6976,7 +6977,7 @@ func (m *ReviewMutation) Status() (r review.Status, exists bool) {
 // OldStatus returns the old "status" field's value of the Review entity.
 // If the Review object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReviewMutation) OldStatus(ctx context.Context) (v review.Status, err error) {
+func (m *ReviewMutation) OldStatus(ctx context.Context) (v moderation.Verdict, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
 	}
@@ -7190,7 +7191,7 @@ func (m *ReviewMutation) SetField(name string, value ent.Value) error {
 		m.SetReviewSummary(v)
 		return nil
 	case review.FieldStatus:
-		v, ok := value.(review.Status)
+		v, ok := value.(moderation.Verdict)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}

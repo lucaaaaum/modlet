@@ -3,8 +3,8 @@ package fantasy
 import (
 	"cmp"
 	"fmt"
-	"modlet/ent"
 	"modlet/internal/domain/ai"
+	"modlet/internal/domain/moderation"
 	"net/http"
 	"strings"
 	"time"
@@ -19,7 +19,7 @@ import (
 
 const defaultOllamaURL = "http://localhost:11434"
 
-func newProvider(config *ent.Provider) (fantasy.Provider, error) {
+func newProvider(config moderation.Provider) (fantasy.Provider, error) {
 	httpClient := &http.Client{Timeout: 5 * time.Minute}
 
 	switch config.Kind {

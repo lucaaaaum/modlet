@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"modlet/ent/report"
 	"modlet/ent/review"
+	"modlet/internal/domain/moderation"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -63,13 +64,13 @@ func (_c *ReviewCreate) SetReviewSummary(v string) *ReviewCreate {
 }
 
 // SetStatus sets the "status" field.
-func (_c *ReviewCreate) SetStatus(v review.Status) *ReviewCreate {
+func (_c *ReviewCreate) SetStatus(v moderation.Verdict) *ReviewCreate {
 	_c.mutation.SetStatus(v)
 	return _c
 }
 
 // SetNillableStatus sets the "status" field if the given value is not nil.
-func (_c *ReviewCreate) SetNillableStatus(v *review.Status) *ReviewCreate {
+func (_c *ReviewCreate) SetNillableStatus(v *moderation.Verdict) *ReviewCreate {
 	if v != nil {
 		_c.SetStatus(*v)
 	}
