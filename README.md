@@ -8,7 +8,7 @@ Did I forget saying it's packed with agentic AI functionality?
 
 A platform submits a report (any JSON payload) to `POST /reports`. modlet queues it, hands it to an LLM agent that may consult the MCP servers you registered, and stores the agent's verdict as a review: `positive`, `negative` or `inconclusive`, with a summary of the report and of the review.
 
-Reports are moderated either with a **profile** (a named setup: model, effort, system prompt, step limit and MCP servers) or with a model reference given inline as `provider/model`. Providers are accounts on an LLM API: OpenAI, Anthropic, Google, OpenRouter, Ollama or any OpenAI-compatible server.
+Reports are moderated with a **profile** (a named setup: model, effort, system prompt, step limit and MCP servers), with a configuration given inline (the same fields, the model as `provider/model`), or with a profile plus inline overrides of any of its fields. Providers are accounts on an LLM API: OpenAI, Anthropic, Google, OpenRouter, Ollama or any OpenAI-compatible server.
 
 ## Building it
 
