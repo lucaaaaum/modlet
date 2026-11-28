@@ -8,7 +8,7 @@ Did I forget saying it's packed with agentic AI functionality?
 
 A platform submits a report (any JSON payload) to `POST /reports`. modlet queues it, hands it to an LLM agent that may consult the MCP servers you registered, and stores the agent's verdict as a review: `positive`, `negative` or `inconclusive`, with a summary of the report and of the review.
 
-Reports are moderated with a **profile** (a named setup: model, effort, system prompt, step limit and MCP servers), with a configuration given inline (the same fields, the model as `provider/model`), or with a profile plus inline overrides of any of its fields. Providers are accounts on an LLM API: OpenAI, Anthropic, Google, OpenRouter, Ollama or any OpenAI-compatible server.
+Reports are moderated with a **profile** (a named setup: model, effort, system prompt, step limit and MCP servers, and optionally extra review fields), with a configuration given inline (the same fields, the model as `provider/model`), or with a profile plus inline overrides of any of its fields. Providers are accounts on an LLM API: OpenAI, Anthropic, Google, OpenRouter, Ollama or any OpenAI-compatible server.
 
 ## Building it
 
@@ -68,6 +68,22 @@ While the API runs, its reference lives at `/docs`, and the OpenAPI spec at `/op
 | `/ai/mcp`       | MCP servers the agent may consult |
 | `/reports`      | Reports to moderate               |
 | `/reviews`      | The verdicts                      |
+
+### Extra review fields
+
+Every review carries a summary of the report, a summary of the review and a verdict. When a platform needs more, such as a severity from its own scale, a category or the words that broke a rule, it describes those fields in an `extra_review_schema`, on a profile or in a report's `configuration`, and the review returns them in `extra`:
+
+```json
+"extra_review_schema": {
+  "type": "object",
+  "properties": {
+    "severity": { "type": "string", "enum": ["low", "medium", "high"] },
+    "swears": { "type": "array", "items": { "type": "string" } }
+  }
+}
+```
+
+The schema is a subset of JSON Schema: `type` (`object`, `array`, `string`, `number`, `integer`, `boolean`), `description`, `properties`, `items`, `enum`, `minimum` / `maximum` and `minLength` / `maxLength`, nested at most 5 levels deep and with at most 100 properties in all. **Every property is required**: the model always fills them all, since some providers refuse optional fields, so there is no `required` keyword. When a field may not apply, say in its `description` what the model should return then, such as an empty string or list.
 
 ## Contributing
 

@@ -58,6 +58,7 @@
 
 ### Server
 
+- [ ] Validation errors returned without ent's `ent: validator failed for field …` prefix, which leaks an internal detail.
 - [ ] Graceful shutdown of the HTTP server and the River client.
 - [ ] Port read from the configuration.
 
@@ -70,7 +71,7 @@
 
 Mechanics from earlier ideas that nothing uses or changes. Decide whether each one stays (and gets used) or goes:
 
-- [ ] `severity` and `ReportCategory`, which reports return but no endpoint sets (see *Lifecycle*).
+- [ ] `severity` and `ReportCategory`, which reports return but no endpoint sets (see *Lifecycle*). Extra review schemas now let each platform ask for its own severity and categories instead.
 - [ ] The `resolved` and `canceled` statuses and `resolved_at`, which no flow reaches (see *Lifecycle*).
 - [ ] `MCPTool` and `MCPToolCall`, which nothing writes (see *Auditing*).
 - [ ] Reports with one or more `Review`s, when idempotency always leaves exactly one and nothing reprocesses a report.
