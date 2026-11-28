@@ -4,7 +4,11 @@
 
 ### Worker
 
-- [ ] Restructure and rewrite the moderation worker.
+- [x] Restructure and rewrite the moderation worker.
+
+### Prompts
+
+- [ ] Default system prompt configurable in the application, instead of a constant in the moderator.
 
 ### Reliability
 
@@ -32,7 +36,6 @@
 ### Lifecycle
 
 - [ ] Endpoints to resolve and cancel a report.
-- [ ] Set a report's `severity` and `category`.
 - [ ] `GET /reports` with filters.
 
 ### Notifications
@@ -61,6 +64,7 @@
 - [ ] Validation errors returned without ent's `ent: validator failed for field …` prefix, which leaks an internal detail.
 - [ ] Graceful shutdown of the HTTP server and the River client.
 - [ ] Port read from the configuration.
+- [ ] The application knows the version it runs (set at build time) and reports it as the MCP client's version, instead of a hardcoded `1.0.0`.
 
 ### Tests
 
@@ -71,7 +75,7 @@
 
 Mechanics from earlier ideas that nothing uses or changes. Decide whether each one stays (and gets used) or goes:
 
-- [ ] `severity` and `ReportCategory`, which reports return but no endpoint sets (see *Lifecycle*). Extra review schemas now let each platform ask for its own severity and categories instead.
+- [ ] Remove `severity` and `ReportCategory` from reports: each platform asks for its own severity and categories through an extra review schema.
 - [ ] The `resolved` and `canceled` statuses and `resolved_at`, which no flow reaches (see *Lifecycle*).
 - [ ] `MCPTool` and `MCPToolCall`, which nothing writes (see *Auditing*).
 - [ ] Reports with one or more `Review`s, when idempotency always leaves exactly one and nothing reprocesses a report.
