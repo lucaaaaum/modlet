@@ -28,7 +28,7 @@ Environment variables (see `internal/infrastructure/config/config.go`):
 - `DATABASE_URL` — Postgres connection string (default `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`)
 - `OPENAI_API_KEY` — optional; at boot, creates a provider named `openai` with this key if none exists yet (it never overwrites one, so keys rotated through `PATCH /ai/providers/{id}` stick). Every other provider is registered through the API.
 
-Tests use the standard library only (table-driven, no assertion library) and live next to the code they cover, in `<file>_test.go`, so unexported functions such as `effortOptions` or `validateProviderAccess` are tested directly. Run them with `go test ./...` (or `go test ./path/to/pkg -run TestName` for a single test).
+Tests use the standard library only (table-driven, no assertion library) and live next to the code they cover, in `<file>_test.go`, so unexported functions such as `effortOptions` or `validateProviderAccess` are tested directly. Run them with `go test ./...` (or `go test ./path/to/pkg -run TestName` for a single test). Tests that need PostgreSQL, such as the `ModerationWorker` ones, start a throwaway server from `TestMain` with the dev shell's `initdb` and `pg_ctl` (in a temporary directory, on a free port) and give each test its own migrated database; outside the dev shell, without `initdb` on PATH, they are skipped. They swap the LLM for a fake `moderation.Moderator`.
 
 ### Changing the schema
 
