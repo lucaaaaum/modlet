@@ -65,3 +65,13 @@
 
 - [x] Unit tests: effort mapping, `ParseModelRef`, request validations.
 - [ ] Integration test of the moderation worker against a fake LLM, once the worker is rewritten.
+
+## Cleanup
+
+Mechanics from earlier ideas that nothing uses or changes. Decide whether each one stays (and gets used) or goes:
+
+- [ ] `severity` and `ReportCategory`, which reports return but no endpoint sets (see *Lifecycle*).
+- [ ] The `resolved` and `canceled` statuses and `resolved_at`, which no flow reaches (see *Lifecycle*).
+- [ ] `MCPTool` and `MCPToolCall`, which nothing writes (see *Auditing*).
+- [ ] Reports with one or more `Review`s, when idempotency always leaves exactly one and nothing reprocesses a report.
+- [ ] The `openai` provider seeded from `OPENAI_API_KEY`, a special case for a single provider.
