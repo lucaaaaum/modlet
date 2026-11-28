@@ -66,7 +66,8 @@ func (w *ModerationWorker) moderate(ctx context.Context, args ModerationArgs) er
 		return err
 	}
 
-	providerEntity := reportEntity.Edges.Provider
+	configuration := reportEntity.Edges.Configuration
+	providerEntity := configuration.Edges.Provider
 	moderator, err := fantasymoderator.NewFantasyModerator(fantasymoderator.ProviderConfig{
 		Kind:    providerEntity.Kind,
 		BaseURL: providerEntity.BaseURL,
@@ -76,23 +77,19 @@ func (w *ModerationWorker) moderate(ctx context.Context, args ModerationArgs) er
 		return err
 	}
 
-	mcpServers := make([]moderation.MCPServer, len(reportEntity.Edges.McpServers))
-	for i, mcpServer := range reportEntity.Edges.McpServers {
+	mcpServers := make([]moderation.MCPServer, len(configuration.Edges.McpServers))
+	for i, mcpServer := range configuration.Edges.McpServers {
 		mcpServers[i] = moderation.MCPServer{Name: mcpServer.Name, URL: mcpServer.URL}
 	}
 
-	request := moderation.ModerationRequest{
-		Model:      reportEntity.Model,
-		Effort:     reportEntity.Effort,
-		MCPServers: mcpServers,
-		Payload:    reportEntity.Payload,
-	}
-	if profileEntity := reportEntity.Edges.Profile; profileEntity != nil {
-		request.SystemPrompt = profileEntity.SystemPrompt
-		request.MaxSteps = profileEntity.MaxSteps
-	}
-
-	response, err := moderator.Moderate(ctx, request)
+	response, err := moderator.Moderate(ctx, moderation.ModerationRequest{
+		Model:        configuration.Model,
+		Effort:       configuration.Effort,
+		SystemPrompt: configuration.SystemPrompt,
+		MaxSteps:     configuration.MaxSteps,
+		MCPServers:   mcpServers,
+		Payload:      reportEntity.Payload,
+	})
 	if err != nil {
 		return fmt.Errorf("moderating report %s: %w", reportEntity.ID, err)
 	}
@@ -109,10 +106,10 @@ func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.
 		}
 		reportEntity, err = client.Report.Query().
 			Where(report.ID(args.ReportId)).
-			WithProvider().
-			WithProfile().
-			WithMcpServers(func(query *ent.MCPServerQuery) {
-				query.Where(mcpserver.StatusEQ(mcpserver.StatusActive))
+			WithConfiguration(func(query *ent.ReportConfigurationQuery) {
+				query.WithProvider().WithMcpServers(func(query *ent.MCPServerQuery) {
+					query.Where(mcpserver.StatusEQ(mcpserver.StatusActive))
+				})
 			}).
 			Only(ctx)
 		if err != nil {
@@ -126,8 +123,12 @@ func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.
 	if reportEntity.Status != report.StatusPending {
 		return nil, errReportNotPending
 	}
-	if reportEntity.Edges.Provider.Status != provider.StatusActive {
-		return nil, fmt.Errorf("provider %s is inactive", reportEntity.Edges.Provider.Name)
+	configuration := reportEntity.Edges.Configuration
+	if configuration == nil {
+		return nil, fmt.Errorf("report %s has no configuration", reportEntity.ID)
+	}
+	if configuration.Edges.Provider.Status != provider.StatusActive {
+		return nil, fmt.Errorf("provider %s is inactive", configuration.Edges.Provider.Name)
 	}
 	return reportEntity, nil
 }
