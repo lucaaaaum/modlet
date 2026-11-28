@@ -10,7 +10,6 @@ import (
 	"modlet/ent/report"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/moderation"
-	fantasymoderator "modlet/internal/infrastructure/fantasy"
 	"time"
 
 	"charm.land/log/v2"
@@ -27,13 +26,15 @@ func (ModerationArgs) Kind() string {
 }
 
 type ModerationWorker struct {
-	uow *uow.Manager
+	uow       *uow.Manager
+	moderator moderation.Moderator
 	river.WorkerDefaults[ModerationArgs]
 }
 
-func NewModerationWorker(uow *uow.Manager) *ModerationWorker {
+func NewModerationWorker(uow *uow.Manager, moderator moderation.Moderator) *ModerationWorker {
 	return &ModerationWorker{
-		uow: uow,
+		uow:       uow,
+		moderator: moderator,
 	}
 }
 
@@ -66,30 +67,7 @@ func (w *ModerationWorker) moderate(ctx context.Context, args ModerationArgs) er
 		return err
 	}
 
-	configuration := reportEntity.Edges.Configuration
-	providerEntity := configuration.Edges.Provider
-	moderator, err := fantasymoderator.NewFantasyModerator(fantasymoderator.ProviderConfig{
-		Kind:    providerEntity.Kind,
-		BaseURL: providerEntity.BaseURL,
-		APIKey:  providerEntity.APIKey,
-	})
-	if err != nil {
-		return err
-	}
-
-	mcpServers := make([]moderation.MCPServer, len(configuration.Edges.McpServers))
-	for i, mcpServer := range configuration.Edges.McpServers {
-		mcpServers[i] = moderation.MCPServer{Name: mcpServer.Name, URL: mcpServer.URL}
-	}
-
-	response, err := moderator.Moderate(ctx, moderation.ModerationRequest{
-		Model:        configuration.Model,
-		Effort:       configuration.Effort,
-		SystemPrompt: configuration.SystemPrompt,
-		MaxSteps:     configuration.MaxSteps,
-		MCPServers:   mcpServers,
-		Payload:      reportEntity.Payload,
-	})
+	response, err := w.moderator.Moderate(ctx, reportEntity.Edges.Configuration, reportEntity.Payload)
 	if err != nil {
 		return fmt.Errorf("moderating report %s: %w", reportEntity.ID, err)
 	}

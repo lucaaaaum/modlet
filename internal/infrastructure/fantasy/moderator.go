@@ -5,33 +5,37 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"modlet/ent"
 	"modlet/ent/review"
-	"modlet/internal/domain/ai"
 	"modlet/internal/domain/moderation"
 
 	"charm.land/fantasy"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-type FantasyModerator struct {
-	provider fantasy.Provider
-	kind     ai.ProviderKind
-}
+type FantasyModerator struct{}
 
-func NewFantasyModerator(config ProviderConfig) (*FantasyModerator, error) {
-	provider, err := newProvider(config)
-	if err != nil {
-		return nil, fmt.Errorf("creating %s provider: %w", config.Kind, err)
-	}
-	return &FantasyModerator{provider: provider, kind: config.Kind}, nil
+func NewFantasyModerator() *FantasyModerator {
+	return &FantasyModerator{}
 }
 
 var defaultSystemMessage = "You are a content moderation assistant. You will be given a report and you will provide a summary of the report, a review of the report, and a status of the report. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."
 
-const defaultMaxSteps = 10
+func (f FantasyModerator) Moderate(ctx context.Context, configuration *ent.ReportConfiguration, payload []byte) (*moderation.ModerationResponse, error) {
+	providerEntity, err := configuration.Edges.ProviderOrErr()
+	if err != nil {
+		return nil, err
+	}
+	mcpServers, err := configuration.Edges.McpServersOrErr()
+	if err != nil {
+		return nil, err
+	}
 
-func (f FantasyModerator) Moderate(ctx context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, error) {
-	model, err := f.provider.LanguageModel(ctx, request.Model)
+	provider, err := newProvider(providerEntity)
+	if err != nil {
+		return nil, fmt.Errorf("creating %s provider: %w", providerEntity.Kind, err)
+	}
+	model, err := provider.LanguageModel(ctx, configuration.Model)
 	if err != nil {
 		return nil, err
 	}
@@ -39,7 +43,7 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 	mcpClient := mcp.NewClient(&mcp.Implementation{Name: "modlet", Version: "1.0.0"}, nil)
 
 	tools := make([]fantasy.AgentTool, 0)
-	for _, mcpServer := range request.MCPServers {
+	for _, mcpServer := range mcpServers {
 		transport := &mcp.StreamableClientTransport{Endpoint: mcpServer.URL}
 		session, err := mcpClient.Connect(ctx, transport, nil)
 		if err != nil {
@@ -57,18 +61,18 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 		}
 	}
 
-	systemPrompt := cmp.Or(request.SystemPrompt, defaultSystemMessage)
-	providerOptions := effortOptions(f.kind, request.Effort)
+	systemPrompt := cmp.Or(configuration.SystemPrompt, defaultSystemMessage)
+	providerOptions := effortOptions(providerEntity.Kind, configuration.Effort)
 
 	agent := fantasy.NewAgent(model, fantasy.WithSystemPrompt(systemPrompt), fantasy.WithTools(tools...))
 
 	messages := []fantasy.Message{
-		fantasy.NewUserMessage(string(request.Payload)),
+		fantasy.NewUserMessage(string(payload)),
 	}
 
 	result, err := agent.Generate(ctx, fantasy.AgentCall{
 		Messages:        messages,
-		StopWhen:        []fantasy.StopCondition{fantasy.StepCountIs(cmp.Or(request.MaxSteps, defaultMaxSteps))},
+		StopWhen:        []fantasy.StopCondition{fantasy.StepCountIs(configuration.MaxSteps)},
 		ProviderOptions: providerOptions,
 	})
 	if err != nil {

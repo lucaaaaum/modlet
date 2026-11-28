@@ -11,6 +11,7 @@ import (
 	"modlet/internal/domain/ai"
 	"modlet/internal/infrastructure/config"
 	"modlet/internal/infrastructure/database"
+	fantasymoderator "modlet/internal/infrastructure/fantasy"
 	"net/http"
 	"time"
 
@@ -89,7 +90,7 @@ func seedOpenAIProvider(unitOfWorkManager *uow.Manager, cfg config.Config) {
 
 func buildRiverClient(unitOfWorkManager *uow.Manager, cfg config.Config) *river.Client[pgx.Tx] {
 	riverWorkers := river.NewWorkers()
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager)); err != nil {
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager, fantasymoderator.NewFantasyModerator())); err != nil {
 		log.Fatal("failed to add moderation worker", "error", err)
 	}
 
