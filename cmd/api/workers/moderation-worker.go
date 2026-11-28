@@ -126,11 +126,12 @@ func moderationRequest(reportEntity *ent.Report) moderation.ModerationRequest {
 				BaseURL: providerEntity.BaseURL,
 				APIKey:  providerEntity.APIKey,
 			},
-			Model:        configuration.Model,
-			Effort:       configuration.Effort,
-			SystemPrompt: configuration.SystemPrompt,
-			MaxSteps:     configuration.MaxSteps,
-			MCPServers:   mcpServers,
+			Model:             configuration.Model,
+			Effort:            configuration.Effort,
+			SystemPrompt:      configuration.SystemPrompt,
+			MaxSteps:          configuration.MaxSteps,
+			MCPServers:        mcpServers,
+			ExtraReviewSchema: configuration.ExtraReviewSchema,
 		},
 		Payload: reportEntity.Payload,
 	}
@@ -158,12 +159,15 @@ func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report
 			return fmt.Errorf("marking report %s as reviewed: %w", reportEntity.ID, err)
 		}
 
-		_, err = client.Review.Create().
+		create := client.Review.Create().
 			SetReportID(reportEntity.ID).
 			SetReportSummary(response.ReportSummary).
 			SetReviewSummary(response.ReviewSummary).
-			SetStatus(response.Verdict).
-			Save(ctx)
+			SetStatus(response.Verdict)
+		if response.Extra != nil {
+			create.SetExtra(response.Extra)
+		}
+		_, err = create.Save(ctx)
 		if err != nil {
 			return fmt.Errorf("creating review for report %s: %w", reportEntity.ID, err)
 		}

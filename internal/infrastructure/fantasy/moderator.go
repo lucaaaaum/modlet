@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"modlet/internal/domain/ai"
 	"modlet/internal/domain/moderation"
 	"slices"
 
@@ -75,9 +76,11 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 	for _, step := range result.Steps {
 		transcript = append(transcript, step.Messages...)
 	}
-	transcript = append(transcript, fantasy.NewUserMessage(
-		"Based on the above, provide your final report summary, review summary, and status.",
-	))
+	instruction := "Based on the above, provide your final report summary, review summary, and status."
+	if configuration.ExtraReviewSchema != nil {
+		instruction = "Based on the above, provide your final report summary, review summary, status, and extra fields."
+	}
+	transcript = append(transcript, fantasy.NewUserMessage(instruction))
 
 	verdictSchema := fantasy.Schema{
 		Type: "object",
@@ -102,6 +105,12 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 		},
 		Required: []string{"report_summary", "review_summary", "status"},
 	}
+	if schema := configuration.ExtraReviewSchema; schema != nil {
+		extra := toFantasySchema(schema)
+		extra.Description = cmp.Or(extra.Description, "Extra fields the client asked for about the report.")
+		verdictSchema.Properties["extra"] = extra
+		verdictSchema.Required = append(verdictSchema.Required, "extra")
+	}
 
 	objectResponse, err := model.GenerateObject(ctx, fantasy.ObjectCall{
 		Prompt:            fantasy.Prompt(transcript),
@@ -115,9 +124,10 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 	}
 
 	var verdict struct {
-		ReportSummary string `json:"report_summary"`
-		ReviewSummary string `json:"review_summary"`
-		Status        string `json:"status"`
+		ReportSummary string         `json:"report_summary"`
+		ReviewSummary string         `json:"review_summary"`
+		Status        string         `json:"status"`
+		Extra         map[string]any `json:"extra"`
 	}
 	objectBytes, err := json.Marshal(objectResponse.Object)
 	if err != nil {
@@ -130,10 +140,46 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 	if !slices.Contains(moderation.Verdict("").Values(), verdict.Status) {
 		return nil, fmt.Errorf("moderation model returned invalid status %q", verdict.Status)
 	}
+	if schema := configuration.ExtraReviewSchema; schema != nil {
+		if err := schema.ValidateValue(verdict.Extra); err != nil {
+			return nil, fmt.Errorf("moderation model returned invalid extra fields: %w", err)
+		}
+	}
 
 	return &moderation.ModerationResponse{
 		ReportSummary: verdict.ReportSummary,
 		ReviewSummary: verdict.ReviewSummary,
 		Verdict:       moderation.Verdict(verdict.Status),
+		Extra:         verdict.Extra,
 	}, nil
+}
+
+// toFantasySchema marks every property as required, as the output schema
+// promises and strict providers demand.
+func toFantasySchema(schema *ai.OutputSchema) *fantasy.Schema {
+	if schema == nil {
+		return nil
+	}
+	var properties map[string]*fantasy.Schema
+	var required []string
+	if schema.Properties != nil {
+		properties = make(map[string]*fantasy.Schema, len(schema.Properties))
+		for name, property := range schema.Properties {
+			properties[name] = toFantasySchema(property)
+			required = append(required, name)
+		}
+		slices.Sort(required)
+	}
+	return &fantasy.Schema{
+		Type:        string(schema.Type),
+		Description: schema.Description,
+		Properties:  properties,
+		Required:    required,
+		Items:       toFantasySchema(schema.Items),
+		Enum:        schema.Enum,
+		Minimum:     schema.Minimum,
+		Maximum:     schema.Maximum,
+		MinLength:   schema.MinLength,
+		MaxLength:   schema.MaxLength,
+	}
 }

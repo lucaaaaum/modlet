@@ -15,14 +15,16 @@ type ModerationRequest struct {
 }
 
 // ModerationConfiguration is how a report is moderated. An empty SystemPrompt
-// falls back to the moderator's default.
+// falls back to the moderator's default, and a nil ExtraReviewSchema asks for
+// no extra fields.
 type ModerationConfiguration struct {
-	Provider     Provider
-	Model        string
-	Effort       *ai.Effort
-	SystemPrompt string
-	MaxSteps     int
-	MCPServers   []MCPServer
+	Provider          Provider
+	Model             string
+	Effort            *ai.Effort
+	SystemPrompt      string
+	MaxSteps          int
+	MCPServers        []MCPServer
+	ExtraReviewSchema *ai.OutputSchema
 }
 
 // Provider is the LLM API account a report is moderated through. An empty
@@ -43,4 +45,5 @@ type ModerationResponse struct {
 	ReportSummary string
 	ReviewSummary string
 	Verdict       Verdict
+	Extra         map[string]any
 }

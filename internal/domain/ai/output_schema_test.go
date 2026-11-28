@@ -93,3 +93,59 @@ func TestValidateLimitsTheTotalNumberOfProperties(t *testing.T) {
 func object(properties map[string]*OutputSchema) *OutputSchema {
 	return &OutputSchema{Type: SchemaTypeObject, Properties: properties}
 }
+
+func TestValidateValueAcceptsMatchingValues(t *testing.T) {
+	schema := object(map[string]*OutputSchema{
+		"severity": {Type: SchemaTypeString, Enum: []any{"low", "high"}},
+		"score":    {Type: SchemaTypeNumber, Minimum: new(0.0), Maximum: new(1.0)},
+		"count":    {Type: SchemaTypeInteger, Enum: []any{1, 2}},
+		"flagged":  {Type: SchemaTypeBoolean},
+		"swears":   {Type: SchemaTypeArray, Items: &OutputSchema{Type: SchemaTypeString, MaxLength: new(4)}},
+		"author":   object(map[string]*OutputSchema{"name": {Type: SchemaTypeString}}),
+	})
+	value := map[string]any{
+		"severity": "high",
+		"score":    0.5,
+		"count":    2.0,
+		"flagged":  true,
+		"swears":   []any{"ção", "x"},
+		"author":   map[string]any{"name": "ana"},
+	}
+
+	if err := schema.ValidateValue(value); err != nil {
+		t.Errorf("ValidateValue() error = %v, want nil", err)
+	}
+}
+
+func TestValidateValueRejectsMismatchingValues(t *testing.T) {
+	tests := []struct {
+		name     string
+		property *OutputSchema
+		value    any
+		want     string
+	}{
+		{"wrong type", &OutputSchema{Type: SchemaTypeString}, 1.0, "a: want a string"},
+		{"string outside the enum", &OutputSchema{Type: SchemaTypeString, Enum: []any{"low"}}, "mid", `a: "mid" is not one of`},
+		{"string too short", &OutputSchema{Type: SchemaTypeString, MinLength: new(3)}, "ab", "a: shorter than 3"},
+		{"string too long", &OutputSchema{Type: SchemaTypeString, MaxLength: new(2)}, "abc", "a: longer than 2"},
+		{"fraction for an integer", &OutputSchema{Type: SchemaTypeInteger}, 1.5, "a: want a integer"},
+		{"number below the minimum", &OutputSchema{Type: SchemaTypeNumber, Minimum: new(1.0)}, 0.5, "a: 0.5 is below 1"},
+		{"number above the maximum", &OutputSchema{Type: SchemaTypeNumber, Maximum: new(1.0)}, 2.0, "a: 2 is above 1"},
+		{"number outside the enum", &OutputSchema{Type: SchemaTypeInteger, Enum: []any{1, 2}}, 3.0, "a: 3 is not one of"},
+		{"not a boolean", &OutputSchema{Type: SchemaTypeBoolean}, "yes", "a: want a boolean"},
+		{"not an array", &OutputSchema{Type: SchemaTypeArray, Items: &OutputSchema{Type: SchemaTypeString}}, "x", "a: want an array"},
+		{"bad item", &OutputSchema{Type: SchemaTypeArray, Items: &OutputSchema{Type: SchemaTypeString}}, []any{"x", 1.0}, "a[1]: want a string"},
+		{"not an object", object(map[string]*OutputSchema{"b": {Type: SchemaTypeString}}), "x", "a: want an object"},
+		{"missing property", object(map[string]*OutputSchema{"b": {Type: SchemaTypeString}}), map[string]any{}, "a.b: missing"},
+		{"unknown property", object(map[string]*OutputSchema{"b": {Type: SchemaTypeString}}), map[string]any{"b": "x", "c": "y"}, "a.c: not in the schema"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			schema := object(map[string]*OutputSchema{"a": test.property})
+			err := schema.ValidateValue(map[string]any{"a": test.value})
+			if err == nil || !strings.Contains(err.Error(), test.want) {
+				t.Errorf("ValidateValue() error = %v, want one containing %q", err, test.want)
+			}
+		})
+	}
+}
