@@ -54,6 +54,7 @@ The OpenAPI spec is generated at runtime by [Huma v2](https://huma.rocks) from t
 
 - **This is a Domain-Driven Design codebase, and the ent schemas *are* the domain model.** See *Domain model* below.
 - **Comments**: avoid them as much as possible; the default is no comment at all. When one is truly necessary, it always explains *why* (a non-obvious constraint, a workaround, a tradeoff), never *how* or *what* the code does: if the code needs that, it isn't clear enough, and adding a comment instead of fixing the design is treated as sloppy design. Exported Go doc comments are the one other case, and they too state what the API promises and why, not how it is implemented. Follow the usual good practices: keep comments short, keep them true when the code changes, and never leave commented-out code, TODOs, or notes about the change history.
+- **Naming**: write `Id`, never `ID`, in the identifiers we write (`ReportId`, `GetReportById`, `profileId`). Only the code ent generates keeps `ID` (`ProfileID`, `review.ByID`).
 - **Function/method ordering**: within a file, define functions and methods sequentially in depth-first order — i.e. a function is followed immediately by the functions it calls (each of those followed by what *they* call, recursively), before moving on to the next sibling. Don't group by kind (e.g. all handlers, then all helpers) or alphabetically.
 
 ## Architecture
