@@ -82,7 +82,7 @@ func (h *ProfileHandler) AddProfile(ctx context.Context, request *AddProfileRequ
 		return nil, err
 	}
 
-	newProfile, err := client.Profile.Create().
+	create := client.Profile.Create().
 		SetName(request.Body.Name).
 		SetDescription(request.Body.Description).
 		SetProvider(providerEntity).
@@ -90,9 +90,11 @@ func (h *ProfileHandler) AddProfile(ctx context.Context, request *AddProfileRequ
 		SetNillableEffort(request.Body.Effort).
 		SetSystemPrompt(request.Body.SystemPrompt).
 		SetMaxSteps(request.Body.MaxSteps).
-		AddMcpServerIDs(request.Body.McpServers...).
-		SetExtraReviewSchema(request.Body.ExtraReviewSchema.ToOutputSchema()).
-		Save(ctx)
+		AddMcpServerIDs(request.Body.McpServers...)
+	if schema := request.Body.ExtraReviewSchema.ToOutputSchema(); schema != nil {
+		create.SetExtraReviewSchema(schema)
+	}
+	newProfile, err := create.Save(ctx)
 	if err != nil {
 		return nil, err
 	}

@@ -11,8 +11,9 @@ import (
 )
 
 // outputSchema makes a bytes field a jsonb column holding an ai.OutputSchema.
-// Every write runs the schema's own validation, so no invalid schema reaches
-// the database.
+// ent runs the schema's own Validate on every write that sets the field, since
+// the type implements ent's Validator, so no invalid schema reaches the
+// database.
 func outputSchema[B interface {
 	GoType(any) B
 	ValueScanner(any) B
@@ -30,9 +31,6 @@ func outputSchema[B interface {
 func outputSchemaValue(schema *ai.OutputSchema) (driver.Value, error) {
 	if schema == nil {
 		return nil, nil
-	}
-	if err := schema.Validate(); err != nil {
-		return nil, err
 	}
 	return json.Marshal(toOutputSchemaJson(schema))
 }

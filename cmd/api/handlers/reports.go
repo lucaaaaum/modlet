@@ -92,16 +92,18 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 		return nil, err
 	}
 
-	_, err = client.ReportConfiguration.Create().
+	createConfiguration := client.ReportConfiguration.Create().
 		SetReport(newReport).
 		SetProvider(setup.provider).
 		SetModel(setup.model).
 		SetNillableEffort(setup.effort).
 		SetSystemPrompt(setup.systemPrompt).
 		SetNillableMaxSteps(setup.maxSteps).
-		SetExtraReviewSchema(setup.extraReviewSchema).
-		AddMcpServerIDs(setup.mcpServers...).
-		Save(ctx)
+		AddMcpServerIDs(setup.mcpServers...)
+	if setup.extraReviewSchema != nil {
+		createConfiguration.SetExtraReviewSchema(setup.extraReviewSchema)
+	}
+	_, err = createConfiguration.Save(ctx)
 	if err != nil {
 		return nil, err
 	}

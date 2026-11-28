@@ -27,13 +27,6 @@ func TestOutputSchemaSurvivesTheColumn(t *testing.T) {
 	}
 }
 
-func TestOutputSchemaColumnRejectsInvalidSchemas(t *testing.T) {
-	_, err := outputSchemaValue(&ai.OutputSchema{Type: ai.SchemaTypeString})
-	if err == nil {
-		t.Error("outputSchemaValue() error = nil, want the schema's validation error")
-	}
-}
-
 func TestOutputSchemaColumnKeepsNullAsNil(t *testing.T) {
 	if value, err := outputSchemaValue(nil); value != nil || err != nil {
 		t.Errorf("outputSchemaValue(nil) = %v, %v, want nil, nil", value, err)
