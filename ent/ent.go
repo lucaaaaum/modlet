@@ -13,6 +13,7 @@ import (
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
+	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
 	"reflect"
 	"sync"
@@ -80,14 +81,15 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			mcpserver.Table:      mcpserver.ValidColumn,
-			mcptool.Table:        mcptool.ValidColumn,
-			mcptoolcall.Table:    mcptoolcall.ValidColumn,
-			profile.Table:        profile.ValidColumn,
-			provider.Table:       provider.ValidColumn,
-			report.Table:         report.ValidColumn,
-			reportcategory.Table: reportcategory.ValidColumn,
-			review.Table:         review.ValidColumn,
+			mcpserver.Table:           mcpserver.ValidColumn,
+			mcptool.Table:             mcptool.ValidColumn,
+			mcptoolcall.Table:         mcptoolcall.ValidColumn,
+			profile.Table:             profile.ValidColumn,
+			provider.Table:            provider.ValidColumn,
+			report.Table:              report.ValidColumn,
+			reportcategory.Table:      reportcategory.ValidColumn,
+			reportconfiguration.Table: reportconfiguration.ValidColumn,
+			review.Table:              review.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

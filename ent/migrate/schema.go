@@ -178,6 +178,38 @@ var (
 		Columns:    ReportCategoriesColumns,
 		PrimaryKey: []*schema.Column{ReportCategoriesColumns[0]},
 	}
+	// ReportConfigurationsColumns holds the columns for the "report_configurations" table.
+	ReportConfigurationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "model", Type: field.TypeString, Size: 200, SchemaType: map[string]string{"postgres": "varchar(200)"}},
+		{Name: "effort", Type: field.TypeEnum, Nullable: true, Enums: []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}},
+		{Name: "system_prompt", Type: field.TypeString, Nullable: true, Size: 20000, SchemaType: map[string]string{"postgres": "varchar(20000)"}},
+		{Name: "max_steps", Type: field.TypeInt, Default: 10},
+		{Name: "report_id", Type: field.TypeUUID, Unique: true},
+		{Name: "provider_id", Type: field.TypeUUID},
+	}
+	// ReportConfigurationsTable holds the schema information for the "report_configurations" table.
+	ReportConfigurationsTable = &schema.Table{
+		Name:       "report_configurations",
+		Columns:    ReportConfigurationsColumns,
+		PrimaryKey: []*schema.Column{ReportConfigurationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "report_configurations_reports_configuration",
+				Columns:    []*schema.Column{ReportConfigurationsColumns[7]},
+				RefColumns: []*schema.Column{ReportsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "report_configurations_providers_provider",
+				Columns:    []*schema.Column{ReportConfigurationsColumns[8]},
+				RefColumns: []*schema.Column{ProvidersColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+	}
 	// ReviewsColumns holds the columns for the "reviews" table.
 	ReviewsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -252,6 +284,31 @@ var (
 			},
 		},
 	}
+	// ReportConfigurationMcpServersColumns holds the columns for the "report_configuration_mcp_servers" table.
+	ReportConfigurationMcpServersColumns = []*schema.Column{
+		{Name: "report_configuration_id", Type: field.TypeUUID},
+		{Name: "mcp_server_id", Type: field.TypeUUID},
+	}
+	// ReportConfigurationMcpServersTable holds the schema information for the "report_configuration_mcp_servers" table.
+	ReportConfigurationMcpServersTable = &schema.Table{
+		Name:       "report_configuration_mcp_servers",
+		Columns:    ReportConfigurationMcpServersColumns,
+		PrimaryKey: []*schema.Column{ReportConfigurationMcpServersColumns[0], ReportConfigurationMcpServersColumns[1]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "report_configuration_mcp_servers_report_configuration_id",
+				Columns:    []*schema.Column{ReportConfigurationMcpServersColumns[0]},
+				RefColumns: []*schema.Column{ReportConfigurationsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "report_configuration_mcp_servers_mcp_server_id",
+				Columns:    []*schema.Column{ReportConfigurationMcpServersColumns[1]},
+				RefColumns: []*schema.Column{McpServersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		McpServersTable,
@@ -261,9 +318,11 @@ var (
 		ProvidersTable,
 		ReportsTable,
 		ReportCategoriesTable,
+		ReportConfigurationsTable,
 		ReviewsTable,
 		ProfileMcpServersTable,
 		ReportMcpServersTable,
+		ReportConfigurationMcpServersTable,
 	}
 )
 
@@ -274,9 +333,13 @@ func init() {
 	ReportsTable.ForeignKeys[0].RefTable = ReportCategoriesTable
 	ReportsTable.ForeignKeys[1].RefTable = ProvidersTable
 	ReportsTable.ForeignKeys[2].RefTable = ProfilesTable
+	ReportConfigurationsTable.ForeignKeys[0].RefTable = ReportsTable
+	ReportConfigurationsTable.ForeignKeys[1].RefTable = ProvidersTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable
 	ProfileMcpServersTable.ForeignKeys[0].RefTable = ProfilesTable
 	ProfileMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
 	ReportMcpServersTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
+	ReportConfigurationMcpServersTable.ForeignKeys[0].RefTable = ReportConfigurationsTable
+	ReportConfigurationMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
 }

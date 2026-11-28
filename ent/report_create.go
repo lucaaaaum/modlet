@@ -11,6 +11,7 @@ import (
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
+	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
 	"modlet/internal/domain/ai"
 	"time"
@@ -228,6 +229,25 @@ func (_c *ReportCreate) SetNillableProfileID(id *uuid.UUID) *ReportCreate {
 // SetProfile sets the "profile" edge to the Profile entity.
 func (_c *ReportCreate) SetProfile(v *Profile) *ReportCreate {
 	return _c.SetProfileID(v.ID)
+}
+
+// SetConfigurationID sets the "configuration" edge to the ReportConfiguration entity by ID.
+func (_c *ReportCreate) SetConfigurationID(id uuid.UUID) *ReportCreate {
+	_c.mutation.SetConfigurationID(id)
+	return _c
+}
+
+// SetNillableConfigurationID sets the "configuration" edge to the ReportConfiguration entity by ID if the given value is not nil.
+func (_c *ReportCreate) SetNillableConfigurationID(id *uuid.UUID) *ReportCreate {
+	if id != nil {
+		_c = _c.SetConfigurationID(*id)
+	}
+	return _c
+}
+
+// SetConfiguration sets the "configuration" edge to the ReportConfiguration entity.
+func (_c *ReportCreate) SetConfiguration(v *ReportConfiguration) *ReportCreate {
+	return _c.SetConfigurationID(v.ID)
 }
 
 // Mutation returns the ReportMutation object of the builder.
@@ -486,6 +506,22 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.report_profile = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ConfigurationIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   report.ConfigurationTable,
+			Columns: []string{report.ConfigurationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

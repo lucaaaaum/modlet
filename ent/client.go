@@ -18,6 +18,7 @@ import (
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
+	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
 
 	"entgo.io/ent"
@@ -46,6 +47,8 @@ type Client struct {
 	Report *ReportClient
 	// ReportCategory is the client for interacting with the ReportCategory builders.
 	ReportCategory *ReportCategoryClient
+	// ReportConfiguration is the client for interacting with the ReportConfiguration builders.
+	ReportConfiguration *ReportConfigurationClient
 	// Review is the client for interacting with the Review builders.
 	Review *ReviewClient
 }
@@ -66,6 +69,7 @@ func (c *Client) init() {
 	c.Provider = NewProviderClient(c.config)
 	c.Report = NewReportClient(c.config)
 	c.ReportCategory = NewReportCategoryClient(c.config)
+	c.ReportConfiguration = NewReportConfigurationClient(c.config)
 	c.Review = NewReviewClient(c.config)
 }
 
@@ -157,16 +161,17 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:            ctx,
-		config:         cfg,
-		MCPServer:      NewMCPServerClient(cfg),
-		MCPTool:        NewMCPToolClient(cfg),
-		MCPToolCall:    NewMCPToolCallClient(cfg),
-		Profile:        NewProfileClient(cfg),
-		Provider:       NewProviderClient(cfg),
-		Report:         NewReportClient(cfg),
-		ReportCategory: NewReportCategoryClient(cfg),
-		Review:         NewReviewClient(cfg),
+		ctx:                 ctx,
+		config:              cfg,
+		MCPServer:           NewMCPServerClient(cfg),
+		MCPTool:             NewMCPToolClient(cfg),
+		MCPToolCall:         NewMCPToolCallClient(cfg),
+		Profile:             NewProfileClient(cfg),
+		Provider:            NewProviderClient(cfg),
+		Report:              NewReportClient(cfg),
+		ReportCategory:      NewReportCategoryClient(cfg),
+		ReportConfiguration: NewReportConfigurationClient(cfg),
+		Review:              NewReviewClient(cfg),
 	}, nil
 }
 
@@ -184,16 +189,17 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:            ctx,
-		config:         cfg,
-		MCPServer:      NewMCPServerClient(cfg),
-		MCPTool:        NewMCPToolClient(cfg),
-		MCPToolCall:    NewMCPToolCallClient(cfg),
-		Profile:        NewProfileClient(cfg),
-		Provider:       NewProviderClient(cfg),
-		Report:         NewReportClient(cfg),
-		ReportCategory: NewReportCategoryClient(cfg),
-		Review:         NewReviewClient(cfg),
+		ctx:                 ctx,
+		config:              cfg,
+		MCPServer:           NewMCPServerClient(cfg),
+		MCPTool:             NewMCPToolClient(cfg),
+		MCPToolCall:         NewMCPToolCallClient(cfg),
+		Profile:             NewProfileClient(cfg),
+		Provider:            NewProviderClient(cfg),
+		Report:              NewReportClient(cfg),
+		ReportCategory:      NewReportCategoryClient(cfg),
+		ReportConfiguration: NewReportConfigurationClient(cfg),
+		Review:              NewReviewClient(cfg),
 	}, nil
 }
 
@@ -224,7 +230,7 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.MCPServer, c.MCPTool, c.MCPToolCall, c.Profile, c.Provider, c.Report,
-		c.ReportCategory, c.Review,
+		c.ReportCategory, c.ReportConfiguration, c.Review,
 	} {
 		n.Use(hooks...)
 	}
@@ -235,7 +241,7 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.MCPServer, c.MCPTool, c.MCPToolCall, c.Profile, c.Provider, c.Report,
-		c.ReportCategory, c.Review,
+		c.ReportCategory, c.ReportConfiguration, c.Review,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -258,6 +264,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Report.mutate(ctx, m)
 	case *ReportCategoryMutation:
 		return c.ReportCategory.mutate(ctx, m)
+	case *ReportConfigurationMutation:
+		return c.ReportConfiguration.mutate(ctx, m)
 	case *ReviewMutation:
 		return c.Review.mutate(ctx, m)
 	default:
@@ -398,6 +406,22 @@ func (c *MCPServerClient) QueryProfiles(_m *MCPServer) *ProfileQuery {
 			sqlgraph.From(mcpserver.Table, mcpserver.FieldID, id),
 			sqlgraph.To(profile.Table, profile.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, true, mcpserver.ProfilesTable, mcpserver.ProfilesPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReportConfigurations queries the report_configurations edge of a MCPServer.
+func (c *MCPServerClient) QueryReportConfigurations(_m *MCPServer) *ReportConfigurationQuery {
+	query := (&ReportConfigurationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(mcpserver.Table, mcpserver.FieldID, id),
+			sqlgraph.To(reportconfiguration.Table, reportconfiguration.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, mcpserver.ReportConfigurationsTable, mcpserver.ReportConfigurationsPrimaryKey...),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -1246,6 +1270,22 @@ func (c *ReportClient) QueryProfile(_m *Report) *ProfileQuery {
 	return query
 }
 
+// QueryConfiguration queries the configuration edge of a Report.
+func (c *ReportClient) QueryConfiguration(_m *Report) *ReportConfigurationQuery {
+	query := (&ReportConfigurationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(report.Table, report.FieldID, id),
+			sqlgraph.To(reportconfiguration.Table, reportconfiguration.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, report.ConfigurationTable, report.ConfigurationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *ReportClient) Hooks() []Hook {
 	return c.hooks.Report
@@ -1420,6 +1460,187 @@ func (c *ReportCategoryClient) mutate(ctx context.Context, m *ReportCategoryMuta
 	}
 }
 
+// ReportConfigurationClient is a client for the ReportConfiguration schema.
+type ReportConfigurationClient struct {
+	config
+}
+
+// NewReportConfigurationClient returns a client for the ReportConfiguration from the given config.
+func NewReportConfigurationClient(c config) *ReportConfigurationClient {
+	return &ReportConfigurationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `reportconfiguration.Hooks(f(g(h())))`.
+func (c *ReportConfigurationClient) Use(hooks ...Hook) {
+	c.hooks.ReportConfiguration = append(c.hooks.ReportConfiguration, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `reportconfiguration.Intercept(f(g(h())))`.
+func (c *ReportConfigurationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ReportConfiguration = append(c.inters.ReportConfiguration, interceptors...)
+}
+
+// Create returns a builder for creating a ReportConfiguration entity.
+func (c *ReportConfigurationClient) Create() *ReportConfigurationCreate {
+	mutation := newReportConfigurationMutation(c.config, OpCreate)
+	return &ReportConfigurationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ReportConfiguration entities.
+func (c *ReportConfigurationClient) CreateBulk(builders ...*ReportConfigurationCreate) *ReportConfigurationCreateBulk {
+	return &ReportConfigurationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ReportConfigurationClient) MapCreateBulk(slice any, setFunc func(*ReportConfigurationCreate, int)) *ReportConfigurationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ReportConfigurationCreateBulk{err: fmt.Errorf("calling to ReportConfigurationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ReportConfigurationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ReportConfigurationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ReportConfiguration.
+func (c *ReportConfigurationClient) Update() *ReportConfigurationUpdate {
+	mutation := newReportConfigurationMutation(c.config, OpUpdate)
+	return &ReportConfigurationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ReportConfigurationClient) UpdateOne(_m *ReportConfiguration) *ReportConfigurationUpdateOne {
+	mutation := newReportConfigurationMutation(c.config, OpUpdateOne, withReportConfiguration(_m))
+	return &ReportConfigurationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ReportConfigurationClient) UpdateOneID(id uuid.UUID) *ReportConfigurationUpdateOne {
+	mutation := newReportConfigurationMutation(c.config, OpUpdateOne, withReportConfigurationID(id))
+	return &ReportConfigurationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ReportConfiguration.
+func (c *ReportConfigurationClient) Delete() *ReportConfigurationDelete {
+	mutation := newReportConfigurationMutation(c.config, OpDelete)
+	return &ReportConfigurationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ReportConfigurationClient) DeleteOne(_m *ReportConfiguration) *ReportConfigurationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ReportConfigurationClient) DeleteOneID(id uuid.UUID) *ReportConfigurationDeleteOne {
+	builder := c.Delete().Where(reportconfiguration.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ReportConfigurationDeleteOne{builder}
+}
+
+// Query returns a query builder for ReportConfiguration.
+func (c *ReportConfigurationClient) Query() *ReportConfigurationQuery {
+	return &ReportConfigurationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeReportConfiguration},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ReportConfiguration entity by its id.
+func (c *ReportConfigurationClient) Get(ctx context.Context, id uuid.UUID) (*ReportConfiguration, error) {
+	return c.Query().Where(reportconfiguration.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ReportConfigurationClient) GetX(ctx context.Context, id uuid.UUID) *ReportConfiguration {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryReport queries the report edge of a ReportConfiguration.
+func (c *ReportConfigurationClient) QueryReport(_m *ReportConfiguration) *ReportQuery {
+	query := (&ReportClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(reportconfiguration.Table, reportconfiguration.FieldID, id),
+			sqlgraph.To(report.Table, report.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, reportconfiguration.ReportTable, reportconfiguration.ReportColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProvider queries the provider edge of a ReportConfiguration.
+func (c *ReportConfigurationClient) QueryProvider(_m *ReportConfiguration) *ProviderQuery {
+	query := (&ProviderClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(reportconfiguration.Table, reportconfiguration.FieldID, id),
+			sqlgraph.To(provider.Table, provider.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, reportconfiguration.ProviderTable, reportconfiguration.ProviderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryMcpServers queries the mcp_servers edge of a ReportConfiguration.
+func (c *ReportConfigurationClient) QueryMcpServers(_m *ReportConfiguration) *MCPServerQuery {
+	query := (&MCPServerClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(reportconfiguration.Table, reportconfiguration.FieldID, id),
+			sqlgraph.To(mcpserver.Table, mcpserver.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, false, reportconfiguration.McpServersTable, reportconfiguration.McpServersPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ReportConfigurationClient) Hooks() []Hook {
+	return c.hooks.ReportConfiguration
+}
+
+// Interceptors returns the client interceptors.
+func (c *ReportConfigurationClient) Interceptors() []Interceptor {
+	return c.inters.ReportConfiguration
+}
+
+func (c *ReportConfigurationClient) mutate(ctx context.Context, m *ReportConfigurationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ReportConfigurationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ReportConfigurationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ReportConfigurationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ReportConfigurationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ReportConfiguration mutation op: %q", m.Op())
+	}
+}
+
 // ReviewClient is a client for the Review schema.
 type ReviewClient struct {
 	config
@@ -1573,10 +1794,10 @@ func (c *ReviewClient) mutate(ctx context.Context, m *ReviewMutation) (Value, er
 type (
 	hooks struct {
 		MCPServer, MCPTool, MCPToolCall, Profile, Provider, Report, ReportCategory,
-		Review []ent.Hook
+		ReportConfiguration, Review []ent.Hook
 	}
 	inters struct {
 		MCPServer, MCPTool, MCPToolCall, Profile, Provider, Report, ReportCategory,
-		Review []ent.Interceptor
+		ReportConfiguration, Review []ent.Interceptor
 	}
 )

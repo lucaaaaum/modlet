@@ -13,6 +13,7 @@ import (
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
+	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
 
 	"entgo.io/ent"
@@ -25,16 +26,17 @@ import (
 // ReportQuery is the builder for querying Report entities.
 type ReportQuery struct {
 	config
-	ctx            *QueryContext
-	order          []report.OrderOption
-	inters         []Interceptor
-	predicates     []predicate.Report
-	withMcpServers *MCPServerQuery
-	withCategory   *ReportCategoryQuery
-	withReviews    *ReviewQuery
-	withProvider   *ProviderQuery
-	withProfile    *ProfileQuery
-	withFKs        bool
+	ctx               *QueryContext
+	order             []report.OrderOption
+	inters            []Interceptor
+	predicates        []predicate.Report
+	withMcpServers    *MCPServerQuery
+	withCategory      *ReportCategoryQuery
+	withReviews       *ReviewQuery
+	withProvider      *ProviderQuery
+	withProfile       *ProfileQuery
+	withConfiguration *ReportConfigurationQuery
+	withFKs           bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -174,6 +176,28 @@ func (_q *ReportQuery) QueryProfile() *ProfileQuery {
 			sqlgraph.From(report.Table, report.FieldID, selector),
 			sqlgraph.To(profile.Table, profile.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, report.ProfileTable, report.ProfileColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryConfiguration chains the current query on the "configuration" edge.
+func (_q *ReportQuery) QueryConfiguration() *ReportConfigurationQuery {
+	query := (&ReportConfigurationClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(report.Table, report.FieldID, selector),
+			sqlgraph.To(reportconfiguration.Table, reportconfiguration.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, report.ConfigurationTable, report.ConfigurationColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -368,16 +392,17 @@ func (_q *ReportQuery) Clone() *ReportQuery {
 		return nil
 	}
 	return &ReportQuery{
-		config:         _q.config,
-		ctx:            _q.ctx.Clone(),
-		order:          append([]report.OrderOption{}, _q.order...),
-		inters:         append([]Interceptor{}, _q.inters...),
-		predicates:     append([]predicate.Report{}, _q.predicates...),
-		withMcpServers: _q.withMcpServers.Clone(),
-		withCategory:   _q.withCategory.Clone(),
-		withReviews:    _q.withReviews.Clone(),
-		withProvider:   _q.withProvider.Clone(),
-		withProfile:    _q.withProfile.Clone(),
+		config:            _q.config,
+		ctx:               _q.ctx.Clone(),
+		order:             append([]report.OrderOption{}, _q.order...),
+		inters:            append([]Interceptor{}, _q.inters...),
+		predicates:        append([]predicate.Report{}, _q.predicates...),
+		withMcpServers:    _q.withMcpServers.Clone(),
+		withCategory:      _q.withCategory.Clone(),
+		withReviews:       _q.withReviews.Clone(),
+		withProvider:      _q.withProvider.Clone(),
+		withProfile:       _q.withProfile.Clone(),
+		withConfiguration: _q.withConfiguration.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -436,6 +461,17 @@ func (_q *ReportQuery) WithProfile(opts ...func(*ProfileQuery)) *ReportQuery {
 		opt(query)
 	}
 	_q.withProfile = query
+	return _q
+}
+
+// WithConfiguration tells the query-builder to eager-load the nodes that are connected to
+// the "configuration" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ReportQuery) WithConfiguration(opts ...func(*ReportConfigurationQuery)) *ReportQuery {
+	query := (&ReportConfigurationClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withConfiguration = query
 	return _q
 }
 
@@ -518,12 +554,13 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 		nodes       = []*Report{}
 		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [5]bool{
+		loadedTypes = [6]bool{
 			_q.withMcpServers != nil,
 			_q.withCategory != nil,
 			_q.withReviews != nil,
 			_q.withProvider != nil,
 			_q.withProfile != nil,
+			_q.withConfiguration != nil,
 		}
 	)
 	if _q.withCategory != nil || _q.withProvider != nil || _q.withProfile != nil {
@@ -579,6 +616,12 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 	if query := _q.withProfile; query != nil {
 		if err := _q.loadProfile(ctx, query, nodes, nil,
 			func(n *Report, e *Profile) { n.Edges.Profile = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withConfiguration; query != nil {
+		if err := _q.loadConfiguration(ctx, query, nodes, nil,
+			func(n *Report, e *ReportConfiguration) { n.Edges.Configuration = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -770,6 +813,33 @@ func (_q *ReportQuery) loadProfile(ctx context.Context, query *ProfileQuery, nod
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *ReportQuery) loadConfiguration(ctx context.Context, query *ReportConfigurationQuery, nodes []*Report, init func(*Report), assign func(*Report, *ReportConfiguration)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Report)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(reportconfiguration.FieldReportID)
+	}
+	query.Where(predicate.ReportConfiguration(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(report.ConfigurationColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ReportID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "report_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }

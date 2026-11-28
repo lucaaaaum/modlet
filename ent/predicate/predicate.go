@@ -27,5 +27,8 @@ type Report func(*sql.Selector)
 // ReportCategory is the predicate function for reportcategory builders.
 type ReportCategory func(*sql.Selector)
 
+// ReportConfiguration is the predicate function for reportconfiguration builders.
+type ReportConfiguration func(*sql.Selector)
+
 // Review is the predicate function for review builders.
 type Review func(*sql.Selector)

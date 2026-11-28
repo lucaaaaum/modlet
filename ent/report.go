@@ -9,6 +9,7 @@ import (
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
+	"modlet/ent/reportconfiguration"
 	"modlet/internal/domain/ai"
 	"strings"
 	"time"
@@ -62,9 +63,11 @@ type ReportEdges struct {
 	Provider *Provider `json:"provider,omitempty"`
 	// Profile holds the value of the profile edge.
 	Profile *Profile `json:"profile,omitempty"`
+	// Configuration holds the value of the configuration edge.
+	Configuration *ReportConfiguration `json:"configuration,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [5]bool
+	loadedTypes [6]bool
 }
 
 // McpServersOrErr returns the McpServers value or an error if the edge
@@ -116,6 +119,17 @@ func (e ReportEdges) ProfileOrErr() (*Profile, error) {
 		return nil, &NotFoundError{label: profile.Label}
 	}
 	return nil, &NotLoadedError{edge: "profile"}
+}
+
+// ConfigurationOrErr returns the Configuration value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ReportEdges) ConfigurationOrErr() (*ReportConfiguration, error) {
+	if e.Configuration != nil {
+		return e.Configuration, nil
+	} else if e.loadedTypes[5] {
+		return nil, &NotFoundError{label: reportconfiguration.Label}
+	}
+	return nil, &NotLoadedError{edge: "configuration"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -274,6 +288,11 @@ func (_m *Report) QueryProvider() *ProviderQuery {
 // QueryProfile queries the "profile" edge of the Report entity.
 func (_m *Report) QueryProfile() *ProfileQuery {
 	return NewReportClient(_m.config).QueryProfile(_m)
+}
+
+// QueryConfiguration queries the "configuration" edge of the Report entity.
+func (_m *Report) QueryConfiguration() *ReportConfigurationQuery {
+	return NewReportClient(_m.config).QueryConfiguration(_m)
 }
 
 // Update returns a builder for updating this Report.

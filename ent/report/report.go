@@ -45,6 +45,8 @@ const (
 	EdgeProvider = "provider"
 	// EdgeProfile holds the string denoting the profile edge name in mutations.
 	EdgeProfile = "profile"
+	// EdgeConfiguration holds the string denoting the configuration edge name in mutations.
+	EdgeConfiguration = "configuration"
 	// Table holds the table name of the report in the database.
 	Table = "reports"
 	// McpServersTable is the table that holds the mcp_servers relation/edge. The primary key declared below.
@@ -80,6 +82,13 @@ const (
 	ProfileInverseTable = "profiles"
 	// ProfileColumn is the table column denoting the profile relation/edge.
 	ProfileColumn = "report_profile"
+	// ConfigurationTable is the table that holds the configuration relation/edge.
+	ConfigurationTable = "report_configurations"
+	// ConfigurationInverseTable is the table name for the ReportConfiguration entity.
+	// It exists in this package in order to avoid circular dependency with the "reportconfiguration" package.
+	ConfigurationInverseTable = "report_configurations"
+	// ConfigurationColumn is the table column denoting the configuration relation/edge.
+	ConfigurationColumn = "report_id"
 )
 
 // Columns holds all SQL columns for report fields.
@@ -302,6 +311,13 @@ func ByProfileField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newProfileStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByConfigurationField orders the results by configuration field.
+func ByConfigurationField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newConfigurationStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newMcpServersStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -335,5 +351,12 @@ func newProfileStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ProfileInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, ProfileTable, ProfileColumn),
+	)
+}
+func newConfigurationStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ConfigurationInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, false, ConfigurationTable, ConfigurationColumn),
 	)
 }

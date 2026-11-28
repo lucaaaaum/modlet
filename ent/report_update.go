@@ -10,6 +10,7 @@ import (
 	"modlet/ent/predicate"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
+	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
 	"time"
 
@@ -168,6 +169,25 @@ func (_u *ReportUpdate) AddReviews(v ...*Review) *ReportUpdate {
 	return _u.AddReviewIDs(ids...)
 }
 
+// SetConfigurationID sets the "configuration" edge to the ReportConfiguration entity by ID.
+func (_u *ReportUpdate) SetConfigurationID(id uuid.UUID) *ReportUpdate {
+	_u.mutation.SetConfigurationID(id)
+	return _u
+}
+
+// SetNillableConfigurationID sets the "configuration" edge to the ReportConfiguration entity by ID if the given value is not nil.
+func (_u *ReportUpdate) SetNillableConfigurationID(id *uuid.UUID) *ReportUpdate {
+	if id != nil {
+		_u = _u.SetConfigurationID(*id)
+	}
+	return _u
+}
+
+// SetConfiguration sets the "configuration" edge to the ReportConfiguration entity.
+func (_u *ReportUpdate) SetConfiguration(v *ReportConfiguration) *ReportUpdate {
+	return _u.SetConfigurationID(v.ID)
+}
+
 // Mutation returns the ReportMutation object of the builder.
 func (_u *ReportUpdate) Mutation() *ReportMutation {
 	return _u.mutation
@@ -219,6 +239,12 @@ func (_u *ReportUpdate) RemoveReviews(v ...*Review) *ReportUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveReviewIDs(ids...)
+}
+
+// ClearConfiguration clears the "configuration" edge to the ReportConfiguration entity.
+func (_u *ReportUpdate) ClearConfiguration() *ReportUpdate {
+	_u.mutation.ClearConfiguration()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -438,6 +464,35 @@ func (_u *ReportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.ConfigurationCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   report.ConfigurationTable,
+			Columns: []string{report.ConfigurationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ConfigurationIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   report.ConfigurationTable,
+			Columns: []string{report.ConfigurationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{report.Label}
@@ -593,6 +648,25 @@ func (_u *ReportUpdateOne) AddReviews(v ...*Review) *ReportUpdateOne {
 	return _u.AddReviewIDs(ids...)
 }
 
+// SetConfigurationID sets the "configuration" edge to the ReportConfiguration entity by ID.
+func (_u *ReportUpdateOne) SetConfigurationID(id uuid.UUID) *ReportUpdateOne {
+	_u.mutation.SetConfigurationID(id)
+	return _u
+}
+
+// SetNillableConfigurationID sets the "configuration" edge to the ReportConfiguration entity by ID if the given value is not nil.
+func (_u *ReportUpdateOne) SetNillableConfigurationID(id *uuid.UUID) *ReportUpdateOne {
+	if id != nil {
+		_u = _u.SetConfigurationID(*id)
+	}
+	return _u
+}
+
+// SetConfiguration sets the "configuration" edge to the ReportConfiguration entity.
+func (_u *ReportUpdateOne) SetConfiguration(v *ReportConfiguration) *ReportUpdateOne {
+	return _u.SetConfigurationID(v.ID)
+}
+
 // Mutation returns the ReportMutation object of the builder.
 func (_u *ReportUpdateOne) Mutation() *ReportMutation {
 	return _u.mutation
@@ -644,6 +718,12 @@ func (_u *ReportUpdateOne) RemoveReviews(v ...*Review) *ReportUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveReviewIDs(ids...)
+}
+
+// ClearConfiguration clears the "configuration" edge to the ReportConfiguration entity.
+func (_u *ReportUpdateOne) ClearConfiguration() *ReportUpdateOne {
+	_u.mutation.ClearConfiguration()
+	return _u
 }
 
 // Where appends a list predicates to the ReportUpdate builder.
@@ -886,6 +966,35 @@ func (_u *ReportUpdateOne) sqlSave(ctx context.Context) (_node *Report, err erro
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ConfigurationCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   report.ConfigurationTable,
+			Columns: []string{report.ConfigurationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ConfigurationIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   report.ConfigurationTable,
+			Columns: []string{report.ConfigurationColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

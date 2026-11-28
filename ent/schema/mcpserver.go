@@ -33,6 +33,7 @@ func (MCPServer) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("report", Report.Type).Ref("mcp_servers"),
 		edge.From("profiles", Profile.Type).Ref("mcp_servers"),
+		edge.From("report_configurations", ReportConfiguration.Type).Ref("mcp_servers"),
 		edge.From("mcp_tool", MCPTool.Type).Ref("mcp_server"),
 	}
 }

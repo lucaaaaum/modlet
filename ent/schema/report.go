@@ -47,5 +47,7 @@ func (Report) Edges() []ent.Edge {
 			Annotations(entsql.OnDelete(entsql.Restrict)),
 		edge.To("profile", Profile.Type).Unique().Immutable().
 			Annotations(entsql.OnDelete(entsql.Restrict)),
+		edge.To("configuration", ReportConfiguration.Type).Unique().
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }

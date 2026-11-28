@@ -32,6 +32,8 @@ const (
 	EdgeReport = "report"
 	// EdgeProfiles holds the string denoting the profiles edge name in mutations.
 	EdgeProfiles = "profiles"
+	// EdgeReportConfigurations holds the string denoting the report_configurations edge name in mutations.
+	EdgeReportConfigurations = "report_configurations"
 	// EdgeMcpTool holds the string denoting the mcp_tool edge name in mutations.
 	EdgeMcpTool = "mcp_tool"
 	// Table holds the table name of the mcpserver in the database.
@@ -46,6 +48,11 @@ const (
 	// ProfilesInverseTable is the table name for the Profile entity.
 	// It exists in this package in order to avoid circular dependency with the "profile" package.
 	ProfilesInverseTable = "profiles"
+	// ReportConfigurationsTable is the table that holds the report_configurations relation/edge. The primary key declared below.
+	ReportConfigurationsTable = "report_configuration_mcp_servers"
+	// ReportConfigurationsInverseTable is the table name for the ReportConfiguration entity.
+	// It exists in this package in order to avoid circular dependency with the "reportconfiguration" package.
+	ReportConfigurationsInverseTable = "report_configurations"
 	// McpToolTable is the table that holds the mcp_tool relation/edge.
 	McpToolTable = "mcp_tools"
 	// McpToolInverseTable is the table name for the MCPTool entity.
@@ -73,6 +80,9 @@ var (
 	// ProfilesPrimaryKey and ProfilesColumn2 are the table columns denoting the
 	// primary key for the profiles relation (M2M).
 	ProfilesPrimaryKey = []string{"profile_id", "mcp_server_id"}
+	// ReportConfigurationsPrimaryKey and ReportConfigurationsColumn2 are the table columns denoting the
+	// primary key for the report_configurations relation (M2M).
+	ReportConfigurationsPrimaryKey = []string{"report_configuration_id", "mcp_server_id"}
 )
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -194,6 +204,20 @@ func ByProfiles(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByReportConfigurationsCount orders the results by report_configurations count.
+func ByReportConfigurationsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newReportConfigurationsStep(), opts...)
+	}
+}
+
+// ByReportConfigurations orders the results by report_configurations terms.
+func ByReportConfigurations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newReportConfigurationsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByMcpToolCount orders the results by mcp_tool count.
 func ByMcpToolCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -219,6 +243,13 @@ func newProfilesStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ProfilesInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2M, true, ProfilesTable, ProfilesPrimaryKey...),
+	)
+}
+func newReportConfigurationsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ReportConfigurationsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2M, true, ReportConfigurationsTable, ReportConfigurationsPrimaryKey...),
 	)
 }
 func newMcpToolStep() *sqlgraph.Step {
