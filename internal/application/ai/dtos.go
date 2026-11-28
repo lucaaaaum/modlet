@@ -58,32 +58,34 @@ func ToProviderDto(entity *ent.Provider) *ProviderDto {
 }
 
 type ProfileDto struct {
-	Id           uuid.UUID        `json:"id" doc:"Unique identifier of the profile (UUIDv7)"`
-	Name         string           `json:"name" doc:"Unique name of the profile, used when registering reports"`
-	Description  string           `json:"description,omitempty" doc:"Free-text description of the profile"`
-	Model        string           `json:"model" doc:"Model the profile moderates with, as \"provider/model\""`
-	Effort       *domainai.Effort `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Reasoning effort requested for the model; absent means the provider's default"`
-	SystemPrompt string           `json:"system_prompt,omitempty" doc:"Instructions given to the model; absent means the built-in moderation prompt"`
-	MaxSteps     int              `json:"max_steps" doc:"Maximum number of agent steps (model calls) per moderation"`
-	McpServers   []uuid.UUID      `json:"mcp_servers" doc:"MCP servers the agent may consult while moderating"`
-	Status       profile.Status   `json:"status" enum:"active,inactive" doc:"Inactive profiles can't be used for new reports"`
-	CreatedAt    time.Time        `json:"created_at" doc:"When the profile was registered (RFC 3339, UTC)"`
-	UpdatedAt    time.Time        `json:"updated_at" doc:"When the profile was last changed (RFC 3339, UTC)"`
+	Id                uuid.UUID        `json:"id" doc:"Unique identifier of the profile (UUIDv7)"`
+	Name              string           `json:"name" doc:"Unique name of the profile, used when registering reports"`
+	Description       string           `json:"description,omitempty" doc:"Free-text description of the profile"`
+	Model             string           `json:"model" doc:"Model the profile moderates with, as \"provider/model\""`
+	Effort            *domainai.Effort `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Reasoning effort requested for the model; absent means the provider's default"`
+	SystemPrompt      string           `json:"system_prompt,omitempty" doc:"Instructions given to the model; absent means the built-in moderation prompt"`
+	MaxSteps          int              `json:"max_steps" doc:"Maximum number of agent steps (model calls) per moderation"`
+	McpServers        []uuid.UUID      `json:"mcp_servers" doc:"MCP servers the agent may consult while moderating"`
+	ExtraReviewSchema *OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields the profile's reviews carry, beyond the summaries and the verdict"`
+	Status            profile.Status   `json:"status" enum:"active,inactive" doc:"Inactive profiles can't be used for new reports"`
+	CreatedAt         time.Time        `json:"created_at" doc:"When the profile was registered (RFC 3339, UTC)"`
+	UpdatedAt         time.Time        `json:"updated_at" doc:"When the profile was last changed (RFC 3339, UTC)"`
 }
 
 func ToProfileDto(entity *ent.Profile) *ProfileDto {
 	dto := &ProfileDto{
-		Id:           entity.ID,
-		Name:         entity.Name,
-		Description:  entity.Description,
-		Model:        entity.Model,
-		Effort:       entity.Effort,
-		SystemPrompt: entity.SystemPrompt,
-		MaxSteps:     entity.MaxSteps,
-		McpServers:   make([]uuid.UUID, len(entity.Edges.McpServers)),
-		Status:       entity.Status,
-		CreatedAt:    entity.CreatedAt,
-		UpdatedAt:    entity.UpdatedAt,
+		Id:                entity.ID,
+		Name:              entity.Name,
+		Description:       entity.Description,
+		Model:             entity.Model,
+		Effort:            entity.Effort,
+		SystemPrompt:      entity.SystemPrompt,
+		MaxSteps:          entity.MaxSteps,
+		McpServers:        make([]uuid.UUID, len(entity.Edges.McpServers)),
+		Status:            entity.Status,
+		CreatedAt:         entity.CreatedAt,
+		UpdatedAt:         entity.UpdatedAt,
+		ExtraReviewSchema: ToOutputSchemaDto(entity.ExtraReviewSchema),
 	}
 	if entity.Edges.Provider != nil {
 		dto.Model = domainai.ModelRef{Provider: entity.Edges.Provider.Name, Model: entity.Model}.String()
@@ -92,4 +94,64 @@ func ToProfileDto(entity *ent.Profile) *ProfileDto {
 		dto.McpServers[i] = mcpServer.ID
 	}
 	return dto
+}
+
+type OutputSchemaDto struct {
+	Type        domainai.SchemaType         `json:"type" enum:"object,array,string,number,integer,boolean" doc:"Type of the value"`
+	Description string                      `json:"description,omitempty" doc:"What the value means, as the model is told"`
+	Properties  map[string]*OutputSchemaDto `json:"properties,omitempty" doc:"Fields of an object, all of them required"`
+	Items       *OutputSchemaDto            `json:"items,omitempty" doc:"Schema of an array's items"`
+	Enum        []any                       `json:"enum,omitempty" doc:"Values a string, number or integer is limited to"`
+	Minimum     *float64                    `json:"minimum,omitempty" doc:"Smallest number or integer allowed"`
+	Maximum     *float64                    `json:"maximum,omitempty" doc:"Largest number or integer allowed"`
+	MinLength   *int                        `json:"minLength,omitempty" doc:"Shortest string allowed"`
+	MaxLength   *int                        `json:"maxLength,omitempty" doc:"Longest string allowed"`
+}
+
+func ToOutputSchemaDto(schema *domainai.OutputSchema) *OutputSchemaDto {
+	if schema == nil {
+		return nil
+	}
+	var properties map[string]*OutputSchemaDto
+	if schema.Properties != nil {
+		properties = make(map[string]*OutputSchemaDto, len(schema.Properties))
+		for name, property := range schema.Properties {
+			properties[name] = ToOutputSchemaDto(property)
+		}
+	}
+	return &OutputSchemaDto{
+		Type:        schema.Type,
+		Description: schema.Description,
+		Properties:  properties,
+		Items:       ToOutputSchemaDto(schema.Items),
+		Enum:        schema.Enum,
+		Minimum:     schema.Minimum,
+		Maximum:     schema.Maximum,
+		MinLength:   schema.MinLength,
+		MaxLength:   schema.MaxLength,
+	}
+}
+
+func (d *OutputSchemaDto) ToOutputSchema() *domainai.OutputSchema {
+	if d == nil {
+		return nil
+	}
+	var properties map[string]*domainai.OutputSchema
+	if d.Properties != nil {
+		properties = make(map[string]*domainai.OutputSchema, len(d.Properties))
+		for name, property := range d.Properties {
+			properties[name] = property.ToOutputSchema()
+		}
+	}
+	return &domainai.OutputSchema{
+		Type:        d.Type,
+		Description: d.Description,
+		Properties:  properties,
+		Items:       d.Items.ToOutputSchema(),
+		Enum:        d.Enum,
+		Minimum:     d.Minimum,
+		Maximum:     d.Maximum,
+		MinLength:   d.MinLength,
+		MaxLength:   d.MaxLength,
+	}
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"modlet/ent"
 	"modlet/ent/report"
+	appai "modlet/internal/application/ai"
 	"modlet/internal/domain/ai"
 	domainmoderation "modlet/internal/domain/moderation"
 	"time"
@@ -52,20 +53,22 @@ func FromEntity(r *ent.Report) *ReportDto {
 }
 
 type ReportConfigurationDto struct {
-	Model        string      `json:"model" doc:"Model that moderates the report, as \"provider/model\""`
-	Effort       *ai.Effort  `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Reasoning effort requested for the model; absent means the provider's default"`
-	SystemPrompt string      `json:"system_prompt,omitempty" doc:"Instructions given to the model; absent means the built-in moderation prompt"`
-	MaxSteps     int         `json:"max_steps" doc:"Maximum number of agent steps (model calls) in the moderation"`
-	McpServers   []uuid.UUID `json:"mcp_servers" doc:"MCP servers the agent may consult while moderating"`
+	Model             string                 `json:"model" doc:"Model that moderates the report, as \"provider/model\""`
+	Effort            *ai.Effort             `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Reasoning effort requested for the model; absent means the provider's default"`
+	SystemPrompt      string                 `json:"system_prompt,omitempty" doc:"Instructions given to the model; absent means the built-in moderation prompt"`
+	MaxSteps          int                    `json:"max_steps" doc:"Maximum number of agent steps (model calls) in the moderation"`
+	McpServers        []uuid.UUID            `json:"mcp_servers" doc:"MCP servers the agent may consult while moderating"`
+	ExtraReviewSchema *appai.OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields the review carries, beyond the summaries and the verdict"`
 }
 
 func FromConfigurationEntity(c *ent.ReportConfiguration) *ReportConfigurationDto {
 	dto := &ReportConfigurationDto{
-		Model:        c.Model,
-		Effort:       c.Effort,
-		SystemPrompt: c.SystemPrompt,
-		MaxSteps:     c.MaxSteps,
-		McpServers:   make([]uuid.UUID, len(c.Edges.McpServers)),
+		Model:             c.Model,
+		Effort:            c.Effort,
+		SystemPrompt:      c.SystemPrompt,
+		MaxSteps:          c.MaxSteps,
+		McpServers:        make([]uuid.UUID, len(c.Edges.McpServers)),
+		ExtraReviewSchema: appai.ToOutputSchemaDto(c.ExtraReviewSchema),
 	}
 	if c.Edges.Provider != nil {
 		dto.Model = ai.ModelRef{Provider: c.Edges.Provider.Name, Model: c.Model}.String()
@@ -82,6 +85,7 @@ type ReviewDto struct {
 	ReportSummary string                   `json:"report_summary" doc:"Summary of the reported content"`
 	ReviewSummary string                   `json:"review_summary" doc:"Reasoning behind the verdict"`
 	Status        domainmoderation.Verdict `json:"status" enum:"inconclusive,positive,negative" doc:"Moderation verdict"`
+	Extra         map[string]any           `json:"extra,omitempty" doc:"Extra fields the report's configuration asked for, shaped by its extra_review_schema"`
 	CreatedAt     time.Time                `json:"created_at" doc:"When the review was produced (RFC 3339, UTC)"`
 }
 
@@ -91,6 +95,7 @@ func FromReviewEntity(r *ent.Review) *ReviewDto {
 		ReportSummary: r.ReportSummary,
 		ReviewSummary: r.ReviewSummary,
 		Status:        r.Status,
+		Extra:         r.Extra,
 		CreatedAt:     r.CreatedAt,
 	}
 

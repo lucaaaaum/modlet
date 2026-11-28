@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	appai "modlet/internal/application/ai"
 	"modlet/internal/domain/ai"
 	"net/http"
 	"testing"
@@ -69,5 +70,26 @@ func TestOverrideSetupReplacesOnlyTheGivenFields(t *testing.T) {
 				t.Errorf("setup = %+v, want %+v", setup, test.want)
 			}
 		})
+	}
+}
+
+func TestOverrideSetupReplacesTheExtraReviewSchema(t *testing.T) {
+	profileSchema := &ai.OutputSchema{Type: ai.SchemaTypeObject, Properties: map[string]*ai.OutputSchema{"severity": {Type: ai.SchemaTypeString}}}
+	requestSchema := &appai.OutputSchemaDto{Type: ai.SchemaTypeObject, Properties: map[string]*appai.OutputSchemaDto{"category": {Type: ai.SchemaTypeString}}}
+
+	kept := reportSetup{extraReviewSchema: profileSchema}
+	if err := overrideSetup(t.Context(), nil, &kept, ReportConfigurationBody{}); err != nil {
+		t.Fatalf("overrideSetup() error = %v", err)
+	}
+	if kept.extraReviewSchema != profileSchema {
+		t.Errorf("schema = %+v, want the profile's", kept.extraReviewSchema)
+	}
+
+	replaced := reportSetup{extraReviewSchema: profileSchema}
+	if err := overrideSetup(t.Context(), nil, &replaced, ReportConfigurationBody{ExtraReviewSchema: requestSchema}); err != nil {
+		t.Fatalf("overrideSetup() error = %v", err)
+	}
+	if _, ok := replaced.extraReviewSchema.Properties["category"]; !ok || len(replaced.extraReviewSchema.Properties) != 1 {
+		t.Errorf("schema = %+v, want the request's", replaced.extraReviewSchema)
 	}
 }
