@@ -36,13 +36,16 @@ type Profile struct {
 	SystemPrompt string `json:"system_prompt,omitempty"`
 	// MaxSteps holds the value of the "max_steps" field.
 	MaxSteps int `json:"max_steps,omitempty"`
+	// ExtraReviewSchema holds the value of the "extra_review_schema" field.
+	ExtraReviewSchema *ai.OutputSchema `json:"extra_review_schema,omitempty"`
 	// Status holds the value of the "status" field.
 	Status profile.Status `json:"status,omitempty"`
+	// ProviderID holds the value of the "provider_id" field.
+	ProviderID uuid.UUID `json:"provider_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ProfileQuery when eager-loading is set.
-	Edges            ProfileEdges `json:"edges"`
-	profile_provider *uuid.UUID
-	selectValues     sql.SelectValues
+	Edges        ProfileEdges `json:"edges"`
+	selectValues sql.SelectValues
 }
 
 // ProfileEdges holds the relations/edges for other nodes in the graph.
@@ -87,10 +90,10 @@ func (*Profile) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullString)
 		case profile.FieldCreatedAt, profile.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
-		case profile.FieldID:
+		case profile.FieldID, profile.FieldProviderID:
 			values[i] = new(uuid.UUID)
-		case profile.ForeignKeys[0]: // profile_provider
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case profile.FieldExtraReviewSchema:
+			values[i] = profile.ValueScanner.ExtraReviewSchema.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -161,18 +164,23 @@ func (_m *Profile) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.MaxSteps = int(value.Int64)
 			}
+		case profile.FieldExtraReviewSchema:
+			if value, err := profile.ValueScanner.ExtraReviewSchema.FromValue(values[i]); err != nil {
+				return err
+			} else {
+				_m.ExtraReviewSchema = value
+			}
 		case profile.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
 				_m.Status = profile.Status(value.String)
 			}
-		case profile.ForeignKeys[0]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field profile_provider", values[i])
-			} else if value.Valid {
-				_m.profile_provider = new(uuid.UUID)
-				*_m.profile_provider = *value.S.(*uuid.UUID)
+		case profile.FieldProviderID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field provider_id", values[i])
+			} else if value != nil {
+				_m.ProviderID = *value
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -246,8 +254,14 @@ func (_m *Profile) String() string {
 	builder.WriteString("max_steps=")
 	builder.WriteString(fmt.Sprintf("%v", _m.MaxSteps))
 	builder.WriteString(", ")
+	builder.WriteString("extra_review_schema=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ExtraReviewSchema))
+	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	builder.WriteString("provider_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ProviderID))
 	builder.WriteByte(')')
 	return builder.String()
 }

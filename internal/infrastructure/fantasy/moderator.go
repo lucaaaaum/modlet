@@ -5,33 +5,29 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"modlet/ent/review"
 	"modlet/internal/domain/ai"
 	"modlet/internal/domain/moderation"
+	"slices"
 
 	"charm.land/fantasy"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-type FantasyModerator struct {
-	provider fantasy.Provider
-	kind     ai.ProviderKind
-}
+type FantasyModerator struct{}
 
-func NewFantasyModerator(config ProviderConfig) (*FantasyModerator, error) {
-	provider, err := newProvider(config)
-	if err != nil {
-		return nil, fmt.Errorf("creating %s provider: %w", config.Kind, err)
-	}
-	return &FantasyModerator{provider: provider, kind: config.Kind}, nil
+func NewFantasyModerator() *FantasyModerator {
+	return &FantasyModerator{}
 }
 
 var defaultSystemMessage = "You are a content moderation assistant. You will be given a report and you will provide a summary of the report, a review of the report, and a status of the report. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."
 
-const defaultMaxSteps = 10
-
 func (f FantasyModerator) Moderate(ctx context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, error) {
-	model, err := f.provider.LanguageModel(ctx, request.Model)
+	configuration := request.Configuration
+	provider, err := newProvider(configuration.Provider)
+	if err != nil {
+		return nil, fmt.Errorf("creating %s provider: %w", configuration.Provider.Kind, err)
+	}
+	model, err := provider.LanguageModel(ctx, configuration.Model)
 	if err != nil {
 		return nil, err
 	}
@@ -39,7 +35,7 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 	mcpClient := mcp.NewClient(&mcp.Implementation{Name: "modlet", Version: "1.0.0"}, nil)
 
 	tools := make([]fantasy.AgentTool, 0)
-	for _, mcpServer := range request.MCPServers {
+	for _, mcpServer := range configuration.MCPServers {
 		transport := &mcp.StreamableClientTransport{Endpoint: mcpServer.URL}
 		session, err := mcpClient.Connect(ctx, transport, nil)
 		if err != nil {
@@ -57,8 +53,8 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 		}
 	}
 
-	systemPrompt := cmp.Or(request.SystemPrompt, defaultSystemMessage)
-	providerOptions := effortOptions(f.kind, request.Effort)
+	systemPrompt := cmp.Or(configuration.SystemPrompt, defaultSystemMessage)
+	providerOptions := effortOptions(configuration.Provider.Kind, configuration.Effort)
 
 	agent := fantasy.NewAgent(model, fantasy.WithSystemPrompt(systemPrompt), fantasy.WithTools(tools...))
 
@@ -68,7 +64,7 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 
 	result, err := agent.Generate(ctx, fantasy.AgentCall{
 		Messages:        messages,
-		StopWhen:        []fantasy.StopCondition{fantasy.StepCountIs(cmp.Or(request.MaxSteps, defaultMaxSteps))},
+		StopWhen:        []fantasy.StopCondition{fantasy.StepCountIs(configuration.MaxSteps)},
 		ProviderOptions: providerOptions,
 	})
 	if err != nil {
@@ -80,9 +76,11 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 	for _, step := range result.Steps {
 		transcript = append(transcript, step.Messages...)
 	}
-	transcript = append(transcript, fantasy.NewUserMessage(
-		"Based on the above, provide your final report summary, review summary, and status.",
-	))
+	instruction := "Based on the above, provide your final report summary, review summary, and status."
+	if configuration.ExtraReviewSchema != nil {
+		instruction = "Based on the above, provide your final report summary, review summary, status, and extra fields."
+	}
+	transcript = append(transcript, fantasy.NewUserMessage(instruction))
 
 	verdictSchema := fantasy.Schema{
 		Type: "object",
@@ -99,13 +97,19 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 				Type:        "string",
 				Description: "The moderation verdict for the report.",
 				Enum: []any{
-					string(review.StatusPositive),
-					string(review.StatusNegative),
-					string(review.StatusInconclusive),
+					string(moderation.VerdictPositive),
+					string(moderation.VerdictNegative),
+					string(moderation.VerdictInconclusive),
 				},
 			},
 		},
 		Required: []string{"report_summary", "review_summary", "status"},
+	}
+	if schema := configuration.ExtraReviewSchema; schema != nil {
+		extra := toFantasySchema(schema)
+		extra.Description = cmp.Or(extra.Description, "Extra fields the client asked for about the report.")
+		verdictSchema.Properties["extra"] = extra
+		verdictSchema.Required = append(verdictSchema.Required, "extra")
 	}
 
 	objectResponse, err := model.GenerateObject(ctx, fantasy.ObjectCall{
@@ -120,9 +124,10 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 	}
 
 	var verdict struct {
-		ReportSummary string `json:"report_summary"`
-		ReviewSummary string `json:"review_summary"`
-		Status        string `json:"status"`
+		ReportSummary string         `json:"report_summary"`
+		ReviewSummary string         `json:"review_summary"`
+		Status        string         `json:"status"`
+		Extra         map[string]any `json:"extra"`
 	}
 	objectBytes, err := json.Marshal(objectResponse.Object)
 	if err != nil {
@@ -132,10 +137,49 @@ func (f FantasyModerator) Moderate(ctx context.Context, request moderation.Moder
 		return nil, err
 	}
 
-	status := review.Status(verdict.Status)
-	if err := review.StatusValidator(status); err != nil {
-		return nil, fmt.Errorf("moderation model returned invalid status %q: %w", verdict.Status, err)
+	if !slices.Contains(moderation.Verdict("").Values(), verdict.Status) {
+		return nil, fmt.Errorf("moderation model returned invalid status %q", verdict.Status)
+	}
+	if schema := configuration.ExtraReviewSchema; schema != nil {
+		if err := schema.ValidateValue(verdict.Extra); err != nil {
+			return nil, fmt.Errorf("moderation model returned invalid extra fields: %w", err)
+		}
 	}
 
-	return moderation.NewModerationResponse(verdict.ReportSummary, verdict.ReviewSummary, status), nil
+	return &moderation.ModerationResponse{
+		ReportSummary: verdict.ReportSummary,
+		ReviewSummary: verdict.ReviewSummary,
+		Verdict:       moderation.Verdict(verdict.Status),
+		Extra:         verdict.Extra,
+	}, nil
+}
+
+// toFantasySchema marks every property as required, as the output schema
+// promises and strict providers demand.
+func toFantasySchema(schema *ai.OutputSchema) *fantasy.Schema {
+	if schema == nil {
+		return nil
+	}
+	var properties map[string]*fantasy.Schema
+	var required []string
+	if schema.Properties != nil {
+		properties = make(map[string]*fantasy.Schema, len(schema.Properties))
+		for name, property := range schema.Properties {
+			properties[name] = toFantasySchema(property)
+			required = append(required, name)
+		}
+		slices.Sort(required)
+	}
+	return &fantasy.Schema{
+		Type:        string(schema.Type),
+		Description: schema.Description,
+		Properties:  properties,
+		Required:    required,
+		Items:       toFantasySchema(schema.Items),
+		Enum:        schema.Enum,
+		Minimum:     schema.Minimum,
+		Maximum:     schema.Maximum,
+		MinLength:   schema.MinLength,
+		MaxLength:   schema.MaxLength,
+	}
 }

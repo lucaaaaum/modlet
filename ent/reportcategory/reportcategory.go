@@ -33,7 +33,7 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "report" package.
 	ReportInverseTable = "reports"
 	// ReportColumn is the table column denoting the report relation/edge.
-	ReportColumn = "report_category"
+	ReportColumn = "category_id"
 )
 
 // Columns holds all SQL columns for reportcategory fields.

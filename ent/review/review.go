@@ -4,6 +4,7 @@ package review
 
 import (
 	"fmt"
+	"modlet/internal/domain/moderation"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -26,6 +27,10 @@ const (
 	FieldReviewSummary = "review_summary"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldReportID holds the string denoting the report_id field in the database.
+	FieldReportID = "report_id"
+	// FieldExtra holds the string denoting the extra field in the database.
+	FieldExtra = "extra"
 	// EdgeReport holds the string denoting the report edge name in mutations.
 	EdgeReport = "report"
 	// Table holds the table name of the review in the database.
@@ -36,7 +41,7 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "report" package.
 	ReportInverseTable = "reports"
 	// ReportColumn is the table column denoting the report relation/edge.
-	ReportColumn = "report_reviews"
+	ReportColumn = "report_id"
 )
 
 // Columns holds all SQL columns for review fields.
@@ -47,23 +52,14 @@ var Columns = []string{
 	FieldReportSummary,
 	FieldReviewSummary,
 	FieldStatus,
-}
-
-// ForeignKeys holds the SQL foreign-keys that are owned by the "reviews"
-// table and are not defined as standalone fields in the schema.
-var ForeignKeys = []string{
-	"report_reviews",
+	FieldReportID,
+	FieldExtra,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
 func ValidColumn(column string) bool {
 	for i := range Columns {
 		if column == Columns[i] {
-			return true
-		}
-	}
-	for i := range ForeignKeys {
-		if column == ForeignKeys[i] {
 			return true
 		}
 	}
@@ -85,27 +81,12 @@ var (
 	DefaultID func() uuid.UUID
 )
 
-// Status defines the type for the "status" enum field.
-type Status string
-
-// StatusInconclusive is the default value of the Status enum.
-const DefaultStatus = StatusInconclusive
-
-// Status values.
-const (
-	StatusInconclusive Status = "inconclusive"
-	StatusPositive     Status = "positive"
-	StatusNegative     Status = "negative"
-)
-
-func (s Status) String() string {
-	return string(s)
-}
+const DefaultStatus moderation.Verdict = "inconclusive"
 
 // StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
-func StatusValidator(s Status) error {
+func StatusValidator(s moderation.Verdict) error {
 	switch s {
-	case StatusInconclusive, StatusPositive, StatusNegative:
+	case "inconclusive", "positive", "negative":
 		return nil
 	default:
 		return fmt.Errorf("review: invalid enum value for status field: %q", s)
@@ -143,6 +124,11 @@ func ByReviewSummary(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// ByReportID orders the results by the report_id field.
+func ByReportID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReportID, opts...).ToFunc()
 }
 
 // ByReportField orders the results by report field.

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	appai "modlet/internal/application/ai"
 	"modlet/internal/domain/ai"
 	"net/http"
 	"testing"
@@ -8,28 +9,87 @@ import (
 	"github.com/google/uuid"
 )
 
-func TestApplySetupRejectsAmbiguousSetups(t *testing.T) {
+func TestResolveSetupRequiresProfileOrModel(t *testing.T) {
 	effort := ai.EffortHigh
 	tests := []struct {
 		name string
 		body RegisterReportBody
 	}{
-		{"neither profile nor model", RegisterReportBody{}},
-		{"effort without model", RegisterReportBody{Effort: &effort}},
-		{"profile with model", RegisterReportBody{Profile: "default", Model: "openai/gpt-5"}},
-		{"profile with effort", RegisterReportBody{Profile: "default", Effort: &effort}},
-		{"profile with mcp servers", RegisterReportBody{Profile: "default", MCPServers: []uuid.UUID{uuid.New()}}},
+		{"empty body", RegisterReportBody{}},
+		{"configuration without model", RegisterReportBody{Configuration: &ReportConfigurationBody{
+			Effort:     &effort,
+			MCPServers: []uuid.UUID{uuid.New()},
+		}}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			// A nil client proves the setup is rejected before any query.
-			err := applySetup(t.Context(), nil, nil, test.body)
+			_, err := resolveSetup(t.Context(), nil, test.body)
 			assertStatus(t, err, http.StatusUnprocessableEntity)
 		})
 	}
 }
 
-func TestApplySetupRejectsMalformedModel(t *testing.T) {
-	err := applySetup(t.Context(), nil, nil, RegisterReportBody{Model: "gpt-5"})
+func TestResolveSetupRejectsMalformedModel(t *testing.T) {
+	body := RegisterReportBody{Configuration: &ReportConfigurationBody{Model: "gpt-5"}}
+	_, err := resolveSetup(t.Context(), nil, body)
 	assertStatus(t, err, http.StatusUnprocessableEntity)
+}
+
+func TestOverrideSetupReplacesOnlyTheGivenFields(t *testing.T) {
+	profileEffort, requestEffort := ai.EffortLow, ai.EffortHigh
+	profileSteps := 10
+	profileServers := []uuid.UUID{uuid.New()}
+	tests := []struct {
+		name          string
+		configuration ReportConfigurationBody
+		want          reportSetup
+	}{
+		{"nothing given", ReportConfigurationBody{}, reportSetup{
+			model: "gpt-5", effort: &profileEffort, systemPrompt: "profile", maxSteps: &profileSteps, mcpServers: profileServers,
+		}},
+		{"effort and prompt given", ReportConfigurationBody{Effort: &requestEffort, SystemPrompt: new("")}, reportSetup{
+			model: "gpt-5", effort: &requestEffort, systemPrompt: "", maxSteps: &profileSteps, mcpServers: profileServers,
+		}},
+		{"empty server list given", ReportConfigurationBody{MCPServers: []uuid.UUID{}}, reportSetup{
+			model: "gpt-5", effort: &profileEffort, systemPrompt: "profile", maxSteps: &profileSteps, mcpServers: []uuid.UUID{},
+		}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			setup := reportSetup{
+				model: "gpt-5", effort: &profileEffort, systemPrompt: "profile", maxSteps: &profileSteps, mcpServers: profileServers,
+			}
+			// Without a model there is no provider to look up, so no client is needed.
+			if err := overrideSetup(t.Context(), nil, &setup, test.configuration); err != nil {
+				t.Fatalf("overrideSetup() error = %v", err)
+			}
+			if setup.model != test.want.model || *setup.effort != *test.want.effort ||
+				setup.systemPrompt != test.want.systemPrompt || *setup.maxSteps != *test.want.maxSteps ||
+				len(setup.mcpServers) != len(test.want.mcpServers) {
+				t.Errorf("setup = %+v, want %+v", setup, test.want)
+			}
+		})
+	}
+}
+
+func TestOverrideSetupReplacesTheExtraReviewSchema(t *testing.T) {
+	profileSchema := &ai.OutputSchema{Type: ai.SchemaTypeObject, Properties: map[string]*ai.OutputSchema{"severity": {Type: ai.SchemaTypeString}}}
+	requestSchema := &appai.OutputSchemaDto{Type: ai.SchemaTypeObject, Properties: map[string]*appai.OutputSchemaDto{"category": {Type: ai.SchemaTypeString}}}
+
+	kept := reportSetup{extraReviewSchema: profileSchema}
+	if err := overrideSetup(t.Context(), nil, &kept, ReportConfigurationBody{}); err != nil {
+		t.Fatalf("overrideSetup() error = %v", err)
+	}
+	if kept.extraReviewSchema != profileSchema {
+		t.Errorf("schema = %+v, want the profile's", kept.extraReviewSchema)
+	}
+
+	replaced := reportSetup{extraReviewSchema: profileSchema}
+	if err := overrideSetup(t.Context(), nil, &replaced, ReportConfigurationBody{ExtraReviewSchema: requestSchema}); err != nil {
+		t.Fatalf("overrideSetup() error = %v", err)
+	}
+	if _, ok := replaced.extraReviewSchema.Properties["category"]; !ok || len(replaced.extraReviewSchema.Properties) != 1 {
+		t.Errorf("schema = %+v, want the request's", replaced.extraReviewSchema)
+	}
 }

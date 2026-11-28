@@ -9,7 +9,7 @@ import (
 	"modlet/ent/mcpserver"
 	"modlet/ent/mcptool"
 	"modlet/ent/profile"
-	"modlet/ent/report"
+	"modlet/ent/reportconfiguration"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -106,21 +106,6 @@ func (_c *MCPServerCreate) SetNillableID(v *uuid.UUID) *MCPServerCreate {
 	return _c
 }
 
-// AddReportIDs adds the "report" edge to the Report entity by IDs.
-func (_c *MCPServerCreate) AddReportIDs(ids ...uuid.UUID) *MCPServerCreate {
-	_c.mutation.AddReportIDs(ids...)
-	return _c
-}
-
-// AddReport adds the "report" edges to the Report entity.
-func (_c *MCPServerCreate) AddReport(v ...*Report) *MCPServerCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddReportIDs(ids...)
-}
-
 // AddProfileIDs adds the "profiles" edge to the Profile entity by IDs.
 func (_c *MCPServerCreate) AddProfileIDs(ids ...uuid.UUID) *MCPServerCreate {
 	_c.mutation.AddProfileIDs(ids...)
@@ -134,6 +119,21 @@ func (_c *MCPServerCreate) AddProfiles(v ...*Profile) *MCPServerCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddProfileIDs(ids...)
+}
+
+// AddReportConfigurationIDs adds the "report_configurations" edge to the ReportConfiguration entity by IDs.
+func (_c *MCPServerCreate) AddReportConfigurationIDs(ids ...uuid.UUID) *MCPServerCreate {
+	_c.mutation.AddReportConfigurationIDs(ids...)
+	return _c
+}
+
+// AddReportConfigurations adds the "report_configurations" edges to the ReportConfiguration entity.
+func (_c *MCPServerCreate) AddReportConfigurations(v ...*ReportConfiguration) *MCPServerCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddReportConfigurationIDs(ids...)
 }
 
 // AddMcpToolIDs adds the "mcp_tool" edge to the MCPTool entity by IDs.
@@ -300,22 +300,6 @@ func (_c *MCPServerCreate) createSpec() (*MCPServer, *sqlgraph.CreateSpec) {
 		_spec.SetField(mcpserver.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
 	}
-	if nodes := _c.mutation.ReportIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2M,
-			Inverse: true,
-			Table:   mcpserver.ReportTable,
-			Columns: mcpserver.ReportPrimaryKey,
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
 	if nodes := _c.mutation.ProfilesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
@@ -325,6 +309,22 @@ func (_c *MCPServerCreate) createSpec() (*MCPServer, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ReportConfigurationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   mcpserver.ReportConfigurationsTable,
+			Columns: mcpserver.ReportConfigurationsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

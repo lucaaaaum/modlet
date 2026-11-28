@@ -19,6 +19,8 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldMcpToolID holds the string denoting the mcp_tool_id field in the database.
+	FieldMcpToolID = "mcp_tool_id"
 	// EdgeMcpTool holds the string denoting the mcp_tool edge name in mutations.
 	EdgeMcpTool = "mcp_tool"
 	// Table holds the table name of the mcptoolcall in the database.
@@ -29,7 +31,7 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "mcptool" package.
 	McpToolInverseTable = "mcp_tools"
 	// McpToolColumn is the table column denoting the mcp_tool relation/edge.
-	McpToolColumn = "mcp_tool_call_mcp_tool"
+	McpToolColumn = "mcp_tool_id"
 )
 
 // Columns holds all SQL columns for mcptoolcall fields.
@@ -37,23 +39,13 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
-}
-
-// ForeignKeys holds the SQL foreign-keys that are owned by the "mcp_tool_calls"
-// table and are not defined as standalone fields in the schema.
-var ForeignKeys = []string{
-	"mcp_tool_call_mcp_tool",
+	FieldMcpToolID,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
 func ValidColumn(column string) bool {
 	for i := range Columns {
 		if column == Columns[i] {
-			return true
-		}
-	}
-	for i := range ForeignKeys {
-		if column == ForeignKeys[i] {
 			return true
 		}
 	}
@@ -87,6 +79,11 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdatedAt orders the results by the updated_at field.
 func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
+}
+
+// ByMcpToolID orders the results by the mcp_tool_id field.
+func ByMcpToolID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMcpToolID, opts...).ToFunc()
 }
 
 // ByMcpToolField orders the results by mcp_tool field.

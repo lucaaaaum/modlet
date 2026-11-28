@@ -51,13 +51,14 @@ func (h *ProfileHandler) MapEndpoints(api huma.API) {
 
 type AddProfileRequest struct {
 	Body struct {
-		Name         string      `json:"name" minLength:"1" maxLength:"100" pattern:"^[a-z0-9][a-z0-9_-]*$" doc:"Unique name of the profile, used when registering reports"`
-		Description  string      `json:"description,omitempty" maxLength:"500" doc:"Free-text description of the profile"`
-		Model        string      `json:"model" minLength:"3" maxLength:"251" doc:"Model to moderate with, as \"provider/model\" (e.g. openai/gpt-5), where provider is the name of a registered provider"`
-		Effort       *ai.Effort  `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"How much the model reasons before answering; providers that lack a level get the closest one. Omit for the provider's default"`
-		SystemPrompt string      `json:"system_prompt,omitempty" maxLength:"20000" doc:"Instructions given to the model; omit for the built-in moderation prompt"`
-		MaxSteps     int         `json:"max_steps,omitempty" default:"10" minimum:"1" maximum:"50" doc:"Maximum number of agent steps (model calls) per moderation"`
-		McpServers   []uuid.UUID `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating"`
+		Name              string                 `json:"name" minLength:"1" maxLength:"100" pattern:"^[a-z0-9][a-z0-9_-]*$" doc:"Unique name of the profile, used when registering reports"`
+		Description       string                 `json:"description,omitempty" maxLength:"500" doc:"Free-text description of the profile"`
+		Model             string                 `json:"model" minLength:"3" maxLength:"251" doc:"Model to moderate with, as \"provider/model\" (e.g. openai/gpt-5), where provider is the name of a registered provider"`
+		Effort            *ai.Effort             `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"How much the model reasons before answering; providers that lack a level get the closest one. Omit for the provider's default"`
+		SystemPrompt      string                 `json:"system_prompt,omitempty" maxLength:"20000" doc:"Instructions given to the model; omit for the built-in moderation prompt"`
+		MaxSteps          int                    `json:"max_steps,omitempty" default:"10" minimum:"1" maximum:"50" doc:"Maximum number of agent steps (model calls) per moderation"`
+		McpServers        []uuid.UUID            `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating"`
+		ExtraReviewSchema *appai.OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields every review moderated with the profile carries, beyond the summaries and the verdict. All of them are required"`
 	}
 }
 
@@ -81,7 +82,7 @@ func (h *ProfileHandler) AddProfile(ctx context.Context, request *AddProfileRequ
 		return nil, err
 	}
 
-	newProfile, err := client.Profile.Create().
+	create := client.Profile.Create().
 		SetName(request.Body.Name).
 		SetDescription(request.Body.Description).
 		SetProvider(providerEntity).
@@ -89,8 +90,11 @@ func (h *ProfileHandler) AddProfile(ctx context.Context, request *AddProfileRequ
 		SetNillableEffort(request.Body.Effort).
 		SetSystemPrompt(request.Body.SystemPrompt).
 		SetMaxSteps(request.Body.MaxSteps).
-		AddMcpServerIDs(request.Body.McpServers...).
-		Save(ctx)
+		AddMcpServerIDs(request.Body.McpServers...)
+	if schema := request.Body.ExtraReviewSchema.ToOutputSchema(); schema != nil {
+		create.SetExtraReviewSchema(schema)
+	}
+	newProfile, err := create.Save(ctx)
 	if err != nil {
 		return nil, err
 	}

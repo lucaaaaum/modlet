@@ -4,7 +4,6 @@ package report
 
 import (
 	"modlet/ent/predicate"
-	"modlet/internal/domain/ai"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -77,9 +76,14 @@ func ResolvedAt(v time.Time) predicate.Report {
 	return predicate.Report(sql.FieldEQ(FieldResolvedAt, v))
 }
 
-// Model applies equality check predicate on the "model" field. It's identical to ModelEQ.
-func Model(v string) predicate.Report {
-	return predicate.Report(sql.FieldEQ(FieldModel, v))
+// CategoryID applies equality check predicate on the "category_id" field. It's identical to CategoryIDEQ.
+func CategoryID(v uuid.UUID) predicate.Report {
+	return predicate.Report(sql.FieldEQ(FieldCategoryID, v))
+}
+
+// ProfileID applies equality check predicate on the "profile_id" field. It's identical to ProfileIDEQ.
+func ProfileID(v uuid.UUID) predicate.Report {
+	return predicate.Report(sql.FieldEQ(FieldProfileID, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -302,132 +306,64 @@ func StatusNotIn(vs ...Status) predicate.Report {
 	return predicate.Report(sql.FieldNotIn(FieldStatus, vs...))
 }
 
-// ModelEQ applies the EQ predicate on the "model" field.
-func ModelEQ(v string) predicate.Report {
-	return predicate.Report(sql.FieldEQ(FieldModel, v))
+// CategoryIDEQ applies the EQ predicate on the "category_id" field.
+func CategoryIDEQ(v uuid.UUID) predicate.Report {
+	return predicate.Report(sql.FieldEQ(FieldCategoryID, v))
 }
 
-// ModelNEQ applies the NEQ predicate on the "model" field.
-func ModelNEQ(v string) predicate.Report {
-	return predicate.Report(sql.FieldNEQ(FieldModel, v))
+// CategoryIDNEQ applies the NEQ predicate on the "category_id" field.
+func CategoryIDNEQ(v uuid.UUID) predicate.Report {
+	return predicate.Report(sql.FieldNEQ(FieldCategoryID, v))
 }
 
-// ModelIn applies the In predicate on the "model" field.
-func ModelIn(vs ...string) predicate.Report {
-	return predicate.Report(sql.FieldIn(FieldModel, vs...))
+// CategoryIDIn applies the In predicate on the "category_id" field.
+func CategoryIDIn(vs ...uuid.UUID) predicate.Report {
+	return predicate.Report(sql.FieldIn(FieldCategoryID, vs...))
 }
 
-// ModelNotIn applies the NotIn predicate on the "model" field.
-func ModelNotIn(vs ...string) predicate.Report {
-	return predicate.Report(sql.FieldNotIn(FieldModel, vs...))
+// CategoryIDNotIn applies the NotIn predicate on the "category_id" field.
+func CategoryIDNotIn(vs ...uuid.UUID) predicate.Report {
+	return predicate.Report(sql.FieldNotIn(FieldCategoryID, vs...))
 }
 
-// ModelGT applies the GT predicate on the "model" field.
-func ModelGT(v string) predicate.Report {
-	return predicate.Report(sql.FieldGT(FieldModel, v))
+// CategoryIDIsNil applies the IsNil predicate on the "category_id" field.
+func CategoryIDIsNil() predicate.Report {
+	return predicate.Report(sql.FieldIsNull(FieldCategoryID))
 }
 
-// ModelGTE applies the GTE predicate on the "model" field.
-func ModelGTE(v string) predicate.Report {
-	return predicate.Report(sql.FieldGTE(FieldModel, v))
+// CategoryIDNotNil applies the NotNil predicate on the "category_id" field.
+func CategoryIDNotNil() predicate.Report {
+	return predicate.Report(sql.FieldNotNull(FieldCategoryID))
 }
 
-// ModelLT applies the LT predicate on the "model" field.
-func ModelLT(v string) predicate.Report {
-	return predicate.Report(sql.FieldLT(FieldModel, v))
+// ProfileIDEQ applies the EQ predicate on the "profile_id" field.
+func ProfileIDEQ(v uuid.UUID) predicate.Report {
+	return predicate.Report(sql.FieldEQ(FieldProfileID, v))
 }
 
-// ModelLTE applies the LTE predicate on the "model" field.
-func ModelLTE(v string) predicate.Report {
-	return predicate.Report(sql.FieldLTE(FieldModel, v))
+// ProfileIDNEQ applies the NEQ predicate on the "profile_id" field.
+func ProfileIDNEQ(v uuid.UUID) predicate.Report {
+	return predicate.Report(sql.FieldNEQ(FieldProfileID, v))
 }
 
-// ModelContains applies the Contains predicate on the "model" field.
-func ModelContains(v string) predicate.Report {
-	return predicate.Report(sql.FieldContains(FieldModel, v))
+// ProfileIDIn applies the In predicate on the "profile_id" field.
+func ProfileIDIn(vs ...uuid.UUID) predicate.Report {
+	return predicate.Report(sql.FieldIn(FieldProfileID, vs...))
 }
 
-// ModelHasPrefix applies the HasPrefix predicate on the "model" field.
-func ModelHasPrefix(v string) predicate.Report {
-	return predicate.Report(sql.FieldHasPrefix(FieldModel, v))
+// ProfileIDNotIn applies the NotIn predicate on the "profile_id" field.
+func ProfileIDNotIn(vs ...uuid.UUID) predicate.Report {
+	return predicate.Report(sql.FieldNotIn(FieldProfileID, vs...))
 }
 
-// ModelHasSuffix applies the HasSuffix predicate on the "model" field.
-func ModelHasSuffix(v string) predicate.Report {
-	return predicate.Report(sql.FieldHasSuffix(FieldModel, v))
+// ProfileIDIsNil applies the IsNil predicate on the "profile_id" field.
+func ProfileIDIsNil() predicate.Report {
+	return predicate.Report(sql.FieldIsNull(FieldProfileID))
 }
 
-// ModelEqualFold applies the EqualFold predicate on the "model" field.
-func ModelEqualFold(v string) predicate.Report {
-	return predicate.Report(sql.FieldEqualFold(FieldModel, v))
-}
-
-// ModelContainsFold applies the ContainsFold predicate on the "model" field.
-func ModelContainsFold(v string) predicate.Report {
-	return predicate.Report(sql.FieldContainsFold(FieldModel, v))
-}
-
-// EffortEQ applies the EQ predicate on the "effort" field.
-func EffortEQ(v ai.Effort) predicate.Report {
-	vc := v
-	return predicate.Report(sql.FieldEQ(FieldEffort, vc))
-}
-
-// EffortNEQ applies the NEQ predicate on the "effort" field.
-func EffortNEQ(v ai.Effort) predicate.Report {
-	vc := v
-	return predicate.Report(sql.FieldNEQ(FieldEffort, vc))
-}
-
-// EffortIn applies the In predicate on the "effort" field.
-func EffortIn(vs ...ai.Effort) predicate.Report {
-	v := make([]any, len(vs))
-	for i := range v {
-		v[i] = vs[i]
-	}
-	return predicate.Report(sql.FieldIn(FieldEffort, v...))
-}
-
-// EffortNotIn applies the NotIn predicate on the "effort" field.
-func EffortNotIn(vs ...ai.Effort) predicate.Report {
-	v := make([]any, len(vs))
-	for i := range v {
-		v[i] = vs[i]
-	}
-	return predicate.Report(sql.FieldNotIn(FieldEffort, v...))
-}
-
-// EffortIsNil applies the IsNil predicate on the "effort" field.
-func EffortIsNil() predicate.Report {
-	return predicate.Report(sql.FieldIsNull(FieldEffort))
-}
-
-// EffortNotNil applies the NotNil predicate on the "effort" field.
-func EffortNotNil() predicate.Report {
-	return predicate.Report(sql.FieldNotNull(FieldEffort))
-}
-
-// HasMcpServers applies the HasEdge predicate on the "mcp_servers" edge.
-func HasMcpServers() predicate.Report {
-	return predicate.Report(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2M, false, McpServersTable, McpServersPrimaryKey...),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasMcpServersWith applies the HasEdge predicate on the "mcp_servers" edge with a given conditions (other predicates).
-func HasMcpServersWith(preds ...predicate.MCPServer) predicate.Report {
-	return predicate.Report(func(s *sql.Selector) {
-		step := newMcpServersStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
+// ProfileIDNotNil applies the NotNil predicate on the "profile_id" field.
+func ProfileIDNotNil() predicate.Report {
+	return predicate.Report(sql.FieldNotNull(FieldProfileID))
 }
 
 // HasCategory applies the HasEdge predicate on the "category" edge.
@@ -476,29 +412,6 @@ func HasReviewsWith(preds ...predicate.Review) predicate.Report {
 	})
 }
 
-// HasProvider applies the HasEdge predicate on the "provider" edge.
-func HasProvider() predicate.Report {
-	return predicate.Report(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, ProviderTable, ProviderColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasProviderWith applies the HasEdge predicate on the "provider" edge with a given conditions (other predicates).
-func HasProviderWith(preds ...predicate.Provider) predicate.Report {
-	return predicate.Report(func(s *sql.Selector) {
-		step := newProviderStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
 // HasProfile applies the HasEdge predicate on the "profile" edge.
 func HasProfile() predicate.Report {
 	return predicate.Report(func(s *sql.Selector) {
@@ -514,6 +427,29 @@ func HasProfile() predicate.Report {
 func HasProfileWith(preds ...predicate.Profile) predicate.Report {
 	return predicate.Report(func(s *sql.Selector) {
 		step := newProfileStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasConfiguration applies the HasEdge predicate on the "configuration" edge.
+func HasConfiguration() predicate.Report {
+	return predicate.Report(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, ConfigurationTable, ConfigurationColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasConfigurationWith applies the HasEdge predicate on the "configuration" edge with a given conditions (other predicates).
+func HasConfigurationWith(preds ...predicate.ReportConfiguration) predicate.Report {
+	return predicate.Report(func(s *sql.Selector) {
+		step := newConfigurationStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

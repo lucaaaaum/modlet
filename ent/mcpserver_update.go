@@ -10,7 +10,7 @@ import (
 	"modlet/ent/mcptool"
 	"modlet/ent/predicate"
 	"modlet/ent/profile"
-	"modlet/ent/report"
+	"modlet/ent/reportconfiguration"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -100,21 +100,6 @@ func (_u *MCPServerUpdate) SetNillableStatus(v *mcpserver.Status) *MCPServerUpda
 	return _u
 }
 
-// AddReportIDs adds the "report" edge to the Report entity by IDs.
-func (_u *MCPServerUpdate) AddReportIDs(ids ...uuid.UUID) *MCPServerUpdate {
-	_u.mutation.AddReportIDs(ids...)
-	return _u
-}
-
-// AddReport adds the "report" edges to the Report entity.
-func (_u *MCPServerUpdate) AddReport(v ...*Report) *MCPServerUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddReportIDs(ids...)
-}
-
 // AddProfileIDs adds the "profiles" edge to the Profile entity by IDs.
 func (_u *MCPServerUpdate) AddProfileIDs(ids ...uuid.UUID) *MCPServerUpdate {
 	_u.mutation.AddProfileIDs(ids...)
@@ -128,6 +113,21 @@ func (_u *MCPServerUpdate) AddProfiles(v ...*Profile) *MCPServerUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.AddProfileIDs(ids...)
+}
+
+// AddReportConfigurationIDs adds the "report_configurations" edge to the ReportConfiguration entity by IDs.
+func (_u *MCPServerUpdate) AddReportConfigurationIDs(ids ...uuid.UUID) *MCPServerUpdate {
+	_u.mutation.AddReportConfigurationIDs(ids...)
+	return _u
+}
+
+// AddReportConfigurations adds the "report_configurations" edges to the ReportConfiguration entity.
+func (_u *MCPServerUpdate) AddReportConfigurations(v ...*ReportConfiguration) *MCPServerUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReportConfigurationIDs(ids...)
 }
 
 // AddMcpToolIDs adds the "mcp_tool" edge to the MCPTool entity by IDs.
@@ -150,27 +150,6 @@ func (_u *MCPServerUpdate) Mutation() *MCPServerMutation {
 	return _u.mutation
 }
 
-// ClearReport clears all "report" edges to the Report entity.
-func (_u *MCPServerUpdate) ClearReport() *MCPServerUpdate {
-	_u.mutation.ClearReport()
-	return _u
-}
-
-// RemoveReportIDs removes the "report" edge to Report entities by IDs.
-func (_u *MCPServerUpdate) RemoveReportIDs(ids ...uuid.UUID) *MCPServerUpdate {
-	_u.mutation.RemoveReportIDs(ids...)
-	return _u
-}
-
-// RemoveReport removes "report" edges to Report entities.
-func (_u *MCPServerUpdate) RemoveReport(v ...*Report) *MCPServerUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveReportIDs(ids...)
-}
-
 // ClearProfiles clears all "profiles" edges to the Profile entity.
 func (_u *MCPServerUpdate) ClearProfiles() *MCPServerUpdate {
 	_u.mutation.ClearProfiles()
@@ -190,6 +169,27 @@ func (_u *MCPServerUpdate) RemoveProfiles(v ...*Profile) *MCPServerUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveProfileIDs(ids...)
+}
+
+// ClearReportConfigurations clears all "report_configurations" edges to the ReportConfiguration entity.
+func (_u *MCPServerUpdate) ClearReportConfigurations() *MCPServerUpdate {
+	_u.mutation.ClearReportConfigurations()
+	return _u
+}
+
+// RemoveReportConfigurationIDs removes the "report_configurations" edge to ReportConfiguration entities by IDs.
+func (_u *MCPServerUpdate) RemoveReportConfigurationIDs(ids ...uuid.UUID) *MCPServerUpdate {
+	_u.mutation.RemoveReportConfigurationIDs(ids...)
+	return _u
+}
+
+// RemoveReportConfigurations removes "report_configurations" edges to ReportConfiguration entities.
+func (_u *MCPServerUpdate) RemoveReportConfigurations(v ...*ReportConfiguration) *MCPServerUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReportConfigurationIDs(ids...)
 }
 
 // ClearMcpTool clears all "mcp_tool" edges to the MCPTool entity.
@@ -304,51 +304,6 @@ func (_u *MCPServerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(mcpserver.FieldStatus, field.TypeEnum, value)
 	}
-	if _u.mutation.ReportCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2M,
-			Inverse: true,
-			Table:   mcpserver.ReportTable,
-			Columns: mcpserver.ReportPrimaryKey,
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedReportIDs(); len(nodes) > 0 && !_u.mutation.ReportCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2M,
-			Inverse: true,
-			Table:   mcpserver.ReportTable,
-			Columns: mcpserver.ReportPrimaryKey,
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ReportIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2M,
-			Inverse: true,
-			Table:   mcpserver.ReportTable,
-			Columns: mcpserver.ReportPrimaryKey,
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	if _u.mutation.ProfilesCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
@@ -387,6 +342,51 @@ func (_u *MCPServerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReportConfigurationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   mcpserver.ReportConfigurationsTable,
+			Columns: mcpserver.ReportConfigurationsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReportConfigurationsIDs(); len(nodes) > 0 && !_u.mutation.ReportConfigurationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   mcpserver.ReportConfigurationsTable,
+			Columns: mcpserver.ReportConfigurationsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReportConfigurationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   mcpserver.ReportConfigurationsTable,
+			Columns: mcpserver.ReportConfigurationsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -527,21 +527,6 @@ func (_u *MCPServerUpdateOne) SetNillableStatus(v *mcpserver.Status) *MCPServerU
 	return _u
 }
 
-// AddReportIDs adds the "report" edge to the Report entity by IDs.
-func (_u *MCPServerUpdateOne) AddReportIDs(ids ...uuid.UUID) *MCPServerUpdateOne {
-	_u.mutation.AddReportIDs(ids...)
-	return _u
-}
-
-// AddReport adds the "report" edges to the Report entity.
-func (_u *MCPServerUpdateOne) AddReport(v ...*Report) *MCPServerUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddReportIDs(ids...)
-}
-
 // AddProfileIDs adds the "profiles" edge to the Profile entity by IDs.
 func (_u *MCPServerUpdateOne) AddProfileIDs(ids ...uuid.UUID) *MCPServerUpdateOne {
 	_u.mutation.AddProfileIDs(ids...)
@@ -555,6 +540,21 @@ func (_u *MCPServerUpdateOne) AddProfiles(v ...*Profile) *MCPServerUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.AddProfileIDs(ids...)
+}
+
+// AddReportConfigurationIDs adds the "report_configurations" edge to the ReportConfiguration entity by IDs.
+func (_u *MCPServerUpdateOne) AddReportConfigurationIDs(ids ...uuid.UUID) *MCPServerUpdateOne {
+	_u.mutation.AddReportConfigurationIDs(ids...)
+	return _u
+}
+
+// AddReportConfigurations adds the "report_configurations" edges to the ReportConfiguration entity.
+func (_u *MCPServerUpdateOne) AddReportConfigurations(v ...*ReportConfiguration) *MCPServerUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReportConfigurationIDs(ids...)
 }
 
 // AddMcpToolIDs adds the "mcp_tool" edge to the MCPTool entity by IDs.
@@ -577,27 +577,6 @@ func (_u *MCPServerUpdateOne) Mutation() *MCPServerMutation {
 	return _u.mutation
 }
 
-// ClearReport clears all "report" edges to the Report entity.
-func (_u *MCPServerUpdateOne) ClearReport() *MCPServerUpdateOne {
-	_u.mutation.ClearReport()
-	return _u
-}
-
-// RemoveReportIDs removes the "report" edge to Report entities by IDs.
-func (_u *MCPServerUpdateOne) RemoveReportIDs(ids ...uuid.UUID) *MCPServerUpdateOne {
-	_u.mutation.RemoveReportIDs(ids...)
-	return _u
-}
-
-// RemoveReport removes "report" edges to Report entities.
-func (_u *MCPServerUpdateOne) RemoveReport(v ...*Report) *MCPServerUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveReportIDs(ids...)
-}
-
 // ClearProfiles clears all "profiles" edges to the Profile entity.
 func (_u *MCPServerUpdateOne) ClearProfiles() *MCPServerUpdateOne {
 	_u.mutation.ClearProfiles()
@@ -617,6 +596,27 @@ func (_u *MCPServerUpdateOne) RemoveProfiles(v ...*Profile) *MCPServerUpdateOne 
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveProfileIDs(ids...)
+}
+
+// ClearReportConfigurations clears all "report_configurations" edges to the ReportConfiguration entity.
+func (_u *MCPServerUpdateOne) ClearReportConfigurations() *MCPServerUpdateOne {
+	_u.mutation.ClearReportConfigurations()
+	return _u
+}
+
+// RemoveReportConfigurationIDs removes the "report_configurations" edge to ReportConfiguration entities by IDs.
+func (_u *MCPServerUpdateOne) RemoveReportConfigurationIDs(ids ...uuid.UUID) *MCPServerUpdateOne {
+	_u.mutation.RemoveReportConfigurationIDs(ids...)
+	return _u
+}
+
+// RemoveReportConfigurations removes "report_configurations" edges to ReportConfiguration entities.
+func (_u *MCPServerUpdateOne) RemoveReportConfigurations(v ...*ReportConfiguration) *MCPServerUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReportConfigurationIDs(ids...)
 }
 
 // ClearMcpTool clears all "mcp_tool" edges to the MCPTool entity.
@@ -761,51 +761,6 @@ func (_u *MCPServerUpdateOne) sqlSave(ctx context.Context) (_node *MCPServer, er
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(mcpserver.FieldStatus, field.TypeEnum, value)
 	}
-	if _u.mutation.ReportCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2M,
-			Inverse: true,
-			Table:   mcpserver.ReportTable,
-			Columns: mcpserver.ReportPrimaryKey,
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedReportIDs(); len(nodes) > 0 && !_u.mutation.ReportCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2M,
-			Inverse: true,
-			Table:   mcpserver.ReportTable,
-			Columns: mcpserver.ReportPrimaryKey,
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ReportIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2M,
-			Inverse: true,
-			Table:   mcpserver.ReportTable,
-			Columns: mcpserver.ReportPrimaryKey,
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(report.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	if _u.mutation.ProfilesCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
@@ -844,6 +799,51 @@ func (_u *MCPServerUpdateOne) sqlSave(ctx context.Context) (_node *MCPServer, er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReportConfigurationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   mcpserver.ReportConfigurationsTable,
+			Columns: mcpserver.ReportConfigurationsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReportConfigurationsIDs(); len(nodes) > 0 && !_u.mutation.ReportConfigurationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   mcpserver.ReportConfigurationsTable,
+			Columns: mcpserver.ReportConfigurationsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReportConfigurationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   mcpserver.ReportConfigurationsTable,
+			Columns: mcpserver.ReportConfigurationsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

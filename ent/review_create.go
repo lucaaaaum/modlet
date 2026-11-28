@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"modlet/ent/report"
 	"modlet/ent/review"
+	"modlet/internal/domain/moderation"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -63,16 +64,28 @@ func (_c *ReviewCreate) SetReviewSummary(v string) *ReviewCreate {
 }
 
 // SetStatus sets the "status" field.
-func (_c *ReviewCreate) SetStatus(v review.Status) *ReviewCreate {
+func (_c *ReviewCreate) SetStatus(v moderation.Verdict) *ReviewCreate {
 	_c.mutation.SetStatus(v)
 	return _c
 }
 
 // SetNillableStatus sets the "status" field if the given value is not nil.
-func (_c *ReviewCreate) SetNillableStatus(v *review.Status) *ReviewCreate {
+func (_c *ReviewCreate) SetNillableStatus(v *moderation.Verdict) *ReviewCreate {
 	if v != nil {
 		_c.SetStatus(*v)
 	}
+	return _c
+}
+
+// SetReportID sets the "report_id" field.
+func (_c *ReviewCreate) SetReportID(v uuid.UUID) *ReviewCreate {
+	_c.mutation.SetReportID(v)
+	return _c
+}
+
+// SetExtra sets the "extra" field.
+func (_c *ReviewCreate) SetExtra(v map[string]interface{}) *ReviewCreate {
+	_c.mutation.SetExtra(v)
 	return _c
 }
 
@@ -87,12 +100,6 @@ func (_c *ReviewCreate) SetNillableID(v *uuid.UUID) *ReviewCreate {
 	if v != nil {
 		_c.SetID(*v)
 	}
-	return _c
-}
-
-// SetReportID sets the "report" edge to the Report entity by ID.
-func (_c *ReviewCreate) SetReportID(id uuid.UUID) *ReviewCreate {
-	_c.mutation.SetReportID(id)
 	return _c
 }
 
@@ -186,6 +193,9 @@ func (_c *ReviewCreate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Review.status": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.ReportID(); !ok {
+		return &ValidationError{Name: "report_id", err: errors.New(`ent: missing required field "Review.report_id"`)}
+	}
 	if len(_c.mutation.ReportIDs()) == 0 {
 		return &ValidationError{Name: "report", err: errors.New(`ent: missing required edge "Review.report"`)}
 	}
@@ -244,6 +254,10 @@ func (_c *ReviewCreate) createSpec() (*Review, *sqlgraph.CreateSpec) {
 		_spec.SetField(review.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
 	}
+	if value, ok := _c.mutation.Extra(); ok {
+		_spec.SetField(review.FieldExtra, field.TypeJSON, value)
+		_node.Extra = value
+	}
 	if nodes := _c.mutation.ReportIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -258,7 +272,7 @@ func (_c *ReviewCreate) createSpec() (*Review, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.report_reviews = &nodes[0]
+		_node.ReportID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

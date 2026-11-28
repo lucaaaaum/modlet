@@ -38,10 +38,10 @@ type MCPServer struct {
 
 // MCPServerEdges holds the relations/edges for other nodes in the graph.
 type MCPServerEdges struct {
-	// Report holds the value of the report edge.
-	Report []*Report `json:"report,omitempty"`
 	// Profiles holds the value of the profiles edge.
 	Profiles []*Profile `json:"profiles,omitempty"`
+	// ReportConfigurations holds the value of the report_configurations edge.
+	ReportConfigurations []*ReportConfiguration `json:"report_configurations,omitempty"`
 	// McpTool holds the value of the mcp_tool edge.
 	McpTool []*MCPTool `json:"mcp_tool,omitempty"`
 	// loadedTypes holds the information for reporting if a
@@ -49,22 +49,22 @@ type MCPServerEdges struct {
 	loadedTypes [3]bool
 }
 
-// ReportOrErr returns the Report value or an error if the edge
-// was not loaded in eager-loading.
-func (e MCPServerEdges) ReportOrErr() ([]*Report, error) {
-	if e.loadedTypes[0] {
-		return e.Report, nil
-	}
-	return nil, &NotLoadedError{edge: "report"}
-}
-
 // ProfilesOrErr returns the Profiles value or an error if the edge
 // was not loaded in eager-loading.
 func (e MCPServerEdges) ProfilesOrErr() ([]*Profile, error) {
-	if e.loadedTypes[1] {
+	if e.loadedTypes[0] {
 		return e.Profiles, nil
 	}
 	return nil, &NotLoadedError{edge: "profiles"}
+}
+
+// ReportConfigurationsOrErr returns the ReportConfigurations value or an error if the edge
+// was not loaded in eager-loading.
+func (e MCPServerEdges) ReportConfigurationsOrErr() ([]*ReportConfiguration, error) {
+	if e.loadedTypes[1] {
+		return e.ReportConfigurations, nil
+	}
+	return nil, &NotLoadedError{edge: "report_configurations"}
 }
 
 // McpToolOrErr returns the McpTool value or an error if the edge
@@ -157,14 +157,14 @@ func (_m *MCPServer) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryReport queries the "report" edge of the MCPServer entity.
-func (_m *MCPServer) QueryReport() *ReportQuery {
-	return NewMCPServerClient(_m.config).QueryReport(_m)
-}
-
 // QueryProfiles queries the "profiles" edge of the MCPServer entity.
 func (_m *MCPServer) QueryProfiles() *ProfileQuery {
 	return NewMCPServerClient(_m.config).QueryProfiles(_m)
+}
+
+// QueryReportConfigurations queries the "report_configurations" edge of the MCPServer entity.
+func (_m *MCPServer) QueryReportConfigurations() *ReportConfigurationQuery {
+	return NewMCPServerClient(_m.config).QueryReportConfigurations(_m)
 }
 
 // QueryMcpTool queries the "mcp_tool" edge of the MCPServer entity.

@@ -9,6 +9,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 )
 
@@ -33,8 +34,12 @@ const (
 	FieldSystemPrompt = "system_prompt"
 	// FieldMaxSteps holds the string denoting the max_steps field in the database.
 	FieldMaxSteps = "max_steps"
+	// FieldExtraReviewSchema holds the string denoting the extra_review_schema field in the database.
+	FieldExtraReviewSchema = "extra_review_schema"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldProviderID holds the string denoting the provider_id field in the database.
+	FieldProviderID = "provider_id"
 	// EdgeProvider holds the string denoting the provider edge name in mutations.
 	EdgeProvider = "provider"
 	// EdgeMcpServers holds the string denoting the mcp_servers edge name in mutations.
@@ -47,7 +52,7 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "provider" package.
 	ProviderInverseTable = "providers"
 	// ProviderColumn is the table column denoting the provider relation/edge.
-	ProviderColumn = "profile_provider"
+	ProviderColumn = "provider_id"
 	// McpServersTable is the table that holds the mcp_servers relation/edge. The primary key declared below.
 	McpServersTable = "profile_mcp_servers"
 	// McpServersInverseTable is the table name for the MCPServer entity.
@@ -66,13 +71,9 @@ var Columns = []string{
 	FieldEffort,
 	FieldSystemPrompt,
 	FieldMaxSteps,
+	FieldExtraReviewSchema,
 	FieldStatus,
-}
-
-// ForeignKeys holds the SQL foreign-keys that are owned by the "profiles"
-// table and are not defined as standalone fields in the schema.
-var ForeignKeys = []string{
-	"profile_provider",
+	FieldProviderID,
 }
 
 var (
@@ -85,11 +86,6 @@ var (
 func ValidColumn(column string) bool {
 	for i := range Columns {
 		if column == Columns[i] {
-			return true
-		}
-	}
-	for i := range ForeignKeys {
-		if column == ForeignKeys[i] {
 			return true
 		}
 	}
@@ -117,6 +113,10 @@ var (
 	MaxStepsValidator func(int) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
+	// ValueScanner of all Profile fields.
+	ValueScanner struct {
+		ExtraReviewSchema field.TypeValueScanner[*ai.OutputSchema]
+	}
 )
 
 // EffortValidator is a validator for the "effort" field enum values. It is called by the builders before save.
@@ -206,6 +206,11 @@ func ByMaxSteps(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// ByProviderID orders the results by the provider_id field.
+func ByProviderID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProviderID, opts...).ToFunc()
 }
 
 // ByProviderField orders the results by provider field.

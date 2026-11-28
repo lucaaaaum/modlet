@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"modlet/internal/domain/ai"
+	"modlet/internal/domain/moderation"
 	"net/http"
 	"strings"
 	"time"
@@ -16,17 +17,9 @@ import (
 	"charm.land/fantasy/providers/openrouter"
 )
 
-// ProviderConfig is what it takes to reach a provider. An empty BaseURL means
-// the provider's public endpoint (or, for ollama, a local server).
-type ProviderConfig struct {
-	Kind    ai.ProviderKind
-	BaseURL string
-	APIKey  string
-}
-
 const defaultOllamaURL = "http://localhost:11434"
 
-func newProvider(config ProviderConfig) (fantasy.Provider, error) {
+func newProvider(config moderation.Provider) (fantasy.Provider, error) {
 	httpClient := &http.Client{Timeout: 5 * time.Minute}
 
 	switch config.Kind {

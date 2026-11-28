@@ -192,6 +192,9 @@ func (_u *ProfileUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.SystemPromptCleared() {
 		_spec.ClearField(profile.FieldSystemPrompt, field.TypeString)
 	}
+	if _u.mutation.ExtraReviewSchemaCleared() {
+		_spec.ClearField(profile.FieldExtraReviewSchema, field.TypeBytes)
+	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(profile.FieldStatus, field.TypeEnum, value)
 	}
@@ -451,6 +454,9 @@ func (_u *ProfileUpdateOne) sqlSave(ctx context.Context) (_node *Profile, err er
 	}
 	if _u.mutation.SystemPromptCleared() {
 		_spec.ClearField(profile.FieldSystemPrompt, field.TypeString)
+	}
+	if _u.mutation.ExtraReviewSchemaCleared() {
+		_spec.ClearField(profile.FieldExtraReviewSchema, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(profile.FieldStatus, field.TypeEnum, value)

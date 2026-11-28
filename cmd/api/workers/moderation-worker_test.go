@@ -1,0 +1,261 @@
+package workers
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"modlet/ent"
+	"modlet/ent/mcpserver"
+	"modlet/ent/provider"
+	"modlet/ent/report"
+	"modlet/internal/application/uow"
+	"modlet/internal/domain/ai"
+	"modlet/internal/domain/moderation"
+	"modlet/internal/infrastructure/database"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"entgo.io/ent/dialect"
+	entsql "entgo.io/ent/dialect/sql"
+	"github.com/google/uuid"
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
+)
+
+// postgresPort is the port of the throwaway server TestMain starts, or zero
+// when PostgreSQL's binaries are not on PATH.
+var postgresPort int
+
+// TestMain runs one throwaway PostgreSQL server for the package, from the
+// binaries the dev shell provides, so the tests need no server of their own.
+func TestMain(m *testing.M) {
+	stop, err := startPostgres()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	code := m.Run()
+	stop()
+	os.Exit(code)
+}
+
+func startPostgres() (func(), error) {
+	if _, err := exec.LookPath("initdb"); err != nil {
+		return func() {}, nil
+	}
+	dir, err := os.MkdirTemp("", "modlet-postgres-")
+	if err != nil {
+		return nil, err
+	}
+	stop := func() {
+		exec.Command("pg_ctl", "-D", dir, "-m", "immediate", "stop").Run()
+		os.RemoveAll(dir)
+	}
+	if output, err := exec.Command("initdb", "-D", dir, "-U", "postgres", "--auth=trust").CombinedOutput(); err != nil {
+		stop()
+		return nil, fmt.Errorf("initdb: %w: %s", err, output)
+	}
+	port, err := freePort()
+	if err != nil {
+		stop()
+		return nil, err
+	}
+	// No Unix socket: a temporary directory's path can be longer than a socket
+	// path may be.
+	options := fmt.Sprintf("-p %d -c listen_addresses=localhost -c unix_socket_directories=''", port)
+	if output, err := exec.Command("pg_ctl", "-D", dir, "-o", options, "-l", filepath.Join(dir, "log"), "-w", "start").CombinedOutput(); err != nil {
+		stop()
+		return nil, fmt.Errorf("pg_ctl: %w: %s", err, output)
+	}
+	postgresPort = port
+	return stop, nil
+}
+
+func freePort() (int, error) {
+	listener, err := net.Listen("tcp", "localhost:0")
+	if err != nil {
+		return 0, err
+	}
+	defer listener.Close()
+	return listener.Addr().(*net.TCPAddr).Port, nil
+}
+
+func TestModerationWorkerReviewsAPendingReport(t *testing.T) {
+	client := newTestClient(t)
+	ctx := t.Context()
+	providerEntity := client.Provider.Create().
+		SetName("fake").SetKind(ai.ProviderKindOpenAICompat).SetBaseURL("http://llm.test/v1").SetAPIKey("secret").
+		SaveX(ctx)
+	active := client.MCPServer.Create().SetName("active").SetDescription("x").SetURL("http://mcp.test/active").SaveX(ctx)
+	inactive := client.MCPServer.Create().SetName("inactive").SetDescription("x").SetURL("http://mcp.test/inactive").
+		SetStatus(mcpserver.StatusInactive).SaveX(ctx)
+	schema := &ai.OutputSchema{Type: ai.SchemaTypeObject, Properties: map[string]*ai.OutputSchema{
+		"severity": {Type: ai.SchemaTypeString, Enum: []any{"low", "high"}},
+	}}
+	reportId := newReport(t, client, providerEntity, func(create *ent.ReportConfigurationCreate) {
+		create.SetEffort(ai.EffortHigh).SetSystemPrompt("Be strict.").SetMaxSteps(7).
+			AddMcpServers(active, inactive).SetExtraReviewSchema(schema)
+	})
+	moderator := &fakeModerator{response: &moderation.ModerationResponse{
+		ReportSummary: "A rude message.",
+		ReviewSummary: "It breaks the rules.",
+		Verdict:       moderation.VerdictNegative,
+		Extra:         map[string]any{"severity": "high"},
+	}}
+
+	if err := work(t, client, moderator, reportId); err != nil {
+		t.Fatalf("Work() error = %v", err)
+	}
+
+	want := moderation.ModerationRequest{
+		Configuration: moderation.ModerationConfiguration{
+			Provider:          moderation.Provider{Kind: ai.ProviderKindOpenAICompat, BaseURL: "http://llm.test/v1", APIKey: "secret"},
+			Model:             "llama",
+			Effort:            new(ai.EffortHigh),
+			SystemPrompt:      "Be strict.",
+			MaxSteps:          7,
+			MCPServers:        []moderation.MCPServer{{Name: "active", URL: "http://mcp.test/active"}},
+			ExtraReviewSchema: schema,
+		},
+		Payload: []byte(`{"message":"hi"}`),
+	}
+	if len(moderator.requests) != 1 || !reflect.DeepEqual(moderator.requests[0], want) {
+		t.Errorf("moderator got %+v, want one request %+v", moderator.requests, want)
+	}
+
+	reportEntity := client.Report.Query().Where(report.ID(reportId)).WithReviews().OnlyX(ctx)
+	if reportEntity.Status != report.StatusReviewed || reportEntity.ReviewedAt == nil {
+		t.Errorf("report status = %s, reviewed at %v, want reviewed with a time", reportEntity.Status, reportEntity.ReviewedAt)
+	}
+	if len(reportEntity.Edges.Reviews) != 1 {
+		t.Fatalf("report has %d reviews, want 1", len(reportEntity.Edges.Reviews))
+	}
+	review := reportEntity.Edges.Reviews[0]
+	if review.ReportSummary != "A rude message." || review.ReviewSummary != "It breaks the rules." ||
+		review.Status != moderation.VerdictNegative || !reflect.DeepEqual(review.Extra, map[string]any{"severity": "high"}) {
+		t.Errorf("review = %+v, want the moderator's verdict", review)
+	}
+}
+
+func TestModerationWorkerStoresNoExtraWithoutASchema(t *testing.T) {
+	client := newTestClient(t)
+	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
+	reportId := newReport(t, client, providerEntity, nil)
+	moderator := &fakeModerator{response: &moderation.ModerationResponse{
+		ReportSummary: "r", ReviewSummary: "v", Verdict: moderation.VerdictPositive,
+	}}
+
+	if err := work(t, client, moderator, reportId); err != nil {
+		t.Fatalf("Work() error = %v", err)
+	}
+
+	review := client.Report.Query().Where(report.ID(reportId)).QueryReviews().OnlyX(t.Context())
+	if review.Extra != nil {
+		t.Errorf("review extra = %v, want nil", review.Extra)
+	}
+}
+
+func TestModerationWorkerSkipsAReportNoLongerPending(t *testing.T) {
+	client := newTestClient(t)
+	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
+	reportId := newReport(t, client, providerEntity, nil)
+	moderator := &fakeModerator{response: &moderation.ModerationResponse{
+		ReportSummary: "r", ReviewSummary: "v", Verdict: moderation.VerdictPositive,
+	}}
+
+	for range 2 {
+		if err := work(t, client, moderator, reportId); err != nil {
+			t.Fatalf("Work() error = %v", err)
+		}
+	}
+
+	if len(moderator.requests) != 1 {
+		t.Errorf("moderator called %d times, want 1", len(moderator.requests))
+	}
+	if reviews := client.Report.Query().Where(report.ID(reportId)).QueryReviews().CountX(t.Context()); reviews != 1 {
+		t.Errorf("report has %d reviews, want 1", reviews)
+	}
+}
+
+func TestModerationWorkerRejectsAnInactiveProvider(t *testing.T) {
+	client := newTestClient(t)
+	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).
+		SetStatus(provider.StatusInactive).SaveX(t.Context())
+	reportId := newReport(t, client, providerEntity, nil)
+	moderator := &fakeModerator{}
+
+	if err := work(t, client, moderator, reportId); err == nil {
+		t.Error("Work() error = nil, want the inactive provider")
+	}
+	if len(moderator.requests) != 0 {
+		t.Errorf("moderator called %d times, want 0", len(moderator.requests))
+	}
+}
+
+type fakeModerator struct {
+	response *moderation.ModerationResponse
+	requests []moderation.ModerationRequest
+}
+
+func (f *fakeModerator) Moderate(_ context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, error) {
+	f.requests = append(f.requests, request)
+	if f.response == nil {
+		return nil, errors.New("no response configured")
+	}
+	return f.response, nil
+}
+
+func newTestClient(t *testing.T) *ent.Client {
+	t.Helper()
+	if postgresPort == 0 {
+		t.Skip("initdb is not on PATH; run the tests from the dev shell")
+	}
+	server, err := database.Open(postgresURL("postgres"))
+	if err != nil {
+		t.Fatalf("connecting to the test server: %v", err)
+	}
+	defer server.Close()
+	name := strings.ToLower(strings.ReplaceAll(t.Name(), "/", "_"))
+	if _, err := server.Exec("CREATE DATABASE " + name); err != nil {
+		t.Fatalf("creating the test database: %v", err)
+	}
+
+	db, err := database.Open(postgresURL(name))
+	if err != nil {
+		t.Fatalf("opening the test database: %v", err)
+	}
+	t.Cleanup(func() { db.Close() })
+	if err := database.Migrate(t.Context(), db); err != nil {
+		t.Fatalf("migrating the test database: %v", err)
+	}
+	return ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
+}
+
+func postgresURL(database string) string {
+	return fmt.Sprintf("postgresql://postgres@localhost:%d/%s?sslmode=disable", postgresPort, database)
+}
+
+func newReport(t *testing.T, client *ent.Client, providerEntity *ent.Provider, configure func(*ent.ReportConfigurationCreate)) uuid.UUID {
+	t.Helper()
+	reportEntity := client.Report.Create().SetPayload([]byte(`{"message":"hi"}`)).SaveX(t.Context())
+	create := client.ReportConfiguration.Create().SetReport(reportEntity).SetProvider(providerEntity).SetModel("llama")
+	if configure != nil {
+		configure(create)
+	}
+	create.SaveX(t.Context())
+	return reportEntity.ID
+}
+
+func work(t *testing.T, client *ent.Client, moderator moderation.Moderator, reportId uuid.UUID) error {
+	t.Helper()
+	worker := NewModerationWorker(uow.NewManager(client), moderator)
+	return worker.Work(t.Context(), &river.Job[ModerationArgs]{
+		JobRow: &rivertype.JobRow{ID: 1},
+		Args:   ModerationArgs{ReportId: reportId},
+	})
+}

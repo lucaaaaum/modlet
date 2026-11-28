@@ -66,6 +66,11 @@ func UpdatedAt(v time.Time) predicate.MCPToolCall {
 	return predicate.MCPToolCall(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// McpToolID applies equality check predicate on the "mcp_tool_id" field. It's identical to McpToolIDEQ.
+func McpToolID(v uuid.UUID) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldEQ(FieldMcpToolID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.MCPToolCall {
 	return predicate.MCPToolCall(sql.FieldEQ(FieldCreatedAt, v))
@@ -144,6 +149,26 @@ func UpdatedAtLT(v time.Time) predicate.MCPToolCall {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.MCPToolCall {
 	return predicate.MCPToolCall(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// McpToolIDEQ applies the EQ predicate on the "mcp_tool_id" field.
+func McpToolIDEQ(v uuid.UUID) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldEQ(FieldMcpToolID, v))
+}
+
+// McpToolIDNEQ applies the NEQ predicate on the "mcp_tool_id" field.
+func McpToolIDNEQ(v uuid.UUID) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNEQ(FieldMcpToolID, v))
+}
+
+// McpToolIDIn applies the In predicate on the "mcp_tool_id" field.
+func McpToolIDIn(vs ...uuid.UUID) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldIn(FieldMcpToolID, vs...))
+}
+
+// McpToolIDNotIn applies the NotIn predicate on the "mcp_tool_id" field.
+func McpToolIDNotIn(vs ...uuid.UUID) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNotIn(FieldMcpToolID, vs...))
 }
 
 // HasMcpTool applies the HasEdge predicate on the "mcp_tool" edge.

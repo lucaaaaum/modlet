@@ -4,7 +4,11 @@
 
 ### Worker
 
-- [ ] Restructure and rewrite the moderation worker.
+- [x] Restructure and rewrite the moderation worker.
+
+### Prompts
+
+- [ ] Default system prompt configurable in the application, instead of a constant in the moderator.
 
 ### Reliability
 
@@ -25,10 +29,13 @@
 
 ## Reports
 
+### Registration
+
+- [ ] Reference MCP servers by ID or by name in `POST /reports`, with the server's `name` made immutable so a rename can't break clients that reference it.
+
 ### Lifecycle
 
 - [ ] Endpoints to resolve and cancel a report.
-- [ ] Set a report's `severity` and `category`.
 - [ ] `GET /reports` with filters.
 
 ### Notifications
@@ -54,10 +61,23 @@
 
 ### Server
 
+- [ ] Validation errors returned without ent's `ent: validator failed for field …` prefix, which leaks an internal detail.
 - [ ] Graceful shutdown of the HTTP server and the River client.
 - [ ] Port read from the configuration.
+- [ ] The application knows the version it runs (set at build time) and reports it as the MCP client's version, instead of a hardcoded `1.0.0`.
 
 ### Tests
 
 - [x] Unit tests: effort mapping, `ParseModelRef`, request validations.
-- [ ] Integration test of the moderation worker against a fake LLM, once the worker is rewritten.
+- [x] Integration test of the moderation worker, against PostgreSQL and a fake moderator.
+- [ ] Integration test of the `FantasyModerator` against a fake LLM server, covering the agent loop and the structured verdict.
+
+## Cleanup
+
+Mechanics from earlier ideas that nothing uses or changes. Decide whether each one stays (and gets used) or goes:
+
+- [ ] Remove `severity` and `ReportCategory` from reports: each platform asks for its own severity and categories through an extra review schema.
+- [ ] The `resolved` and `canceled` statuses and `resolved_at`, which no flow reaches (see *Lifecycle*).
+- [ ] `MCPTool` and `MCPToolCall`, which nothing writes (see *Auditing*).
+- [ ] Reports with one or more `Review`s, when idempotency always leaves exactly one and nothing reprocesses a report.
+- [ ] The `openai` provider seeded from `OPENAI_API_KEY`, a special case for a single provider.

@@ -4,16 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"modlet/ent"
 	"modlet/ent/mcpserver"
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/moderation"
-	fantasymoderator "modlet/internal/infrastructure/fantasy"
 	"time"
 
+	"charm.land/log/v2"
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 )
@@ -27,30 +26,32 @@ func (ModerationArgs) Kind() string {
 }
 
 type ModerationWorker struct {
-	uow *uow.Manager
+	uow       *uow.Manager
+	moderator moderation.Moderator
 	river.WorkerDefaults[ModerationArgs]
 }
 
-func NewModerationWorker(uow *uow.Manager) *ModerationWorker {
+func NewModerationWorker(uow *uow.Manager, moderator moderation.Moderator) *ModerationWorker {
 	return &ModerationWorker{
-		uow: uow,
+		uow:       uow,
+		moderator: moderator,
 	}
 }
 
 // Work keeps the moderation call outside any transaction, because it can take
 // minutes and would otherwise hold a database connection open the whole time.
 func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationArgs]) error {
-	fmt.Printf("starting job %v with args: %+v\n", job.ID, job.Args)
+	log.Infof("starting job %v", job.ID)
 
 	err := w.moderate(ctx, job.Args)
 	if errors.Is(err, errReportNotPending) {
-		log.Printf("skipping job %v: report %s is no longer pending\n", job.ID, job.Args.ReportId)
+		log.Infof("skipping job %v: report %s is no longer pending", job.ID, job.Args.ReportId)
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	log.Printf("finished job %v with args: %+v\n", job.ID, job.Args)
+	log.Infof("finished job %v", job.ID)
 
 	return nil
 }
@@ -66,33 +67,7 @@ func (w *ModerationWorker) moderate(ctx context.Context, args ModerationArgs) er
 		return err
 	}
 
-	providerEntity := reportEntity.Edges.Provider
-	moderator, err := fantasymoderator.NewFantasyModerator(fantasymoderator.ProviderConfig{
-		Kind:    providerEntity.Kind,
-		BaseURL: providerEntity.BaseURL,
-		APIKey:  providerEntity.APIKey,
-	})
-	if err != nil {
-		return err
-	}
-
-	mcpServers := make([]moderation.MCPServer, len(reportEntity.Edges.McpServers))
-	for i, mcpServer := range reportEntity.Edges.McpServers {
-		mcpServers[i] = moderation.MCPServer{Name: mcpServer.Name, URL: mcpServer.URL}
-	}
-
-	request := moderation.ModerationRequest{
-		Model:      reportEntity.Model,
-		Effort:     reportEntity.Effort,
-		MCPServers: mcpServers,
-		Payload:    reportEntity.Payload,
-	}
-	if profileEntity := reportEntity.Edges.Profile; profileEntity != nil {
-		request.SystemPrompt = profileEntity.SystemPrompt
-		request.MaxSteps = profileEntity.MaxSteps
-	}
-
-	response, err := moderator.Moderate(ctx, request)
+	response, err := w.moderator.Moderate(ctx, moderationRequest(reportEntity))
 	if err != nil {
 		return fmt.Errorf("moderating report %s: %w", reportEntity.ID, err)
 	}
@@ -109,10 +84,10 @@ func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.
 		}
 		reportEntity, err = client.Report.Query().
 			Where(report.ID(args.ReportId)).
-			WithProvider().
-			WithProfile().
-			WithMcpServers(func(query *ent.MCPServerQuery) {
-				query.Where(mcpserver.StatusEQ(mcpserver.StatusActive))
+			WithConfiguration(func(query *ent.ReportConfigurationQuery) {
+				query.WithProvider().WithMcpServers(func(query *ent.MCPServerQuery) {
+					query.Where(mcpserver.StatusEQ(mcpserver.StatusActive))
+				})
 			}).
 			Only(ctx)
 		if err != nil {
@@ -126,10 +101,40 @@ func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.
 	if reportEntity.Status != report.StatusPending {
 		return nil, errReportNotPending
 	}
-	if reportEntity.Edges.Provider.Status != provider.StatusActive {
-		return nil, fmt.Errorf("provider %s is inactive", reportEntity.Edges.Provider.Name)
+	configuration := reportEntity.Edges.Configuration
+	if configuration == nil {
+		return nil, fmt.Errorf("report %s has no configuration", reportEntity.ID)
+	}
+	if configuration.Edges.Provider.Status != provider.StatusActive {
+		return nil, fmt.Errorf("provider %s is inactive", configuration.Edges.Provider.Name)
 	}
 	return reportEntity, nil
+}
+
+func moderationRequest(reportEntity *ent.Report) moderation.ModerationRequest {
+	configuration := reportEntity.Edges.Configuration
+	providerEntity := configuration.Edges.Provider
+	mcpServers := make([]moderation.MCPServer, len(configuration.Edges.McpServers))
+	for i, mcpServer := range configuration.Edges.McpServers {
+		mcpServers[i] = moderation.MCPServer{Name: mcpServer.Name, URL: mcpServer.URL}
+	}
+
+	return moderation.ModerationRequest{
+		Configuration: moderation.ModerationConfiguration{
+			Provider: moderation.Provider{
+				Kind:    providerEntity.Kind,
+				BaseURL: providerEntity.BaseURL,
+				APIKey:  providerEntity.APIKey,
+			},
+			Model:             configuration.Model,
+			Effort:            configuration.Effort,
+			SystemPrompt:      configuration.SystemPrompt,
+			MaxSteps:          configuration.MaxSteps,
+			MCPServers:        mcpServers,
+			ExtraReviewSchema: configuration.ExtraReviewSchema,
+		},
+		Payload: reportEntity.Payload,
+	}
 }
 
 func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report, response *moderation.ModerationResponse) error {
@@ -154,12 +159,15 @@ func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report
 			return fmt.Errorf("marking report %s as reviewed: %w", reportEntity.ID, err)
 		}
 
-		_, err = client.Review.Create().
+		create := client.Review.Create().
 			SetReportID(reportEntity.ID).
 			SetReportSummary(response.ReportSummary).
 			SetReviewSummary(response.ReviewSummary).
-			SetStatus(response.Status).
-			Save(ctx)
+			SetStatus(response.Verdict)
+		if response.Extra != nil {
+			create.SetExtra(response.Extra)
+		}
+		_, err = create.Save(ctx)
 		if err != nil {
 			return fmt.Errorf("creating review for report %s: %w", reportEntity.ID, err)
 		}

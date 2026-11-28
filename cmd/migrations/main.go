@@ -26,11 +26,32 @@ const migrationsDir = "internal/infrastructure/database/migrations"
 
 func main() {
 	if len(os.Args) != 2 {
-		log.Fatal("usage: go run ./cmd/migrations <name>")
+		log.Fatal("usage: go run ./cmd/migrations <name> | -hash")
+	}
+	if os.Args[1] == "-hash" {
+		if err := hash(); err != nil {
+			log.Fatal("failed to hash the migrations", "error", err)
+		}
+		return
 	}
 	if err := generate(context.Background(), os.Args[1]); err != nil {
-		log.Fatal("failed to generate the migration: " + err.Error())
+		log.Fatal("failed to generate the migration", "error", err)
 	}
+}
+
+// hash rewrites atlas.sum after a generated migration is edited by hand, for
+// changes Atlas can't plan on its own, such as renaming a column without
+// dropping its data.
+func hash() error {
+	dir, err := sqltool.NewGolangMigrateDir(migrationsDir)
+	if err != nil {
+		return err
+	}
+	sum, err := dir.Checksum()
+	if err != nil {
+		return err
+	}
+	return atlasmigrate.WriteSumFile(dir, sum)
 }
 
 func generate(ctx context.Context, name string) (err error) {

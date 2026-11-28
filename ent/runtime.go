@@ -10,11 +10,15 @@ import (
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
+	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
 	"modlet/ent/schema"
+	"modlet/internal/domain/ai"
 	"time"
 
 	"github.com/google/uuid"
+
+	"entgo.io/ent/schema/field"
 )
 
 // The init function reads all schema descriptors with runtime code
@@ -195,6 +199,9 @@ func init() {
 	profile.DefaultMaxSteps = profileDescMaxSteps.Default.(int)
 	// profile.MaxStepsValidator is a validator for the "max_steps" field. It is called by the builders before save.
 	profile.MaxStepsValidator = profileDescMaxSteps.Validators[0].(func(int) error)
+	// profileDescExtraReviewSchema is the schema descriptor for extra_review_schema field.
+	profileDescExtraReviewSchema := profileFields[6].Descriptor()
+	profile.ValueScanner.ExtraReviewSchema = profileDescExtraReviewSchema.ValueScanner.(field.TypeValueScanner[*ai.OutputSchema])
 	// profileDescID is the schema descriptor for id field.
 	profileDescID := profileMixinFields0[0].Descriptor()
 	// profile.DefaultID holds the default value on creation for the id field.
@@ -267,24 +274,6 @@ func init() {
 	reportDescPayload := reportFields[1].Descriptor()
 	// report.DefaultPayload holds the default value on creation for the payload field.
 	report.DefaultPayload = reportDescPayload.Default.([]uint8)
-	// reportDescModel is the schema descriptor for model field.
-	reportDescModel := reportFields[5].Descriptor()
-	// report.ModelValidator is a validator for the "model" field. It is called by the builders before save.
-	report.ModelValidator = func() func(string) error {
-		validators := reportDescModel.Validators
-		fns := [...]func(string) error{
-			validators[0].(func(string) error),
-			validators[1].(func(string) error),
-		}
-		return func(model string) error {
-			for _, fn := range fns {
-				if err := fn(model); err != nil {
-					return err
-				}
-			}
-			return nil
-		}
-	}()
 	// reportDescID is the schema descriptor for id field.
 	reportDescID := reportMixinFields0[0].Descriptor()
 	// report.DefaultID holds the default value on creation for the id field.
@@ -316,6 +305,56 @@ func init() {
 	reportcategoryDescID := reportcategoryMixinFields0[0].Descriptor()
 	// reportcategory.DefaultID holds the default value on creation for the id field.
 	reportcategory.DefaultID = reportcategoryDescID.Default.(func() uuid.UUID)
+	reportconfigurationMixin := schema.ReportConfiguration{}.Mixin()
+	reportconfigurationMixinFields0 := reportconfigurationMixin[0].Fields()
+	_ = reportconfigurationMixinFields0
+	reportconfigurationFields := schema.ReportConfiguration{}.Fields()
+	_ = reportconfigurationFields
+	// reportconfigurationDescCreatedAt is the schema descriptor for created_at field.
+	reportconfigurationDescCreatedAt := reportconfigurationMixinFields0[1].Descriptor()
+	// reportconfiguration.DefaultCreatedAt holds the default value on creation for the created_at field.
+	reportconfiguration.DefaultCreatedAt = reportconfigurationDescCreatedAt.Default.(func() time.Time)
+	// reportconfigurationDescUpdatedAt is the schema descriptor for updated_at field.
+	reportconfigurationDescUpdatedAt := reportconfigurationMixinFields0[2].Descriptor()
+	// reportconfiguration.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	reportconfiguration.DefaultUpdatedAt = reportconfigurationDescUpdatedAt.Default.(func() time.Time)
+	// reportconfiguration.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	reportconfiguration.UpdateDefaultUpdatedAt = reportconfigurationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// reportconfigurationDescModel is the schema descriptor for model field.
+	reportconfigurationDescModel := reportconfigurationFields[2].Descriptor()
+	// reportconfiguration.ModelValidator is a validator for the "model" field. It is called by the builders before save.
+	reportconfiguration.ModelValidator = func() func(string) error {
+		validators := reportconfigurationDescModel.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(model string) error {
+			for _, fn := range fns {
+				if err := fn(model); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// reportconfigurationDescSystemPrompt is the schema descriptor for system_prompt field.
+	reportconfigurationDescSystemPrompt := reportconfigurationFields[4].Descriptor()
+	// reportconfiguration.SystemPromptValidator is a validator for the "system_prompt" field. It is called by the builders before save.
+	reportconfiguration.SystemPromptValidator = reportconfigurationDescSystemPrompt.Validators[0].(func(string) error)
+	// reportconfigurationDescMaxSteps is the schema descriptor for max_steps field.
+	reportconfigurationDescMaxSteps := reportconfigurationFields[5].Descriptor()
+	// reportconfiguration.DefaultMaxSteps holds the default value on creation for the max_steps field.
+	reportconfiguration.DefaultMaxSteps = reportconfigurationDescMaxSteps.Default.(int)
+	// reportconfiguration.MaxStepsValidator is a validator for the "max_steps" field. It is called by the builders before save.
+	reportconfiguration.MaxStepsValidator = reportconfigurationDescMaxSteps.Validators[0].(func(int) error)
+	// reportconfigurationDescExtraReviewSchema is the schema descriptor for extra_review_schema field.
+	reportconfigurationDescExtraReviewSchema := reportconfigurationFields[6].Descriptor()
+	reportconfiguration.ValueScanner.ExtraReviewSchema = reportconfigurationDescExtraReviewSchema.ValueScanner.(field.TypeValueScanner[*ai.OutputSchema])
+	// reportconfigurationDescID is the schema descriptor for id field.
+	reportconfigurationDescID := reportconfigurationMixinFields0[0].Descriptor()
+	// reportconfiguration.DefaultID holds the default value on creation for the id field.
+	reportconfiguration.DefaultID = reportconfigurationDescID.Default.(func() uuid.UUID)
 	reviewMixin := schema.Review{}.Mixin()
 	reviewMixinFields0 := reviewMixin[0].Fields()
 	_ = reviewMixinFields0

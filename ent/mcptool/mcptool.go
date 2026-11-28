@@ -25,6 +25,8 @@ const (
 	FieldDescription = "description"
 	// FieldVersion holds the string denoting the version field in the database.
 	FieldVersion = "version"
+	// FieldMcpServerID holds the string denoting the mcp_server_id field in the database.
+	FieldMcpServerID = "mcp_server_id"
 	// EdgeMcpServer holds the string denoting the mcp_server edge name in mutations.
 	EdgeMcpServer = "mcp_server"
 	// EdgeMcpToolCall holds the string denoting the mcp_tool_call edge name in mutations.
@@ -37,14 +39,14 @@ const (
 	// It exists in this package in order to avoid circular dependency with the "mcpserver" package.
 	McpServerInverseTable = "mcp_servers"
 	// McpServerColumn is the table column denoting the mcp_server relation/edge.
-	McpServerColumn = "mcp_tool_mcp_server"
+	McpServerColumn = "mcp_server_id"
 	// McpToolCallTable is the table that holds the mcp_tool_call relation/edge.
 	McpToolCallTable = "mcp_tool_calls"
 	// McpToolCallInverseTable is the table name for the MCPToolCall entity.
 	// It exists in this package in order to avoid circular dependency with the "mcptoolcall" package.
 	McpToolCallInverseTable = "mcp_tool_calls"
 	// McpToolCallColumn is the table column denoting the mcp_tool_call relation/edge.
-	McpToolCallColumn = "mcp_tool_call_mcp_tool"
+	McpToolCallColumn = "mcp_tool_id"
 )
 
 // Columns holds all SQL columns for mcptool fields.
@@ -55,23 +57,13 @@ var Columns = []string{
 	FieldName,
 	FieldDescription,
 	FieldVersion,
-}
-
-// ForeignKeys holds the SQL foreign-keys that are owned by the "mcp_tools"
-// table and are not defined as standalone fields in the schema.
-var ForeignKeys = []string{
-	"mcp_tool_mcp_server",
+	FieldMcpServerID,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
 func ValidColumn(column string) bool {
 	for i := range Columns {
 		if column == Columns[i] {
-			return true
-		}
-	}
-	for i := range ForeignKeys {
-		if column == ForeignKeys[i] {
 			return true
 		}
 	}
@@ -126,6 +118,11 @@ func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 // ByVersion orders the results by the version field.
 func ByVersion(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldVersion, opts...).ToFunc()
+}
+
+// ByMcpServerID orders the results by the mcp_server_id field.
+func ByMcpServerID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMcpServerID, opts...).ToFunc()
 }
 
 // ByMcpServerField orders the results by mcp_server field.

@@ -2,19 +2,37 @@ package moderation
 
 import (
 	"context"
-	"modlet/ent/review"
 	"modlet/internal/domain/ai"
 )
 
-// ModerationRequest is one report to moderate and how to moderate it. A zero
-// SystemPrompt or MaxSteps falls back to the moderator's default.
+type Moderator interface {
+	Moderate(ctx context.Context, request ModerationRequest) (*ModerationResponse, error)
+}
+
 type ModerationRequest struct {
-	Model        string
-	Effort       *ai.Effort
-	SystemPrompt string
-	MaxSteps     int
-	MCPServers   []MCPServer
-	Payload      []byte
+	Configuration ModerationConfiguration
+	Payload       []byte
+}
+
+// ModerationConfiguration is how a report is moderated. An empty SystemPrompt
+// falls back to the moderator's default, and a nil ExtraReviewSchema asks for
+// no extra fields.
+type ModerationConfiguration struct {
+	Provider          Provider
+	Model             string
+	Effort            *ai.Effort
+	SystemPrompt      string
+	MaxSteps          int
+	MCPServers        []MCPServer
+	ExtraReviewSchema *ai.OutputSchema
+}
+
+// Provider is the LLM API account a report is moderated through. An empty
+// BaseURL means the provider's public endpoint (or, for ollama, a local server).
+type Provider struct {
+	Kind    ai.ProviderKind
+	BaseURL string
+	APIKey  string
 }
 
 // MCPServer is a tool server the moderator may consult.
@@ -26,17 +44,6 @@ type MCPServer struct {
 type ModerationResponse struct {
 	ReportSummary string
 	ReviewSummary string
-	Status        review.Status
-}
-
-func NewModerationResponse(reportSummary, reviewSummary string, status review.Status) *ModerationResponse {
-	return &ModerationResponse{
-		ReportSummary: reportSummary,
-		ReviewSummary: reviewSummary,
-		Status:        status,
-	}
-}
-
-type Moderator interface {
-	Moderate(ctx context.Context, request ModerationRequest) (*ModerationResponse, error)
+	Verdict       Verdict
+	Extra         map[string]any
 }

@@ -14,8 +14,10 @@ import (
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
+	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
 	"modlet/internal/domain/ai"
+	"modlet/internal/domain/moderation"
 	"sync"
 	"time"
 
@@ -33,41 +35,42 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeMCPServer      = "MCPServer"
-	TypeMCPTool        = "MCPTool"
-	TypeMCPToolCall    = "MCPToolCall"
-	TypeProfile        = "Profile"
-	TypeProvider       = "Provider"
-	TypeReport         = "Report"
-	TypeReportCategory = "ReportCategory"
-	TypeReview         = "Review"
+	TypeMCPServer           = "MCPServer"
+	TypeMCPTool             = "MCPTool"
+	TypeMCPToolCall         = "MCPToolCall"
+	TypeProfile             = "Profile"
+	TypeProvider            = "Provider"
+	TypeReport              = "Report"
+	TypeReportCategory      = "ReportCategory"
+	TypeReportConfiguration = "ReportConfiguration"
+	TypeReview              = "Review"
 )
 
 // MCPServerMutation represents an operation that mutates the MCPServer nodes in the graph.
 type MCPServerMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *uuid.UUID
-	created_at      *time.Time
-	updated_at      *time.Time
-	name            *string
-	description     *string
-	url             *string
-	status          *mcpserver.Status
-	clearedFields   map[string]struct{}
-	report          map[uuid.UUID]struct{}
-	removedreport   map[uuid.UUID]struct{}
-	clearedreport   bool
-	profiles        map[uuid.UUID]struct{}
-	removedprofiles map[uuid.UUID]struct{}
-	clearedprofiles bool
-	mcp_tool        map[uuid.UUID]struct{}
-	removedmcp_tool map[uuid.UUID]struct{}
-	clearedmcp_tool bool
-	done            bool
-	oldValue        func(context.Context) (*MCPServer, error)
-	predicates      []predicate.MCPServer
+	op                           Op
+	typ                          string
+	id                           *uuid.UUID
+	created_at                   *time.Time
+	updated_at                   *time.Time
+	name                         *string
+	description                  *string
+	url                          *string
+	status                       *mcpserver.Status
+	clearedFields                map[string]struct{}
+	profiles                     map[uuid.UUID]struct{}
+	removedprofiles              map[uuid.UUID]struct{}
+	clearedprofiles              bool
+	report_configurations        map[uuid.UUID]struct{}
+	removedreport_configurations map[uuid.UUID]struct{}
+	clearedreport_configurations bool
+	mcp_tool                     map[uuid.UUID]struct{}
+	removedmcp_tool              map[uuid.UUID]struct{}
+	clearedmcp_tool              bool
+	done                         bool
+	oldValue                     func(context.Context) (*MCPServer, error)
+	predicates                   []predicate.MCPServer
 }
 
 var _ ent.Mutation = (*MCPServerMutation)(nil)
@@ -403,60 +406,6 @@ func (m *MCPServerMutation) ResetStatus() {
 	m.status = nil
 }
 
-// AddReportIDs adds the "report" edge to the Report entity by ids.
-func (m *MCPServerMutation) AddReportIDs(ids ...uuid.UUID) {
-	if m.report == nil {
-		m.report = make(map[uuid.UUID]struct{})
-	}
-	for i := range ids {
-		m.report[ids[i]] = struct{}{}
-	}
-}
-
-// ClearReport clears the "report" edge to the Report entity.
-func (m *MCPServerMutation) ClearReport() {
-	m.clearedreport = true
-}
-
-// ReportCleared reports if the "report" edge to the Report entity was cleared.
-func (m *MCPServerMutation) ReportCleared() bool {
-	return m.clearedreport
-}
-
-// RemoveReportIDs removes the "report" edge to the Report entity by IDs.
-func (m *MCPServerMutation) RemoveReportIDs(ids ...uuid.UUID) {
-	if m.removedreport == nil {
-		m.removedreport = make(map[uuid.UUID]struct{})
-	}
-	for i := range ids {
-		delete(m.report, ids[i])
-		m.removedreport[ids[i]] = struct{}{}
-	}
-}
-
-// RemovedReport returns the removed IDs of the "report" edge to the Report entity.
-func (m *MCPServerMutation) RemovedReportIDs() (ids []uuid.UUID) {
-	for id := range m.removedreport {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ReportIDs returns the "report" edge IDs in the mutation.
-func (m *MCPServerMutation) ReportIDs() (ids []uuid.UUID) {
-	for id := range m.report {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ResetReport resets all changes to the "report" edge.
-func (m *MCPServerMutation) ResetReport() {
-	m.report = nil
-	m.clearedreport = false
-	m.removedreport = nil
-}
-
 // AddProfileIDs adds the "profiles" edge to the Profile entity by ids.
 func (m *MCPServerMutation) AddProfileIDs(ids ...uuid.UUID) {
 	if m.profiles == nil {
@@ -509,6 +458,60 @@ func (m *MCPServerMutation) ResetProfiles() {
 	m.profiles = nil
 	m.clearedprofiles = false
 	m.removedprofiles = nil
+}
+
+// AddReportConfigurationIDs adds the "report_configurations" edge to the ReportConfiguration entity by ids.
+func (m *MCPServerMutation) AddReportConfigurationIDs(ids ...uuid.UUID) {
+	if m.report_configurations == nil {
+		m.report_configurations = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.report_configurations[ids[i]] = struct{}{}
+	}
+}
+
+// ClearReportConfigurations clears the "report_configurations" edge to the ReportConfiguration entity.
+func (m *MCPServerMutation) ClearReportConfigurations() {
+	m.clearedreport_configurations = true
+}
+
+// ReportConfigurationsCleared reports if the "report_configurations" edge to the ReportConfiguration entity was cleared.
+func (m *MCPServerMutation) ReportConfigurationsCleared() bool {
+	return m.clearedreport_configurations
+}
+
+// RemoveReportConfigurationIDs removes the "report_configurations" edge to the ReportConfiguration entity by IDs.
+func (m *MCPServerMutation) RemoveReportConfigurationIDs(ids ...uuid.UUID) {
+	if m.removedreport_configurations == nil {
+		m.removedreport_configurations = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.report_configurations, ids[i])
+		m.removedreport_configurations[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedReportConfigurations returns the removed IDs of the "report_configurations" edge to the ReportConfiguration entity.
+func (m *MCPServerMutation) RemovedReportConfigurationsIDs() (ids []uuid.UUID) {
+	for id := range m.removedreport_configurations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ReportConfigurationsIDs returns the "report_configurations" edge IDs in the mutation.
+func (m *MCPServerMutation) ReportConfigurationsIDs() (ids []uuid.UUID) {
+	for id := range m.report_configurations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetReportConfigurations resets all changes to the "report_configurations" edge.
+func (m *MCPServerMutation) ResetReportConfigurations() {
+	m.report_configurations = nil
+	m.clearedreport_configurations = false
+	m.removedreport_configurations = nil
 }
 
 // AddMcpToolIDs adds the "mcp_tool" edge to the MCPTool entity by ids.
@@ -793,11 +796,11 @@ func (m *MCPServerMutation) ResetField(name string) error {
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *MCPServerMutation) AddedEdges() []string {
 	edges := make([]string, 0, 3)
-	if m.report != nil {
-		edges = append(edges, mcpserver.EdgeReport)
-	}
 	if m.profiles != nil {
 		edges = append(edges, mcpserver.EdgeProfiles)
+	}
+	if m.report_configurations != nil {
+		edges = append(edges, mcpserver.EdgeReportConfigurations)
 	}
 	if m.mcp_tool != nil {
 		edges = append(edges, mcpserver.EdgeMcpTool)
@@ -809,15 +812,15 @@ func (m *MCPServerMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *MCPServerMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case mcpserver.EdgeReport:
-		ids := make([]ent.Value, 0, len(m.report))
-		for id := range m.report {
-			ids = append(ids, id)
-		}
-		return ids
 	case mcpserver.EdgeProfiles:
 		ids := make([]ent.Value, 0, len(m.profiles))
 		for id := range m.profiles {
+			ids = append(ids, id)
+		}
+		return ids
+	case mcpserver.EdgeReportConfigurations:
+		ids := make([]ent.Value, 0, len(m.report_configurations))
+		for id := range m.report_configurations {
 			ids = append(ids, id)
 		}
 		return ids
@@ -834,11 +837,11 @@ func (m *MCPServerMutation) AddedIDs(name string) []ent.Value {
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *MCPServerMutation) RemovedEdges() []string {
 	edges := make([]string, 0, 3)
-	if m.removedreport != nil {
-		edges = append(edges, mcpserver.EdgeReport)
-	}
 	if m.removedprofiles != nil {
 		edges = append(edges, mcpserver.EdgeProfiles)
+	}
+	if m.removedreport_configurations != nil {
+		edges = append(edges, mcpserver.EdgeReportConfigurations)
 	}
 	if m.removedmcp_tool != nil {
 		edges = append(edges, mcpserver.EdgeMcpTool)
@@ -850,15 +853,15 @@ func (m *MCPServerMutation) RemovedEdges() []string {
 // the given name in this mutation.
 func (m *MCPServerMutation) RemovedIDs(name string) []ent.Value {
 	switch name {
-	case mcpserver.EdgeReport:
-		ids := make([]ent.Value, 0, len(m.removedreport))
-		for id := range m.removedreport {
-			ids = append(ids, id)
-		}
-		return ids
 	case mcpserver.EdgeProfiles:
 		ids := make([]ent.Value, 0, len(m.removedprofiles))
 		for id := range m.removedprofiles {
+			ids = append(ids, id)
+		}
+		return ids
+	case mcpserver.EdgeReportConfigurations:
+		ids := make([]ent.Value, 0, len(m.removedreport_configurations))
+		for id := range m.removedreport_configurations {
 			ids = append(ids, id)
 		}
 		return ids
@@ -875,11 +878,11 @@ func (m *MCPServerMutation) RemovedIDs(name string) []ent.Value {
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *MCPServerMutation) ClearedEdges() []string {
 	edges := make([]string, 0, 3)
-	if m.clearedreport {
-		edges = append(edges, mcpserver.EdgeReport)
-	}
 	if m.clearedprofiles {
 		edges = append(edges, mcpserver.EdgeProfiles)
+	}
+	if m.clearedreport_configurations {
+		edges = append(edges, mcpserver.EdgeReportConfigurations)
 	}
 	if m.clearedmcp_tool {
 		edges = append(edges, mcpserver.EdgeMcpTool)
@@ -891,10 +894,10 @@ func (m *MCPServerMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *MCPServerMutation) EdgeCleared(name string) bool {
 	switch name {
-	case mcpserver.EdgeReport:
-		return m.clearedreport
 	case mcpserver.EdgeProfiles:
 		return m.clearedprofiles
+	case mcpserver.EdgeReportConfigurations:
+		return m.clearedreport_configurations
 	case mcpserver.EdgeMcpTool:
 		return m.clearedmcp_tool
 	}
@@ -913,11 +916,11 @@ func (m *MCPServerMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *MCPServerMutation) ResetEdge(name string) error {
 	switch name {
-	case mcpserver.EdgeReport:
-		m.ResetReport()
-		return nil
 	case mcpserver.EdgeProfiles:
 		m.ResetProfiles()
+		return nil
+	case mcpserver.EdgeReportConfigurations:
+		m.ResetReportConfigurations()
 		return nil
 	case mcpserver.EdgeMcpTool:
 		m.ResetMcpTool()
@@ -1245,27 +1248,51 @@ func (m *MCPToolMutation) ResetVersion() {
 	m.version = nil
 }
 
-// SetMcpServerID sets the "mcp_server" edge to the MCPServer entity by id.
-func (m *MCPToolMutation) SetMcpServerID(id uuid.UUID) {
-	m.mcp_server = &id
+// SetMcpServerID sets the "mcp_server_id" field.
+func (m *MCPToolMutation) SetMcpServerID(u uuid.UUID) {
+	m.mcp_server = &u
+}
+
+// McpServerID returns the value of the "mcp_server_id" field in the mutation.
+func (m *MCPToolMutation) McpServerID() (r uuid.UUID, exists bool) {
+	v := m.mcp_server
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMcpServerID returns the old "mcp_server_id" field's value of the MCPTool entity.
+// If the MCPTool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MCPToolMutation) OldMcpServerID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMcpServerID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMcpServerID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMcpServerID: %w", err)
+	}
+	return oldValue.McpServerID, nil
+}
+
+// ResetMcpServerID resets all changes to the "mcp_server_id" field.
+func (m *MCPToolMutation) ResetMcpServerID() {
+	m.mcp_server = nil
 }
 
 // ClearMcpServer clears the "mcp_server" edge to the MCPServer entity.
 func (m *MCPToolMutation) ClearMcpServer() {
 	m.clearedmcp_server = true
+	m.clearedFields[mcptool.FieldMcpServerID] = struct{}{}
 }
 
 // McpServerCleared reports if the "mcp_server" edge to the MCPServer entity was cleared.
 func (m *MCPToolMutation) McpServerCleared() bool {
 	return m.clearedmcp_server
-}
-
-// McpServerID returns the "mcp_server" edge ID in the mutation.
-func (m *MCPToolMutation) McpServerID() (id uuid.UUID, exists bool) {
-	if m.mcp_server != nil {
-		return *m.mcp_server, true
-	}
-	return
 }
 
 // McpServerIDs returns the "mcp_server" edge IDs in the mutation.
@@ -1372,7 +1399,7 @@ func (m *MCPToolMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MCPToolMutation) Fields() []string {
-	fields := make([]string, 0, 5)
+	fields := make([]string, 0, 6)
 	if m.created_at != nil {
 		fields = append(fields, mcptool.FieldCreatedAt)
 	}
@@ -1387,6 +1414,9 @@ func (m *MCPToolMutation) Fields() []string {
 	}
 	if m.version != nil {
 		fields = append(fields, mcptool.FieldVersion)
+	}
+	if m.mcp_server != nil {
+		fields = append(fields, mcptool.FieldMcpServerID)
 	}
 	return fields
 }
@@ -1406,6 +1436,8 @@ func (m *MCPToolMutation) Field(name string) (ent.Value, bool) {
 		return m.Description()
 	case mcptool.FieldVersion:
 		return m.Version()
+	case mcptool.FieldMcpServerID:
+		return m.McpServerID()
 	}
 	return nil, false
 }
@@ -1425,6 +1457,8 @@ func (m *MCPToolMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldDescription(ctx)
 	case mcptool.FieldVersion:
 		return m.OldVersion(ctx)
+	case mcptool.FieldMcpServerID:
+		return m.OldMcpServerID(ctx)
 	}
 	return nil, fmt.Errorf("unknown MCPTool field %s", name)
 }
@@ -1468,6 +1502,13 @@ func (m *MCPToolMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetVersion(v)
+		return nil
+	case mcptool.FieldMcpServerID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMcpServerID(v)
 		return nil
 	}
 	return fmt.Errorf("unknown MCPTool field %s", name)
@@ -1541,6 +1582,9 @@ func (m *MCPToolMutation) ResetField(name string) error {
 		return nil
 	case mcptool.FieldVersion:
 		m.ResetVersion()
+		return nil
+	case mcptool.FieldMcpServerID:
+		m.ResetMcpServerID()
 		return nil
 	}
 	return fmt.Errorf("unknown MCPTool field %s", name)
@@ -1840,27 +1884,51 @@ func (m *MCPToolCallMutation) ResetUpdatedAt() {
 	m.updated_at = nil
 }
 
-// SetMcpToolID sets the "mcp_tool" edge to the MCPTool entity by id.
-func (m *MCPToolCallMutation) SetMcpToolID(id uuid.UUID) {
-	m.mcp_tool = &id
+// SetMcpToolID sets the "mcp_tool_id" field.
+func (m *MCPToolCallMutation) SetMcpToolID(u uuid.UUID) {
+	m.mcp_tool = &u
+}
+
+// McpToolID returns the value of the "mcp_tool_id" field in the mutation.
+func (m *MCPToolCallMutation) McpToolID() (r uuid.UUID, exists bool) {
+	v := m.mcp_tool
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMcpToolID returns the old "mcp_tool_id" field's value of the MCPToolCall entity.
+// If the MCPToolCall object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MCPToolCallMutation) OldMcpToolID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMcpToolID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMcpToolID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMcpToolID: %w", err)
+	}
+	return oldValue.McpToolID, nil
+}
+
+// ResetMcpToolID resets all changes to the "mcp_tool_id" field.
+func (m *MCPToolCallMutation) ResetMcpToolID() {
+	m.mcp_tool = nil
 }
 
 // ClearMcpTool clears the "mcp_tool" edge to the MCPTool entity.
 func (m *MCPToolCallMutation) ClearMcpTool() {
 	m.clearedmcp_tool = true
+	m.clearedFields[mcptoolcall.FieldMcpToolID] = struct{}{}
 }
 
 // McpToolCleared reports if the "mcp_tool" edge to the MCPTool entity was cleared.
 func (m *MCPToolCallMutation) McpToolCleared() bool {
 	return m.clearedmcp_tool
-}
-
-// McpToolID returns the "mcp_tool" edge ID in the mutation.
-func (m *MCPToolCallMutation) McpToolID() (id uuid.UUID, exists bool) {
-	if m.mcp_tool != nil {
-		return *m.mcp_tool, true
-	}
-	return
 }
 
 // McpToolIDs returns the "mcp_tool" edge IDs in the mutation.
@@ -1913,12 +1981,15 @@ func (m *MCPToolCallMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MCPToolCallMutation) Fields() []string {
-	fields := make([]string, 0, 2)
+	fields := make([]string, 0, 3)
 	if m.created_at != nil {
 		fields = append(fields, mcptoolcall.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, mcptoolcall.FieldUpdatedAt)
+	}
+	if m.mcp_tool != nil {
+		fields = append(fields, mcptoolcall.FieldMcpToolID)
 	}
 	return fields
 }
@@ -1932,6 +2003,8 @@ func (m *MCPToolCallMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case mcptoolcall.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case mcptoolcall.FieldMcpToolID:
+		return m.McpToolID()
 	}
 	return nil, false
 }
@@ -1945,6 +2018,8 @@ func (m *MCPToolCallMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldCreatedAt(ctx)
 	case mcptoolcall.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case mcptoolcall.FieldMcpToolID:
+		return m.OldMcpToolID(ctx)
 	}
 	return nil, fmt.Errorf("unknown MCPToolCall field %s", name)
 }
@@ -1967,6 +2042,13 @@ func (m *MCPToolCallMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case mcptoolcall.FieldMcpToolID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMcpToolID(v)
 		return nil
 	}
 	return fmt.Errorf("unknown MCPToolCall field %s", name)
@@ -2022,6 +2104,9 @@ func (m *MCPToolCallMutation) ResetField(name string) error {
 		return nil
 	case mcptoolcall.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case mcptoolcall.FieldMcpToolID:
+		m.ResetMcpToolID()
 		return nil
 	}
 	return fmt.Errorf("unknown MCPToolCall field %s", name)
@@ -2104,28 +2189,29 @@ func (m *MCPToolCallMutation) ResetEdge(name string) error {
 // ProfileMutation represents an operation that mutates the Profile nodes in the graph.
 type ProfileMutation struct {
 	config
-	op                 Op
-	typ                string
-	id                 *uuid.UUID
-	created_at         *time.Time
-	updated_at         *time.Time
-	name               *string
-	description        *string
-	model              *string
-	effort             *ai.Effort
-	system_prompt      *string
-	max_steps          *int
-	addmax_steps       *int
-	status             *profile.Status
-	clearedFields      map[string]struct{}
-	provider           *uuid.UUID
-	clearedprovider    bool
-	mcp_servers        map[uuid.UUID]struct{}
-	removedmcp_servers map[uuid.UUID]struct{}
-	clearedmcp_servers bool
-	done               bool
-	oldValue           func(context.Context) (*Profile, error)
-	predicates         []predicate.Profile
+	op                  Op
+	typ                 string
+	id                  *uuid.UUID
+	created_at          *time.Time
+	updated_at          *time.Time
+	name                *string
+	description         *string
+	model               *string
+	effort              *ai.Effort
+	system_prompt       *string
+	max_steps           *int
+	addmax_steps        *int
+	extra_review_schema **ai.OutputSchema
+	status              *profile.Status
+	clearedFields       map[string]struct{}
+	provider            *uuid.UUID
+	clearedprovider     bool
+	mcp_servers         map[uuid.UUID]struct{}
+	removedmcp_servers  map[uuid.UUID]struct{}
+	clearedmcp_servers  bool
+	done                bool
+	oldValue            func(context.Context) (*Profile, error)
+	predicates          []predicate.Profile
 }
 
 var _ ent.Mutation = (*ProfileMutation)(nil)
@@ -2579,6 +2665,55 @@ func (m *ProfileMutation) ResetMaxSteps() {
 	m.addmax_steps = nil
 }
 
+// SetExtraReviewSchema sets the "extra_review_schema" field.
+func (m *ProfileMutation) SetExtraReviewSchema(as *ai.OutputSchema) {
+	m.extra_review_schema = &as
+}
+
+// ExtraReviewSchema returns the value of the "extra_review_schema" field in the mutation.
+func (m *ProfileMutation) ExtraReviewSchema() (r *ai.OutputSchema, exists bool) {
+	v := m.extra_review_schema
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtraReviewSchema returns the old "extra_review_schema" field's value of the Profile entity.
+// If the Profile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProfileMutation) OldExtraReviewSchema(ctx context.Context) (v *ai.OutputSchema, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtraReviewSchema is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtraReviewSchema requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtraReviewSchema: %w", err)
+	}
+	return oldValue.ExtraReviewSchema, nil
+}
+
+// ClearExtraReviewSchema clears the value of the "extra_review_schema" field.
+func (m *ProfileMutation) ClearExtraReviewSchema() {
+	m.extra_review_schema = nil
+	m.clearedFields[profile.FieldExtraReviewSchema] = struct{}{}
+}
+
+// ExtraReviewSchemaCleared returns if the "extra_review_schema" field was cleared in this mutation.
+func (m *ProfileMutation) ExtraReviewSchemaCleared() bool {
+	_, ok := m.clearedFields[profile.FieldExtraReviewSchema]
+	return ok
+}
+
+// ResetExtraReviewSchema resets all changes to the "extra_review_schema" field.
+func (m *ProfileMutation) ResetExtraReviewSchema() {
+	m.extra_review_schema = nil
+	delete(m.clearedFields, profile.FieldExtraReviewSchema)
+}
+
 // SetStatus sets the "status" field.
 func (m *ProfileMutation) SetStatus(pr profile.Status) {
 	m.status = &pr
@@ -2615,27 +2750,51 @@ func (m *ProfileMutation) ResetStatus() {
 	m.status = nil
 }
 
-// SetProviderID sets the "provider" edge to the Provider entity by id.
-func (m *ProfileMutation) SetProviderID(id uuid.UUID) {
-	m.provider = &id
+// SetProviderID sets the "provider_id" field.
+func (m *ProfileMutation) SetProviderID(u uuid.UUID) {
+	m.provider = &u
+}
+
+// ProviderID returns the value of the "provider_id" field in the mutation.
+func (m *ProfileMutation) ProviderID() (r uuid.UUID, exists bool) {
+	v := m.provider
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProviderID returns the old "provider_id" field's value of the Profile entity.
+// If the Profile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProfileMutation) OldProviderID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProviderID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProviderID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProviderID: %w", err)
+	}
+	return oldValue.ProviderID, nil
+}
+
+// ResetProviderID resets all changes to the "provider_id" field.
+func (m *ProfileMutation) ResetProviderID() {
+	m.provider = nil
 }
 
 // ClearProvider clears the "provider" edge to the Provider entity.
 func (m *ProfileMutation) ClearProvider() {
 	m.clearedprovider = true
+	m.clearedFields[profile.FieldProviderID] = struct{}{}
 }
 
 // ProviderCleared reports if the "provider" edge to the Provider entity was cleared.
 func (m *ProfileMutation) ProviderCleared() bool {
 	return m.clearedprovider
-}
-
-// ProviderID returns the "provider" edge ID in the mutation.
-func (m *ProfileMutation) ProviderID() (id uuid.UUID, exists bool) {
-	if m.provider != nil {
-		return *m.provider, true
-	}
-	return
 }
 
 // ProviderIDs returns the "provider" edge IDs in the mutation.
@@ -2742,7 +2901,7 @@ func (m *ProfileMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ProfileMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, profile.FieldCreatedAt)
 	}
@@ -2767,8 +2926,14 @@ func (m *ProfileMutation) Fields() []string {
 	if m.max_steps != nil {
 		fields = append(fields, profile.FieldMaxSteps)
 	}
+	if m.extra_review_schema != nil {
+		fields = append(fields, profile.FieldExtraReviewSchema)
+	}
 	if m.status != nil {
 		fields = append(fields, profile.FieldStatus)
+	}
+	if m.provider != nil {
+		fields = append(fields, profile.FieldProviderID)
 	}
 	return fields
 }
@@ -2794,8 +2959,12 @@ func (m *ProfileMutation) Field(name string) (ent.Value, bool) {
 		return m.SystemPrompt()
 	case profile.FieldMaxSteps:
 		return m.MaxSteps()
+	case profile.FieldExtraReviewSchema:
+		return m.ExtraReviewSchema()
 	case profile.FieldStatus:
 		return m.Status()
+	case profile.FieldProviderID:
+		return m.ProviderID()
 	}
 	return nil, false
 }
@@ -2821,8 +2990,12 @@ func (m *ProfileMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldSystemPrompt(ctx)
 	case profile.FieldMaxSteps:
 		return m.OldMaxSteps(ctx)
+	case profile.FieldExtraReviewSchema:
+		return m.OldExtraReviewSchema(ctx)
 	case profile.FieldStatus:
 		return m.OldStatus(ctx)
+	case profile.FieldProviderID:
+		return m.OldProviderID(ctx)
 	}
 	return nil, fmt.Errorf("unknown Profile field %s", name)
 }
@@ -2888,12 +3061,26 @@ func (m *ProfileMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetMaxSteps(v)
 		return nil
+	case profile.FieldExtraReviewSchema:
+		v, ok := value.(*ai.OutputSchema)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtraReviewSchema(v)
+		return nil
 	case profile.FieldStatus:
 		v, ok := value.(profile.Status)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetStatus(v)
+		return nil
+	case profile.FieldProviderID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProviderID(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Profile field %s", name)
@@ -2949,6 +3136,9 @@ func (m *ProfileMutation) ClearedFields() []string {
 	if m.FieldCleared(profile.FieldSystemPrompt) {
 		fields = append(fields, profile.FieldSystemPrompt)
 	}
+	if m.FieldCleared(profile.FieldExtraReviewSchema) {
+		fields = append(fields, profile.FieldExtraReviewSchema)
+	}
 	return fields
 }
 
@@ -2971,6 +3161,9 @@ func (m *ProfileMutation) ClearField(name string) error {
 		return nil
 	case profile.FieldSystemPrompt:
 		m.ClearSystemPrompt()
+		return nil
+	case profile.FieldExtraReviewSchema:
+		m.ClearExtraReviewSchema()
 		return nil
 	}
 	return fmt.Errorf("unknown Profile nullable field %s", name)
@@ -3004,8 +3197,14 @@ func (m *ProfileMutation) ResetField(name string) error {
 	case profile.FieldMaxSteps:
 		m.ResetMaxSteps()
 		return nil
+	case profile.FieldExtraReviewSchema:
+		m.ResetExtraReviewSchema()
+		return nil
 	case profile.FieldStatus:
 		m.ResetStatus()
+		return nil
+	case profile.FieldProviderID:
+		m.ResetProviderID()
 		return nil
 	}
 	return fmt.Errorf("unknown Profile field %s", name)
@@ -3886,35 +4085,30 @@ func (m *ProviderMutation) ResetEdge(name string) error {
 // ReportMutation represents an operation that mutates the Report nodes in the graph.
 type ReportMutation struct {
 	config
-	op                 Op
-	typ                string
-	id                 *uuid.UUID
-	created_at         *time.Time
-	updated_at         *time.Time
-	severity           *report.Severity
-	payload            *[]uint8
-	appendpayload      []uint8
-	reviewed_at        *time.Time
-	resolved_at        *time.Time
-	status             *report.Status
-	model              *string
-	effort             *ai.Effort
-	clearedFields      map[string]struct{}
-	mcp_servers        map[uuid.UUID]struct{}
-	removedmcp_servers map[uuid.UUID]struct{}
-	clearedmcp_servers bool
-	category           *uuid.UUID
-	clearedcategory    bool
-	reviews            map[uuid.UUID]struct{}
-	removedreviews     map[uuid.UUID]struct{}
-	clearedreviews     bool
-	provider           *uuid.UUID
-	clearedprovider    bool
-	profile            *uuid.UUID
-	clearedprofile     bool
-	done               bool
-	oldValue           func(context.Context) (*Report, error)
-	predicates         []predicate.Report
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	severity             *report.Severity
+	payload              *[]uint8
+	appendpayload        []uint8
+	reviewed_at          *time.Time
+	resolved_at          *time.Time
+	status               *report.Status
+	clearedFields        map[string]struct{}
+	category             *uuid.UUID
+	clearedcategory      bool
+	reviews              map[uuid.UUID]struct{}
+	removedreviews       map[uuid.UUID]struct{}
+	clearedreviews       bool
+	profile              *uuid.UUID
+	clearedprofile       bool
+	configuration        *uuid.UUID
+	clearedconfiguration bool
+	done                 bool
+	oldValue             func(context.Context) (*Report, error)
+	predicates           []predicate.Report
 }
 
 var _ ent.Mutation = (*ReportMutation)(nil)
@@ -4314,166 +4508,113 @@ func (m *ReportMutation) ResetStatus() {
 	m.status = nil
 }
 
-// SetModel sets the "model" field.
-func (m *ReportMutation) SetModel(s string) {
-	m.model = &s
+// SetCategoryID sets the "category_id" field.
+func (m *ReportMutation) SetCategoryID(u uuid.UUID) {
+	m.category = &u
 }
 
-// Model returns the value of the "model" field in the mutation.
-func (m *ReportMutation) Model() (r string, exists bool) {
-	v := m.model
+// CategoryID returns the value of the "category_id" field in the mutation.
+func (m *ReportMutation) CategoryID() (r uuid.UUID, exists bool) {
+	v := m.category
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldModel returns the old "model" field's value of the Report entity.
+// OldCategoryID returns the old "category_id" field's value of the Report entity.
 // If the Report object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReportMutation) OldModel(ctx context.Context) (v string, err error) {
+func (m *ReportMutation) OldCategoryID(ctx context.Context) (v *uuid.UUID, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldModel is only allowed on UpdateOne operations")
+		return v, errors.New("OldCategoryID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldModel requires an ID field in the mutation")
+		return v, errors.New("OldCategoryID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldModel: %w", err)
+		return v, fmt.Errorf("querying old value for OldCategoryID: %w", err)
 	}
-	return oldValue.Model, nil
+	return oldValue.CategoryID, nil
 }
 
-// ResetModel resets all changes to the "model" field.
-func (m *ReportMutation) ResetModel() {
-	m.model = nil
+// ClearCategoryID clears the value of the "category_id" field.
+func (m *ReportMutation) ClearCategoryID() {
+	m.category = nil
+	m.clearedFields[report.FieldCategoryID] = struct{}{}
 }
 
-// SetEffort sets the "effort" field.
-func (m *ReportMutation) SetEffort(a ai.Effort) {
-	m.effort = &a
-}
-
-// Effort returns the value of the "effort" field in the mutation.
-func (m *ReportMutation) Effort() (r ai.Effort, exists bool) {
-	v := m.effort
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldEffort returns the old "effort" field's value of the Report entity.
-// If the Report object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReportMutation) OldEffort(ctx context.Context) (v *ai.Effort, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldEffort is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldEffort requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldEffort: %w", err)
-	}
-	return oldValue.Effort, nil
-}
-
-// ClearEffort clears the value of the "effort" field.
-func (m *ReportMutation) ClearEffort() {
-	m.effort = nil
-	m.clearedFields[report.FieldEffort] = struct{}{}
-}
-
-// EffortCleared returns if the "effort" field was cleared in this mutation.
-func (m *ReportMutation) EffortCleared() bool {
-	_, ok := m.clearedFields[report.FieldEffort]
+// CategoryIDCleared returns if the "category_id" field was cleared in this mutation.
+func (m *ReportMutation) CategoryIDCleared() bool {
+	_, ok := m.clearedFields[report.FieldCategoryID]
 	return ok
 }
 
-// ResetEffort resets all changes to the "effort" field.
-func (m *ReportMutation) ResetEffort() {
-	m.effort = nil
-	delete(m.clearedFields, report.FieldEffort)
+// ResetCategoryID resets all changes to the "category_id" field.
+func (m *ReportMutation) ResetCategoryID() {
+	m.category = nil
+	delete(m.clearedFields, report.FieldCategoryID)
 }
 
-// AddMcpServerIDs adds the "mcp_servers" edge to the MCPServer entity by ids.
-func (m *ReportMutation) AddMcpServerIDs(ids ...uuid.UUID) {
-	if m.mcp_servers == nil {
-		m.mcp_servers = make(map[uuid.UUID]struct{})
+// SetProfileID sets the "profile_id" field.
+func (m *ReportMutation) SetProfileID(u uuid.UUID) {
+	m.profile = &u
+}
+
+// ProfileID returns the value of the "profile_id" field in the mutation.
+func (m *ReportMutation) ProfileID() (r uuid.UUID, exists bool) {
+	v := m.profile
+	if v == nil {
+		return
 	}
-	for i := range ids {
-		m.mcp_servers[ids[i]] = struct{}{}
+	return *v, true
+}
+
+// OldProfileID returns the old "profile_id" field's value of the Report entity.
+// If the Report object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportMutation) OldProfileID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProfileID is only allowed on UpdateOne operations")
 	}
-}
-
-// ClearMcpServers clears the "mcp_servers" edge to the MCPServer entity.
-func (m *ReportMutation) ClearMcpServers() {
-	m.clearedmcp_servers = true
-}
-
-// McpServersCleared reports if the "mcp_servers" edge to the MCPServer entity was cleared.
-func (m *ReportMutation) McpServersCleared() bool {
-	return m.clearedmcp_servers
-}
-
-// RemoveMcpServerIDs removes the "mcp_servers" edge to the MCPServer entity by IDs.
-func (m *ReportMutation) RemoveMcpServerIDs(ids ...uuid.UUID) {
-	if m.removedmcp_servers == nil {
-		m.removedmcp_servers = make(map[uuid.UUID]struct{})
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProfileID requires an ID field in the mutation")
 	}
-	for i := range ids {
-		delete(m.mcp_servers, ids[i])
-		m.removedmcp_servers[ids[i]] = struct{}{}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProfileID: %w", err)
 	}
+	return oldValue.ProfileID, nil
 }
 
-// RemovedMcpServers returns the removed IDs of the "mcp_servers" edge to the MCPServer entity.
-func (m *ReportMutation) RemovedMcpServersIDs() (ids []uuid.UUID) {
-	for id := range m.removedmcp_servers {
-		ids = append(ids, id)
-	}
-	return
+// ClearProfileID clears the value of the "profile_id" field.
+func (m *ReportMutation) ClearProfileID() {
+	m.profile = nil
+	m.clearedFields[report.FieldProfileID] = struct{}{}
 }
 
-// McpServersIDs returns the "mcp_servers" edge IDs in the mutation.
-func (m *ReportMutation) McpServersIDs() (ids []uuid.UUID) {
-	for id := range m.mcp_servers {
-		ids = append(ids, id)
-	}
-	return
+// ProfileIDCleared returns if the "profile_id" field was cleared in this mutation.
+func (m *ReportMutation) ProfileIDCleared() bool {
+	_, ok := m.clearedFields[report.FieldProfileID]
+	return ok
 }
 
-// ResetMcpServers resets all changes to the "mcp_servers" edge.
-func (m *ReportMutation) ResetMcpServers() {
-	m.mcp_servers = nil
-	m.clearedmcp_servers = false
-	m.removedmcp_servers = nil
-}
-
-// SetCategoryID sets the "category" edge to the ReportCategory entity by id.
-func (m *ReportMutation) SetCategoryID(id uuid.UUID) {
-	m.category = &id
+// ResetProfileID resets all changes to the "profile_id" field.
+func (m *ReportMutation) ResetProfileID() {
+	m.profile = nil
+	delete(m.clearedFields, report.FieldProfileID)
 }
 
 // ClearCategory clears the "category" edge to the ReportCategory entity.
 func (m *ReportMutation) ClearCategory() {
 	m.clearedcategory = true
+	m.clearedFields[report.FieldCategoryID] = struct{}{}
 }
 
 // CategoryCleared reports if the "category" edge to the ReportCategory entity was cleared.
 func (m *ReportMutation) CategoryCleared() bool {
-	return m.clearedcategory
-}
-
-// CategoryID returns the "category" edge ID in the mutation.
-func (m *ReportMutation) CategoryID() (id uuid.UUID, exists bool) {
-	if m.category != nil {
-		return *m.category, true
-	}
-	return
+	return m.CategoryIDCleared() || m.clearedcategory
 }
 
 // CategoryIDs returns the "category" edge IDs in the mutation.
@@ -4546,66 +4687,15 @@ func (m *ReportMutation) ResetReviews() {
 	m.removedreviews = nil
 }
 
-// SetProviderID sets the "provider" edge to the Provider entity by id.
-func (m *ReportMutation) SetProviderID(id uuid.UUID) {
-	m.provider = &id
-}
-
-// ClearProvider clears the "provider" edge to the Provider entity.
-func (m *ReportMutation) ClearProvider() {
-	m.clearedprovider = true
-}
-
-// ProviderCleared reports if the "provider" edge to the Provider entity was cleared.
-func (m *ReportMutation) ProviderCleared() bool {
-	return m.clearedprovider
-}
-
-// ProviderID returns the "provider" edge ID in the mutation.
-func (m *ReportMutation) ProviderID() (id uuid.UUID, exists bool) {
-	if m.provider != nil {
-		return *m.provider, true
-	}
-	return
-}
-
-// ProviderIDs returns the "provider" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// ProviderID instead. It exists only for internal usage by the builders.
-func (m *ReportMutation) ProviderIDs() (ids []uuid.UUID) {
-	if id := m.provider; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetProvider resets all changes to the "provider" edge.
-func (m *ReportMutation) ResetProvider() {
-	m.provider = nil
-	m.clearedprovider = false
-}
-
-// SetProfileID sets the "profile" edge to the Profile entity by id.
-func (m *ReportMutation) SetProfileID(id uuid.UUID) {
-	m.profile = &id
-}
-
 // ClearProfile clears the "profile" edge to the Profile entity.
 func (m *ReportMutation) ClearProfile() {
 	m.clearedprofile = true
+	m.clearedFields[report.FieldProfileID] = struct{}{}
 }
 
 // ProfileCleared reports if the "profile" edge to the Profile entity was cleared.
 func (m *ReportMutation) ProfileCleared() bool {
-	return m.clearedprofile
-}
-
-// ProfileID returns the "profile" edge ID in the mutation.
-func (m *ReportMutation) ProfileID() (id uuid.UUID, exists bool) {
-	if m.profile != nil {
-		return *m.profile, true
-	}
-	return
+	return m.ProfileIDCleared() || m.clearedprofile
 }
 
 // ProfileIDs returns the "profile" edge IDs in the mutation.
@@ -4622,6 +4712,45 @@ func (m *ReportMutation) ProfileIDs() (ids []uuid.UUID) {
 func (m *ReportMutation) ResetProfile() {
 	m.profile = nil
 	m.clearedprofile = false
+}
+
+// SetConfigurationID sets the "configuration" edge to the ReportConfiguration entity by id.
+func (m *ReportMutation) SetConfigurationID(id uuid.UUID) {
+	m.configuration = &id
+}
+
+// ClearConfiguration clears the "configuration" edge to the ReportConfiguration entity.
+func (m *ReportMutation) ClearConfiguration() {
+	m.clearedconfiguration = true
+}
+
+// ConfigurationCleared reports if the "configuration" edge to the ReportConfiguration entity was cleared.
+func (m *ReportMutation) ConfigurationCleared() bool {
+	return m.clearedconfiguration
+}
+
+// ConfigurationID returns the "configuration" edge ID in the mutation.
+func (m *ReportMutation) ConfigurationID() (id uuid.UUID, exists bool) {
+	if m.configuration != nil {
+		return *m.configuration, true
+	}
+	return
+}
+
+// ConfigurationIDs returns the "configuration" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ConfigurationID instead. It exists only for internal usage by the builders.
+func (m *ReportMutation) ConfigurationIDs() (ids []uuid.UUID) {
+	if id := m.configuration; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetConfiguration resets all changes to the "configuration" edge.
+func (m *ReportMutation) ResetConfiguration() {
+	m.configuration = nil
+	m.clearedconfiguration = false
 }
 
 // Where appends a list predicates to the ReportMutation builder.
@@ -4680,11 +4809,11 @@ func (m *ReportMutation) Fields() []string {
 	if m.status != nil {
 		fields = append(fields, report.FieldStatus)
 	}
-	if m.model != nil {
-		fields = append(fields, report.FieldModel)
+	if m.category != nil {
+		fields = append(fields, report.FieldCategoryID)
 	}
-	if m.effort != nil {
-		fields = append(fields, report.FieldEffort)
+	if m.profile != nil {
+		fields = append(fields, report.FieldProfileID)
 	}
 	return fields
 }
@@ -4708,10 +4837,10 @@ func (m *ReportMutation) Field(name string) (ent.Value, bool) {
 		return m.ResolvedAt()
 	case report.FieldStatus:
 		return m.Status()
-	case report.FieldModel:
-		return m.Model()
-	case report.FieldEffort:
-		return m.Effort()
+	case report.FieldCategoryID:
+		return m.CategoryID()
+	case report.FieldProfileID:
+		return m.ProfileID()
 	}
 	return nil, false
 }
@@ -4735,10 +4864,10 @@ func (m *ReportMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldResolvedAt(ctx)
 	case report.FieldStatus:
 		return m.OldStatus(ctx)
-	case report.FieldModel:
-		return m.OldModel(ctx)
-	case report.FieldEffort:
-		return m.OldEffort(ctx)
+	case report.FieldCategoryID:
+		return m.OldCategoryID(ctx)
+	case report.FieldProfileID:
+		return m.OldProfileID(ctx)
 	}
 	return nil, fmt.Errorf("unknown Report field %s", name)
 }
@@ -4797,19 +4926,19 @@ func (m *ReportMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetStatus(v)
 		return nil
-	case report.FieldModel:
-		v, ok := value.(string)
+	case report.FieldCategoryID:
+		v, ok := value.(uuid.UUID)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetModel(v)
+		m.SetCategoryID(v)
 		return nil
-	case report.FieldEffort:
-		v, ok := value.(ai.Effort)
+	case report.FieldProfileID:
+		v, ok := value.(uuid.UUID)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetEffort(v)
+		m.SetProfileID(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Report field %s", name)
@@ -4847,8 +4976,11 @@ func (m *ReportMutation) ClearedFields() []string {
 	if m.FieldCleared(report.FieldResolvedAt) {
 		fields = append(fields, report.FieldResolvedAt)
 	}
-	if m.FieldCleared(report.FieldEffort) {
-		fields = append(fields, report.FieldEffort)
+	if m.FieldCleared(report.FieldCategoryID) {
+		fields = append(fields, report.FieldCategoryID)
+	}
+	if m.FieldCleared(report.FieldProfileID) {
+		fields = append(fields, report.FieldProfileID)
 	}
 	return fields
 }
@@ -4870,8 +5002,11 @@ func (m *ReportMutation) ClearField(name string) error {
 	case report.FieldResolvedAt:
 		m.ClearResolvedAt()
 		return nil
-	case report.FieldEffort:
-		m.ClearEffort()
+	case report.FieldCategoryID:
+		m.ClearCategoryID()
+		return nil
+	case report.FieldProfileID:
+		m.ClearProfileID()
 		return nil
 	}
 	return fmt.Errorf("unknown Report nullable field %s", name)
@@ -4902,11 +5037,11 @@ func (m *ReportMutation) ResetField(name string) error {
 	case report.FieldStatus:
 		m.ResetStatus()
 		return nil
-	case report.FieldModel:
-		m.ResetModel()
+	case report.FieldCategoryID:
+		m.ResetCategoryID()
 		return nil
-	case report.FieldEffort:
-		m.ResetEffort()
+	case report.FieldProfileID:
+		m.ResetProfileID()
 		return nil
 	}
 	return fmt.Errorf("unknown Report field %s", name)
@@ -4914,21 +5049,18 @@ func (m *ReportMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ReportMutation) AddedEdges() []string {
-	edges := make([]string, 0, 5)
-	if m.mcp_servers != nil {
-		edges = append(edges, report.EdgeMcpServers)
-	}
+	edges := make([]string, 0, 4)
 	if m.category != nil {
 		edges = append(edges, report.EdgeCategory)
 	}
 	if m.reviews != nil {
 		edges = append(edges, report.EdgeReviews)
 	}
-	if m.provider != nil {
-		edges = append(edges, report.EdgeProvider)
-	}
 	if m.profile != nil {
 		edges = append(edges, report.EdgeProfile)
+	}
+	if m.configuration != nil {
+		edges = append(edges, report.EdgeConfiguration)
 	}
 	return edges
 }
@@ -4937,12 +5069,6 @@ func (m *ReportMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *ReportMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case report.EdgeMcpServers:
-		ids := make([]ent.Value, 0, len(m.mcp_servers))
-		for id := range m.mcp_servers {
-			ids = append(ids, id)
-		}
-		return ids
 	case report.EdgeCategory:
 		if id := m.category; id != nil {
 			return []ent.Value{*id}
@@ -4953,12 +5079,12 @@ func (m *ReportMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case report.EdgeProvider:
-		if id := m.provider; id != nil {
-			return []ent.Value{*id}
-		}
 	case report.EdgeProfile:
 		if id := m.profile; id != nil {
+			return []ent.Value{*id}
+		}
+	case report.EdgeConfiguration:
+		if id := m.configuration; id != nil {
 			return []ent.Value{*id}
 		}
 	}
@@ -4967,10 +5093,7 @@ func (m *ReportMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ReportMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 5)
-	if m.removedmcp_servers != nil {
-		edges = append(edges, report.EdgeMcpServers)
-	}
+	edges := make([]string, 0, 4)
 	if m.removedreviews != nil {
 		edges = append(edges, report.EdgeReviews)
 	}
@@ -4981,12 +5104,6 @@ func (m *ReportMutation) RemovedEdges() []string {
 // the given name in this mutation.
 func (m *ReportMutation) RemovedIDs(name string) []ent.Value {
 	switch name {
-	case report.EdgeMcpServers:
-		ids := make([]ent.Value, 0, len(m.removedmcp_servers))
-		for id := range m.removedmcp_servers {
-			ids = append(ids, id)
-		}
-		return ids
 	case report.EdgeReviews:
 		ids := make([]ent.Value, 0, len(m.removedreviews))
 		for id := range m.removedreviews {
@@ -4999,21 +5116,18 @@ func (m *ReportMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ReportMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 5)
-	if m.clearedmcp_servers {
-		edges = append(edges, report.EdgeMcpServers)
-	}
+	edges := make([]string, 0, 4)
 	if m.clearedcategory {
 		edges = append(edges, report.EdgeCategory)
 	}
 	if m.clearedreviews {
 		edges = append(edges, report.EdgeReviews)
 	}
-	if m.clearedprovider {
-		edges = append(edges, report.EdgeProvider)
-	}
 	if m.clearedprofile {
 		edges = append(edges, report.EdgeProfile)
+	}
+	if m.clearedconfiguration {
+		edges = append(edges, report.EdgeConfiguration)
 	}
 	return edges
 }
@@ -5022,16 +5136,14 @@ func (m *ReportMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *ReportMutation) EdgeCleared(name string) bool {
 	switch name {
-	case report.EdgeMcpServers:
-		return m.clearedmcp_servers
 	case report.EdgeCategory:
 		return m.clearedcategory
 	case report.EdgeReviews:
 		return m.clearedreviews
-	case report.EdgeProvider:
-		return m.clearedprovider
 	case report.EdgeProfile:
 		return m.clearedprofile
+	case report.EdgeConfiguration:
+		return m.clearedconfiguration
 	}
 	return false
 }
@@ -5043,11 +5155,11 @@ func (m *ReportMutation) ClearEdge(name string) error {
 	case report.EdgeCategory:
 		m.ClearCategory()
 		return nil
-	case report.EdgeProvider:
-		m.ClearProvider()
-		return nil
 	case report.EdgeProfile:
 		m.ClearProfile()
+		return nil
+	case report.EdgeConfiguration:
+		m.ClearConfiguration()
 		return nil
 	}
 	return fmt.Errorf("unknown Report unique edge %s", name)
@@ -5057,20 +5169,17 @@ func (m *ReportMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *ReportMutation) ResetEdge(name string) error {
 	switch name {
-	case report.EdgeMcpServers:
-		m.ResetMcpServers()
-		return nil
 	case report.EdgeCategory:
 		m.ResetCategory()
 		return nil
 	case report.EdgeReviews:
 		m.ResetReviews()
 		return nil
-	case report.EdgeProvider:
-		m.ResetProvider()
-		return nil
 	case report.EdgeProfile:
 		m.ResetProfile()
+		return nil
+	case report.EdgeConfiguration:
+		m.ResetConfiguration()
 		return nil
 	}
 	return fmt.Errorf("unknown Report edge %s", name)
@@ -5685,6 +5794,1051 @@ func (m *ReportCategoryMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ReportCategory edge %s", name)
 }
 
+// ReportConfigurationMutation represents an operation that mutates the ReportConfiguration nodes in the graph.
+type ReportConfigurationMutation struct {
+	config
+	op                  Op
+	typ                 string
+	id                  *uuid.UUID
+	created_at          *time.Time
+	updated_at          *time.Time
+	model               *string
+	effort              *ai.Effort
+	system_prompt       *string
+	max_steps           *int
+	addmax_steps        *int
+	extra_review_schema **ai.OutputSchema
+	clearedFields       map[string]struct{}
+	report              *uuid.UUID
+	clearedreport       bool
+	provider            *uuid.UUID
+	clearedprovider     bool
+	mcp_servers         map[uuid.UUID]struct{}
+	removedmcp_servers  map[uuid.UUID]struct{}
+	clearedmcp_servers  bool
+	done                bool
+	oldValue            func(context.Context) (*ReportConfiguration, error)
+	predicates          []predicate.ReportConfiguration
+}
+
+var _ ent.Mutation = (*ReportConfigurationMutation)(nil)
+
+// reportconfigurationOption allows management of the mutation configuration using functional options.
+type reportconfigurationOption func(*ReportConfigurationMutation)
+
+// newReportConfigurationMutation creates new mutation for the ReportConfiguration entity.
+func newReportConfigurationMutation(c config, op Op, opts ...reportconfigurationOption) *ReportConfigurationMutation {
+	m := &ReportConfigurationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeReportConfiguration,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withReportConfigurationID sets the ID field of the mutation.
+func withReportConfigurationID(id uuid.UUID) reportconfigurationOption {
+	return func(m *ReportConfigurationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ReportConfiguration
+		)
+		m.oldValue = func(ctx context.Context) (*ReportConfiguration, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ReportConfiguration.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withReportConfiguration sets the old ReportConfiguration of the mutation.
+func withReportConfiguration(node *ReportConfiguration) reportconfigurationOption {
+	return func(m *ReportConfigurationMutation) {
+		m.oldValue = func(context.Context) (*ReportConfiguration, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ReportConfigurationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ReportConfigurationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ReportConfiguration entities.
+func (m *ReportConfigurationMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ReportConfigurationMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ReportConfigurationMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ReportConfiguration.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ReportConfigurationMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ReportConfigurationMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ReportConfiguration entity.
+// If the ReportConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportConfigurationMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ReportConfigurationMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ReportConfigurationMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ReportConfigurationMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ReportConfiguration entity.
+// If the ReportConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportConfigurationMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ReportConfigurationMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetReportID sets the "report_id" field.
+func (m *ReportConfigurationMutation) SetReportID(u uuid.UUID) {
+	m.report = &u
+}
+
+// ReportID returns the value of the "report_id" field in the mutation.
+func (m *ReportConfigurationMutation) ReportID() (r uuid.UUID, exists bool) {
+	v := m.report
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReportID returns the old "report_id" field's value of the ReportConfiguration entity.
+// If the ReportConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportConfigurationMutation) OldReportID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReportID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReportID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReportID: %w", err)
+	}
+	return oldValue.ReportID, nil
+}
+
+// ResetReportID resets all changes to the "report_id" field.
+func (m *ReportConfigurationMutation) ResetReportID() {
+	m.report = nil
+}
+
+// SetProviderID sets the "provider_id" field.
+func (m *ReportConfigurationMutation) SetProviderID(u uuid.UUID) {
+	m.provider = &u
+}
+
+// ProviderID returns the value of the "provider_id" field in the mutation.
+func (m *ReportConfigurationMutation) ProviderID() (r uuid.UUID, exists bool) {
+	v := m.provider
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProviderID returns the old "provider_id" field's value of the ReportConfiguration entity.
+// If the ReportConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportConfigurationMutation) OldProviderID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProviderID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProviderID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProviderID: %w", err)
+	}
+	return oldValue.ProviderID, nil
+}
+
+// ResetProviderID resets all changes to the "provider_id" field.
+func (m *ReportConfigurationMutation) ResetProviderID() {
+	m.provider = nil
+}
+
+// SetModel sets the "model" field.
+func (m *ReportConfigurationMutation) SetModel(s string) {
+	m.model = &s
+}
+
+// Model returns the value of the "model" field in the mutation.
+func (m *ReportConfigurationMutation) Model() (r string, exists bool) {
+	v := m.model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModel returns the old "model" field's value of the ReportConfiguration entity.
+// If the ReportConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportConfigurationMutation) OldModel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModel: %w", err)
+	}
+	return oldValue.Model, nil
+}
+
+// ResetModel resets all changes to the "model" field.
+func (m *ReportConfigurationMutation) ResetModel() {
+	m.model = nil
+}
+
+// SetEffort sets the "effort" field.
+func (m *ReportConfigurationMutation) SetEffort(a ai.Effort) {
+	m.effort = &a
+}
+
+// Effort returns the value of the "effort" field in the mutation.
+func (m *ReportConfigurationMutation) Effort() (r ai.Effort, exists bool) {
+	v := m.effort
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEffort returns the old "effort" field's value of the ReportConfiguration entity.
+// If the ReportConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportConfigurationMutation) OldEffort(ctx context.Context) (v *ai.Effort, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEffort is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEffort requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEffort: %w", err)
+	}
+	return oldValue.Effort, nil
+}
+
+// ClearEffort clears the value of the "effort" field.
+func (m *ReportConfigurationMutation) ClearEffort() {
+	m.effort = nil
+	m.clearedFields[reportconfiguration.FieldEffort] = struct{}{}
+}
+
+// EffortCleared returns if the "effort" field was cleared in this mutation.
+func (m *ReportConfigurationMutation) EffortCleared() bool {
+	_, ok := m.clearedFields[reportconfiguration.FieldEffort]
+	return ok
+}
+
+// ResetEffort resets all changes to the "effort" field.
+func (m *ReportConfigurationMutation) ResetEffort() {
+	m.effort = nil
+	delete(m.clearedFields, reportconfiguration.FieldEffort)
+}
+
+// SetSystemPrompt sets the "system_prompt" field.
+func (m *ReportConfigurationMutation) SetSystemPrompt(s string) {
+	m.system_prompt = &s
+}
+
+// SystemPrompt returns the value of the "system_prompt" field in the mutation.
+func (m *ReportConfigurationMutation) SystemPrompt() (r string, exists bool) {
+	v := m.system_prompt
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSystemPrompt returns the old "system_prompt" field's value of the ReportConfiguration entity.
+// If the ReportConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportConfigurationMutation) OldSystemPrompt(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSystemPrompt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSystemPrompt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSystemPrompt: %w", err)
+	}
+	return oldValue.SystemPrompt, nil
+}
+
+// ClearSystemPrompt clears the value of the "system_prompt" field.
+func (m *ReportConfigurationMutation) ClearSystemPrompt() {
+	m.system_prompt = nil
+	m.clearedFields[reportconfiguration.FieldSystemPrompt] = struct{}{}
+}
+
+// SystemPromptCleared returns if the "system_prompt" field was cleared in this mutation.
+func (m *ReportConfigurationMutation) SystemPromptCleared() bool {
+	_, ok := m.clearedFields[reportconfiguration.FieldSystemPrompt]
+	return ok
+}
+
+// ResetSystemPrompt resets all changes to the "system_prompt" field.
+func (m *ReportConfigurationMutation) ResetSystemPrompt() {
+	m.system_prompt = nil
+	delete(m.clearedFields, reportconfiguration.FieldSystemPrompt)
+}
+
+// SetMaxSteps sets the "max_steps" field.
+func (m *ReportConfigurationMutation) SetMaxSteps(i int) {
+	m.max_steps = &i
+	m.addmax_steps = nil
+}
+
+// MaxSteps returns the value of the "max_steps" field in the mutation.
+func (m *ReportConfigurationMutation) MaxSteps() (r int, exists bool) {
+	v := m.max_steps
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMaxSteps returns the old "max_steps" field's value of the ReportConfiguration entity.
+// If the ReportConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportConfigurationMutation) OldMaxSteps(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMaxSteps is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMaxSteps requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMaxSteps: %w", err)
+	}
+	return oldValue.MaxSteps, nil
+}
+
+// AddMaxSteps adds i to the "max_steps" field.
+func (m *ReportConfigurationMutation) AddMaxSteps(i int) {
+	if m.addmax_steps != nil {
+		*m.addmax_steps += i
+	} else {
+		m.addmax_steps = &i
+	}
+}
+
+// AddedMaxSteps returns the value that was added to the "max_steps" field in this mutation.
+func (m *ReportConfigurationMutation) AddedMaxSteps() (r int, exists bool) {
+	v := m.addmax_steps
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetMaxSteps resets all changes to the "max_steps" field.
+func (m *ReportConfigurationMutation) ResetMaxSteps() {
+	m.max_steps = nil
+	m.addmax_steps = nil
+}
+
+// SetExtraReviewSchema sets the "extra_review_schema" field.
+func (m *ReportConfigurationMutation) SetExtraReviewSchema(as *ai.OutputSchema) {
+	m.extra_review_schema = &as
+}
+
+// ExtraReviewSchema returns the value of the "extra_review_schema" field in the mutation.
+func (m *ReportConfigurationMutation) ExtraReviewSchema() (r *ai.OutputSchema, exists bool) {
+	v := m.extra_review_schema
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtraReviewSchema returns the old "extra_review_schema" field's value of the ReportConfiguration entity.
+// If the ReportConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportConfigurationMutation) OldExtraReviewSchema(ctx context.Context) (v *ai.OutputSchema, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtraReviewSchema is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtraReviewSchema requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtraReviewSchema: %w", err)
+	}
+	return oldValue.ExtraReviewSchema, nil
+}
+
+// ClearExtraReviewSchema clears the value of the "extra_review_schema" field.
+func (m *ReportConfigurationMutation) ClearExtraReviewSchema() {
+	m.extra_review_schema = nil
+	m.clearedFields[reportconfiguration.FieldExtraReviewSchema] = struct{}{}
+}
+
+// ExtraReviewSchemaCleared returns if the "extra_review_schema" field was cleared in this mutation.
+func (m *ReportConfigurationMutation) ExtraReviewSchemaCleared() bool {
+	_, ok := m.clearedFields[reportconfiguration.FieldExtraReviewSchema]
+	return ok
+}
+
+// ResetExtraReviewSchema resets all changes to the "extra_review_schema" field.
+func (m *ReportConfigurationMutation) ResetExtraReviewSchema() {
+	m.extra_review_schema = nil
+	delete(m.clearedFields, reportconfiguration.FieldExtraReviewSchema)
+}
+
+// ClearReport clears the "report" edge to the Report entity.
+func (m *ReportConfigurationMutation) ClearReport() {
+	m.clearedreport = true
+	m.clearedFields[reportconfiguration.FieldReportID] = struct{}{}
+}
+
+// ReportCleared reports if the "report" edge to the Report entity was cleared.
+func (m *ReportConfigurationMutation) ReportCleared() bool {
+	return m.clearedreport
+}
+
+// ReportIDs returns the "report" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ReportID instead. It exists only for internal usage by the builders.
+func (m *ReportConfigurationMutation) ReportIDs() (ids []uuid.UUID) {
+	if id := m.report; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetReport resets all changes to the "report" edge.
+func (m *ReportConfigurationMutation) ResetReport() {
+	m.report = nil
+	m.clearedreport = false
+}
+
+// ClearProvider clears the "provider" edge to the Provider entity.
+func (m *ReportConfigurationMutation) ClearProvider() {
+	m.clearedprovider = true
+	m.clearedFields[reportconfiguration.FieldProviderID] = struct{}{}
+}
+
+// ProviderCleared reports if the "provider" edge to the Provider entity was cleared.
+func (m *ReportConfigurationMutation) ProviderCleared() bool {
+	return m.clearedprovider
+}
+
+// ProviderIDs returns the "provider" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProviderID instead. It exists only for internal usage by the builders.
+func (m *ReportConfigurationMutation) ProviderIDs() (ids []uuid.UUID) {
+	if id := m.provider; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProvider resets all changes to the "provider" edge.
+func (m *ReportConfigurationMutation) ResetProvider() {
+	m.provider = nil
+	m.clearedprovider = false
+}
+
+// AddMcpServerIDs adds the "mcp_servers" edge to the MCPServer entity by ids.
+func (m *ReportConfigurationMutation) AddMcpServerIDs(ids ...uuid.UUID) {
+	if m.mcp_servers == nil {
+		m.mcp_servers = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.mcp_servers[ids[i]] = struct{}{}
+	}
+}
+
+// ClearMcpServers clears the "mcp_servers" edge to the MCPServer entity.
+func (m *ReportConfigurationMutation) ClearMcpServers() {
+	m.clearedmcp_servers = true
+}
+
+// McpServersCleared reports if the "mcp_servers" edge to the MCPServer entity was cleared.
+func (m *ReportConfigurationMutation) McpServersCleared() bool {
+	return m.clearedmcp_servers
+}
+
+// RemoveMcpServerIDs removes the "mcp_servers" edge to the MCPServer entity by IDs.
+func (m *ReportConfigurationMutation) RemoveMcpServerIDs(ids ...uuid.UUID) {
+	if m.removedmcp_servers == nil {
+		m.removedmcp_servers = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.mcp_servers, ids[i])
+		m.removedmcp_servers[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedMcpServers returns the removed IDs of the "mcp_servers" edge to the MCPServer entity.
+func (m *ReportConfigurationMutation) RemovedMcpServersIDs() (ids []uuid.UUID) {
+	for id := range m.removedmcp_servers {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// McpServersIDs returns the "mcp_servers" edge IDs in the mutation.
+func (m *ReportConfigurationMutation) McpServersIDs() (ids []uuid.UUID) {
+	for id := range m.mcp_servers {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetMcpServers resets all changes to the "mcp_servers" edge.
+func (m *ReportConfigurationMutation) ResetMcpServers() {
+	m.mcp_servers = nil
+	m.clearedmcp_servers = false
+	m.removedmcp_servers = nil
+}
+
+// Where appends a list predicates to the ReportConfigurationMutation builder.
+func (m *ReportConfigurationMutation) Where(ps ...predicate.ReportConfiguration) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ReportConfigurationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ReportConfigurationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ReportConfiguration, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ReportConfigurationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ReportConfigurationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ReportConfiguration).
+func (m *ReportConfigurationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ReportConfigurationMutation) Fields() []string {
+	fields := make([]string, 0, 9)
+	if m.created_at != nil {
+		fields = append(fields, reportconfiguration.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, reportconfiguration.FieldUpdatedAt)
+	}
+	if m.report != nil {
+		fields = append(fields, reportconfiguration.FieldReportID)
+	}
+	if m.provider != nil {
+		fields = append(fields, reportconfiguration.FieldProviderID)
+	}
+	if m.model != nil {
+		fields = append(fields, reportconfiguration.FieldModel)
+	}
+	if m.effort != nil {
+		fields = append(fields, reportconfiguration.FieldEffort)
+	}
+	if m.system_prompt != nil {
+		fields = append(fields, reportconfiguration.FieldSystemPrompt)
+	}
+	if m.max_steps != nil {
+		fields = append(fields, reportconfiguration.FieldMaxSteps)
+	}
+	if m.extra_review_schema != nil {
+		fields = append(fields, reportconfiguration.FieldExtraReviewSchema)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ReportConfigurationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case reportconfiguration.FieldCreatedAt:
+		return m.CreatedAt()
+	case reportconfiguration.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case reportconfiguration.FieldReportID:
+		return m.ReportID()
+	case reportconfiguration.FieldProviderID:
+		return m.ProviderID()
+	case reportconfiguration.FieldModel:
+		return m.Model()
+	case reportconfiguration.FieldEffort:
+		return m.Effort()
+	case reportconfiguration.FieldSystemPrompt:
+		return m.SystemPrompt()
+	case reportconfiguration.FieldMaxSteps:
+		return m.MaxSteps()
+	case reportconfiguration.FieldExtraReviewSchema:
+		return m.ExtraReviewSchema()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ReportConfigurationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case reportconfiguration.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case reportconfiguration.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case reportconfiguration.FieldReportID:
+		return m.OldReportID(ctx)
+	case reportconfiguration.FieldProviderID:
+		return m.OldProviderID(ctx)
+	case reportconfiguration.FieldModel:
+		return m.OldModel(ctx)
+	case reportconfiguration.FieldEffort:
+		return m.OldEffort(ctx)
+	case reportconfiguration.FieldSystemPrompt:
+		return m.OldSystemPrompt(ctx)
+	case reportconfiguration.FieldMaxSteps:
+		return m.OldMaxSteps(ctx)
+	case reportconfiguration.FieldExtraReviewSchema:
+		return m.OldExtraReviewSchema(ctx)
+	}
+	return nil, fmt.Errorf("unknown ReportConfiguration field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ReportConfigurationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case reportconfiguration.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case reportconfiguration.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case reportconfiguration.FieldReportID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReportID(v)
+		return nil
+	case reportconfiguration.FieldProviderID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProviderID(v)
+		return nil
+	case reportconfiguration.FieldModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModel(v)
+		return nil
+	case reportconfiguration.FieldEffort:
+		v, ok := value.(ai.Effort)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEffort(v)
+		return nil
+	case reportconfiguration.FieldSystemPrompt:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSystemPrompt(v)
+		return nil
+	case reportconfiguration.FieldMaxSteps:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMaxSteps(v)
+		return nil
+	case reportconfiguration.FieldExtraReviewSchema:
+		v, ok := value.(*ai.OutputSchema)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtraReviewSchema(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ReportConfiguration field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ReportConfigurationMutation) AddedFields() []string {
+	var fields []string
+	if m.addmax_steps != nil {
+		fields = append(fields, reportconfiguration.FieldMaxSteps)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ReportConfigurationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case reportconfiguration.FieldMaxSteps:
+		return m.AddedMaxSteps()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ReportConfigurationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case reportconfiguration.FieldMaxSteps:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMaxSteps(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ReportConfiguration numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ReportConfigurationMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(reportconfiguration.FieldEffort) {
+		fields = append(fields, reportconfiguration.FieldEffort)
+	}
+	if m.FieldCleared(reportconfiguration.FieldSystemPrompt) {
+		fields = append(fields, reportconfiguration.FieldSystemPrompt)
+	}
+	if m.FieldCleared(reportconfiguration.FieldExtraReviewSchema) {
+		fields = append(fields, reportconfiguration.FieldExtraReviewSchema)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ReportConfigurationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ReportConfigurationMutation) ClearField(name string) error {
+	switch name {
+	case reportconfiguration.FieldEffort:
+		m.ClearEffort()
+		return nil
+	case reportconfiguration.FieldSystemPrompt:
+		m.ClearSystemPrompt()
+		return nil
+	case reportconfiguration.FieldExtraReviewSchema:
+		m.ClearExtraReviewSchema()
+		return nil
+	}
+	return fmt.Errorf("unknown ReportConfiguration nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ReportConfigurationMutation) ResetField(name string) error {
+	switch name {
+	case reportconfiguration.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case reportconfiguration.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case reportconfiguration.FieldReportID:
+		m.ResetReportID()
+		return nil
+	case reportconfiguration.FieldProviderID:
+		m.ResetProviderID()
+		return nil
+	case reportconfiguration.FieldModel:
+		m.ResetModel()
+		return nil
+	case reportconfiguration.FieldEffort:
+		m.ResetEffort()
+		return nil
+	case reportconfiguration.FieldSystemPrompt:
+		m.ResetSystemPrompt()
+		return nil
+	case reportconfiguration.FieldMaxSteps:
+		m.ResetMaxSteps()
+		return nil
+	case reportconfiguration.FieldExtraReviewSchema:
+		m.ResetExtraReviewSchema()
+		return nil
+	}
+	return fmt.Errorf("unknown ReportConfiguration field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ReportConfigurationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.report != nil {
+		edges = append(edges, reportconfiguration.EdgeReport)
+	}
+	if m.provider != nil {
+		edges = append(edges, reportconfiguration.EdgeProvider)
+	}
+	if m.mcp_servers != nil {
+		edges = append(edges, reportconfiguration.EdgeMcpServers)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ReportConfigurationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case reportconfiguration.EdgeReport:
+		if id := m.report; id != nil {
+			return []ent.Value{*id}
+		}
+	case reportconfiguration.EdgeProvider:
+		if id := m.provider; id != nil {
+			return []ent.Value{*id}
+		}
+	case reportconfiguration.EdgeMcpServers:
+		ids := make([]ent.Value, 0, len(m.mcp_servers))
+		for id := range m.mcp_servers {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ReportConfigurationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.removedmcp_servers != nil {
+		edges = append(edges, reportconfiguration.EdgeMcpServers)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ReportConfigurationMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case reportconfiguration.EdgeMcpServers:
+		ids := make([]ent.Value, 0, len(m.removedmcp_servers))
+		for id := range m.removedmcp_servers {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ReportConfigurationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedreport {
+		edges = append(edges, reportconfiguration.EdgeReport)
+	}
+	if m.clearedprovider {
+		edges = append(edges, reportconfiguration.EdgeProvider)
+	}
+	if m.clearedmcp_servers {
+		edges = append(edges, reportconfiguration.EdgeMcpServers)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ReportConfigurationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case reportconfiguration.EdgeReport:
+		return m.clearedreport
+	case reportconfiguration.EdgeProvider:
+		return m.clearedprovider
+	case reportconfiguration.EdgeMcpServers:
+		return m.clearedmcp_servers
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ReportConfigurationMutation) ClearEdge(name string) error {
+	switch name {
+	case reportconfiguration.EdgeReport:
+		m.ClearReport()
+		return nil
+	case reportconfiguration.EdgeProvider:
+		m.ClearProvider()
+		return nil
+	}
+	return fmt.Errorf("unknown ReportConfiguration unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ReportConfigurationMutation) ResetEdge(name string) error {
+	switch name {
+	case reportconfiguration.EdgeReport:
+		m.ResetReport()
+		return nil
+	case reportconfiguration.EdgeProvider:
+		m.ResetProvider()
+		return nil
+	case reportconfiguration.EdgeMcpServers:
+		m.ResetMcpServers()
+		return nil
+	}
+	return fmt.Errorf("unknown ReportConfiguration edge %s", name)
+}
+
 // ReviewMutation represents an operation that mutates the Review nodes in the graph.
 type ReviewMutation struct {
 	config
@@ -5695,7 +6849,8 @@ type ReviewMutation struct {
 	updated_at     *time.Time
 	report_summary *string
 	review_summary *string
-	status         *review.Status
+	status         *moderation.Verdict
+	extra          *map[string]interface{}
 	clearedFields  map[string]struct{}
 	report         *uuid.UUID
 	clearedreport  bool
@@ -5953,12 +7108,12 @@ func (m *ReviewMutation) ResetReviewSummary() {
 }
 
 // SetStatus sets the "status" field.
-func (m *ReviewMutation) SetStatus(r review.Status) {
-	m.status = &r
+func (m *ReviewMutation) SetStatus(value moderation.Verdict) {
+	m.status = &value
 }
 
 // Status returns the value of the "status" field in the mutation.
-func (m *ReviewMutation) Status() (r review.Status, exists bool) {
+func (m *ReviewMutation) Status() (r moderation.Verdict, exists bool) {
 	v := m.status
 	if v == nil {
 		return
@@ -5969,7 +7124,7 @@ func (m *ReviewMutation) Status() (r review.Status, exists bool) {
 // OldStatus returns the old "status" field's value of the Review entity.
 // If the Review object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReviewMutation) OldStatus(ctx context.Context) (v review.Status, err error) {
+func (m *ReviewMutation) OldStatus(ctx context.Context) (v moderation.Verdict, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
 	}
@@ -5988,27 +7143,100 @@ func (m *ReviewMutation) ResetStatus() {
 	m.status = nil
 }
 
-// SetReportID sets the "report" edge to the Report entity by id.
-func (m *ReviewMutation) SetReportID(id uuid.UUID) {
-	m.report = &id
+// SetReportID sets the "report_id" field.
+func (m *ReviewMutation) SetReportID(u uuid.UUID) {
+	m.report = &u
+}
+
+// ReportID returns the value of the "report_id" field in the mutation.
+func (m *ReviewMutation) ReportID() (r uuid.UUID, exists bool) {
+	v := m.report
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReportID returns the old "report_id" field's value of the Review entity.
+// If the Review object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReviewMutation) OldReportID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReportID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReportID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReportID: %w", err)
+	}
+	return oldValue.ReportID, nil
+}
+
+// ResetReportID resets all changes to the "report_id" field.
+func (m *ReviewMutation) ResetReportID() {
+	m.report = nil
+}
+
+// SetExtra sets the "extra" field.
+func (m *ReviewMutation) SetExtra(value map[string]interface{}) {
+	m.extra = &value
+}
+
+// Extra returns the value of the "extra" field in the mutation.
+func (m *ReviewMutation) Extra() (r map[string]interface{}, exists bool) {
+	v := m.extra
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtra returns the old "extra" field's value of the Review entity.
+// If the Review object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReviewMutation) OldExtra(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtra is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtra requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtra: %w", err)
+	}
+	return oldValue.Extra, nil
+}
+
+// ClearExtra clears the value of the "extra" field.
+func (m *ReviewMutation) ClearExtra() {
+	m.extra = nil
+	m.clearedFields[review.FieldExtra] = struct{}{}
+}
+
+// ExtraCleared returns if the "extra" field was cleared in this mutation.
+func (m *ReviewMutation) ExtraCleared() bool {
+	_, ok := m.clearedFields[review.FieldExtra]
+	return ok
+}
+
+// ResetExtra resets all changes to the "extra" field.
+func (m *ReviewMutation) ResetExtra() {
+	m.extra = nil
+	delete(m.clearedFields, review.FieldExtra)
 }
 
 // ClearReport clears the "report" edge to the Report entity.
 func (m *ReviewMutation) ClearReport() {
 	m.clearedreport = true
+	m.clearedFields[review.FieldReportID] = struct{}{}
 }
 
 // ReportCleared reports if the "report" edge to the Report entity was cleared.
 func (m *ReviewMutation) ReportCleared() bool {
 	return m.clearedreport
-}
-
-// ReportID returns the "report" edge ID in the mutation.
-func (m *ReviewMutation) ReportID() (id uuid.UUID, exists bool) {
-	if m.report != nil {
-		return *m.report, true
-	}
-	return
 }
 
 // ReportIDs returns the "report" edge IDs in the mutation.
@@ -6061,7 +7289,7 @@ func (m *ReviewMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReviewMutation) Fields() []string {
-	fields := make([]string, 0, 5)
+	fields := make([]string, 0, 7)
 	if m.created_at != nil {
 		fields = append(fields, review.FieldCreatedAt)
 	}
@@ -6076,6 +7304,12 @@ func (m *ReviewMutation) Fields() []string {
 	}
 	if m.status != nil {
 		fields = append(fields, review.FieldStatus)
+	}
+	if m.report != nil {
+		fields = append(fields, review.FieldReportID)
+	}
+	if m.extra != nil {
+		fields = append(fields, review.FieldExtra)
 	}
 	return fields
 }
@@ -6095,6 +7329,10 @@ func (m *ReviewMutation) Field(name string) (ent.Value, bool) {
 		return m.ReviewSummary()
 	case review.FieldStatus:
 		return m.Status()
+	case review.FieldReportID:
+		return m.ReportID()
+	case review.FieldExtra:
+		return m.Extra()
 	}
 	return nil, false
 }
@@ -6114,6 +7352,10 @@ func (m *ReviewMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldReviewSummary(ctx)
 	case review.FieldStatus:
 		return m.OldStatus(ctx)
+	case review.FieldReportID:
+		return m.OldReportID(ctx)
+	case review.FieldExtra:
+		return m.OldExtra(ctx)
 	}
 	return nil, fmt.Errorf("unknown Review field %s", name)
 }
@@ -6152,11 +7394,25 @@ func (m *ReviewMutation) SetField(name string, value ent.Value) error {
 		m.SetReviewSummary(v)
 		return nil
 	case review.FieldStatus:
-		v, ok := value.(review.Status)
+		v, ok := value.(moderation.Verdict)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetStatus(v)
+		return nil
+	case review.FieldReportID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReportID(v)
+		return nil
+	case review.FieldExtra:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtra(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Review field %s", name)
@@ -6187,7 +7443,11 @@ func (m *ReviewMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *ReviewMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(review.FieldExtra) {
+		fields = append(fields, review.FieldExtra)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -6200,6 +7460,11 @@ func (m *ReviewMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *ReviewMutation) ClearField(name string) error {
+	switch name {
+	case review.FieldExtra:
+		m.ClearExtra()
+		return nil
+	}
 	return fmt.Errorf("unknown Review nullable field %s", name)
 }
 
@@ -6221,6 +7486,12 @@ func (m *ReviewMutation) ResetField(name string) error {
 		return nil
 	case review.FieldStatus:
 		m.ResetStatus()
+		return nil
+	case review.FieldReportID:
+		m.ResetReportID()
+		return nil
+	case review.FieldExtra:
+		m.ResetExtra()
 		return nil
 	}
 	return fmt.Errorf("unknown Review field %s", name)

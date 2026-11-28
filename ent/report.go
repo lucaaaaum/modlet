@@ -6,10 +6,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"modlet/ent/profile"
-	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
-	"modlet/internal/domain/ai"
+	"modlet/ent/reportconfiguration"
 	"strings"
 	"time"
 
@@ -37,43 +36,29 @@ type Report struct {
 	ResolvedAt *time.Time `json:"resolved_at,omitempty"`
 	// Status holds the value of the "status" field.
 	Status report.Status `json:"status,omitempty"`
-	// Model holds the value of the "model" field.
-	Model string `json:"model,omitempty"`
-	// Effort holds the value of the "effort" field.
-	Effort *ai.Effort `json:"effort,omitempty"`
+	// CategoryID holds the value of the "category_id" field.
+	CategoryID *uuid.UUID `json:"category_id,omitempty"`
+	// ProfileID holds the value of the "profile_id" field.
+	ProfileID *uuid.UUID `json:"profile_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ReportQuery when eager-loading is set.
-	Edges           ReportEdges `json:"edges"`
-	report_category *uuid.UUID
-	report_provider *uuid.UUID
-	report_profile  *uuid.UUID
-	selectValues    sql.SelectValues
+	Edges        ReportEdges `json:"edges"`
+	selectValues sql.SelectValues
 }
 
 // ReportEdges holds the relations/edges for other nodes in the graph.
 type ReportEdges struct {
-	// McpServers holds the value of the mcp_servers edge.
-	McpServers []*MCPServer `json:"mcp_servers,omitempty"`
 	// Category holds the value of the category edge.
 	Category *ReportCategory `json:"category,omitempty"`
 	// Reviews holds the value of the reviews edge.
 	Reviews []*Review `json:"reviews,omitempty"`
-	// Provider holds the value of the provider edge.
-	Provider *Provider `json:"provider,omitempty"`
 	// Profile holds the value of the profile edge.
 	Profile *Profile `json:"profile,omitempty"`
+	// Configuration holds the value of the configuration edge.
+	Configuration *ReportConfiguration `json:"configuration,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [5]bool
-}
-
-// McpServersOrErr returns the McpServers value or an error if the edge
-// was not loaded in eager-loading.
-func (e ReportEdges) McpServersOrErr() ([]*MCPServer, error) {
-	if e.loadedTypes[0] {
-		return e.McpServers, nil
-	}
-	return nil, &NotLoadedError{edge: "mcp_servers"}
+	loadedTypes [4]bool
 }
 
 // CategoryOrErr returns the Category value or an error if the edge
@@ -81,7 +66,7 @@ func (e ReportEdges) McpServersOrErr() ([]*MCPServer, error) {
 func (e ReportEdges) CategoryOrErr() (*ReportCategory, error) {
 	if e.Category != nil {
 		return e.Category, nil
-	} else if e.loadedTypes[1] {
+	} else if e.loadedTypes[0] {
 		return nil, &NotFoundError{label: reportcategory.Label}
 	}
 	return nil, &NotLoadedError{edge: "category"}
@@ -90,21 +75,10 @@ func (e ReportEdges) CategoryOrErr() (*ReportCategory, error) {
 // ReviewsOrErr returns the Reviews value or an error if the edge
 // was not loaded in eager-loading.
 func (e ReportEdges) ReviewsOrErr() ([]*Review, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[1] {
 		return e.Reviews, nil
 	}
 	return nil, &NotLoadedError{edge: "reviews"}
-}
-
-// ProviderOrErr returns the Provider value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e ReportEdges) ProviderOrErr() (*Provider, error) {
-	if e.Provider != nil {
-		return e.Provider, nil
-	} else if e.loadedTypes[3] {
-		return nil, &NotFoundError{label: provider.Label}
-	}
-	return nil, &NotLoadedError{edge: "provider"}
 }
 
 // ProfileOrErr returns the Profile value or an error if the edge
@@ -112,10 +86,21 @@ func (e ReportEdges) ProviderOrErr() (*Provider, error) {
 func (e ReportEdges) ProfileOrErr() (*Profile, error) {
 	if e.Profile != nil {
 		return e.Profile, nil
-	} else if e.loadedTypes[4] {
+	} else if e.loadedTypes[2] {
 		return nil, &NotFoundError{label: profile.Label}
 	}
 	return nil, &NotLoadedError{edge: "profile"}
+}
+
+// ConfigurationOrErr returns the Configuration value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ReportEdges) ConfigurationOrErr() (*ReportConfiguration, error) {
+	if e.Configuration != nil {
+		return e.Configuration, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: reportconfiguration.Label}
+	}
+	return nil, &NotLoadedError{edge: "configuration"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -123,20 +108,16 @@ func (*Report) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case report.FieldCategoryID, report.FieldProfileID:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case report.FieldPayload:
 			values[i] = new([]byte)
-		case report.FieldSeverity, report.FieldStatus, report.FieldModel, report.FieldEffort:
+		case report.FieldSeverity, report.FieldStatus:
 			values[i] = new(sql.NullString)
 		case report.FieldCreatedAt, report.FieldUpdatedAt, report.FieldReviewedAt, report.FieldResolvedAt:
 			values[i] = new(sql.NullTime)
 		case report.FieldID:
 			values[i] = new(uuid.UUID)
-		case report.ForeignKeys[0]: // report_category
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case report.ForeignKeys[1]: // report_provider
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case report.ForeignKeys[2]: // report_profile
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -204,39 +185,19 @@ func (_m *Report) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Status = report.Status(value.String)
 			}
-		case report.FieldModel:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field model", values[i])
-			} else if value.Valid {
-				_m.Model = value.String
-			}
-		case report.FieldEffort:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field effort", values[i])
-			} else if value.Valid {
-				_m.Effort = new(ai.Effort)
-				*_m.Effort = ai.Effort(value.String)
-			}
-		case report.ForeignKeys[0]:
+		case report.FieldCategoryID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field report_category", values[i])
+				return fmt.Errorf("unexpected type %T for field category_id", values[i])
 			} else if value.Valid {
-				_m.report_category = new(uuid.UUID)
-				*_m.report_category = *value.S.(*uuid.UUID)
+				_m.CategoryID = new(uuid.UUID)
+				*_m.CategoryID = *value.S.(*uuid.UUID)
 			}
-		case report.ForeignKeys[1]:
+		case report.FieldProfileID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field report_provider", values[i])
+				return fmt.Errorf("unexpected type %T for field profile_id", values[i])
 			} else if value.Valid {
-				_m.report_provider = new(uuid.UUID)
-				*_m.report_provider = *value.S.(*uuid.UUID)
-			}
-		case report.ForeignKeys[2]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field report_profile", values[i])
-			} else if value.Valid {
-				_m.report_profile = new(uuid.UUID)
-				*_m.report_profile = *value.S.(*uuid.UUID)
+				_m.ProfileID = new(uuid.UUID)
+				*_m.ProfileID = *value.S.(*uuid.UUID)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -251,11 +212,6 @@ func (_m *Report) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryMcpServers queries the "mcp_servers" edge of the Report entity.
-func (_m *Report) QueryMcpServers() *MCPServerQuery {
-	return NewReportClient(_m.config).QueryMcpServers(_m)
-}
-
 // QueryCategory queries the "category" edge of the Report entity.
 func (_m *Report) QueryCategory() *ReportCategoryQuery {
 	return NewReportClient(_m.config).QueryCategory(_m)
@@ -266,14 +222,14 @@ func (_m *Report) QueryReviews() *ReviewQuery {
 	return NewReportClient(_m.config).QueryReviews(_m)
 }
 
-// QueryProvider queries the "provider" edge of the Report entity.
-func (_m *Report) QueryProvider() *ProviderQuery {
-	return NewReportClient(_m.config).QueryProvider(_m)
-}
-
 // QueryProfile queries the "profile" edge of the Report entity.
 func (_m *Report) QueryProfile() *ProfileQuery {
 	return NewReportClient(_m.config).QueryProfile(_m)
+}
+
+// QueryConfiguration queries the "configuration" edge of the Report entity.
+func (_m *Report) QueryConfiguration() *ReportConfigurationQuery {
+	return NewReportClient(_m.config).QueryConfiguration(_m)
 }
 
 // Update returns a builder for updating this Report.
@@ -324,11 +280,13 @@ func (_m *Report) String() string {
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
 	builder.WriteString(", ")
-	builder.WriteString("model=")
-	builder.WriteString(_m.Model)
+	if v := _m.CategoryID; v != nil {
+		builder.WriteString("category_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
-	if v := _m.Effort; v != nil {
-		builder.WriteString("effort=")
+	if v := _m.ProfileID; v != nil {
+		builder.WriteString("profile_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteByte(')')

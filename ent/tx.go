@@ -26,6 +26,8 @@ type Tx struct {
 	Report *ReportClient
 	// ReportCategory is the client for interacting with the ReportCategory builders.
 	ReportCategory *ReportCategoryClient
+	// ReportConfiguration is the client for interacting with the ReportConfiguration builders.
+	ReportConfiguration *ReportConfigurationClient
 	// Review is the client for interacting with the Review builders.
 	Review *ReviewClient
 
@@ -166,6 +168,7 @@ func (tx *Tx) init() {
 	tx.Provider = NewProviderClient(tx.config)
 	tx.Report = NewReportClient(tx.config)
 	tx.ReportCategory = NewReportCategoryClient(tx.config)
+	tx.ReportConfiguration = NewReportConfigurationClient(tx.config)
 	tx.Review = NewReviewClient(tx.config)
 }
 

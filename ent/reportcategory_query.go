@@ -414,7 +414,9 @@ func (_q *ReportCategoryQuery) loadReport(ctx context.Context, query *ReportQuer
 			init(nodes[i])
 		}
 	}
-	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(report.FieldCategoryID)
+	}
 	query.Where(predicate.Report(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(reportcategory.ReportColumn), fks...))
 	}))
@@ -423,13 +425,13 @@ func (_q *ReportCategoryQuery) loadReport(ctx context.Context, query *ReportQuer
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.report_category
+		fk := n.CategoryID
 		if fk == nil {
-			return fmt.Errorf(`foreign-key "report_category" is nil for node %v`, n.ID)
+			return fmt.Errorf(`foreign-key "category_id" is nil for node %v`, n.ID)
 		}
 		node, ok := nodeids[*fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "report_category" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "category_id" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}

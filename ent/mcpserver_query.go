@@ -11,7 +11,7 @@ import (
 	"modlet/ent/mcptool"
 	"modlet/ent/predicate"
 	"modlet/ent/profile"
-	"modlet/ent/report"
+	"modlet/ent/reportconfiguration"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
@@ -23,13 +23,13 @@ import (
 // MCPServerQuery is the builder for querying MCPServer entities.
 type MCPServerQuery struct {
 	config
-	ctx          *QueryContext
-	order        []mcpserver.OrderOption
-	inters       []Interceptor
-	predicates   []predicate.MCPServer
-	withReport   *ReportQuery
-	withProfiles *ProfileQuery
-	withMcpTool  *MCPToolQuery
+	ctx                      *QueryContext
+	order                    []mcpserver.OrderOption
+	inters                   []Interceptor
+	predicates               []predicate.MCPServer
+	withProfiles             *ProfileQuery
+	withReportConfigurations *ReportConfigurationQuery
+	withMcpTool              *MCPToolQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -66,28 +66,6 @@ func (_q *MCPServerQuery) Order(o ...mcpserver.OrderOption) *MCPServerQuery {
 	return _q
 }
 
-// QueryReport chains the current query on the "report" edge.
-func (_q *MCPServerQuery) QueryReport() *ReportQuery {
-	query := (&ReportClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(mcpserver.Table, mcpserver.FieldID, selector),
-			sqlgraph.To(report.Table, report.FieldID),
-			sqlgraph.Edge(sqlgraph.M2M, true, mcpserver.ReportTable, mcpserver.ReportPrimaryKey...),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
 // QueryProfiles chains the current query on the "profiles" edge.
 func (_q *MCPServerQuery) QueryProfiles() *ProfileQuery {
 	query := (&ProfileClient{config: _q.config}).Query()
@@ -103,6 +81,28 @@ func (_q *MCPServerQuery) QueryProfiles() *ProfileQuery {
 			sqlgraph.From(mcpserver.Table, mcpserver.FieldID, selector),
 			sqlgraph.To(profile.Table, profile.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, true, mcpserver.ProfilesTable, mcpserver.ProfilesPrimaryKey...),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryReportConfigurations chains the current query on the "report_configurations" edge.
+func (_q *MCPServerQuery) QueryReportConfigurations() *ReportConfigurationQuery {
+	query := (&ReportConfigurationClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(mcpserver.Table, mcpserver.FieldID, selector),
+			sqlgraph.To(reportconfiguration.Table, reportconfiguration.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, mcpserver.ReportConfigurationsTable, mcpserver.ReportConfigurationsPrimaryKey...),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -319,29 +319,18 @@ func (_q *MCPServerQuery) Clone() *MCPServerQuery {
 		return nil
 	}
 	return &MCPServerQuery{
-		config:       _q.config,
-		ctx:          _q.ctx.Clone(),
-		order:        append([]mcpserver.OrderOption{}, _q.order...),
-		inters:       append([]Interceptor{}, _q.inters...),
-		predicates:   append([]predicate.MCPServer{}, _q.predicates...),
-		withReport:   _q.withReport.Clone(),
-		withProfiles: _q.withProfiles.Clone(),
-		withMcpTool:  _q.withMcpTool.Clone(),
+		config:                   _q.config,
+		ctx:                      _q.ctx.Clone(),
+		order:                    append([]mcpserver.OrderOption{}, _q.order...),
+		inters:                   append([]Interceptor{}, _q.inters...),
+		predicates:               append([]predicate.MCPServer{}, _q.predicates...),
+		withProfiles:             _q.withProfiles.Clone(),
+		withReportConfigurations: _q.withReportConfigurations.Clone(),
+		withMcpTool:              _q.withMcpTool.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
-}
-
-// WithReport tells the query-builder to eager-load the nodes that are connected to
-// the "report" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *MCPServerQuery) WithReport(opts ...func(*ReportQuery)) *MCPServerQuery {
-	query := (&ReportClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withReport = query
-	return _q
 }
 
 // WithProfiles tells the query-builder to eager-load the nodes that are connected to
@@ -352,6 +341,17 @@ func (_q *MCPServerQuery) WithProfiles(opts ...func(*ProfileQuery)) *MCPServerQu
 		opt(query)
 	}
 	_q.withProfiles = query
+	return _q
+}
+
+// WithReportConfigurations tells the query-builder to eager-load the nodes that are connected to
+// the "report_configurations" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *MCPServerQuery) WithReportConfigurations(opts ...func(*ReportConfigurationQuery)) *MCPServerQuery {
+	query := (&ReportConfigurationClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withReportConfigurations = query
 	return _q
 }
 
@@ -445,8 +445,8 @@ func (_q *MCPServerQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*MC
 		nodes       = []*MCPServer{}
 		_spec       = _q.querySpec()
 		loadedTypes = [3]bool{
-			_q.withReport != nil,
 			_q.withProfiles != nil,
+			_q.withReportConfigurations != nil,
 			_q.withMcpTool != nil,
 		}
 	)
@@ -468,17 +468,19 @@ func (_q *MCPServerQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*MC
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withReport; query != nil {
-		if err := _q.loadReport(ctx, query, nodes,
-			func(n *MCPServer) { n.Edges.Report = []*Report{} },
-			func(n *MCPServer, e *Report) { n.Edges.Report = append(n.Edges.Report, e) }); err != nil {
-			return nil, err
-		}
-	}
 	if query := _q.withProfiles; query != nil {
 		if err := _q.loadProfiles(ctx, query, nodes,
 			func(n *MCPServer) { n.Edges.Profiles = []*Profile{} },
 			func(n *MCPServer, e *Profile) { n.Edges.Profiles = append(n.Edges.Profiles, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withReportConfigurations; query != nil {
+		if err := _q.loadReportConfigurations(ctx, query, nodes,
+			func(n *MCPServer) { n.Edges.ReportConfigurations = []*ReportConfiguration{} },
+			func(n *MCPServer, e *ReportConfiguration) {
+				n.Edges.ReportConfigurations = append(n.Edges.ReportConfigurations, e)
+			}); err != nil {
 			return nil, err
 		}
 	}
@@ -492,67 +494,6 @@ func (_q *MCPServerQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*MC
 	return nodes, nil
 }
 
-func (_q *MCPServerQuery) loadReport(ctx context.Context, query *ReportQuery, nodes []*MCPServer, init func(*MCPServer), assign func(*MCPServer, *Report)) error {
-	edgeIDs := make([]driver.Value, len(nodes))
-	byID := make(map[uuid.UUID]*MCPServer)
-	nids := make(map[uuid.UUID]map[*MCPServer]struct{})
-	for i, node := range nodes {
-		edgeIDs[i] = node.ID
-		byID[node.ID] = node
-		if init != nil {
-			init(node)
-		}
-	}
-	query.Where(func(s *sql.Selector) {
-		joinT := sql.Table(mcpserver.ReportTable)
-		s.Join(joinT).On(s.C(report.FieldID), joinT.C(mcpserver.ReportPrimaryKey[0]))
-		s.Where(sql.InValues(joinT.C(mcpserver.ReportPrimaryKey[1]), edgeIDs...))
-		columns := s.SelectedColumns()
-		s.Select(joinT.C(mcpserver.ReportPrimaryKey[1]))
-		s.AppendSelect(columns...)
-		s.SetDistinct(false)
-	})
-	if err := query.prepareQuery(ctx); err != nil {
-		return err
-	}
-	qr := QuerierFunc(func(ctx context.Context, q Query) (Value, error) {
-		return query.sqlAll(ctx, func(_ context.Context, spec *sqlgraph.QuerySpec) {
-			assign := spec.Assign
-			values := spec.ScanValues
-			spec.ScanValues = func(columns []string) ([]any, error) {
-				values, err := values(columns[1:])
-				if err != nil {
-					return nil, err
-				}
-				return append([]any{new(uuid.UUID)}, values...), nil
-			}
-			spec.Assign = func(columns []string, values []any) error {
-				outValue := *values[0].(*uuid.UUID)
-				inValue := *values[1].(*uuid.UUID)
-				if nids[inValue] == nil {
-					nids[inValue] = map[*MCPServer]struct{}{byID[outValue]: {}}
-					return assign(columns[1:], values[1:])
-				}
-				nids[inValue][byID[outValue]] = struct{}{}
-				return nil
-			}
-		})
-	})
-	neighbors, err := withInterceptors[[]*Report](ctx, query, qr, query.inters)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		nodes, ok := nids[n.ID]
-		if !ok {
-			return fmt.Errorf(`unexpected "report" node returned %v`, n.ID)
-		}
-		for kn := range nodes {
-			assign(kn, n)
-		}
-	}
-	return nil
-}
 func (_q *MCPServerQuery) loadProfiles(ctx context.Context, query *ProfileQuery, nodes []*MCPServer, init func(*MCPServer), assign func(*MCPServer, *Profile)) error {
 	edgeIDs := make([]driver.Value, len(nodes))
 	byID := make(map[uuid.UUID]*MCPServer)
@@ -614,6 +555,67 @@ func (_q *MCPServerQuery) loadProfiles(ctx context.Context, query *ProfileQuery,
 	}
 	return nil
 }
+func (_q *MCPServerQuery) loadReportConfigurations(ctx context.Context, query *ReportConfigurationQuery, nodes []*MCPServer, init func(*MCPServer), assign func(*MCPServer, *ReportConfiguration)) error {
+	edgeIDs := make([]driver.Value, len(nodes))
+	byID := make(map[uuid.UUID]*MCPServer)
+	nids := make(map[uuid.UUID]map[*MCPServer]struct{})
+	for i, node := range nodes {
+		edgeIDs[i] = node.ID
+		byID[node.ID] = node
+		if init != nil {
+			init(node)
+		}
+	}
+	query.Where(func(s *sql.Selector) {
+		joinT := sql.Table(mcpserver.ReportConfigurationsTable)
+		s.Join(joinT).On(s.C(reportconfiguration.FieldID), joinT.C(mcpserver.ReportConfigurationsPrimaryKey[0]))
+		s.Where(sql.InValues(joinT.C(mcpserver.ReportConfigurationsPrimaryKey[1]), edgeIDs...))
+		columns := s.SelectedColumns()
+		s.Select(joinT.C(mcpserver.ReportConfigurationsPrimaryKey[1]))
+		s.AppendSelect(columns...)
+		s.SetDistinct(false)
+	})
+	if err := query.prepareQuery(ctx); err != nil {
+		return err
+	}
+	qr := QuerierFunc(func(ctx context.Context, q Query) (Value, error) {
+		return query.sqlAll(ctx, func(_ context.Context, spec *sqlgraph.QuerySpec) {
+			assign := spec.Assign
+			values := spec.ScanValues
+			spec.ScanValues = func(columns []string) ([]any, error) {
+				values, err := values(columns[1:])
+				if err != nil {
+					return nil, err
+				}
+				return append([]any{new(uuid.UUID)}, values...), nil
+			}
+			spec.Assign = func(columns []string, values []any) error {
+				outValue := *values[0].(*uuid.UUID)
+				inValue := *values[1].(*uuid.UUID)
+				if nids[inValue] == nil {
+					nids[inValue] = map[*MCPServer]struct{}{byID[outValue]: {}}
+					return assign(columns[1:], values[1:])
+				}
+				nids[inValue][byID[outValue]] = struct{}{}
+				return nil
+			}
+		})
+	})
+	neighbors, err := withInterceptors[[]*ReportConfiguration](ctx, query, qr, query.inters)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected "report_configurations" node returned %v`, n.ID)
+		}
+		for kn := range nodes {
+			assign(kn, n)
+		}
+	}
+	return nil
+}
 func (_q *MCPServerQuery) loadMcpTool(ctx context.Context, query *MCPToolQuery, nodes []*MCPServer, init func(*MCPServer), assign func(*MCPServer, *MCPTool)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*MCPServer)
@@ -624,7 +626,9 @@ func (_q *MCPServerQuery) loadMcpTool(ctx context.Context, query *MCPToolQuery, 
 			init(nodes[i])
 		}
 	}
-	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(mcptool.FieldMcpServerID)
+	}
 	query.Where(predicate.MCPTool(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(mcpserver.McpToolColumn), fks...))
 	}))
@@ -633,13 +637,10 @@ func (_q *MCPServerQuery) loadMcpTool(ctx context.Context, query *MCPToolQuery, 
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.mcp_tool_mcp_server
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "mcp_tool_mcp_server" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
+		fk := n.McpServerID
+		node, ok := nodeids[fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "mcp_tool_mcp_server" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "mcp_server_id" returned %v for node %v`, fk, n.ID)
 		}
 		assign(node, n)
 	}

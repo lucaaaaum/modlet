@@ -3,9 +3,11 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"modlet/ent/report"
 	"modlet/ent/review"
+	"modlet/internal/domain/moderation"
 	"strings"
 	"time"
 
@@ -28,12 +30,15 @@ type Review struct {
 	// ReviewSummary holds the value of the "review_summary" field.
 	ReviewSummary string `json:"review_summary,omitempty"`
 	// Status holds the value of the "status" field.
-	Status review.Status `json:"status,omitempty"`
+	Status moderation.Verdict `json:"status,omitempty"`
+	// ReportID holds the value of the "report_id" field.
+	ReportID uuid.UUID `json:"report_id,omitempty"`
+	// Extra holds the value of the "extra" field.
+	Extra map[string]interface{} `json:"extra,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ReviewQuery when eager-loading is set.
-	Edges          ReviewEdges `json:"edges"`
-	report_reviews *uuid.UUID
-	selectValues   sql.SelectValues
+	Edges        ReviewEdges `json:"edges"`
+	selectValues sql.SelectValues
 }
 
 // ReviewEdges holds the relations/edges for other nodes in the graph.
@@ -61,14 +66,14 @@ func (*Review) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case review.FieldExtra:
+			values[i] = new([]byte)
 		case review.FieldReportSummary, review.FieldReviewSummary, review.FieldStatus:
 			values[i] = new(sql.NullString)
 		case review.FieldCreatedAt, review.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
-		case review.FieldID:
+		case review.FieldID, review.FieldReportID:
 			values[i] = new(uuid.UUID)
-		case review.ForeignKeys[0]: // report_reviews
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -118,14 +123,21 @@ func (_m *Review) assignValues(columns []string, values []any) error {
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
-				_m.Status = review.Status(value.String)
+				_m.Status = moderation.Verdict(value.String)
 			}
-		case review.ForeignKeys[0]:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field report_reviews", values[i])
-			} else if value.Valid {
-				_m.report_reviews = new(uuid.UUID)
-				*_m.report_reviews = *value.S.(*uuid.UUID)
+		case review.FieldReportID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field report_id", values[i])
+			} else if value != nil {
+				_m.ReportID = *value
+			}
+		case review.FieldExtra:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field extra", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Extra); err != nil {
+					return fmt.Errorf("unmarshal field extra: %w", err)
+				}
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -182,6 +194,12 @@ func (_m *Review) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	builder.WriteString("report_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ReportID))
+	builder.WriteString(", ")
+	builder.WriteString("extra=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Extra))
 	builder.WriteByte(')')
 	return builder.String()
 }
