@@ -37,8 +37,9 @@
 
 ### Lifecycle
 
-- [ ] Endpoints to resolve and cancel a report.
+- [ ] Endpoint to cancel a report.
 - [ ] `GET /reports` with filters.
+- [ ] Deleting reports: specific ones, a range of Ids (UUIDv7, so ordered by creation), or every report older than a date, to keep only the last 30 or 7 days, or to delete all of last year.
 
 ### Notifications
 
@@ -79,7 +80,7 @@
 Mechanics from earlier ideas that nothing uses or changes. Decide whether each one stays (and gets used) or goes:
 
 - [ ] Remove `severity` and `ReportCategory` from reports: each platform asks for its own severity and categories through an extra review schema.
-- [ ] The `resolved` and `canceled` statuses and `resolved_at`, which no flow reaches (see *Lifecycle*).
+- [ ] Remove the `resolved` status and `resolved_at`: modlet only moderates, and what a platform does with the verdict is its own business.
 - [ ] `MCPTool` and `MCPToolCall`, which nothing writes (see *Auditing*).
 - [ ] Reports with one or more `Review`s, when idempotency always leaves exactly one and nothing reprocesses a report.
 - [ ] The `openai` provider seeded from `OPENAI_API_KEY`, a special case for a single provider.
