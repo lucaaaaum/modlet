@@ -254,7 +254,7 @@ func newTestClient(t *testing.T) *ent.Client {
 		t.Fatalf("connecting to the test server: %v", err)
 	}
 	defer server.Close()
-	name := strings.ToLower(strings.ReplaceAll(t.Name(), "/", "_"))
+	name := testDatabaseName(t)
 	if _, err := server.Exec("CREATE DATABASE " + name); err != nil {
 		t.Fatalf("creating the test database: %v", err)
 	}
@@ -268,6 +268,10 @@ func newTestClient(t *testing.T) *ent.Client {
 		t.Fatalf("migrating the test database: %v", err)
 	}
 	return ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
+}
+
+func testDatabaseName(t *testing.T) string {
+	return strings.ToLower(strings.ReplaceAll(t.Name(), "/", "_"))
 }
 
 func postgresURL(database string) string {

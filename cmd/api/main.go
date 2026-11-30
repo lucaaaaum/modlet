@@ -93,6 +93,9 @@ func buildRiverClient(unitOfWorkManager *uow.Manager, cfg config.Config) *river.
 	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager, fantasymoderator.NewFantasyModerator())); err != nil {
 		log.Fatal("failed to add moderation worker", "error", err)
 	}
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationSweepWorker(unitOfWorkManager)); err != nil {
+		log.Fatal("failed to add moderation sweep worker", "error", err)
+	}
 
 	dbPool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
 	if err != nil {
@@ -114,6 +117,12 @@ func buildRiverClient(unitOfWorkManager *uow.Manager, cfg config.Config) *river.
 	riverClient, err := river.NewClient(riverpgxv5.New(dbPool), &river.Config{
 		Queues: map[string]river.QueueConfig{
 			river.QueueDefault: {MaxWorkers: 10},
+			workers.SweepQueue: {MaxWorkers: 1},
+		},
+		PeriodicJobs: []*river.PeriodicJob{
+			river.NewPeriodicJob(river.PeriodicInterval(time.Minute), func() (river.JobArgs, *river.InsertOpts) {
+				return workers.ModerationSweepArgs{}, nil
+			}, &river.PeriodicJobOpts{RunOnStart: true}),
 		},
 		Workers:    riverWorkers,
 		JobTimeout: 10 * time.Minute,

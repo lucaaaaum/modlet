@@ -14,7 +14,9 @@
 
 - [ ] Verdict summaries within the 500 characters a `Review` accepts, so a longer answer doesn't fail the job and pay for the LLM call again on every retry.
 - [x] Permanent errors (inactive provider, rejected API key, unknown model) end the job instead of being retried.
-- [ ] `failed` status for reports whose job ran out of retries, so they don't stay `pending` forever.
+- [x] `failed` status for reports whose job ran out of retries, so they don't stay `pending` forever.
+- [ ] Sweep interval read from the configuration, instead of the fixed minute of the periodic job that fails reports whose moderation River gave up on.
+- [ ] Indexes for the sweep query: `reports.status` and the `report_id` in the moderation jobs' args.
 - [ ] Way to reprocess a failed report.
 - [ ] Enqueue the moderation job in the same transaction as its report, so a crash between the commit and the enqueue can't lose it.
 
