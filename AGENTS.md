@@ -126,4 +126,4 @@ Every HTTP operation and every worker step runs in exactly one database transact
 2. `ModerationWorker.Work` picks up the job, loads the report's configuration and its provider, builds the `FantasyModerator`, and calls `Moderate` with the configuration and the raw JSON payload.
 3. The moderator runs the agent (with MCP tools attached), then extracts a structured verdict and returns it.
 4. The worker persists a `Review` and flips the `Report` to `reviewed`.
-5. `GET /reports/:id` and `GET /reviews`/`GET /reviews/:id` (reports with their `category` and their `configuration`, with its provider and MCP servers, eager-loaded) expose the results.
+5. `GET /reports/:id` and `GET /reviews`/`GET /reviews/:id` (reports with their `category`, their `failures` oldest first and their `configuration`, with its provider and MCP servers, eager-loaded) expose the results.

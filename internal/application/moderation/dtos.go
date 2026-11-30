@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"modlet/ent"
 	"modlet/ent/report"
+	"modlet/ent/reportfailure"
 	appai "modlet/internal/application/ai"
 	"modlet/internal/domain/ai"
 	domainmoderation "modlet/internal/domain/moderation"
@@ -23,6 +24,7 @@ type ReportDto struct {
 	ResolvedAt    *time.Time              `json:"resolved_at,omitempty" doc:"When the report was resolved (RFC 3339, UTC)"`
 	Status        report.Status           `json:"status" enum:"pending,reviewed,resolved,canceled,failed" doc:"Where the report is in its lifecycle; failed when moderation gave up on it"`
 	Configuration *ReportConfigurationDto `json:"configuration,omitempty" doc:"Setup the report is moderated with: the profile's, with the overrides given at registration applied"`
+	Failures      []ReportFailureDto      `json:"failures" doc:"Why moderation attempts failed, oldest first, kept as history even once the report is reviewed"`
 }
 
 func FromEntity(r *ent.Report) *ReportDto {
@@ -47,6 +49,10 @@ func FromEntity(r *ent.Report) *ReportDto {
 
 	if r.Edges.Configuration != nil {
 		dto.Configuration = FromConfigurationEntity(r.Edges.Configuration)
+	}
+	dto.Failures = make([]ReportFailureDto, len(r.Edges.Failures))
+	for i, failure := range r.Edges.Failures {
+		dto.Failures[i] = FromFailureEntity(failure)
 	}
 
 	return dto
@@ -77,6 +83,16 @@ func FromConfigurationEntity(c *ent.ReportConfiguration) *ReportConfigurationDto
 		dto.McpServers[i] = mcpServer.ID
 	}
 	return dto
+}
+
+type ReportFailureDto struct {
+	Kind        reportfailure.Kind `json:"kind" enum:"attempt,final" doc:"attempt when one try failed and moderation goes on; final when moderation gave up and the report failed"`
+	Description string             `json:"description" doc:"What went wrong, cut to 2000 bytes"`
+	CreatedAt   time.Time          `json:"created_at" doc:"When the failure happened (RFC 3339, UTC)"`
+}
+
+func FromFailureEntity(f *ent.ReportFailure) ReportFailureDto {
+	return ReportFailureDto{Kind: f.Kind, Description: f.Description, CreatedAt: f.CreatedAt}
 }
 
 type ReviewDto struct {

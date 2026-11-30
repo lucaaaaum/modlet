@@ -9,6 +9,7 @@ import (
 	"modlet/ent/profile"
 	"modlet/ent/provider"
 	"modlet/ent/report"
+	"modlet/ent/reportfailure"
 	appai "modlet/internal/application/ai"
 	"modlet/internal/application/moderation"
 	"modlet/internal/application/uow"
@@ -250,6 +251,9 @@ func queryReport(client *ent.Client, id uuid.UUID) *ent.ReportQuery {
 		WithCategory().
 		WithConfiguration(func(query *ent.ReportConfigurationQuery) {
 			query.WithProvider().WithMcpServers()
+		}).
+		WithFailures(func(query *ent.ReportFailureQuery) {
+			query.Order(ent.Asc(reportfailure.FieldCreatedAt, reportfailure.FieldID))
 		})
 }
 
