@@ -26,8 +26,6 @@ const (
 	FieldPayload = "payload"
 	// FieldReviewedAt holds the string denoting the reviewed_at field in the database.
 	FieldReviewedAt = "reviewed_at"
-	// FieldResolvedAt holds the string denoting the resolved_at field in the database.
-	FieldResolvedAt = "resolved_at"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// FieldCategoryID holds the string denoting the category_id field in the database.
@@ -91,7 +89,6 @@ var Columns = []string{
 	FieldSeverity,
 	FieldPayload,
 	FieldReviewedAt,
-	FieldResolvedAt,
 	FieldStatus,
 	FieldCategoryID,
 	FieldProfileID,
@@ -158,7 +155,6 @@ const DefaultStatus = StatusPending
 const (
 	StatusPending  Status = "pending"
 	StatusReviewed Status = "reviewed"
-	StatusResolved Status = "resolved"
 	StatusCanceled Status = "canceled"
 	StatusFailed   Status = "failed"
 )
@@ -170,7 +166,7 @@ func (s Status) String() string {
 // StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
 func StatusValidator(s Status) error {
 	switch s {
-	case StatusPending, StatusReviewed, StatusResolved, StatusCanceled, StatusFailed:
+	case StatusPending, StatusReviewed, StatusCanceled, StatusFailed:
 		return nil
 	default:
 		return fmt.Errorf("report: invalid enum value for status field: %q", s)
@@ -203,11 +199,6 @@ func BySeverity(opts ...sql.OrderTermOption) OrderOption {
 // ByReviewedAt orders the results by the reviewed_at field.
 func ByReviewedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldReviewedAt, opts...).ToFunc()
-}
-
-// ByResolvedAt orders the results by the resolved_at field.
-func ByResolvedAt(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldResolvedAt, opts...).ToFunc()
 }
 
 // ByStatus orders the results by the status field.

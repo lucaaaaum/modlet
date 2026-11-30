@@ -88,20 +88,6 @@ func (_c *ReportCreate) SetNillableReviewedAt(v *time.Time) *ReportCreate {
 	return _c
 }
 
-// SetResolvedAt sets the "resolved_at" field.
-func (_c *ReportCreate) SetResolvedAt(v time.Time) *ReportCreate {
-	_c.mutation.SetResolvedAt(v)
-	return _c
-}
-
-// SetNillableResolvedAt sets the "resolved_at" field if the given value is not nil.
-func (_c *ReportCreate) SetNillableResolvedAt(v *time.Time) *ReportCreate {
-	if v != nil {
-		_c.SetResolvedAt(*v)
-	}
-	return _c
-}
-
 // SetStatus sets the "status" field.
 func (_c *ReportCreate) SetStatus(v report.Status) *ReportCreate {
 	_c.mutation.SetStatus(v)
@@ -359,10 +345,6 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ReviewedAt(); ok {
 		_spec.SetField(report.FieldReviewedAt, field.TypeTime, value)
 		_node.ReviewedAt = &value
-	}
-	if value, ok := _c.mutation.ResolvedAt(); ok {
-		_spec.SetField(report.FieldResolvedAt, field.TypeTime, value)
-		_node.ResolvedAt = &value
 	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
