@@ -4096,7 +4096,6 @@ type ReportMutation struct {
 	payload              *[]uint8
 	appendpayload        []uint8
 	reviewed_at          *time.Time
-	resolved_at          *time.Time
 	status               *report.Status
 	clearedFields        map[string]struct{}
 	category             *uuid.UUID
@@ -4426,55 +4425,6 @@ func (m *ReportMutation) ReviewedAtCleared() bool {
 func (m *ReportMutation) ResetReviewedAt() {
 	m.reviewed_at = nil
 	delete(m.clearedFields, report.FieldReviewedAt)
-}
-
-// SetResolvedAt sets the "resolved_at" field.
-func (m *ReportMutation) SetResolvedAt(t time.Time) {
-	m.resolved_at = &t
-}
-
-// ResolvedAt returns the value of the "resolved_at" field in the mutation.
-func (m *ReportMutation) ResolvedAt() (r time.Time, exists bool) {
-	v := m.resolved_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldResolvedAt returns the old "resolved_at" field's value of the Report entity.
-// If the Report object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReportMutation) OldResolvedAt(ctx context.Context) (v *time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldResolvedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldResolvedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldResolvedAt: %w", err)
-	}
-	return oldValue.ResolvedAt, nil
-}
-
-// ClearResolvedAt clears the value of the "resolved_at" field.
-func (m *ReportMutation) ClearResolvedAt() {
-	m.resolved_at = nil
-	m.clearedFields[report.FieldResolvedAt] = struct{}{}
-}
-
-// ResolvedAtCleared returns if the "resolved_at" field was cleared in this mutation.
-func (m *ReportMutation) ResolvedAtCleared() bool {
-	_, ok := m.clearedFields[report.FieldResolvedAt]
-	return ok
-}
-
-// ResetResolvedAt resets all changes to the "resolved_at" field.
-func (m *ReportMutation) ResetResolvedAt() {
-	m.resolved_at = nil
-	delete(m.clearedFields, report.FieldResolvedAt)
 }
 
 // SetStatus sets the "status" field.
@@ -4846,7 +4796,7 @@ func (m *ReportMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReportMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, report.FieldCreatedAt)
 	}
@@ -4861,9 +4811,6 @@ func (m *ReportMutation) Fields() []string {
 	}
 	if m.reviewed_at != nil {
 		fields = append(fields, report.FieldReviewedAt)
-	}
-	if m.resolved_at != nil {
-		fields = append(fields, report.FieldResolvedAt)
 	}
 	if m.status != nil {
 		fields = append(fields, report.FieldStatus)
@@ -4892,8 +4839,6 @@ func (m *ReportMutation) Field(name string) (ent.Value, bool) {
 		return m.Payload()
 	case report.FieldReviewedAt:
 		return m.ReviewedAt()
-	case report.FieldResolvedAt:
-		return m.ResolvedAt()
 	case report.FieldStatus:
 		return m.Status()
 	case report.FieldCategoryID:
@@ -4919,8 +4864,6 @@ func (m *ReportMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldPayload(ctx)
 	case report.FieldReviewedAt:
 		return m.OldReviewedAt(ctx)
-	case report.FieldResolvedAt:
-		return m.OldResolvedAt(ctx)
 	case report.FieldStatus:
 		return m.OldStatus(ctx)
 	case report.FieldCategoryID:
@@ -4970,13 +4913,6 @@ func (m *ReportMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetReviewedAt(v)
-		return nil
-	case report.FieldResolvedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetResolvedAt(v)
 		return nil
 	case report.FieldStatus:
 		v, ok := value.(report.Status)
@@ -5032,9 +4968,6 @@ func (m *ReportMutation) ClearedFields() []string {
 	if m.FieldCleared(report.FieldReviewedAt) {
 		fields = append(fields, report.FieldReviewedAt)
 	}
-	if m.FieldCleared(report.FieldResolvedAt) {
-		fields = append(fields, report.FieldResolvedAt)
-	}
 	if m.FieldCleared(report.FieldCategoryID) {
 		fields = append(fields, report.FieldCategoryID)
 	}
@@ -5057,9 +4990,6 @@ func (m *ReportMutation) ClearField(name string) error {
 	switch name {
 	case report.FieldReviewedAt:
 		m.ClearReviewedAt()
-		return nil
-	case report.FieldResolvedAt:
-		m.ClearResolvedAt()
 		return nil
 	case report.FieldCategoryID:
 		m.ClearCategoryID()
@@ -5089,9 +5019,6 @@ func (m *ReportMutation) ResetField(name string) error {
 		return nil
 	case report.FieldReviewedAt:
 		m.ResetReviewedAt()
-		return nil
-	case report.FieldResolvedAt:
-		m.ResetResolvedAt()
 		return nil
 	case report.FieldStatus:
 		m.ResetStatus()

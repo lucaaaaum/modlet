@@ -131,8 +131,7 @@ var (
 		{Name: "severity", Type: field.TypeEnum, Enums: []string{"low", "medium", "high", "extreme"}, Default: "medium"},
 		{Name: "payload", Type: field.TypeJSON},
 		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
-		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
-		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "resolved", "canceled", "failed"}, Default: "pending"},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "canceled", "failed"}, Default: "pending"},
 		{Name: "category_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "profile_id", Type: field.TypeUUID, Nullable: true},
 	}
@@ -144,13 +143,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "reports_report_categories_category",
-				Columns:    []*schema.Column{ReportsColumns[8]},
+				Columns:    []*schema.Column{ReportsColumns[7]},
 				RefColumns: []*schema.Column{ReportCategoriesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "reports_profiles_profile",
-				Columns:    []*schema.Column{ReportsColumns[9]},
+				Columns:    []*schema.Column{ReportsColumns[8]},
 				RefColumns: []*schema.Column{ProfilesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},

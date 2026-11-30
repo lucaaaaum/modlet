@@ -32,8 +32,6 @@ type Report struct {
 	Payload []uint8 `json:"payload,omitempty"`
 	// ReviewedAt holds the value of the "reviewed_at" field.
 	ReviewedAt *time.Time `json:"reviewed_at,omitempty"`
-	// ResolvedAt holds the value of the "resolved_at" field.
-	ResolvedAt *time.Time `json:"resolved_at,omitempty"`
 	// Status holds the value of the "status" field.
 	Status report.Status `json:"status,omitempty"`
 	// CategoryID holds the value of the "category_id" field.
@@ -125,7 +123,7 @@ func (*Report) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case report.FieldSeverity, report.FieldStatus:
 			values[i] = new(sql.NullString)
-		case report.FieldCreatedAt, report.FieldUpdatedAt, report.FieldReviewedAt, report.FieldResolvedAt:
+		case report.FieldCreatedAt, report.FieldUpdatedAt, report.FieldReviewedAt:
 			values[i] = new(sql.NullTime)
 		case report.FieldID:
 			values[i] = new(uuid.UUID)
@@ -182,13 +180,6 @@ func (_m *Report) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ReviewedAt = new(time.Time)
 				*_m.ReviewedAt = value.Time
-			}
-		case report.FieldResolvedAt:
-			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field resolved_at", values[i])
-			} else if value.Valid {
-				_m.ResolvedAt = new(time.Time)
-				*_m.ResolvedAt = value.Time
 			}
 		case report.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -285,11 +276,6 @@ func (_m *Report) String() string {
 	builder.WriteString(", ")
 	if v := _m.ReviewedAt; v != nil {
 		builder.WriteString("reviewed_at=")
-		builder.WriteString(v.Format(time.ANSIC))
-	}
-	builder.WriteString(", ")
-	if v := _m.ResolvedAt; v != nil {
-		builder.WriteString("resolved_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")

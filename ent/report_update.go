@@ -86,26 +86,6 @@ func (_u *ReportUpdate) ClearReviewedAt() *ReportUpdate {
 	return _u
 }
 
-// SetResolvedAt sets the "resolved_at" field.
-func (_u *ReportUpdate) SetResolvedAt(v time.Time) *ReportUpdate {
-	_u.mutation.SetResolvedAt(v)
-	return _u
-}
-
-// SetNillableResolvedAt sets the "resolved_at" field if the given value is not nil.
-func (_u *ReportUpdate) SetNillableResolvedAt(v *time.Time) *ReportUpdate {
-	if v != nil {
-		_u.SetResolvedAt(*v)
-	}
-	return _u
-}
-
-// ClearResolvedAt clears the value of the "resolved_at" field.
-func (_u *ReportUpdate) ClearResolvedAt() *ReportUpdate {
-	_u.mutation.ClearResolvedAt()
-	return _u
-}
-
 // SetStatus sets the "status" field.
 func (_u *ReportUpdate) SetStatus(v report.Status) *ReportUpdate {
 	_u.mutation.SetStatus(v)
@@ -336,12 +316,6 @@ func (_u *ReportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.ReviewedAtCleared() {
 		_spec.ClearField(report.FieldReviewedAt, field.TypeTime)
 	}
-	if value, ok := _u.mutation.ResolvedAt(); ok {
-		_spec.SetField(report.FieldResolvedAt, field.TypeTime, value)
-	}
-	if _u.mutation.ResolvedAtCleared() {
-		_spec.ClearField(report.FieldResolvedAt, field.TypeTime)
-	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
 	}
@@ -562,26 +536,6 @@ func (_u *ReportUpdateOne) SetNillableReviewedAt(v *time.Time) *ReportUpdateOne 
 // ClearReviewedAt clears the value of the "reviewed_at" field.
 func (_u *ReportUpdateOne) ClearReviewedAt() *ReportUpdateOne {
 	_u.mutation.ClearReviewedAt()
-	return _u
-}
-
-// SetResolvedAt sets the "resolved_at" field.
-func (_u *ReportUpdateOne) SetResolvedAt(v time.Time) *ReportUpdateOne {
-	_u.mutation.SetResolvedAt(v)
-	return _u
-}
-
-// SetNillableResolvedAt sets the "resolved_at" field if the given value is not nil.
-func (_u *ReportUpdateOne) SetNillableResolvedAt(v *time.Time) *ReportUpdateOne {
-	if v != nil {
-		_u.SetResolvedAt(*v)
-	}
-	return _u
-}
-
-// ClearResolvedAt clears the value of the "resolved_at" field.
-func (_u *ReportUpdateOne) ClearResolvedAt() *ReportUpdateOne {
-	_u.mutation.ClearResolvedAt()
 	return _u
 }
 
@@ -844,12 +798,6 @@ func (_u *ReportUpdateOne) sqlSave(ctx context.Context) (_node *Report, err erro
 	}
 	if _u.mutation.ReviewedAtCleared() {
 		_spec.ClearField(report.FieldReviewedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.ResolvedAt(); ok {
-		_spec.SetField(report.FieldResolvedAt, field.TypeTime, value)
-	}
-	if _u.mutation.ResolvedAtCleared() {
-		_spec.ClearField(report.FieldResolvedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)

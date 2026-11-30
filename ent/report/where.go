@@ -71,11 +71,6 @@ func ReviewedAt(v time.Time) predicate.Report {
 	return predicate.Report(sql.FieldEQ(FieldReviewedAt, v))
 }
 
-// ResolvedAt applies equality check predicate on the "resolved_at" field. It's identical to ResolvedAtEQ.
-func ResolvedAt(v time.Time) predicate.Report {
-	return predicate.Report(sql.FieldEQ(FieldResolvedAt, v))
-}
-
 // CategoryID applies equality check predicate on the "category_id" field. It's identical to CategoryIDEQ.
 func CategoryID(v uuid.UUID) predicate.Report {
 	return predicate.Report(sql.FieldEQ(FieldCategoryID, v))
@@ -234,56 +229,6 @@ func ReviewedAtIsNil() predicate.Report {
 // ReviewedAtNotNil applies the NotNil predicate on the "reviewed_at" field.
 func ReviewedAtNotNil() predicate.Report {
 	return predicate.Report(sql.FieldNotNull(FieldReviewedAt))
-}
-
-// ResolvedAtEQ applies the EQ predicate on the "resolved_at" field.
-func ResolvedAtEQ(v time.Time) predicate.Report {
-	return predicate.Report(sql.FieldEQ(FieldResolvedAt, v))
-}
-
-// ResolvedAtNEQ applies the NEQ predicate on the "resolved_at" field.
-func ResolvedAtNEQ(v time.Time) predicate.Report {
-	return predicate.Report(sql.FieldNEQ(FieldResolvedAt, v))
-}
-
-// ResolvedAtIn applies the In predicate on the "resolved_at" field.
-func ResolvedAtIn(vs ...time.Time) predicate.Report {
-	return predicate.Report(sql.FieldIn(FieldResolvedAt, vs...))
-}
-
-// ResolvedAtNotIn applies the NotIn predicate on the "resolved_at" field.
-func ResolvedAtNotIn(vs ...time.Time) predicate.Report {
-	return predicate.Report(sql.FieldNotIn(FieldResolvedAt, vs...))
-}
-
-// ResolvedAtGT applies the GT predicate on the "resolved_at" field.
-func ResolvedAtGT(v time.Time) predicate.Report {
-	return predicate.Report(sql.FieldGT(FieldResolvedAt, v))
-}
-
-// ResolvedAtGTE applies the GTE predicate on the "resolved_at" field.
-func ResolvedAtGTE(v time.Time) predicate.Report {
-	return predicate.Report(sql.FieldGTE(FieldResolvedAt, v))
-}
-
-// ResolvedAtLT applies the LT predicate on the "resolved_at" field.
-func ResolvedAtLT(v time.Time) predicate.Report {
-	return predicate.Report(sql.FieldLT(FieldResolvedAt, v))
-}
-
-// ResolvedAtLTE applies the LTE predicate on the "resolved_at" field.
-func ResolvedAtLTE(v time.Time) predicate.Report {
-	return predicate.Report(sql.FieldLTE(FieldResolvedAt, v))
-}
-
-// ResolvedAtIsNil applies the IsNil predicate on the "resolved_at" field.
-func ResolvedAtIsNil() predicate.Report {
-	return predicate.Report(sql.FieldIsNull(FieldResolvedAt))
-}
-
-// ResolvedAtNotNil applies the NotNil predicate on the "resolved_at" field.
-func ResolvedAtNotNil() predicate.Report {
-	return predicate.Report(sql.FieldNotNull(FieldResolvedAt))
 }
 
 // StatusEQ applies the EQ predicate on the "status" field.

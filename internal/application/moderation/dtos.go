@@ -21,8 +21,7 @@ type ReportDto struct {
 	Payload       json.RawMessage         `json:"payload" doc:"Reported content, as submitted by the client"`
 	CreatedAt     time.Time               `json:"created_at" doc:"When the report was registered (RFC 3339, UTC)"`
 	ReviewedAt    *time.Time              `json:"reviewed_at,omitempty" doc:"When the report was last reviewed (RFC 3339, UTC)"`
-	ResolvedAt    *time.Time              `json:"resolved_at,omitempty" doc:"When the report was resolved (RFC 3339, UTC)"`
-	Status        report.Status           `json:"status" enum:"pending,reviewed,resolved,canceled,failed" doc:"Where the report is in its lifecycle; failed when moderation gave up on it"`
+	Status        report.Status           `json:"status" enum:"pending,reviewed,canceled,failed" doc:"Where the report is in its lifecycle; failed when moderation gave up on it"`
 	Configuration *ReportConfigurationDto `json:"configuration,omitempty" doc:"Setup the report is moderated with: the profile's, with the overrides given at registration applied"`
 	Failures      []ReportFailureDto      `json:"failures" doc:"Why moderation attempts failed, oldest first, kept as history even once the report is reviewed"`
 }
@@ -42,7 +41,6 @@ func FromEntity(r *ent.Report) *ReportDto {
 		Payload:    r.Payload,
 		CreatedAt:  r.CreatedAt,
 		ReviewedAt: r.ReviewedAt,
-		ResolvedAt: r.ResolvedAt,
 		Status:     r.Status,
 		ProfileId:  r.ProfileID,
 	}
