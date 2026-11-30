@@ -38,6 +38,8 @@ const (
 	EdgeCategory = "category"
 	// EdgeReviews holds the string denoting the reviews edge name in mutations.
 	EdgeReviews = "reviews"
+	// EdgeFailures holds the string denoting the failures edge name in mutations.
+	EdgeFailures = "failures"
 	// EdgeProfile holds the string denoting the profile edge name in mutations.
 	EdgeProfile = "profile"
 	// EdgeConfiguration holds the string denoting the configuration edge name in mutations.
@@ -58,6 +60,13 @@ const (
 	ReviewsInverseTable = "reviews"
 	// ReviewsColumn is the table column denoting the reviews relation/edge.
 	ReviewsColumn = "report_id"
+	// FailuresTable is the table that holds the failures relation/edge.
+	FailuresTable = "report_failures"
+	// FailuresInverseTable is the table name for the ReportFailure entity.
+	// It exists in this package in order to avoid circular dependency with the "reportfailure" package.
+	FailuresInverseTable = "report_failures"
+	// FailuresColumn is the table column denoting the failures relation/edge.
+	FailuresColumn = "report_id"
 	// ProfileTable is the table that holds the profile relation/edge.
 	ProfileTable = "reports"
 	// ProfileInverseTable is the table name for the Profile entity.
@@ -151,6 +160,7 @@ const (
 	StatusReviewed Status = "reviewed"
 	StatusResolved Status = "resolved"
 	StatusCanceled Status = "canceled"
+	StatusFailed   Status = "failed"
 )
 
 func (s Status) String() string {
@@ -160,7 +170,7 @@ func (s Status) String() string {
 // StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
 func StatusValidator(s Status) error {
 	switch s {
-	case StatusPending, StatusReviewed, StatusResolved, StatusCanceled:
+	case StatusPending, StatusReviewed, StatusResolved, StatusCanceled, StatusFailed:
 		return nil
 	default:
 		return fmt.Errorf("report: invalid enum value for status field: %q", s)
@@ -236,6 +246,20 @@ func ByReviews(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByFailuresCount orders the results by failures count.
+func ByFailuresCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newFailuresStep(), opts...)
+	}
+}
+
+// ByFailures orders the results by failures terms.
+func ByFailures(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newFailuresStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByProfileField orders the results by profile field.
 func ByProfileField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -261,6 +285,13 @@ func newReviewsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ReviewsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, ReviewsTable, ReviewsColumn),
+	)
+}
+func newFailuresStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(FailuresInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, FailuresTable, FailuresColumn),
 	)
 }
 func newProfileStep() *sqlgraph.Step {

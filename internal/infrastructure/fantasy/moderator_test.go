@@ -1,9 +1,15 @@
 package fantasy
 
 import (
+	"errors"
+	"fmt"
 	"modlet/internal/domain/ai"
+	"modlet/internal/domain/moderation"
+	"net/http"
 	"slices"
 	"testing"
+
+	"charm.land/fantasy"
 )
 
 func TestToFantasySchemaRequiresEveryProperty(t *testing.T) {
@@ -31,5 +37,33 @@ func TestToFantasySchemaRequiresEveryProperty(t *testing.T) {
 	}
 	if got.Properties["severity"].Required != nil || !slices.Equal(got.Properties["severity"].Enum, []any{"low", "high"}) {
 		t.Errorf("severity = %+v, want a plain string enum", got.Properties["severity"])
+	}
+}
+
+func TestClassifyMarksOnlyUnretryableProviderErrorsAsPermanent(t *testing.T) {
+	tests := []struct {
+		name      string
+		err       error
+		permanent bool
+	}{
+		{"rejected api key", &fantasy.ProviderError{StatusCode: http.StatusUnauthorized}, true},
+		{"unknown model", &fantasy.ProviderError{StatusCode: http.StatusNotFound}, true},
+		{"after retries", fmt.Errorf("generating: %w", &fantasy.RetryError{Errors: []error{
+			&fantasy.ProviderError{StatusCode: http.StatusBadRequest},
+		}}), true},
+		{"rate limited", &fantasy.ProviderError{StatusCode: http.StatusTooManyRequests}, false},
+		{"server failure", &fantasy.ProviderError{StatusCode: http.StatusBadGateway}, false},
+		{"not from the provider", errors.New("connecting to the mcp server"), false},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			err := classify(test.err)
+			if !errors.Is(err, test.err) {
+				t.Errorf("classify() = %v, want it to wrap %v", err, test.err)
+			}
+			if permanent := errors.Is(err, moderation.ErrPermanent); permanent != test.permanent {
+				t.Errorf("permanent = %v, want %v", permanent, test.permanent)
+			}
+		})
 	}
 }

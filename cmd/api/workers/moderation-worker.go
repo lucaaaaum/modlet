@@ -8,6 +8,7 @@ import (
 	"modlet/ent/mcpserver"
 	"modlet/ent/provider"
 	"modlet/ent/report"
+	"modlet/ent/reportfailure"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/moderation"
 	"time"
@@ -48,12 +49,17 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 		log.Infof("skipping job %v: report %s is no longer pending", job.ID, job.Args.ReportId)
 		return nil
 	}
-	if err != nil {
-		return err
+	if err == nil {
+		log.Infof("finished job %v", job.ID)
+		return nil
 	}
-	log.Infof("finished job %v", job.ID)
 
-	return nil
+	w.recordFailure(ctx, job.Args.ReportId, err)
+	if errors.Is(err, moderation.ErrPermanent) {
+		log.Errorf("cancelling job %v: %v", job.ID, err)
+		return river.JobCancel(err)
+	}
+	return err
 }
 
 // errReportNotPending marks a job whose report was already handled, which
@@ -103,10 +109,10 @@ func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.
 	}
 	configuration := reportEntity.Edges.Configuration
 	if configuration == nil {
-		return nil, fmt.Errorf("report %s has no configuration", reportEntity.ID)
+		return nil, fmt.Errorf("%w: report %s has no configuration", moderation.ErrPermanent, reportEntity.ID)
 	}
 	if configuration.Edges.Provider.Status != provider.StatusActive {
-		return nil, fmt.Errorf("provider %s is inactive", configuration.Edges.Provider.Name)
+		return nil, fmt.Errorf("%w: provider %s is inactive", moderation.ErrPermanent, configuration.Edges.Provider.Name)
 	}
 	return reportEntity, nil
 }
@@ -173,4 +179,30 @@ func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report
 		}
 		return nil
 	})
+}
+
+// failureRecordTimeout bounds recording a failure on a context of its own,
+// since the failure is often the job's own context timing out.
+const failureRecordTimeout = 10 * time.Second
+
+// recordFailure only logs when it cannot record, so River still gets the
+// moderation's error to decide whether to retry.
+func (w *ModerationWorker) recordFailure(ctx context.Context, reportId uuid.UUID, failure error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), failureRecordTimeout)
+	defer cancel()
+
+	err := w.uow.Write(ctx, func(ctx context.Context) error {
+		client, err := uow.Client(ctx)
+		if err != nil {
+			return err
+		}
+		return client.ReportFailure.Create().
+			SetReportID(reportId).
+			SetKind(reportfailure.KindAttempt).
+			SetDescription(failure.Error()).
+			Exec(ctx)
+	})
+	if err != nil {
+		log.Errorf("recording the failure of report %s: %v", reportId, err)
+	}
 }

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"modlet/internal/domain/ai"
 	"modlet/internal/domain/moderation"
@@ -22,10 +23,29 @@ func NewFantasyModerator() *FantasyModerator {
 var defaultSystemMessage = "You are a content moderation assistant. You will be given a report and you will provide a summary of the report, a review of the report, and a status of the report. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."
 
 func (f FantasyModerator) Moderate(ctx context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, error) {
+	response, err := f.moderate(ctx, request)
+	if err != nil {
+		return nil, classify(err)
+	}
+	return response, nil
+}
+
+// classify trusts fantasy's own judgement of which provider errors are worth
+// retrying, such as rate limits and server failures, and treats every other
+// provider error as permanent.
+func classify(err error) error {
+	var providerError *fantasy.ProviderError
+	if errors.As(err, &providerError) && !providerError.IsRetryable() {
+		return fmt.Errorf("%w: %w", moderation.ErrPermanent, err)
+	}
+	return err
+}
+
+func (f FantasyModerator) moderate(ctx context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, error) {
 	configuration := request.Configuration
 	provider, err := newProvider(configuration.Provider)
 	if err != nil {
-		return nil, fmt.Errorf("creating %s provider: %w", configuration.Provider.Kind, err)
+		return nil, fmt.Errorf("%w: creating %s provider: %w", moderation.ErrPermanent, configuration.Provider.Kind, err)
 	}
 	model, err := provider.LanguageModel(ctx, configuration.Model)
 	if err != nil {

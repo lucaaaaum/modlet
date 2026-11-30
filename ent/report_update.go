@@ -10,6 +10,7 @@ import (
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 	"modlet/ent/reportconfiguration"
+	"modlet/ent/reportfailure"
 	"modlet/ent/review"
 	"time"
 
@@ -159,6 +160,21 @@ func (_u *ReportUpdate) AddReviews(v ...*Review) *ReportUpdate {
 	return _u.AddReviewIDs(ids...)
 }
 
+// AddFailureIDs adds the "failures" edge to the ReportFailure entity by IDs.
+func (_u *ReportUpdate) AddFailureIDs(ids ...uuid.UUID) *ReportUpdate {
+	_u.mutation.AddFailureIDs(ids...)
+	return _u
+}
+
+// AddFailures adds the "failures" edges to the ReportFailure entity.
+func (_u *ReportUpdate) AddFailures(v ...*ReportFailure) *ReportUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddFailureIDs(ids...)
+}
+
 // SetConfigurationID sets the "configuration" edge to the ReportConfiguration entity by ID.
 func (_u *ReportUpdate) SetConfigurationID(id uuid.UUID) *ReportUpdate {
 	_u.mutation.SetConfigurationID(id)
@@ -208,6 +224,27 @@ func (_u *ReportUpdate) RemoveReviews(v ...*Review) *ReportUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveReviewIDs(ids...)
+}
+
+// ClearFailures clears all "failures" edges to the ReportFailure entity.
+func (_u *ReportUpdate) ClearFailures() *ReportUpdate {
+	_u.mutation.ClearFailures()
+	return _u
+}
+
+// RemoveFailureIDs removes the "failures" edge to ReportFailure entities by IDs.
+func (_u *ReportUpdate) RemoveFailureIDs(ids ...uuid.UUID) *ReportUpdate {
+	_u.mutation.RemoveFailureIDs(ids...)
+	return _u
+}
+
+// RemoveFailures removes "failures" edges to ReportFailure entities.
+func (_u *ReportUpdate) RemoveFailures(v ...*ReportFailure) *ReportUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveFailureIDs(ids...)
 }
 
 // ClearConfiguration clears the "configuration" edge to the ReportConfiguration entity.
@@ -375,6 +412,51 @@ func (_u *ReportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.FailuresCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   report.FailuresTable,
+			Columns: []string{report.FailuresColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportfailure.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedFailuresIDs(); len(nodes) > 0 && !_u.mutation.FailuresCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   report.FailuresTable,
+			Columns: []string{report.FailuresColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportfailure.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.FailuresIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   report.FailuresTable,
+			Columns: []string{report.FailuresColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportfailure.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -557,6 +639,21 @@ func (_u *ReportUpdateOne) AddReviews(v ...*Review) *ReportUpdateOne {
 	return _u.AddReviewIDs(ids...)
 }
 
+// AddFailureIDs adds the "failures" edge to the ReportFailure entity by IDs.
+func (_u *ReportUpdateOne) AddFailureIDs(ids ...uuid.UUID) *ReportUpdateOne {
+	_u.mutation.AddFailureIDs(ids...)
+	return _u
+}
+
+// AddFailures adds the "failures" edges to the ReportFailure entity.
+func (_u *ReportUpdateOne) AddFailures(v ...*ReportFailure) *ReportUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddFailureIDs(ids...)
+}
+
 // SetConfigurationID sets the "configuration" edge to the ReportConfiguration entity by ID.
 func (_u *ReportUpdateOne) SetConfigurationID(id uuid.UUID) *ReportUpdateOne {
 	_u.mutation.SetConfigurationID(id)
@@ -606,6 +703,27 @@ func (_u *ReportUpdateOne) RemoveReviews(v ...*Review) *ReportUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveReviewIDs(ids...)
+}
+
+// ClearFailures clears all "failures" edges to the ReportFailure entity.
+func (_u *ReportUpdateOne) ClearFailures() *ReportUpdateOne {
+	_u.mutation.ClearFailures()
+	return _u
+}
+
+// RemoveFailureIDs removes the "failures" edge to ReportFailure entities by IDs.
+func (_u *ReportUpdateOne) RemoveFailureIDs(ids ...uuid.UUID) *ReportUpdateOne {
+	_u.mutation.RemoveFailureIDs(ids...)
+	return _u
+}
+
+// RemoveFailures removes "failures" edges to ReportFailure entities.
+func (_u *ReportUpdateOne) RemoveFailures(v ...*ReportFailure) *ReportUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveFailureIDs(ids...)
 }
 
 // ClearConfiguration clears the "configuration" edge to the ReportConfiguration entity.
@@ -803,6 +921,51 @@ func (_u *ReportUpdateOne) sqlSave(ctx context.Context) (_node *Report, err erro
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.FailuresCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   report.FailuresTable,
+			Columns: []string{report.FailuresColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportfailure.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedFailuresIDs(); len(nodes) > 0 && !_u.mutation.FailuresCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   report.FailuresTable,
+			Columns: []string{report.FailuresColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportfailure.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.FailuresIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   report.FailuresTable,
+			Columns: []string{report.FailuresColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportfailure.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

@@ -1,0 +1,2 @@
+-- create "report_failures" table
+CREATE TABLE "report_failures" ("id" uuid NOT NULL, "created_at" timestamptz NOT NULL, "updated_at" timestamptz NOT NULL, "kind" character varying NOT NULL, "description" character varying(2000) NOT NULL, "report_id" uuid NOT NULL, PRIMARY KEY ("id"), CONSTRAINT "report_failures_reports_failures" FOREIGN KEY ("report_id") REFERENCES "reports" ("id") ON UPDATE NO ACTION ON DELETE CASCADE);

@@ -52,13 +52,15 @@ type ReportEdges struct {
 	Category *ReportCategory `json:"category,omitempty"`
 	// Reviews holds the value of the reviews edge.
 	Reviews []*Review `json:"reviews,omitempty"`
+	// Failures holds the value of the failures edge.
+	Failures []*ReportFailure `json:"failures,omitempty"`
 	// Profile holds the value of the profile edge.
 	Profile *Profile `json:"profile,omitempty"`
 	// Configuration holds the value of the configuration edge.
 	Configuration *ReportConfiguration `json:"configuration,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [5]bool
 }
 
 // CategoryOrErr returns the Category value or an error if the edge
@@ -81,12 +83,21 @@ func (e ReportEdges) ReviewsOrErr() ([]*Review, error) {
 	return nil, &NotLoadedError{edge: "reviews"}
 }
 
+// FailuresOrErr returns the Failures value or an error if the edge
+// was not loaded in eager-loading.
+func (e ReportEdges) FailuresOrErr() ([]*ReportFailure, error) {
+	if e.loadedTypes[2] {
+		return e.Failures, nil
+	}
+	return nil, &NotLoadedError{edge: "failures"}
+}
+
 // ProfileOrErr returns the Profile value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e ReportEdges) ProfileOrErr() (*Profile, error) {
 	if e.Profile != nil {
 		return e.Profile, nil
-	} else if e.loadedTypes[2] {
+	} else if e.loadedTypes[3] {
 		return nil, &NotFoundError{label: profile.Label}
 	}
 	return nil, &NotLoadedError{edge: "profile"}
@@ -97,7 +108,7 @@ func (e ReportEdges) ProfileOrErr() (*Profile, error) {
 func (e ReportEdges) ConfigurationOrErr() (*ReportConfiguration, error) {
 	if e.Configuration != nil {
 		return e.Configuration, nil
-	} else if e.loadedTypes[3] {
+	} else if e.loadedTypes[4] {
 		return nil, &NotFoundError{label: reportconfiguration.Label}
 	}
 	return nil, &NotLoadedError{edge: "configuration"}
@@ -220,6 +231,11 @@ func (_m *Report) QueryCategory() *ReportCategoryQuery {
 // QueryReviews queries the "reviews" edge of the Report entity.
 func (_m *Report) QueryReviews() *ReviewQuery {
 	return NewReportClient(_m.config).QueryReviews(_m)
+}
+
+// QueryFailures queries the "failures" edge of the Report entity.
+func (_m *Report) QueryFailures() *ReportFailureQuery {
+	return NewReportClient(_m.config).QueryFailures(_m)
 }
 
 // QueryProfile queries the "profile" edge of the Report entity.

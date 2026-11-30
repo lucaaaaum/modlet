@@ -10,6 +10,7 @@ import (
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 	"modlet/ent/reportconfiguration"
+	"modlet/ent/reportfailure"
 	"modlet/ent/review"
 	"time"
 
@@ -175,6 +176,21 @@ func (_c *ReportCreate) AddReviews(v ...*Review) *ReportCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddReviewIDs(ids...)
+}
+
+// AddFailureIDs adds the "failures" edge to the ReportFailure entity by IDs.
+func (_c *ReportCreate) AddFailureIDs(ids ...uuid.UUID) *ReportCreate {
+	_c.mutation.AddFailureIDs(ids...)
+	return _c
+}
+
+// AddFailures adds the "failures" edges to the ReportFailure entity.
+func (_c *ReportCreate) AddFailures(v ...*ReportFailure) *ReportCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddFailureIDs(ids...)
 }
 
 // SetProfile sets the "profile" edge to the Profile entity.
@@ -378,6 +394,22 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.FailuresIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   report.FailuresTable,
+			Columns: []string{report.FailuresColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportfailure.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

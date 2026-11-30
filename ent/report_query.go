@@ -12,6 +12,7 @@ import (
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 	"modlet/ent/reportconfiguration"
+	"modlet/ent/reportfailure"
 	"modlet/ent/review"
 
 	"entgo.io/ent"
@@ -30,6 +31,7 @@ type ReportQuery struct {
 	predicates        []predicate.Report
 	withCategory      *ReportCategoryQuery
 	withReviews       *ReviewQuery
+	withFailures      *ReportFailureQuery
 	withProfile       *ProfileQuery
 	withConfiguration *ReportConfigurationQuery
 	// intermediate query (i.e. traversal path).
@@ -105,6 +107,28 @@ func (_q *ReportQuery) QueryReviews() *ReviewQuery {
 			sqlgraph.From(report.Table, report.FieldID, selector),
 			sqlgraph.To(review.Table, review.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, report.ReviewsTable, report.ReviewsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryFailures chains the current query on the "failures" edge.
+func (_q *ReportQuery) QueryFailures() *ReportFailureQuery {
+	query := (&ReportFailureClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(report.Table, report.FieldID, selector),
+			sqlgraph.To(reportfailure.Table, reportfailure.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, report.FailuresTable, report.FailuresColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -350,6 +374,7 @@ func (_q *ReportQuery) Clone() *ReportQuery {
 		predicates:        append([]predicate.Report{}, _q.predicates...),
 		withCategory:      _q.withCategory.Clone(),
 		withReviews:       _q.withReviews.Clone(),
+		withFailures:      _q.withFailures.Clone(),
 		withProfile:       _q.withProfile.Clone(),
 		withConfiguration: _q.withConfiguration.Clone(),
 		// clone intermediate query.
@@ -377,6 +402,17 @@ func (_q *ReportQuery) WithReviews(opts ...func(*ReviewQuery)) *ReportQuery {
 		opt(query)
 	}
 	_q.withReviews = query
+	return _q
+}
+
+// WithFailures tells the query-builder to eager-load the nodes that are connected to
+// the "failures" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ReportQuery) WithFailures(opts ...func(*ReportFailureQuery)) *ReportQuery {
+	query := (&ReportFailureClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withFailures = query
 	return _q
 }
 
@@ -480,9 +516,10 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 	var (
 		nodes       = []*Report{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
+		loadedTypes = [5]bool{
 			_q.withCategory != nil,
 			_q.withReviews != nil,
+			_q.withFailures != nil,
 			_q.withProfile != nil,
 			_q.withConfiguration != nil,
 		}
@@ -515,6 +552,13 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 		if err := _q.loadReviews(ctx, query, nodes,
 			func(n *Report) { n.Edges.Reviews = []*Review{} },
 			func(n *Report, e *Review) { n.Edges.Reviews = append(n.Edges.Reviews, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withFailures; query != nil {
+		if err := _q.loadFailures(ctx, query, nodes,
+			func(n *Report) { n.Edges.Failures = []*ReportFailure{} },
+			func(n *Report, e *ReportFailure) { n.Edges.Failures = append(n.Edges.Failures, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -580,6 +624,36 @@ func (_q *ReportQuery) loadReviews(ctx context.Context, query *ReviewQuery, node
 	}
 	query.Where(predicate.Review(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(report.ReviewsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ReportID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "report_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *ReportQuery) loadFailures(ctx context.Context, query *ReportFailureQuery, nodes []*Report, init func(*Report), assign func(*Report, *ReportFailure)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Report)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(reportfailure.FieldReportID)
+	}
+	query.Where(predicate.ReportFailure(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(report.FailuresColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

@@ -8,6 +8,8 @@ import (
 	"modlet/ent/mcpserver"
 	"modlet/ent/provider"
 	"modlet/ent/report"
+	"modlet/ent/reportfailure"
+	_ "modlet/ent/runtime"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/ai"
 	"modlet/internal/domain/moderation"
@@ -19,6 +21,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
@@ -189,21 +192,65 @@ func TestModerationWorkerRejectsAnInactiveProvider(t *testing.T) {
 	reportId := newReport(t, client, providerEntity, nil)
 	moderator := &fakeModerator{}
 
-	if err := work(t, client, moderator, reportId); err == nil {
-		t.Error("Work() error = nil, want the inactive provider")
+	err := work(t, client, moderator, reportId)
+	if !errors.Is(err, &river.JobCancelError{}) {
+		t.Errorf("Work() error = %v, want the job cancelled", err)
 	}
 	if len(moderator.requests) != 0 {
 		t.Errorf("moderator called %d times, want 0", len(moderator.requests))
 	}
 }
 
+func TestModerationWorkerRecordsFailures(t *testing.T) {
+	tests := []struct {
+		name     string
+		err      error
+		cancel   bool
+		contains string
+	}{
+		{"permanent", fmt.Errorf("%w: unknown model", moderation.ErrPermanent), true, "permanent moderation failure: unknown model"},
+		{"transient", errors.New("rate limited"), false, "rate limited"},
+		{"too long", errors.New(strings.Repeat("é", 1500)), false, "éé"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			client := newTestClient(t)
+			providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
+			reportId := newReport(t, client, providerEntity, nil)
+
+			err := work(t, client, &fakeModerator{err: test.err}, reportId)
+			if !errors.Is(err, test.err) {
+				t.Errorf("Work() error = %v, want %v", err, test.err)
+			}
+			if cancelled := errors.Is(err, &river.JobCancelError{}); cancelled != test.cancel {
+				t.Errorf("job cancelled = %v, want %v", cancelled, test.cancel)
+			}
+			if status := client.Report.GetX(t.Context(), reportId).Status; status != report.StatusPending {
+				t.Errorf("report status = %s, want pending", status)
+			}
+			failures := client.ReportFailure.Query().Where(reportfailure.ReportID(reportId)).AllX(t.Context())
+			if len(failures) != 1 || failures[0].Kind != reportfailure.KindAttempt {
+				t.Fatalf("failures = %+v, want one attempt", failures)
+			}
+			description := failures[0].Description
+			if !strings.Contains(description, test.contains) || len(description) > 2000 || !utf8.ValidString(description) {
+				t.Errorf("description = %q, want valid UTF-8 of at most 2000 bytes containing %q", description, test.contains)
+			}
+		})
+	}
+}
+
 type fakeModerator struct {
 	response *moderation.ModerationResponse
+	err      error
 	requests []moderation.ModerationRequest
 }
 
 func (f *fakeModerator) Moderate(_ context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, error) {
 	f.requests = append(f.requests, request)
+	if f.err != nil {
+		return nil, f.err
+	}
 	if f.response == nil {
 		return nil, errors.New("no response configured")
 	}
@@ -220,7 +267,7 @@ func newTestClient(t *testing.T) *ent.Client {
 		t.Fatalf("connecting to the test server: %v", err)
 	}
 	defer server.Close()
-	name := strings.ToLower(strings.ReplaceAll(t.Name(), "/", "_"))
+	name := testDatabaseName(t)
 	if _, err := server.Exec("CREATE DATABASE " + name); err != nil {
 		t.Fatalf("creating the test database: %v", err)
 	}
@@ -234,6 +281,10 @@ func newTestClient(t *testing.T) *ent.Client {
 		t.Fatalf("migrating the test database: %v", err)
 	}
 	return ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
+}
+
+func testDatabaseName(t *testing.T) string {
+	return strings.ToLower(strings.ReplaceAll(t.Name(), "/", "_"))
 }
 
 func postgresURL(database string) string {

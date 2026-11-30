@@ -132,7 +132,7 @@ var (
 		{Name: "payload", Type: field.TypeJSON},
 		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
-		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "resolved", "canceled"}, Default: "pending"},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "resolved", "canceled", "failed"}, Default: "pending"},
 		{Name: "category_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "profile_id", Type: field.TypeUUID, Nullable: true},
 	}
@@ -200,6 +200,29 @@ var (
 				Columns:    []*schema.Column{ReportConfigurationsColumns[9]},
 				RefColumns: []*schema.Column{ProvidersColumns[0]},
 				OnDelete:   schema.Restrict,
+			},
+		},
+	}
+	// ReportFailuresColumns holds the columns for the "report_failures" table.
+	ReportFailuresColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"attempt", "final"}},
+		{Name: "description", Type: field.TypeString, Size: 2000, SchemaType: map[string]string{"postgres": "varchar(2000)"}},
+		{Name: "report_id", Type: field.TypeUUID},
+	}
+	// ReportFailuresTable holds the schema information for the "report_failures" table.
+	ReportFailuresTable = &schema.Table{
+		Name:       "report_failures",
+		Columns:    ReportFailuresColumns,
+		PrimaryKey: []*schema.Column{ReportFailuresColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "report_failures_reports_failures",
+				Columns:    []*schema.Column{ReportFailuresColumns[5]},
+				RefColumns: []*schema.Column{ReportsColumns[0]},
+				OnDelete:   schema.Cascade,
 			},
 		},
 	}
@@ -288,6 +311,7 @@ var (
 		ReportsTable,
 		ReportCategoriesTable,
 		ReportConfigurationsTable,
+		ReportFailuresTable,
 		ReviewsTable,
 		ProfileMcpServersTable,
 		ReportConfigurationMcpServersTable,
@@ -302,6 +326,7 @@ func init() {
 	ReportsTable.ForeignKeys[1].RefTable = ProfilesTable
 	ReportConfigurationsTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportConfigurationsTable.ForeignKeys[1].RefTable = ProvidersTable
+	ReportFailuresTable.ForeignKeys[0].RefTable = ReportsTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable
 	ProfileMcpServersTable.ForeignKeys[0].RefTable = ProfilesTable
 	ProfileMcpServersTable.ForeignKeys[1].RefTable = McpServersTable

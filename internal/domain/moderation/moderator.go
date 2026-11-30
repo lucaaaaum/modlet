@@ -2,12 +2,20 @@ package moderation
 
 import (
 	"context"
+	"errors"
 	"modlet/internal/domain/ai"
 )
 
+// Moderator moderates a report. Its errors wrap ErrPermanent when moderating
+// the same request again would fail the same way.
 type Moderator interface {
 	Moderate(ctx context.Context, request ModerationRequest) (*ModerationResponse, error)
 }
+
+// ErrPermanent marks a moderation failure that retrying cannot fix, such as a
+// rejected API key or an unknown model, so callers give up instead of paying
+// for the same failure again.
+var ErrPermanent = errors.New("permanent moderation failure")
 
 type ModerationRequest struct {
 	Configuration ModerationConfiguration
