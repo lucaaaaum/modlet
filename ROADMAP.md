@@ -13,7 +13,7 @@
 ### Reliability
 
 - [ ] Verdict summaries within the 500 characters a `Review` accepts, so a longer answer doesn't fail the job and pay for the LLM call again on every retry.
-- [ ] Permanent errors (inactive provider, rejected API key, unknown model) end the job instead of being retried.
+- [x] Permanent errors (inactive provider, rejected API key, unknown model) end the job instead of being retried.
 - [ ] `failed` status for reports whose job ran out of retries, so they don't stay `pending` forever.
 - [ ] Way to reprocess a failed report.
 - [ ] Enqueue the moderation job in the same transaction as its report, so a crash between the commit and the enqueue can't lose it.

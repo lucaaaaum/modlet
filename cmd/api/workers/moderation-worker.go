@@ -48,6 +48,10 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 		log.Infof("skipping job %v: report %s is no longer pending", job.ID, job.Args.ReportId)
 		return nil
 	}
+	if errors.Is(err, moderation.ErrPermanent) {
+		log.Errorf("cancelling job %v: %v", job.ID, err)
+		return river.JobCancel(err)
+	}
 	if err != nil {
 		return err
 	}
@@ -103,10 +107,10 @@ func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.
 	}
 	configuration := reportEntity.Edges.Configuration
 	if configuration == nil {
-		return nil, fmt.Errorf("report %s has no configuration", reportEntity.ID)
+		return nil, fmt.Errorf("%w: report %s has no configuration", moderation.ErrPermanent, reportEntity.ID)
 	}
 	if configuration.Edges.Provider.Status != provider.StatusActive {
-		return nil, fmt.Errorf("provider %s is inactive", configuration.Edges.Provider.Name)
+		return nil, fmt.Errorf("%w: provider %s is inactive", moderation.ErrPermanent, configuration.Edges.Provider.Name)
 	}
 	return reportEntity, nil
 }

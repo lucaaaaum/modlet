@@ -189,21 +189,55 @@ func TestModerationWorkerRejectsAnInactiveProvider(t *testing.T) {
 	reportId := newReport(t, client, providerEntity, nil)
 	moderator := &fakeModerator{}
 
-	if err := work(t, client, moderator, reportId); err == nil {
-		t.Error("Work() error = nil, want the inactive provider")
+	err := work(t, client, moderator, reportId)
+	if !errors.Is(err, &river.JobCancelError{}) {
+		t.Errorf("Work() error = %v, want the job cancelled", err)
 	}
 	if len(moderator.requests) != 0 {
 		t.Errorf("moderator called %d times, want 0", len(moderator.requests))
 	}
 }
 
+func TestModerationWorkerCancelsOnlyPermanentFailures(t *testing.T) {
+	tests := []struct {
+		name   string
+		err    error
+		cancel bool
+	}{
+		{"permanent", fmt.Errorf("%w: unknown model", moderation.ErrPermanent), true},
+		{"transient", errors.New("rate limited"), false},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			client := newTestClient(t)
+			providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
+			reportId := newReport(t, client, providerEntity, nil)
+
+			err := work(t, client, &fakeModerator{err: test.err}, reportId)
+			if !errors.Is(err, test.err) {
+				t.Errorf("Work() error = %v, want %v", err, test.err)
+			}
+			if cancelled := errors.Is(err, &river.JobCancelError{}); cancelled != test.cancel {
+				t.Errorf("job cancelled = %v, want %v", cancelled, test.cancel)
+			}
+			if status := client.Report.GetX(t.Context(), reportId).Status; status != report.StatusPending {
+				t.Errorf("report status = %s, want pending", status)
+			}
+		})
+	}
+}
+
 type fakeModerator struct {
 	response *moderation.ModerationResponse
+	err      error
 	requests []moderation.ModerationRequest
 }
 
 func (f *fakeModerator) Moderate(_ context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, error) {
 	f.requests = append(f.requests, request)
+	if f.err != nil {
+		return nil, f.err
+	}
 	if f.response == nil {
 		return nil, errors.New("no response configured")
 	}
