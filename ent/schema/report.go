@@ -23,11 +23,9 @@ func (Report) Mixin() []ent.Mixin {
 // Fields of the Report.
 func (Report) Fields() []ent.Field {
 	return []ent.Field{
-		field.Enum("severity").Values("low", "medium", "high", "extreme").Default("medium"),
 		field.JSON("payload", []byte{}).Default([]byte("{}")),
 		field.Time("reviewed_at").Optional().Nillable(),
 		field.Enum("status").Values("pending", "reviewed", "canceled", "failed").Default("pending"),
-		field.UUID("category_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("profile_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 	}
 }
@@ -35,8 +33,6 @@ func (Report) Fields() []ent.Field {
 // Edges of the Report.
 func (Report) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("category", ReportCategory.Type).Field("category_id").Unique().
-			Annotations(entsql.OnDelete(entsql.SetNull)),
 		edge.To("reviews", Review.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("failures", ReportFailure.Type).

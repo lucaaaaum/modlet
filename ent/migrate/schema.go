@@ -128,11 +128,9 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "severity", Type: field.TypeEnum, Enums: []string{"low", "medium", "high", "extreme"}, Default: "medium"},
 		{Name: "payload", Type: field.TypeJSON},
 		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "canceled", "failed"}, Default: "pending"},
-		{Name: "category_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "profile_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// ReportsTable holds the schema information for the "reports" table.
@@ -142,32 +140,12 @@ var (
 		PrimaryKey: []*schema.Column{ReportsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "reports_report_categories_category",
-				Columns:    []*schema.Column{ReportsColumns[7]},
-				RefColumns: []*schema.Column{ReportCategoriesColumns[0]},
-				OnDelete:   schema.SetNull,
-			},
-			{
 				Symbol:     "reports_profiles_profile",
-				Columns:    []*schema.Column{ReportsColumns[8]},
+				Columns:    []*schema.Column{ReportsColumns[6]},
 				RefColumns: []*schema.Column{ProfilesColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 		},
-	}
-	// ReportCategoriesColumns holds the columns for the "report_categories" table.
-	ReportCategoriesColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeUUID},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 100, SchemaType: map[string]string{"postgres": "varchar(100)"}},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
-	}
-	// ReportCategoriesTable holds the schema information for the "report_categories" table.
-	ReportCategoriesTable = &schema.Table{
-		Name:       "report_categories",
-		Columns:    ReportCategoriesColumns,
-		PrimaryKey: []*schema.Column{ReportCategoriesColumns[0]},
 	}
 	// ReportConfigurationsColumns holds the columns for the "report_configurations" table.
 	ReportConfigurationsColumns = []*schema.Column{
@@ -308,7 +286,6 @@ var (
 		ProfilesTable,
 		ProvidersTable,
 		ReportsTable,
-		ReportCategoriesTable,
 		ReportConfigurationsTable,
 		ReportFailuresTable,
 		ReviewsTable,
@@ -321,8 +298,7 @@ func init() {
 	McpToolsTable.ForeignKeys[0].RefTable = McpServersTable
 	McpToolCallsTable.ForeignKeys[0].RefTable = McpToolsTable
 	ProfilesTable.ForeignKeys[0].RefTable = ProvidersTable
-	ReportsTable.ForeignKeys[0].RefTable = ReportCategoriesTable
-	ReportsTable.ForeignKeys[1].RefTable = ProfilesTable
+	ReportsTable.ForeignKeys[0].RefTable = ProfilesTable
 	ReportConfigurationsTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportConfigurationsTable.ForeignKeys[1].RefTable = ProvidersTable
 	ReportFailuresTable.ForeignKeys[0].RefTable = ReportsTable

@@ -80,18 +80,6 @@ func (f ReportFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, erro
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReportMutation", m)
 }
 
-// The ReportCategoryFunc type is an adapter to allow the use of ordinary
-// function as ReportCategory mutator.
-type ReportCategoryFunc func(context.Context, *ent.ReportCategoryMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f ReportCategoryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.ReportCategoryMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReportCategoryMutation", m)
-}
-
 // The ReportConfigurationFunc type is an adapter to allow the use of ordinary
 // function as ReportConfiguration mutator.
 type ReportConfigurationFunc func(context.Context, *ent.ReportConfigurationMutation) (ent.Value, error)

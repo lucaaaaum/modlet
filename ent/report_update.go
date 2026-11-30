@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"modlet/ent/predicate"
 	"modlet/ent/report"
-	"modlet/ent/reportcategory"
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/reportfailure"
 	"modlet/ent/review"
@@ -37,20 +36,6 @@ func (_u *ReportUpdate) Where(ps ...predicate.Report) *ReportUpdate {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *ReportUpdate) SetUpdatedAt(v time.Time) *ReportUpdate {
 	_u.mutation.SetUpdatedAt(v)
-	return _u
-}
-
-// SetSeverity sets the "severity" field.
-func (_u *ReportUpdate) SetSeverity(v report.Severity) *ReportUpdate {
-	_u.mutation.SetSeverity(v)
-	return _u
-}
-
-// SetNillableSeverity sets the "severity" field if the given value is not nil.
-func (_u *ReportUpdate) SetNillableSeverity(v *report.Severity) *ReportUpdate {
-	if v != nil {
-		_u.SetSeverity(*v)
-	}
 	return _u
 }
 
@@ -98,31 +83,6 @@ func (_u *ReportUpdate) SetNillableStatus(v *report.Status) *ReportUpdate {
 		_u.SetStatus(*v)
 	}
 	return _u
-}
-
-// SetCategoryID sets the "category_id" field.
-func (_u *ReportUpdate) SetCategoryID(v uuid.UUID) *ReportUpdate {
-	_u.mutation.SetCategoryID(v)
-	return _u
-}
-
-// SetNillableCategoryID sets the "category_id" field if the given value is not nil.
-func (_u *ReportUpdate) SetNillableCategoryID(v *uuid.UUID) *ReportUpdate {
-	if v != nil {
-		_u.SetCategoryID(*v)
-	}
-	return _u
-}
-
-// ClearCategoryID clears the value of the "category_id" field.
-func (_u *ReportUpdate) ClearCategoryID() *ReportUpdate {
-	_u.mutation.ClearCategoryID()
-	return _u
-}
-
-// SetCategory sets the "category" edge to the ReportCategory entity.
-func (_u *ReportUpdate) SetCategory(v *ReportCategory) *ReportUpdate {
-	return _u.SetCategoryID(v.ID)
 }
 
 // AddReviewIDs adds the "reviews" edge to the Review entity by IDs.
@@ -177,12 +137,6 @@ func (_u *ReportUpdate) SetConfiguration(v *ReportConfiguration) *ReportUpdate {
 // Mutation returns the ReportMutation object of the builder.
 func (_u *ReportUpdate) Mutation() *ReportMutation {
 	return _u.mutation
-}
-
-// ClearCategory clears the "category" edge to the ReportCategory entity.
-func (_u *ReportUpdate) ClearCategory() *ReportUpdate {
-	_u.mutation.ClearCategory()
-	return _u
 }
 
 // ClearReviews clears all "reviews" edges to the Review entity.
@@ -271,11 +225,6 @@ func (_u *ReportUpdate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ReportUpdate) check() error {
-	if v, ok := _u.mutation.Severity(); ok {
-		if err := report.SeverityValidator(v); err != nil {
-			return &ValidationError{Name: "severity", err: fmt.Errorf(`ent: validator failed for field "Report.severity": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := report.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
@@ -299,9 +248,6 @@ func (_u *ReportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(report.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.Severity(); ok {
-		_spec.SetField(report.FieldSeverity, field.TypeEnum, value)
-	}
 	if value, ok := _u.mutation.Payload(); ok {
 		_spec.SetField(report.FieldPayload, field.TypeJSON, value)
 	}
@@ -318,35 +264,6 @@ func (_u *ReportUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
-	}
-	if _u.mutation.CategoryCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   report.CategoryTable,
-			Columns: []string{report.CategoryColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(reportcategory.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.CategoryIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   report.CategoryTable,
-			Columns: []string{report.CategoryColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(reportcategory.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ReviewsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -493,20 +410,6 @@ func (_u *ReportUpdateOne) SetUpdatedAt(v time.Time) *ReportUpdateOne {
 	return _u
 }
 
-// SetSeverity sets the "severity" field.
-func (_u *ReportUpdateOne) SetSeverity(v report.Severity) *ReportUpdateOne {
-	_u.mutation.SetSeverity(v)
-	return _u
-}
-
-// SetNillableSeverity sets the "severity" field if the given value is not nil.
-func (_u *ReportUpdateOne) SetNillableSeverity(v *report.Severity) *ReportUpdateOne {
-	if v != nil {
-		_u.SetSeverity(*v)
-	}
-	return _u
-}
-
 // SetPayload sets the "payload" field.
 func (_u *ReportUpdateOne) SetPayload(v []uint8) *ReportUpdateOne {
 	_u.mutation.SetPayload(v)
@@ -551,31 +454,6 @@ func (_u *ReportUpdateOne) SetNillableStatus(v *report.Status) *ReportUpdateOne 
 		_u.SetStatus(*v)
 	}
 	return _u
-}
-
-// SetCategoryID sets the "category_id" field.
-func (_u *ReportUpdateOne) SetCategoryID(v uuid.UUID) *ReportUpdateOne {
-	_u.mutation.SetCategoryID(v)
-	return _u
-}
-
-// SetNillableCategoryID sets the "category_id" field if the given value is not nil.
-func (_u *ReportUpdateOne) SetNillableCategoryID(v *uuid.UUID) *ReportUpdateOne {
-	if v != nil {
-		_u.SetCategoryID(*v)
-	}
-	return _u
-}
-
-// ClearCategoryID clears the value of the "category_id" field.
-func (_u *ReportUpdateOne) ClearCategoryID() *ReportUpdateOne {
-	_u.mutation.ClearCategoryID()
-	return _u
-}
-
-// SetCategory sets the "category" edge to the ReportCategory entity.
-func (_u *ReportUpdateOne) SetCategory(v *ReportCategory) *ReportUpdateOne {
-	return _u.SetCategoryID(v.ID)
 }
 
 // AddReviewIDs adds the "reviews" edge to the Review entity by IDs.
@@ -630,12 +508,6 @@ func (_u *ReportUpdateOne) SetConfiguration(v *ReportConfiguration) *ReportUpdat
 // Mutation returns the ReportMutation object of the builder.
 func (_u *ReportUpdateOne) Mutation() *ReportMutation {
 	return _u.mutation
-}
-
-// ClearCategory clears the "category" edge to the ReportCategory entity.
-func (_u *ReportUpdateOne) ClearCategory() *ReportUpdateOne {
-	_u.mutation.ClearCategory()
-	return _u
 }
 
 // ClearReviews clears all "reviews" edges to the Review entity.
@@ -737,11 +609,6 @@ func (_u *ReportUpdateOne) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ReportUpdateOne) check() error {
-	if v, ok := _u.mutation.Severity(); ok {
-		if err := report.SeverityValidator(v); err != nil {
-			return &ValidationError{Name: "severity", err: fmt.Errorf(`ent: validator failed for field "Report.severity": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := report.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Report.status": %w`, err)}
@@ -782,9 +649,6 @@ func (_u *ReportUpdateOne) sqlSave(ctx context.Context) (_node *Report, err erro
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(report.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.Severity(); ok {
-		_spec.SetField(report.FieldSeverity, field.TypeEnum, value)
-	}
 	if value, ok := _u.mutation.Payload(); ok {
 		_spec.SetField(report.FieldPayload, field.TypeJSON, value)
 	}
@@ -801,35 +665,6 @@ func (_u *ReportUpdateOne) sqlSave(ctx context.Context) (_node *Report, err erro
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
-	}
-	if _u.mutation.CategoryCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   report.CategoryTable,
-			Columns: []string{report.CategoryColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(reportcategory.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.CategoryIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   report.CategoryTable,
-			Columns: []string{report.CategoryColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(reportcategory.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ReviewsCleared() {
 		edge := &sqlgraph.EdgeSpec{
