@@ -9,7 +9,6 @@ import (
 	"modlet/ent/profile"
 	"modlet/ent/provider"
 	"modlet/ent/report"
-	"modlet/ent/reportcategory"
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/reportfailure"
 	"modlet/ent/review"
@@ -272,40 +271,13 @@ func init() {
 	// report.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	report.UpdateDefaultUpdatedAt = reportDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// reportDescPayload is the schema descriptor for payload field.
-	reportDescPayload := reportFields[1].Descriptor()
+	reportDescPayload := reportFields[0].Descriptor()
 	// report.DefaultPayload holds the default value on creation for the payload field.
 	report.DefaultPayload = reportDescPayload.Default.([]uint8)
 	// reportDescID is the schema descriptor for id field.
 	reportDescID := reportMixinFields0[0].Descriptor()
 	// report.DefaultID holds the default value on creation for the id field.
 	report.DefaultID = reportDescID.Default.(func() uuid.UUID)
-	reportcategoryMixin := schema.ReportCategory{}.Mixin()
-	reportcategoryMixinFields0 := reportcategoryMixin[0].Fields()
-	_ = reportcategoryMixinFields0
-	reportcategoryFields := schema.ReportCategory{}.Fields()
-	_ = reportcategoryFields
-	// reportcategoryDescCreatedAt is the schema descriptor for created_at field.
-	reportcategoryDescCreatedAt := reportcategoryMixinFields0[1].Descriptor()
-	// reportcategory.DefaultCreatedAt holds the default value on creation for the created_at field.
-	reportcategory.DefaultCreatedAt = reportcategoryDescCreatedAt.Default.(func() time.Time)
-	// reportcategoryDescUpdatedAt is the schema descriptor for updated_at field.
-	reportcategoryDescUpdatedAt := reportcategoryMixinFields0[2].Descriptor()
-	// reportcategory.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	reportcategory.DefaultUpdatedAt = reportcategoryDescUpdatedAt.Default.(func() time.Time)
-	// reportcategory.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	reportcategory.UpdateDefaultUpdatedAt = reportcategoryDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// reportcategoryDescName is the schema descriptor for name field.
-	reportcategoryDescName := reportcategoryFields[0].Descriptor()
-	// reportcategory.NameValidator is a validator for the "name" field. It is called by the builders before save.
-	reportcategory.NameValidator = reportcategoryDescName.Validators[0].(func(string) error)
-	// reportcategoryDescDescription is the schema descriptor for description field.
-	reportcategoryDescDescription := reportcategoryFields[1].Descriptor()
-	// reportcategory.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
-	reportcategory.DescriptionValidator = reportcategoryDescDescription.Validators[0].(func(string) error)
-	// reportcategoryDescID is the schema descriptor for id field.
-	reportcategoryDescID := reportcategoryMixinFields0[0].Descriptor()
-	// reportcategory.DefaultID holds the default value on creation for the id field.
-	reportcategory.DefaultID = reportcategoryDescID.Default.(func() uuid.UUID)
 	reportconfigurationMixin := schema.ReportConfiguration{}.Mixin()
 	reportconfigurationMixinFields0 := reportconfigurationMixin[0].Fields()
 	_ = reportconfigurationMixinFields0

@@ -35,9 +35,6 @@ type Provider func(*sql.Selector)
 // Report is the predicate function for report builders.
 type Report func(*sql.Selector)
 
-// ReportCategory is the predicate function for reportcategory builders.
-type ReportCategory func(*sql.Selector)
-
 // ReportConfiguration is the predicate function for reportconfiguration builders.
 type ReportConfiguration func(*sql.Selector)
 

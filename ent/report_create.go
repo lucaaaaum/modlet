@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"modlet/ent/profile"
 	"modlet/ent/report"
-	"modlet/ent/reportcategory"
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/reportfailure"
 	"modlet/ent/review"
@@ -54,20 +53,6 @@ func (_c *ReportCreate) SetNillableUpdatedAt(v *time.Time) *ReportCreate {
 	return _c
 }
 
-// SetSeverity sets the "severity" field.
-func (_c *ReportCreate) SetSeverity(v report.Severity) *ReportCreate {
-	_c.mutation.SetSeverity(v)
-	return _c
-}
-
-// SetNillableSeverity sets the "severity" field if the given value is not nil.
-func (_c *ReportCreate) SetNillableSeverity(v *report.Severity) *ReportCreate {
-	if v != nil {
-		_c.SetSeverity(*v)
-	}
-	return _c
-}
-
 // SetPayload sets the "payload" field.
 func (_c *ReportCreate) SetPayload(v []uint8) *ReportCreate {
 	_c.mutation.SetPayload(v)
@@ -102,20 +87,6 @@ func (_c *ReportCreate) SetNillableStatus(v *report.Status) *ReportCreate {
 	return _c
 }
 
-// SetCategoryID sets the "category_id" field.
-func (_c *ReportCreate) SetCategoryID(v uuid.UUID) *ReportCreate {
-	_c.mutation.SetCategoryID(v)
-	return _c
-}
-
-// SetNillableCategoryID sets the "category_id" field if the given value is not nil.
-func (_c *ReportCreate) SetNillableCategoryID(v *uuid.UUID) *ReportCreate {
-	if v != nil {
-		_c.SetCategoryID(*v)
-	}
-	return _c
-}
-
 // SetProfileID sets the "profile_id" field.
 func (_c *ReportCreate) SetProfileID(v uuid.UUID) *ReportCreate {
 	_c.mutation.SetProfileID(v)
@@ -142,11 +113,6 @@ func (_c *ReportCreate) SetNillableID(v *uuid.UUID) *ReportCreate {
 		_c.SetID(*v)
 	}
 	return _c
-}
-
-// SetCategory sets the "category" edge to the ReportCategory entity.
-func (_c *ReportCreate) SetCategory(v *ReportCategory) *ReportCreate {
-	return _c.SetCategoryID(v.ID)
 }
 
 // AddReviewIDs adds the "reviews" edge to the Review entity by IDs.
@@ -246,10 +212,6 @@ func (_c *ReportCreate) defaults() {
 		v := report.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.Severity(); !ok {
-		v := report.DefaultSeverity
-		_c.mutation.SetSeverity(v)
-	}
 	if _, ok := _c.mutation.Payload(); !ok {
 		v := report.DefaultPayload
 		_c.mutation.SetPayload(v)
@@ -271,14 +233,6 @@ func (_c *ReportCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Report.updated_at"`)}
-	}
-	if _, ok := _c.mutation.Severity(); !ok {
-		return &ValidationError{Name: "severity", err: errors.New(`ent: missing required field "Report.severity"`)}
-	}
-	if v, ok := _c.mutation.Severity(); ok {
-		if err := report.SeverityValidator(v); err != nil {
-			return &ValidationError{Name: "severity", err: fmt.Errorf(`ent: validator failed for field "Report.severity": %w`, err)}
-		}
 	}
 	if _, ok := _c.mutation.Payload(); !ok {
 		return &ValidationError{Name: "payload", err: errors.New(`ent: missing required field "Report.payload"`)}
@@ -334,10 +288,6 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 		_spec.SetField(report.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.Severity(); ok {
-		_spec.SetField(report.FieldSeverity, field.TypeEnum, value)
-		_node.Severity = value
-	}
 	if value, ok := _c.mutation.Payload(); ok {
 		_spec.SetField(report.FieldPayload, field.TypeJSON, value)
 		_node.Payload = value
@@ -349,23 +299,6 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(report.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
-	}
-	if nodes := _c.mutation.CategoryIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   report.CategoryTable,
-			Columns: []string{report.CategoryColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(reportcategory.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.CategoryID = &nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ReviewsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

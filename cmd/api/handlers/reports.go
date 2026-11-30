@@ -248,7 +248,6 @@ func queryReport(client *ent.Client, id uuid.UUID) *ent.ReportQuery {
 	return client.Report.
 		Query().
 		Where(report.ID(id)).
-		WithCategory().
 		WithConfiguration(func(query *ent.ReportConfigurationQuery) {
 			query.WithProvider().WithMcpServers()
 		}).

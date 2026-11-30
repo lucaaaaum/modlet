@@ -71,11 +71,6 @@ func ReviewedAt(v time.Time) predicate.Report {
 	return predicate.Report(sql.FieldEQ(FieldReviewedAt, v))
 }
 
-// CategoryID applies equality check predicate on the "category_id" field. It's identical to CategoryIDEQ.
-func CategoryID(v uuid.UUID) predicate.Report {
-	return predicate.Report(sql.FieldEQ(FieldCategoryID, v))
-}
-
 // ProfileID applies equality check predicate on the "profile_id" field. It's identical to ProfileIDEQ.
 func ProfileID(v uuid.UUID) predicate.Report {
 	return predicate.Report(sql.FieldEQ(FieldProfileID, v))
@@ -161,26 +156,6 @@ func UpdatedAtLTE(v time.Time) predicate.Report {
 	return predicate.Report(sql.FieldLTE(FieldUpdatedAt, v))
 }
 
-// SeverityEQ applies the EQ predicate on the "severity" field.
-func SeverityEQ(v Severity) predicate.Report {
-	return predicate.Report(sql.FieldEQ(FieldSeverity, v))
-}
-
-// SeverityNEQ applies the NEQ predicate on the "severity" field.
-func SeverityNEQ(v Severity) predicate.Report {
-	return predicate.Report(sql.FieldNEQ(FieldSeverity, v))
-}
-
-// SeverityIn applies the In predicate on the "severity" field.
-func SeverityIn(vs ...Severity) predicate.Report {
-	return predicate.Report(sql.FieldIn(FieldSeverity, vs...))
-}
-
-// SeverityNotIn applies the NotIn predicate on the "severity" field.
-func SeverityNotIn(vs ...Severity) predicate.Report {
-	return predicate.Report(sql.FieldNotIn(FieldSeverity, vs...))
-}
-
 // ReviewedAtEQ applies the EQ predicate on the "reviewed_at" field.
 func ReviewedAtEQ(v time.Time) predicate.Report {
 	return predicate.Report(sql.FieldEQ(FieldReviewedAt, v))
@@ -251,36 +226,6 @@ func StatusNotIn(vs ...Status) predicate.Report {
 	return predicate.Report(sql.FieldNotIn(FieldStatus, vs...))
 }
 
-// CategoryIDEQ applies the EQ predicate on the "category_id" field.
-func CategoryIDEQ(v uuid.UUID) predicate.Report {
-	return predicate.Report(sql.FieldEQ(FieldCategoryID, v))
-}
-
-// CategoryIDNEQ applies the NEQ predicate on the "category_id" field.
-func CategoryIDNEQ(v uuid.UUID) predicate.Report {
-	return predicate.Report(sql.FieldNEQ(FieldCategoryID, v))
-}
-
-// CategoryIDIn applies the In predicate on the "category_id" field.
-func CategoryIDIn(vs ...uuid.UUID) predicate.Report {
-	return predicate.Report(sql.FieldIn(FieldCategoryID, vs...))
-}
-
-// CategoryIDNotIn applies the NotIn predicate on the "category_id" field.
-func CategoryIDNotIn(vs ...uuid.UUID) predicate.Report {
-	return predicate.Report(sql.FieldNotIn(FieldCategoryID, vs...))
-}
-
-// CategoryIDIsNil applies the IsNil predicate on the "category_id" field.
-func CategoryIDIsNil() predicate.Report {
-	return predicate.Report(sql.FieldIsNull(FieldCategoryID))
-}
-
-// CategoryIDNotNil applies the NotNil predicate on the "category_id" field.
-func CategoryIDNotNil() predicate.Report {
-	return predicate.Report(sql.FieldNotNull(FieldCategoryID))
-}
-
 // ProfileIDEQ applies the EQ predicate on the "profile_id" field.
 func ProfileIDEQ(v uuid.UUID) predicate.Report {
 	return predicate.Report(sql.FieldEQ(FieldProfileID, v))
@@ -309,29 +254,6 @@ func ProfileIDIsNil() predicate.Report {
 // ProfileIDNotNil applies the NotNil predicate on the "profile_id" field.
 func ProfileIDNotNil() predicate.Report {
 	return predicate.Report(sql.FieldNotNull(FieldProfileID))
-}
-
-// HasCategory applies the HasEdge predicate on the "category" edge.
-func HasCategory() predicate.Report {
-	return predicate.Report(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, CategoryTable, CategoryColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasCategoryWith applies the HasEdge predicate on the "category" edge with a given conditions (other predicates).
-func HasCategoryWith(preds ...predicate.ReportCategory) predicate.Report {
-	return predicate.Report(func(s *sql.Selector) {
-		step := newCategoryStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
 }
 
 // HasReviews applies the HasEdge predicate on the "reviews" edge.

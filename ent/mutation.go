@@ -13,7 +13,6 @@ import (
 	"modlet/ent/profile"
 	"modlet/ent/provider"
 	"modlet/ent/report"
-	"modlet/ent/reportcategory"
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/reportfailure"
 	"modlet/ent/review"
@@ -42,7 +41,6 @@ const (
 	TypeProfile             = "Profile"
 	TypeProvider            = "Provider"
 	TypeReport              = "Report"
-	TypeReportCategory      = "ReportCategory"
 	TypeReportConfiguration = "ReportConfiguration"
 	TypeReportFailure       = "ReportFailure"
 	TypeReview              = "Review"
@@ -4092,14 +4090,11 @@ type ReportMutation struct {
 	id                   *uuid.UUID
 	created_at           *time.Time
 	updated_at           *time.Time
-	severity             *report.Severity
 	payload              *[]uint8
 	appendpayload        []uint8
 	reviewed_at          *time.Time
 	status               *report.Status
 	clearedFields        map[string]struct{}
-	category             *uuid.UUID
-	clearedcategory      bool
 	reviews              map[uuid.UUID]struct{}
 	removedreviews       map[uuid.UUID]struct{}
 	clearedreviews       bool
@@ -4291,42 +4286,6 @@ func (m *ReportMutation) ResetUpdatedAt() {
 	m.updated_at = nil
 }
 
-// SetSeverity sets the "severity" field.
-func (m *ReportMutation) SetSeverity(r report.Severity) {
-	m.severity = &r
-}
-
-// Severity returns the value of the "severity" field in the mutation.
-func (m *ReportMutation) Severity() (r report.Severity, exists bool) {
-	v := m.severity
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldSeverity returns the old "severity" field's value of the Report entity.
-// If the Report object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReportMutation) OldSeverity(ctx context.Context) (v report.Severity, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldSeverity is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldSeverity requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldSeverity: %w", err)
-	}
-	return oldValue.Severity, nil
-}
-
-// ResetSeverity resets all changes to the "severity" field.
-func (m *ReportMutation) ResetSeverity() {
-	m.severity = nil
-}
-
 // SetPayload sets the "payload" field.
 func (m *ReportMutation) SetPayload(u []uint8) {
 	m.payload = &u
@@ -4463,55 +4422,6 @@ func (m *ReportMutation) ResetStatus() {
 	m.status = nil
 }
 
-// SetCategoryID sets the "category_id" field.
-func (m *ReportMutation) SetCategoryID(u uuid.UUID) {
-	m.category = &u
-}
-
-// CategoryID returns the value of the "category_id" field in the mutation.
-func (m *ReportMutation) CategoryID() (r uuid.UUID, exists bool) {
-	v := m.category
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCategoryID returns the old "category_id" field's value of the Report entity.
-// If the Report object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReportMutation) OldCategoryID(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCategoryID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCategoryID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCategoryID: %w", err)
-	}
-	return oldValue.CategoryID, nil
-}
-
-// ClearCategoryID clears the value of the "category_id" field.
-func (m *ReportMutation) ClearCategoryID() {
-	m.category = nil
-	m.clearedFields[report.FieldCategoryID] = struct{}{}
-}
-
-// CategoryIDCleared returns if the "category_id" field was cleared in this mutation.
-func (m *ReportMutation) CategoryIDCleared() bool {
-	_, ok := m.clearedFields[report.FieldCategoryID]
-	return ok
-}
-
-// ResetCategoryID resets all changes to the "category_id" field.
-func (m *ReportMutation) ResetCategoryID() {
-	m.category = nil
-	delete(m.clearedFields, report.FieldCategoryID)
-}
-
 // SetProfileID sets the "profile_id" field.
 func (m *ReportMutation) SetProfileID(u uuid.UUID) {
 	m.profile = &u
@@ -4559,33 +4469,6 @@ func (m *ReportMutation) ProfileIDCleared() bool {
 func (m *ReportMutation) ResetProfileID() {
 	m.profile = nil
 	delete(m.clearedFields, report.FieldProfileID)
-}
-
-// ClearCategory clears the "category" edge to the ReportCategory entity.
-func (m *ReportMutation) ClearCategory() {
-	m.clearedcategory = true
-	m.clearedFields[report.FieldCategoryID] = struct{}{}
-}
-
-// CategoryCleared reports if the "category" edge to the ReportCategory entity was cleared.
-func (m *ReportMutation) CategoryCleared() bool {
-	return m.CategoryIDCleared() || m.clearedcategory
-}
-
-// CategoryIDs returns the "category" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// CategoryID instead. It exists only for internal usage by the builders.
-func (m *ReportMutation) CategoryIDs() (ids []uuid.UUID) {
-	if id := m.category; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetCategory resets all changes to the "category" edge.
-func (m *ReportMutation) ResetCategory() {
-	m.category = nil
-	m.clearedcategory = false
 }
 
 // AddReviewIDs adds the "reviews" edge to the Review entity by ids.
@@ -4796,15 +4679,12 @@ func (m *ReportMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReportMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 6)
 	if m.created_at != nil {
 		fields = append(fields, report.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, report.FieldUpdatedAt)
-	}
-	if m.severity != nil {
-		fields = append(fields, report.FieldSeverity)
 	}
 	if m.payload != nil {
 		fields = append(fields, report.FieldPayload)
@@ -4814,9 +4694,6 @@ func (m *ReportMutation) Fields() []string {
 	}
 	if m.status != nil {
 		fields = append(fields, report.FieldStatus)
-	}
-	if m.category != nil {
-		fields = append(fields, report.FieldCategoryID)
 	}
 	if m.profile != nil {
 		fields = append(fields, report.FieldProfileID)
@@ -4833,16 +4710,12 @@ func (m *ReportMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case report.FieldUpdatedAt:
 		return m.UpdatedAt()
-	case report.FieldSeverity:
-		return m.Severity()
 	case report.FieldPayload:
 		return m.Payload()
 	case report.FieldReviewedAt:
 		return m.ReviewedAt()
 	case report.FieldStatus:
 		return m.Status()
-	case report.FieldCategoryID:
-		return m.CategoryID()
 	case report.FieldProfileID:
 		return m.ProfileID()
 	}
@@ -4858,16 +4731,12 @@ func (m *ReportMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldCreatedAt(ctx)
 	case report.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
-	case report.FieldSeverity:
-		return m.OldSeverity(ctx)
 	case report.FieldPayload:
 		return m.OldPayload(ctx)
 	case report.FieldReviewedAt:
 		return m.OldReviewedAt(ctx)
 	case report.FieldStatus:
 		return m.OldStatus(ctx)
-	case report.FieldCategoryID:
-		return m.OldCategoryID(ctx)
 	case report.FieldProfileID:
 		return m.OldProfileID(ctx)
 	}
@@ -4893,13 +4762,6 @@ func (m *ReportMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetUpdatedAt(v)
 		return nil
-	case report.FieldSeverity:
-		v, ok := value.(report.Severity)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetSeverity(v)
-		return nil
 	case report.FieldPayload:
 		v, ok := value.([]uint8)
 		if !ok {
@@ -4920,13 +4782,6 @@ func (m *ReportMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetStatus(v)
-		return nil
-	case report.FieldCategoryID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCategoryID(v)
 		return nil
 	case report.FieldProfileID:
 		v, ok := value.(uuid.UUID)
@@ -4968,9 +4823,6 @@ func (m *ReportMutation) ClearedFields() []string {
 	if m.FieldCleared(report.FieldReviewedAt) {
 		fields = append(fields, report.FieldReviewedAt)
 	}
-	if m.FieldCleared(report.FieldCategoryID) {
-		fields = append(fields, report.FieldCategoryID)
-	}
 	if m.FieldCleared(report.FieldProfileID) {
 		fields = append(fields, report.FieldProfileID)
 	}
@@ -4991,9 +4843,6 @@ func (m *ReportMutation) ClearField(name string) error {
 	case report.FieldReviewedAt:
 		m.ClearReviewedAt()
 		return nil
-	case report.FieldCategoryID:
-		m.ClearCategoryID()
-		return nil
 	case report.FieldProfileID:
 		m.ClearProfileID()
 		return nil
@@ -5011,9 +4860,6 @@ func (m *ReportMutation) ResetField(name string) error {
 	case report.FieldUpdatedAt:
 		m.ResetUpdatedAt()
 		return nil
-	case report.FieldSeverity:
-		m.ResetSeverity()
-		return nil
 	case report.FieldPayload:
 		m.ResetPayload()
 		return nil
@@ -5022,9 +4868,6 @@ func (m *ReportMutation) ResetField(name string) error {
 		return nil
 	case report.FieldStatus:
 		m.ResetStatus()
-		return nil
-	case report.FieldCategoryID:
-		m.ResetCategoryID()
 		return nil
 	case report.FieldProfileID:
 		m.ResetProfileID()
@@ -5035,10 +4878,7 @@ func (m *ReportMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ReportMutation) AddedEdges() []string {
-	edges := make([]string, 0, 5)
-	if m.category != nil {
-		edges = append(edges, report.EdgeCategory)
-	}
+	edges := make([]string, 0, 4)
 	if m.reviews != nil {
 		edges = append(edges, report.EdgeReviews)
 	}
@@ -5058,10 +4898,6 @@ func (m *ReportMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *ReportMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case report.EdgeCategory:
-		if id := m.category; id != nil {
-			return []ent.Value{*id}
-		}
 	case report.EdgeReviews:
 		ids := make([]ent.Value, 0, len(m.reviews))
 		for id := range m.reviews {
@@ -5088,7 +4924,7 @@ func (m *ReportMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ReportMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 4)
 	if m.removedreviews != nil {
 		edges = append(edges, report.EdgeReviews)
 	}
@@ -5120,10 +4956,7 @@ func (m *ReportMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ReportMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 5)
-	if m.clearedcategory {
-		edges = append(edges, report.EdgeCategory)
-	}
+	edges := make([]string, 0, 4)
 	if m.clearedreviews {
 		edges = append(edges, report.EdgeReviews)
 	}
@@ -5143,8 +4976,6 @@ func (m *ReportMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *ReportMutation) EdgeCleared(name string) bool {
 	switch name {
-	case report.EdgeCategory:
-		return m.clearedcategory
 	case report.EdgeReviews:
 		return m.clearedreviews
 	case report.EdgeFailures:
@@ -5161,9 +4992,6 @@ func (m *ReportMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *ReportMutation) ClearEdge(name string) error {
 	switch name {
-	case report.EdgeCategory:
-		m.ClearCategory()
-		return nil
 	case report.EdgeProfile:
 		m.ClearProfile()
 		return nil
@@ -5178,9 +5006,6 @@ func (m *ReportMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *ReportMutation) ResetEdge(name string) error {
 	switch name {
-	case report.EdgeCategory:
-		m.ResetCategory()
-		return nil
 	case report.EdgeReviews:
 		m.ResetReviews()
 		return nil
@@ -5195,615 +5020,6 @@ func (m *ReportMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown Report edge %s", name)
-}
-
-// ReportCategoryMutation represents an operation that mutates the ReportCategory nodes in the graph.
-type ReportCategoryMutation struct {
-	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	created_at    *time.Time
-	updated_at    *time.Time
-	name          *string
-	description   *string
-	clearedFields map[string]struct{}
-	report        map[uuid.UUID]struct{}
-	removedreport map[uuid.UUID]struct{}
-	clearedreport bool
-	done          bool
-	oldValue      func(context.Context) (*ReportCategory, error)
-	predicates    []predicate.ReportCategory
-}
-
-var _ ent.Mutation = (*ReportCategoryMutation)(nil)
-
-// reportcategoryOption allows management of the mutation configuration using functional options.
-type reportcategoryOption func(*ReportCategoryMutation)
-
-// newReportCategoryMutation creates new mutation for the ReportCategory entity.
-func newReportCategoryMutation(c config, op Op, opts ...reportcategoryOption) *ReportCategoryMutation {
-	m := &ReportCategoryMutation{
-		config:        c,
-		op:            op,
-		typ:           TypeReportCategory,
-		clearedFields: make(map[string]struct{}),
-	}
-	for _, opt := range opts {
-		opt(m)
-	}
-	return m
-}
-
-// withReportCategoryID sets the ID field of the mutation.
-func withReportCategoryID(id uuid.UUID) reportcategoryOption {
-	return func(m *ReportCategoryMutation) {
-		var (
-			err   error
-			once  sync.Once
-			value *ReportCategory
-		)
-		m.oldValue = func(ctx context.Context) (*ReportCategory, error) {
-			once.Do(func() {
-				if m.done {
-					err = errors.New("querying old values post mutation is not allowed")
-				} else {
-					value, err = m.Client().ReportCategory.Get(ctx, id)
-				}
-			})
-			return value, err
-		}
-		m.id = &id
-	}
-}
-
-// withReportCategory sets the old ReportCategory of the mutation.
-func withReportCategory(node *ReportCategory) reportcategoryOption {
-	return func(m *ReportCategoryMutation) {
-		m.oldValue = func(context.Context) (*ReportCategory, error) {
-			return node, nil
-		}
-		m.id = &node.ID
-	}
-}
-
-// Client returns a new `ent.Client` from the mutation. If the mutation was
-// executed in a transaction (ent.Tx), a transactional client is returned.
-func (m ReportCategoryMutation) Client() *Client {
-	client := &Client{config: m.config}
-	client.init()
-	return client
-}
-
-// Tx returns an `ent.Tx` for mutations that were executed in transactions;
-// it returns an error otherwise.
-func (m ReportCategoryMutation) Tx() (*Tx, error) {
-	if _, ok := m.driver.(*txDriver); !ok {
-		return nil, errors.New("ent: mutation is not running in a transaction")
-	}
-	tx := &Tx{config: m.config}
-	tx.init()
-	return tx, nil
-}
-
-// SetID sets the value of the id field. Note that this
-// operation is only accepted on creation of ReportCategory entities.
-func (m *ReportCategoryMutation) SetID(id uuid.UUID) {
-	m.id = &id
-}
-
-// ID returns the ID value in the mutation. Note that the ID is only available
-// if it was provided to the builder or after it was returned from the database.
-func (m *ReportCategoryMutation) ID() (id uuid.UUID, exists bool) {
-	if m.id == nil {
-		return
-	}
-	return *m.id, true
-}
-
-// IDs queries the database and returns the entity ids that match the mutation's predicate.
-// That means, if the mutation is applied within a transaction with an isolation level such
-// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
-// or updated by the mutation.
-func (m *ReportCategoryMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
-	switch {
-	case m.op.Is(OpUpdateOne | OpDeleteOne):
-		id, exists := m.ID()
-		if exists {
-			return []uuid.UUID{id}, nil
-		}
-		fallthrough
-	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().ReportCategory.Query().Where(m.predicates...).IDs(ctx)
-	default:
-		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
-	}
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (m *ReportCategoryMutation) SetCreatedAt(t time.Time) {
-	m.created_at = &t
-}
-
-// CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *ReportCategoryMutation) CreatedAt() (r time.Time, exists bool) {
-	v := m.created_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedAt returns the old "created_at" field's value of the ReportCategory entity.
-// If the ReportCategory object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReportCategoryMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
-	}
-	return oldValue.CreatedAt, nil
-}
-
-// ResetCreatedAt resets all changes to the "created_at" field.
-func (m *ReportCategoryMutation) ResetCreatedAt() {
-	m.created_at = nil
-}
-
-// SetUpdatedAt sets the "updated_at" field.
-func (m *ReportCategoryMutation) SetUpdatedAt(t time.Time) {
-	m.updated_at = &t
-}
-
-// UpdatedAt returns the value of the "updated_at" field in the mutation.
-func (m *ReportCategoryMutation) UpdatedAt() (r time.Time, exists bool) {
-	v := m.updated_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUpdatedAt returns the old "updated_at" field's value of the ReportCategory entity.
-// If the ReportCategory object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReportCategoryMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
-	}
-	return oldValue.UpdatedAt, nil
-}
-
-// ResetUpdatedAt resets all changes to the "updated_at" field.
-func (m *ReportCategoryMutation) ResetUpdatedAt() {
-	m.updated_at = nil
-}
-
-// SetName sets the "name" field.
-func (m *ReportCategoryMutation) SetName(s string) {
-	m.name = &s
-}
-
-// Name returns the value of the "name" field in the mutation.
-func (m *ReportCategoryMutation) Name() (r string, exists bool) {
-	v := m.name
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldName returns the old "name" field's value of the ReportCategory entity.
-// If the ReportCategory object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReportCategoryMutation) OldName(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldName is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldName requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldName: %w", err)
-	}
-	return oldValue.Name, nil
-}
-
-// ResetName resets all changes to the "name" field.
-func (m *ReportCategoryMutation) ResetName() {
-	m.name = nil
-}
-
-// SetDescription sets the "description" field.
-func (m *ReportCategoryMutation) SetDescription(s string) {
-	m.description = &s
-}
-
-// Description returns the value of the "description" field in the mutation.
-func (m *ReportCategoryMutation) Description() (r string, exists bool) {
-	v := m.description
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldDescription returns the old "description" field's value of the ReportCategory entity.
-// If the ReportCategory object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReportCategoryMutation) OldDescription(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDescription requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
-	}
-	return oldValue.Description, nil
-}
-
-// ClearDescription clears the value of the "description" field.
-func (m *ReportCategoryMutation) ClearDescription() {
-	m.description = nil
-	m.clearedFields[reportcategory.FieldDescription] = struct{}{}
-}
-
-// DescriptionCleared returns if the "description" field was cleared in this mutation.
-func (m *ReportCategoryMutation) DescriptionCleared() bool {
-	_, ok := m.clearedFields[reportcategory.FieldDescription]
-	return ok
-}
-
-// ResetDescription resets all changes to the "description" field.
-func (m *ReportCategoryMutation) ResetDescription() {
-	m.description = nil
-	delete(m.clearedFields, reportcategory.FieldDescription)
-}
-
-// AddReportIDs adds the "report" edge to the Report entity by ids.
-func (m *ReportCategoryMutation) AddReportIDs(ids ...uuid.UUID) {
-	if m.report == nil {
-		m.report = make(map[uuid.UUID]struct{})
-	}
-	for i := range ids {
-		m.report[ids[i]] = struct{}{}
-	}
-}
-
-// ClearReport clears the "report" edge to the Report entity.
-func (m *ReportCategoryMutation) ClearReport() {
-	m.clearedreport = true
-}
-
-// ReportCleared reports if the "report" edge to the Report entity was cleared.
-func (m *ReportCategoryMutation) ReportCleared() bool {
-	return m.clearedreport
-}
-
-// RemoveReportIDs removes the "report" edge to the Report entity by IDs.
-func (m *ReportCategoryMutation) RemoveReportIDs(ids ...uuid.UUID) {
-	if m.removedreport == nil {
-		m.removedreport = make(map[uuid.UUID]struct{})
-	}
-	for i := range ids {
-		delete(m.report, ids[i])
-		m.removedreport[ids[i]] = struct{}{}
-	}
-}
-
-// RemovedReport returns the removed IDs of the "report" edge to the Report entity.
-func (m *ReportCategoryMutation) RemovedReportIDs() (ids []uuid.UUID) {
-	for id := range m.removedreport {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ReportIDs returns the "report" edge IDs in the mutation.
-func (m *ReportCategoryMutation) ReportIDs() (ids []uuid.UUID) {
-	for id := range m.report {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ResetReport resets all changes to the "report" edge.
-func (m *ReportCategoryMutation) ResetReport() {
-	m.report = nil
-	m.clearedreport = false
-	m.removedreport = nil
-}
-
-// Where appends a list predicates to the ReportCategoryMutation builder.
-func (m *ReportCategoryMutation) Where(ps ...predicate.ReportCategory) {
-	m.predicates = append(m.predicates, ps...)
-}
-
-// WhereP appends storage-level predicates to the ReportCategoryMutation builder. Using this method,
-// users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *ReportCategoryMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.ReportCategory, len(ps))
-	for i := range ps {
-		p[i] = ps[i]
-	}
-	m.Where(p...)
-}
-
-// Op returns the operation name.
-func (m *ReportCategoryMutation) Op() Op {
-	return m.op
-}
-
-// SetOp allows setting the mutation operation.
-func (m *ReportCategoryMutation) SetOp(op Op) {
-	m.op = op
-}
-
-// Type returns the node type of this mutation (ReportCategory).
-func (m *ReportCategoryMutation) Type() string {
-	return m.typ
-}
-
-// Fields returns all fields that were changed during this mutation. Note that in
-// order to get all numeric fields that were incremented/decremented, call
-// AddedFields().
-func (m *ReportCategoryMutation) Fields() []string {
-	fields := make([]string, 0, 4)
-	if m.created_at != nil {
-		fields = append(fields, reportcategory.FieldCreatedAt)
-	}
-	if m.updated_at != nil {
-		fields = append(fields, reportcategory.FieldUpdatedAt)
-	}
-	if m.name != nil {
-		fields = append(fields, reportcategory.FieldName)
-	}
-	if m.description != nil {
-		fields = append(fields, reportcategory.FieldDescription)
-	}
-	return fields
-}
-
-// Field returns the value of a field with the given name. The second boolean
-// return value indicates that this field was not set, or was not defined in the
-// schema.
-func (m *ReportCategoryMutation) Field(name string) (ent.Value, bool) {
-	switch name {
-	case reportcategory.FieldCreatedAt:
-		return m.CreatedAt()
-	case reportcategory.FieldUpdatedAt:
-		return m.UpdatedAt()
-	case reportcategory.FieldName:
-		return m.Name()
-	case reportcategory.FieldDescription:
-		return m.Description()
-	}
-	return nil, false
-}
-
-// OldField returns the old value of the field from the database. An error is
-// returned if the mutation operation is not UpdateOne, or the query to the
-// database failed.
-func (m *ReportCategoryMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
-	switch name {
-	case reportcategory.FieldCreatedAt:
-		return m.OldCreatedAt(ctx)
-	case reportcategory.FieldUpdatedAt:
-		return m.OldUpdatedAt(ctx)
-	case reportcategory.FieldName:
-		return m.OldName(ctx)
-	case reportcategory.FieldDescription:
-		return m.OldDescription(ctx)
-	}
-	return nil, fmt.Errorf("unknown ReportCategory field %s", name)
-}
-
-// SetField sets the value of a field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *ReportCategoryMutation) SetField(name string, value ent.Value) error {
-	switch name {
-	case reportcategory.FieldCreatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedAt(v)
-		return nil
-	case reportcategory.FieldUpdatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUpdatedAt(v)
-		return nil
-	case reportcategory.FieldName:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetName(v)
-		return nil
-	case reportcategory.FieldDescription:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetDescription(v)
-		return nil
-	}
-	return fmt.Errorf("unknown ReportCategory field %s", name)
-}
-
-// AddedFields returns all numeric fields that were incremented/decremented during
-// this mutation.
-func (m *ReportCategoryMutation) AddedFields() []string {
-	return nil
-}
-
-// AddedField returns the numeric value that was incremented/decremented on a field
-// with the given name. The second boolean return value indicates that this field
-// was not set, or was not defined in the schema.
-func (m *ReportCategoryMutation) AddedField(name string) (ent.Value, bool) {
-	return nil, false
-}
-
-// AddField adds the value to the field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *ReportCategoryMutation) AddField(name string, value ent.Value) error {
-	switch name {
-	}
-	return fmt.Errorf("unknown ReportCategory numeric field %s", name)
-}
-
-// ClearedFields returns all nullable fields that were cleared during this
-// mutation.
-func (m *ReportCategoryMutation) ClearedFields() []string {
-	var fields []string
-	if m.FieldCleared(reportcategory.FieldDescription) {
-		fields = append(fields, reportcategory.FieldDescription)
-	}
-	return fields
-}
-
-// FieldCleared returns a boolean indicating if a field with the given name was
-// cleared in this mutation.
-func (m *ReportCategoryMutation) FieldCleared(name string) bool {
-	_, ok := m.clearedFields[name]
-	return ok
-}
-
-// ClearField clears the value of the field with the given name. It returns an
-// error if the field is not defined in the schema.
-func (m *ReportCategoryMutation) ClearField(name string) error {
-	switch name {
-	case reportcategory.FieldDescription:
-		m.ClearDescription()
-		return nil
-	}
-	return fmt.Errorf("unknown ReportCategory nullable field %s", name)
-}
-
-// ResetField resets all changes in the mutation for the field with the given name.
-// It returns an error if the field is not defined in the schema.
-func (m *ReportCategoryMutation) ResetField(name string) error {
-	switch name {
-	case reportcategory.FieldCreatedAt:
-		m.ResetCreatedAt()
-		return nil
-	case reportcategory.FieldUpdatedAt:
-		m.ResetUpdatedAt()
-		return nil
-	case reportcategory.FieldName:
-		m.ResetName()
-		return nil
-	case reportcategory.FieldDescription:
-		m.ResetDescription()
-		return nil
-	}
-	return fmt.Errorf("unknown ReportCategory field %s", name)
-}
-
-// AddedEdges returns all edge names that were set/added in this mutation.
-func (m *ReportCategoryMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
-	if m.report != nil {
-		edges = append(edges, reportcategory.EdgeReport)
-	}
-	return edges
-}
-
-// AddedIDs returns all IDs (to other nodes) that were added for the given edge
-// name in this mutation.
-func (m *ReportCategoryMutation) AddedIDs(name string) []ent.Value {
-	switch name {
-	case reportcategory.EdgeReport:
-		ids := make([]ent.Value, 0, len(m.report))
-		for id := range m.report {
-			ids = append(ids, id)
-		}
-		return ids
-	}
-	return nil
-}
-
-// RemovedEdges returns all edge names that were removed in this mutation.
-func (m *ReportCategoryMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
-	if m.removedreport != nil {
-		edges = append(edges, reportcategory.EdgeReport)
-	}
-	return edges
-}
-
-// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
-// the given name in this mutation.
-func (m *ReportCategoryMutation) RemovedIDs(name string) []ent.Value {
-	switch name {
-	case reportcategory.EdgeReport:
-		ids := make([]ent.Value, 0, len(m.removedreport))
-		for id := range m.removedreport {
-			ids = append(ids, id)
-		}
-		return ids
-	}
-	return nil
-}
-
-// ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *ReportCategoryMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
-	if m.clearedreport {
-		edges = append(edges, reportcategory.EdgeReport)
-	}
-	return edges
-}
-
-// EdgeCleared returns a boolean which indicates if the edge with the given name
-// was cleared in this mutation.
-func (m *ReportCategoryMutation) EdgeCleared(name string) bool {
-	switch name {
-	case reportcategory.EdgeReport:
-		return m.clearedreport
-	}
-	return false
-}
-
-// ClearEdge clears the value of the edge with the given name. It returns an error
-// if that edge is not defined in the schema.
-func (m *ReportCategoryMutation) ClearEdge(name string) error {
-	switch name {
-	}
-	return fmt.Errorf("unknown ReportCategory unique edge %s", name)
-}
-
-// ResetEdge resets all changes to the edge with the given name in this mutation.
-// It returns an error if the edge is not defined in the schema.
-func (m *ReportCategoryMutation) ResetEdge(name string) error {
-	switch name {
-	case reportcategory.EdgeReport:
-		m.ResetReport()
-		return nil
-	}
-	return fmt.Errorf("unknown ReportCategory edge %s", name)
 }
 
 // ReportConfigurationMutation represents an operation that mutates the ReportConfiguration nodes in the graph.

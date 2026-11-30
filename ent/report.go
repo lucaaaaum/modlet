@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"modlet/ent/profile"
 	"modlet/ent/report"
-	"modlet/ent/reportcategory"
 	"modlet/ent/reportconfiguration"
 	"strings"
 	"time"
@@ -26,16 +25,12 @@ type Report struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
-	// Severity holds the value of the "severity" field.
-	Severity report.Severity `json:"severity,omitempty"`
 	// Payload holds the value of the "payload" field.
 	Payload []uint8 `json:"payload,omitempty"`
 	// ReviewedAt holds the value of the "reviewed_at" field.
 	ReviewedAt *time.Time `json:"reviewed_at,omitempty"`
 	// Status holds the value of the "status" field.
 	Status report.Status `json:"status,omitempty"`
-	// CategoryID holds the value of the "category_id" field.
-	CategoryID *uuid.UUID `json:"category_id,omitempty"`
 	// ProfileID holds the value of the "profile_id" field.
 	ProfileID *uuid.UUID `json:"profile_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -46,8 +41,6 @@ type Report struct {
 
 // ReportEdges holds the relations/edges for other nodes in the graph.
 type ReportEdges struct {
-	// Category holds the value of the category edge.
-	Category *ReportCategory `json:"category,omitempty"`
 	// Reviews holds the value of the reviews edge.
 	Reviews []*Review `json:"reviews,omitempty"`
 	// Failures holds the value of the failures edge.
@@ -58,24 +51,13 @@ type ReportEdges struct {
 	Configuration *ReportConfiguration `json:"configuration,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [5]bool
-}
-
-// CategoryOrErr returns the Category value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e ReportEdges) CategoryOrErr() (*ReportCategory, error) {
-	if e.Category != nil {
-		return e.Category, nil
-	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: reportcategory.Label}
-	}
-	return nil, &NotLoadedError{edge: "category"}
+	loadedTypes [4]bool
 }
 
 // ReviewsOrErr returns the Reviews value or an error if the edge
 // was not loaded in eager-loading.
 func (e ReportEdges) ReviewsOrErr() ([]*Review, error) {
-	if e.loadedTypes[1] {
+	if e.loadedTypes[0] {
 		return e.Reviews, nil
 	}
 	return nil, &NotLoadedError{edge: "reviews"}
@@ -84,7 +66,7 @@ func (e ReportEdges) ReviewsOrErr() ([]*Review, error) {
 // FailuresOrErr returns the Failures value or an error if the edge
 // was not loaded in eager-loading.
 func (e ReportEdges) FailuresOrErr() ([]*ReportFailure, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[1] {
 		return e.Failures, nil
 	}
 	return nil, &NotLoadedError{edge: "failures"}
@@ -95,7 +77,7 @@ func (e ReportEdges) FailuresOrErr() ([]*ReportFailure, error) {
 func (e ReportEdges) ProfileOrErr() (*Profile, error) {
 	if e.Profile != nil {
 		return e.Profile, nil
-	} else if e.loadedTypes[3] {
+	} else if e.loadedTypes[2] {
 		return nil, &NotFoundError{label: profile.Label}
 	}
 	return nil, &NotLoadedError{edge: "profile"}
@@ -106,7 +88,7 @@ func (e ReportEdges) ProfileOrErr() (*Profile, error) {
 func (e ReportEdges) ConfigurationOrErr() (*ReportConfiguration, error) {
 	if e.Configuration != nil {
 		return e.Configuration, nil
-	} else if e.loadedTypes[4] {
+	} else if e.loadedTypes[3] {
 		return nil, &NotFoundError{label: reportconfiguration.Label}
 	}
 	return nil, &NotLoadedError{edge: "configuration"}
@@ -117,11 +99,11 @@ func (*Report) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case report.FieldCategoryID, report.FieldProfileID:
+		case report.FieldProfileID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case report.FieldPayload:
 			values[i] = new([]byte)
-		case report.FieldSeverity, report.FieldStatus:
+		case report.FieldStatus:
 			values[i] = new(sql.NullString)
 		case report.FieldCreatedAt, report.FieldUpdatedAt, report.FieldReviewedAt:
 			values[i] = new(sql.NullTime)
@@ -160,12 +142,6 @@ func (_m *Report) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
-		case report.FieldSeverity:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field severity", values[i])
-			} else if value.Valid {
-				_m.Severity = report.Severity(value.String)
-			}
 		case report.FieldPayload:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field payload", values[i])
@@ -187,13 +163,6 @@ func (_m *Report) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Status = report.Status(value.String)
 			}
-		case report.FieldCategoryID:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field category_id", values[i])
-			} else if value.Valid {
-				_m.CategoryID = new(uuid.UUID)
-				*_m.CategoryID = *value.S.(*uuid.UUID)
-			}
 		case report.FieldProfileID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field profile_id", values[i])
@@ -212,11 +181,6 @@ func (_m *Report) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Report) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
-}
-
-// QueryCategory queries the "category" edge of the Report entity.
-func (_m *Report) QueryCategory() *ReportCategoryQuery {
-	return NewReportClient(_m.config).QueryCategory(_m)
 }
 
 // QueryReviews queries the "reviews" edge of the Report entity.
@@ -268,9 +232,6 @@ func (_m *Report) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
-	builder.WriteString("severity=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Severity))
-	builder.WriteString(", ")
 	builder.WriteString("payload=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Payload))
 	builder.WriteString(", ")
@@ -281,11 +242,6 @@ func (_m *Report) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
-	builder.WriteString(", ")
-	if v := _m.CategoryID; v != nil {
-		builder.WriteString("category_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
 	builder.WriteString(", ")
 	if v := _m.ProfileID; v != nil {
 		builder.WriteString("profile_id=")

@@ -10,7 +10,6 @@ import (
 	"modlet/ent/predicate"
 	"modlet/ent/profile"
 	"modlet/ent/report"
-	"modlet/ent/reportcategory"
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/reportfailure"
 	"modlet/ent/review"
@@ -29,7 +28,6 @@ type ReportQuery struct {
 	order             []report.OrderOption
 	inters            []Interceptor
 	predicates        []predicate.Report
-	withCategory      *ReportCategoryQuery
 	withReviews       *ReviewQuery
 	withFailures      *ReportFailureQuery
 	withProfile       *ProfileQuery
@@ -68,28 +66,6 @@ func (_q *ReportQuery) Unique(unique bool) *ReportQuery {
 func (_q *ReportQuery) Order(o ...report.OrderOption) *ReportQuery {
 	_q.order = append(_q.order, o...)
 	return _q
-}
-
-// QueryCategory chains the current query on the "category" edge.
-func (_q *ReportQuery) QueryCategory() *ReportCategoryQuery {
-	query := (&ReportCategoryClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(report.Table, report.FieldID, selector),
-			sqlgraph.To(reportcategory.Table, reportcategory.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, report.CategoryTable, report.CategoryColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
 }
 
 // QueryReviews chains the current query on the "reviews" edge.
@@ -372,7 +348,6 @@ func (_q *ReportQuery) Clone() *ReportQuery {
 		order:             append([]report.OrderOption{}, _q.order...),
 		inters:            append([]Interceptor{}, _q.inters...),
 		predicates:        append([]predicate.Report{}, _q.predicates...),
-		withCategory:      _q.withCategory.Clone(),
 		withReviews:       _q.withReviews.Clone(),
 		withFailures:      _q.withFailures.Clone(),
 		withProfile:       _q.withProfile.Clone(),
@@ -381,17 +356,6 @@ func (_q *ReportQuery) Clone() *ReportQuery {
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
-}
-
-// WithCategory tells the query-builder to eager-load the nodes that are connected to
-// the "category" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ReportQuery) WithCategory(opts ...func(*ReportCategoryQuery)) *ReportQuery {
-	query := (&ReportCategoryClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withCategory = query
-	return _q
 }
 
 // WithReviews tells the query-builder to eager-load the nodes that are connected to
@@ -516,8 +480,7 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 	var (
 		nodes       = []*Report{}
 		_spec       = _q.querySpec()
-		loadedTypes = [5]bool{
-			_q.withCategory != nil,
+		loadedTypes = [4]bool{
 			_q.withReviews != nil,
 			_q.withFailures != nil,
 			_q.withProfile != nil,
@@ -541,12 +504,6 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 	}
 	if len(nodes) == 0 {
 		return nodes, nil
-	}
-	if query := _q.withCategory; query != nil {
-		if err := _q.loadCategory(ctx, query, nodes, nil,
-			func(n *Report, e *ReportCategory) { n.Edges.Category = e }); err != nil {
-			return nil, err
-		}
 	}
 	if query := _q.withReviews; query != nil {
 		if err := _q.loadReviews(ctx, query, nodes,
@@ -577,38 +534,6 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 	return nodes, nil
 }
 
-func (_q *ReportQuery) loadCategory(ctx context.Context, query *ReportCategoryQuery, nodes []*Report, init func(*Report), assign func(*Report, *ReportCategory)) error {
-	ids := make([]uuid.UUID, 0, len(nodes))
-	nodeids := make(map[uuid.UUID][]*Report)
-	for i := range nodes {
-		if nodes[i].CategoryID == nil {
-			continue
-		}
-		fk := *nodes[i].CategoryID
-		if _, ok := nodeids[fk]; !ok {
-			ids = append(ids, fk)
-		}
-		nodeids[fk] = append(nodeids[fk], nodes[i])
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	query.Where(reportcategory.IDIn(ids...))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		nodes, ok := nodeids[n.ID]
-		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "category_id" returned %v`, n.ID)
-		}
-		for i := range nodes {
-			assign(nodes[i], n)
-		}
-	}
-	return nil
-}
 func (_q *ReportQuery) loadReviews(ctx context.Context, query *ReviewQuery, nodes []*Report, init func(*Report), assign func(*Report, *Review)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*Report)
@@ -753,9 +678,6 @@ func (_q *ReportQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != report.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
-		}
-		if _q.withCategory != nil {
-			_spec.Node.AddColumnOnce(report.FieldCategoryID)
 		}
 		if _q.withProfile != nil {
 			_spec.Node.AddColumnOnce(report.FieldProfileID)

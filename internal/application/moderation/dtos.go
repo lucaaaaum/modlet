@@ -16,8 +16,6 @@ import (
 type ReportDto struct {
 	Id            uuid.UUID               `json:"id" doc:"Unique identifier of the report (UUIDv7)"`
 	ProfileId     *uuid.UUID              `json:"profile,omitempty" doc:"Profile the report was registered with, when it used one"`
-	Category      string                  `json:"category,omitempty" doc:"Name of the report's category, when it has one"`
-	Severity      report.Severity         `json:"severity" enum:"low,medium,high,extreme" doc:"How severe the reported content is"`
 	Payload       json.RawMessage         `json:"payload" doc:"Reported content, as submitted by the client"`
 	CreatedAt     time.Time               `json:"created_at" doc:"When the report was registered (RFC 3339, UTC)"`
 	ReviewedAt    *time.Time              `json:"reviewed_at,omitempty" doc:"When the report was last reviewed (RFC 3339, UTC)"`
@@ -27,17 +25,8 @@ type ReportDto struct {
 }
 
 func FromEntity(r *ent.Report) *ReportDto {
-	category := r.Edges.Category
-	categoryName := ""
-
-	if category != nil {
-		categoryName = category.Name
-	}
-
 	dto := &ReportDto{
 		Id:         r.ID,
-		Category:   categoryName,
-		Severity:   r.Severity,
 		Payload:    r.Payload,
 		CreatedAt:  r.CreatedAt,
 		ReviewedAt: r.ReviewedAt,

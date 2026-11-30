@@ -17,7 +17,6 @@ import (
 	"modlet/ent/profile"
 	"modlet/ent/provider"
 	"modlet/ent/report"
-	"modlet/ent/reportcategory"
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/reportfailure"
 	"modlet/ent/review"
@@ -46,8 +45,6 @@ type Client struct {
 	Provider *ProviderClient
 	// Report is the client for interacting with the Report builders.
 	Report *ReportClient
-	// ReportCategory is the client for interacting with the ReportCategory builders.
-	ReportCategory *ReportCategoryClient
 	// ReportConfiguration is the client for interacting with the ReportConfiguration builders.
 	ReportConfiguration *ReportConfigurationClient
 	// ReportFailure is the client for interacting with the ReportFailure builders.
@@ -71,7 +68,6 @@ func (c *Client) init() {
 	c.Profile = NewProfileClient(c.config)
 	c.Provider = NewProviderClient(c.config)
 	c.Report = NewReportClient(c.config)
-	c.ReportCategory = NewReportCategoryClient(c.config)
 	c.ReportConfiguration = NewReportConfigurationClient(c.config)
 	c.ReportFailure = NewReportFailureClient(c.config)
 	c.Review = NewReviewClient(c.config)
@@ -173,7 +169,6 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Profile:             NewProfileClient(cfg),
 		Provider:            NewProviderClient(cfg),
 		Report:              NewReportClient(cfg),
-		ReportCategory:      NewReportCategoryClient(cfg),
 		ReportConfiguration: NewReportConfigurationClient(cfg),
 		ReportFailure:       NewReportFailureClient(cfg),
 		Review:              NewReviewClient(cfg),
@@ -202,7 +197,6 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Profile:             NewProfileClient(cfg),
 		Provider:            NewProviderClient(cfg),
 		Report:              NewReportClient(cfg),
-		ReportCategory:      NewReportCategoryClient(cfg),
 		ReportConfiguration: NewReportConfigurationClient(cfg),
 		ReportFailure:       NewReportFailureClient(cfg),
 		Review:              NewReviewClient(cfg),
@@ -236,7 +230,7 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.MCPServer, c.MCPTool, c.MCPToolCall, c.Profile, c.Provider, c.Report,
-		c.ReportCategory, c.ReportConfiguration, c.ReportFailure, c.Review,
+		c.ReportConfiguration, c.ReportFailure, c.Review,
 	} {
 		n.Use(hooks...)
 	}
@@ -247,7 +241,7 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.MCPServer, c.MCPTool, c.MCPToolCall, c.Profile, c.Provider, c.Report,
-		c.ReportCategory, c.ReportConfiguration, c.ReportFailure, c.Review,
+		c.ReportConfiguration, c.ReportFailure, c.Review,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -268,8 +262,6 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Provider.mutate(ctx, m)
 	case *ReportMutation:
 		return c.Report.mutate(ctx, m)
-	case *ReportCategoryMutation:
-		return c.ReportCategory.mutate(ctx, m)
 	case *ReportConfigurationMutation:
 		return c.ReportConfiguration.mutate(ctx, m)
 	case *ReportFailureMutation:
@@ -1182,22 +1174,6 @@ func (c *ReportClient) GetX(ctx context.Context, id uuid.UUID) *Report {
 	return obj
 }
 
-// QueryCategory queries the category edge of a Report.
-func (c *ReportClient) QueryCategory(_m *Report) *ReportCategoryQuery {
-	query := (&ReportCategoryClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(report.Table, report.FieldID, id),
-			sqlgraph.To(reportcategory.Table, reportcategory.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, report.CategoryTable, report.CategoryColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryReviews queries the reviews edge of a Report.
 func (c *ReportClient) QueryReviews(_m *Report) *ReviewQuery {
 	query := (&ReviewClient{config: c.config}).Query()
@@ -1284,155 +1260,6 @@ func (c *ReportClient) mutate(ctx context.Context, m *ReportMutation) (Value, er
 		return (&ReportDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Report mutation op: %q", m.Op())
-	}
-}
-
-// ReportCategoryClient is a client for the ReportCategory schema.
-type ReportCategoryClient struct {
-	config
-}
-
-// NewReportCategoryClient returns a client for the ReportCategory from the given config.
-func NewReportCategoryClient(c config) *ReportCategoryClient {
-	return &ReportCategoryClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `reportcategory.Hooks(f(g(h())))`.
-func (c *ReportCategoryClient) Use(hooks ...Hook) {
-	c.hooks.ReportCategory = append(c.hooks.ReportCategory, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `reportcategory.Intercept(f(g(h())))`.
-func (c *ReportCategoryClient) Intercept(interceptors ...Interceptor) {
-	c.inters.ReportCategory = append(c.inters.ReportCategory, interceptors...)
-}
-
-// Create returns a builder for creating a ReportCategory entity.
-func (c *ReportCategoryClient) Create() *ReportCategoryCreate {
-	mutation := newReportCategoryMutation(c.config, OpCreate)
-	return &ReportCategoryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of ReportCategory entities.
-func (c *ReportCategoryClient) CreateBulk(builders ...*ReportCategoryCreate) *ReportCategoryCreateBulk {
-	return &ReportCategoryCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *ReportCategoryClient) MapCreateBulk(slice any, setFunc func(*ReportCategoryCreate, int)) *ReportCategoryCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &ReportCategoryCreateBulk{err: fmt.Errorf("calling to ReportCategoryClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*ReportCategoryCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &ReportCategoryCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for ReportCategory.
-func (c *ReportCategoryClient) Update() *ReportCategoryUpdate {
-	mutation := newReportCategoryMutation(c.config, OpUpdate)
-	return &ReportCategoryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *ReportCategoryClient) UpdateOne(_m *ReportCategory) *ReportCategoryUpdateOne {
-	mutation := newReportCategoryMutation(c.config, OpUpdateOne, withReportCategory(_m))
-	return &ReportCategoryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *ReportCategoryClient) UpdateOneID(id uuid.UUID) *ReportCategoryUpdateOne {
-	mutation := newReportCategoryMutation(c.config, OpUpdateOne, withReportCategoryID(id))
-	return &ReportCategoryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for ReportCategory.
-func (c *ReportCategoryClient) Delete() *ReportCategoryDelete {
-	mutation := newReportCategoryMutation(c.config, OpDelete)
-	return &ReportCategoryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *ReportCategoryClient) DeleteOne(_m *ReportCategory) *ReportCategoryDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *ReportCategoryClient) DeleteOneID(id uuid.UUID) *ReportCategoryDeleteOne {
-	builder := c.Delete().Where(reportcategory.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &ReportCategoryDeleteOne{builder}
-}
-
-// Query returns a query builder for ReportCategory.
-func (c *ReportCategoryClient) Query() *ReportCategoryQuery {
-	return &ReportCategoryQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeReportCategory},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a ReportCategory entity by its id.
-func (c *ReportCategoryClient) Get(ctx context.Context, id uuid.UUID) (*ReportCategory, error) {
-	return c.Query().Where(reportcategory.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *ReportCategoryClient) GetX(ctx context.Context, id uuid.UUID) *ReportCategory {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryReport queries the report edge of a ReportCategory.
-func (c *ReportCategoryClient) QueryReport(_m *ReportCategory) *ReportQuery {
-	query := (&ReportClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(reportcategory.Table, reportcategory.FieldID, id),
-			sqlgraph.To(report.Table, report.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, true, reportcategory.ReportTable, reportcategory.ReportColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *ReportCategoryClient) Hooks() []Hook {
-	return c.hooks.ReportCategory
-}
-
-// Interceptors returns the client interceptors.
-func (c *ReportCategoryClient) Interceptors() []Interceptor {
-	return c.inters.ReportCategory
-}
-
-func (c *ReportCategoryClient) mutate(ctx context.Context, m *ReportCategoryMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&ReportCategoryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&ReportCategoryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&ReportCategoryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&ReportCategoryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown ReportCategory mutation op: %q", m.Op())
 	}
 }
 
@@ -1919,11 +1746,11 @@ func (c *ReviewClient) mutate(ctx context.Context, m *ReviewMutation) (Value, er
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		MCPServer, MCPTool, MCPToolCall, Profile, Provider, Report, ReportCategory,
-		ReportConfiguration, ReportFailure, Review []ent.Hook
+		MCPServer, MCPTool, MCPToolCall, Profile, Provider, Report, ReportConfiguration,
+		ReportFailure, Review []ent.Hook
 	}
 	inters struct {
-		MCPServer, MCPTool, MCPToolCall, Profile, Provider, Report, ReportCategory,
-		ReportConfiguration, ReportFailure, Review []ent.Interceptor
+		MCPServer, MCPTool, MCPToolCall, Profile, Provider, Report, ReportConfiguration,
+		ReportFailure, Review []ent.Interceptor
 	}
 )

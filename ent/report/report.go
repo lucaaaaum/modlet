@@ -20,20 +20,14 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
-	// FieldSeverity holds the string denoting the severity field in the database.
-	FieldSeverity = "severity"
 	// FieldPayload holds the string denoting the payload field in the database.
 	FieldPayload = "payload"
 	// FieldReviewedAt holds the string denoting the reviewed_at field in the database.
 	FieldReviewedAt = "reviewed_at"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
-	// FieldCategoryID holds the string denoting the category_id field in the database.
-	FieldCategoryID = "category_id"
 	// FieldProfileID holds the string denoting the profile_id field in the database.
 	FieldProfileID = "profile_id"
-	// EdgeCategory holds the string denoting the category edge name in mutations.
-	EdgeCategory = "category"
 	// EdgeReviews holds the string denoting the reviews edge name in mutations.
 	EdgeReviews = "reviews"
 	// EdgeFailures holds the string denoting the failures edge name in mutations.
@@ -44,13 +38,6 @@ const (
 	EdgeConfiguration = "configuration"
 	// Table holds the table name of the report in the database.
 	Table = "reports"
-	// CategoryTable is the table that holds the category relation/edge.
-	CategoryTable = "reports"
-	// CategoryInverseTable is the table name for the ReportCategory entity.
-	// It exists in this package in order to avoid circular dependency with the "reportcategory" package.
-	CategoryInverseTable = "report_categories"
-	// CategoryColumn is the table column denoting the category relation/edge.
-	CategoryColumn = "category_id"
 	// ReviewsTable is the table that holds the reviews relation/edge.
 	ReviewsTable = "reviews"
 	// ReviewsInverseTable is the table name for the Review entity.
@@ -86,11 +73,9 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
-	FieldSeverity,
 	FieldPayload,
 	FieldReviewedAt,
 	FieldStatus,
-	FieldCategoryID,
 	FieldProfileID,
 }
 
@@ -116,34 +101,6 @@ var (
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
-
-// Severity defines the type for the "severity" enum field.
-type Severity string
-
-// SeverityMedium is the default value of the Severity enum.
-const DefaultSeverity = SeverityMedium
-
-// Severity values.
-const (
-	SeverityLow     Severity = "low"
-	SeverityMedium  Severity = "medium"
-	SeverityHigh    Severity = "high"
-	SeverityExtreme Severity = "extreme"
-)
-
-func (s Severity) String() string {
-	return string(s)
-}
-
-// SeverityValidator is a validator for the "severity" field enum values. It is called by the builders before save.
-func SeverityValidator(s Severity) error {
-	switch s {
-	case SeverityLow, SeverityMedium, SeverityHigh, SeverityExtreme:
-		return nil
-	default:
-		return fmt.Errorf("report: invalid enum value for severity field: %q", s)
-	}
-}
 
 // Status defines the type for the "status" enum field.
 type Status string
@@ -191,11 +148,6 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
-// BySeverity orders the results by the severity field.
-func BySeverity(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSeverity, opts...).ToFunc()
-}
-
 // ByReviewedAt orders the results by the reviewed_at field.
 func ByReviewedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldReviewedAt, opts...).ToFunc()
@@ -206,21 +158,9 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
 }
 
-// ByCategoryID orders the results by the category_id field.
-func ByCategoryID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCategoryID, opts...).ToFunc()
-}
-
 // ByProfileID orders the results by the profile_id field.
 func ByProfileID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldProfileID, opts...).ToFunc()
-}
-
-// ByCategoryField orders the results by category field.
-func ByCategoryField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newCategoryStep(), sql.OrderByField(field, opts...))
-	}
 }
 
 // ByReviewsCount orders the results by reviews count.
@@ -263,13 +203,6 @@ func ByConfigurationField(field string, opts ...sql.OrderTermOption) OrderOption
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newConfigurationStep(), sql.OrderByField(field, opts...))
 	}
-}
-func newCategoryStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(CategoryInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, false, CategoryTable, CategoryColumn),
-	)
 }
 func newReviewsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
