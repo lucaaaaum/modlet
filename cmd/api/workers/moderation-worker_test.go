@@ -8,6 +8,8 @@ import (
 	"modlet/ent/mcpserver"
 	"modlet/ent/provider"
 	"modlet/ent/report"
+	"modlet/ent/reportfailure"
+	_ "modlet/ent/runtime"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/ai"
 	"modlet/internal/domain/moderation"
@@ -19,6 +21,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
@@ -198,14 +201,16 @@ func TestModerationWorkerRejectsAnInactiveProvider(t *testing.T) {
 	}
 }
 
-func TestModerationWorkerCancelsOnlyPermanentFailures(t *testing.T) {
+func TestModerationWorkerRecordsFailures(t *testing.T) {
 	tests := []struct {
-		name   string
-		err    error
-		cancel bool
+		name     string
+		err      error
+		cancel   bool
+		contains string
 	}{
-		{"permanent", fmt.Errorf("%w: unknown model", moderation.ErrPermanent), true},
-		{"transient", errors.New("rate limited"), false},
+		{"permanent", fmt.Errorf("%w: unknown model", moderation.ErrPermanent), true, "permanent moderation failure: unknown model"},
+		{"transient", errors.New("rate limited"), false, "rate limited"},
+		{"too long", errors.New(strings.Repeat("é", 1500)), false, "éé"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -222,6 +227,14 @@ func TestModerationWorkerCancelsOnlyPermanentFailures(t *testing.T) {
 			}
 			if status := client.Report.GetX(t.Context(), reportId).Status; status != report.StatusPending {
 				t.Errorf("report status = %s, want pending", status)
+			}
+			failures := client.ReportFailure.Query().Where(reportfailure.ReportID(reportId)).AllX(t.Context())
+			if len(failures) != 1 || failures[0].Kind != reportfailure.KindAttempt {
+				t.Fatalf("failures = %+v, want one attempt", failures)
+			}
+			description := failures[0].Description
+			if !strings.Contains(description, test.contains) || len(description) > 2000 || !utf8.ValidString(description) {
+				t.Errorf("description = %q, want valid UTF-8 of at most 2000 bytes containing %q", description, test.contains)
 			}
 		})
 	}

@@ -7,6 +7,7 @@ import (
 	"modlet/cmd/api/workers"
 	"modlet/ent"
 	"modlet/ent/provider"
+	_ "modlet/ent/runtime"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/ai"
 	"modlet/internal/infrastructure/config"

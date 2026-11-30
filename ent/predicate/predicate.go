@@ -52,5 +52,8 @@ func ReportConfigurationOrErr(p ReportConfiguration, err error) ReportConfigurat
 	}
 }
 
+// ReportFailure is the predicate function for reportfailure builders.
+type ReportFailure func(*sql.Selector)
+
 // Review is the predicate function for review builders.
 type Review func(*sql.Selector)

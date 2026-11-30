@@ -104,6 +104,18 @@ func (f ReportConfigurationFunc) Mutate(ctx context.Context, m ent.Mutation) (en
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReportConfigurationMutation", m)
 }
 
+// The ReportFailureFunc type is an adapter to allow the use of ordinary
+// function as ReportFailure mutator.
+type ReportFailureFunc func(context.Context, *ent.ReportFailureMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ReportFailureFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ReportFailureMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReportFailureMutation", m)
+}
+
 // The ReviewFunc type is an adapter to allow the use of ordinary
 // function as Review mutator.
 type ReviewFunc func(context.Context, *ent.ReviewMutation) (ent.Value, error)

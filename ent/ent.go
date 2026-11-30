@@ -14,6 +14,7 @@ import (
 	"modlet/ent/report"
 	"modlet/ent/reportcategory"
 	"modlet/ent/reportconfiguration"
+	"modlet/ent/reportfailure"
 	"modlet/ent/review"
 	"reflect"
 	"sync"
@@ -89,6 +90,7 @@ func checkColumn(t, c string) error {
 			report.Table:              report.ValidColumn,
 			reportcategory.Table:      reportcategory.ValidColumn,
 			reportconfiguration.Table: reportconfiguration.ValidColumn,
+			reportfailure.Table:       reportfailure.ValidColumn,
 			review.Table:              review.ValidColumn,
 		})
 	})
