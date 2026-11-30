@@ -27,7 +27,7 @@ func (Report) Fields() []ent.Field {
 		field.JSON("payload", []byte{}).Default([]byte("{}")),
 		field.Time("reviewed_at").Optional().Nillable(),
 		field.Time("resolved_at").Optional().Nillable(),
-		field.Enum("status").Values("pending", "reviewed", "resolved", "canceled").Default("pending"),
+		field.Enum("status").Values("pending", "reviewed", "resolved", "canceled", "failed").Default("pending"),
 		field.UUID("category_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("profile_id", uuid.UUID{}).Optional().Nillable().Immutable(),
 	}

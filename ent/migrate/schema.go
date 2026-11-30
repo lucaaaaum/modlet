@@ -132,7 +132,7 @@ var (
 		{Name: "payload", Type: field.TypeJSON},
 		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
-		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "resolved", "canceled"}, Default: "pending"},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "reviewed", "resolved", "canceled", "failed"}, Default: "pending"},
 		{Name: "category_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "profile_id", Type: field.TypeUUID, Nullable: true},
 	}

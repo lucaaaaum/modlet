@@ -21,7 +21,7 @@ type ReportDto struct {
 	CreatedAt     time.Time               `json:"created_at" doc:"When the report was registered (RFC 3339, UTC)"`
 	ReviewedAt    *time.Time              `json:"reviewed_at,omitempty" doc:"When the report was last reviewed (RFC 3339, UTC)"`
 	ResolvedAt    *time.Time              `json:"resolved_at,omitempty" doc:"When the report was resolved (RFC 3339, UTC)"`
-	Status        report.Status           `json:"status" enum:"pending,reviewed,resolved,canceled" doc:"Where the report is in its lifecycle"`
+	Status        report.Status           `json:"status" enum:"pending,reviewed,resolved,canceled,failed" doc:"Where the report is in its lifecycle; failed when moderation gave up on it"`
 	Configuration *ReportConfigurationDto `json:"configuration,omitempty" doc:"Setup the report is moderated with: the profile's, with the overrides given at registration applied"`
 }
 
