@@ -38,6 +38,15 @@ in
         still choose otherwise; this applies to reports where neither does.
       '';
     };
+
+    jobGracePeriod = mkOption {
+      type = types.ints.positive;
+      default = 60;
+      description = ''
+        Seconds that running moderations get to finish when the service stops, before they are
+        cancelled and left for a retry. systemd waits 30 seconds more before killing the service.
+      '';
+    };
   };
 
   config = mkIf cfg.enable {
@@ -47,14 +56,16 @@ in
       wantedBy = [ "multi-user.target" ];
       after = [ "network.target" ];
 
-      environment.PROMPT_INJECTION_GUARD = boolToString cfg.promptInjectionGuard;
+      environment = {
+        PROMPT_INJECTION_GUARD = boolToString cfg.promptInjectionGuard;
+        JOB_GRACE_PERIOD = "${toString cfg.jobGracePeriod}s";
+      };
 
       serviceConfig = {
         ExecStart = getExe api;
         Restart = "always";
         RestartSec = 5;
-        # The API gives running moderations 60 seconds to finish when it stops.
-        TimeoutStopSec = 90;
+        TimeoutStopSec = cfg.jobGracePeriod + 30;
         DynamicUser = true;
         EnvironmentFile = mkIf (cfg.secretsFile != null) cfg.secretsFile;
       };

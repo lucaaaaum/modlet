@@ -85,17 +85,12 @@ func main() {
 	}
 	// A second signal kills the process at once, for when waiting isn't wanted.
 	stopSignals()
-	shutdown(server, riverClient)
+	shutdown(server, riverClient, cfg.JobGracePeriod)
 }
-
-// jobGracePeriod is how long running moderations get to finish when the API
-// stops, before River cancels them and retries them later. It stays well under
-// the 90 seconds systemd waits before killing the service.
-const jobGracePeriod = 60 * time.Second
 
 // shutdown lets in-flight requests and moderations finish, so a restart doesn't
 // cut a moderation short and pay for its LLM calls again when River retries it.
-func shutdown(server *http.Server, riverClient *river.Client[pgx.Tx]) {
+func shutdown(server *http.Server, riverClient *river.Client[pgx.Tx], jobGracePeriod time.Duration) {
 	log.Info("shutting down", "grace_period", jobGracePeriod)
 	ctx, cancel := context.WithTimeout(context.Background(), jobGracePeriod+15*time.Second)
 	defer cancel()
@@ -181,7 +176,7 @@ func buildRiverClient(unitOfWorkManager *uow.Manager, cfg config.Config) *river.
 		},
 		Workers:         riverWorkers,
 		JobTimeout:      10 * time.Minute,
-		SoftStopTimeout: jobGracePeriod,
+		SoftStopTimeout: cfg.JobGracePeriod,
 		Logger:          slog.New(log.Default()),
 	})
 
