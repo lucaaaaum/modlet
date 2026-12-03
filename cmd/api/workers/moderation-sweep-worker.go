@@ -65,13 +65,17 @@ func (w *ModerationSweepWorker) sweep(ctx context.Context, client *river.Client[
 
 // abandonedModerations looks at every job River still keeps, however long ago
 // it ended, so sweeps that run late never miss one; matching only pending
-// reports keeps the ones already failed out of every later sweep.
+// reports keeps the ones already failed out of every later sweep. A report
+// with a live moderation job is skipped, because it was reprocessed after an
+// earlier job was abandoned, and that job no longer speaks for it.
 func abandonedModerations(ctx context.Context, client *river.Client[pgx.Tx]) ([]uuid.UUID, error) {
 	params := river.NewJobListParams().
 		Kinds(ModerationArgs{}.Kind()).
 		States(rivertype.JobStateCancelled, rivertype.JobStateDiscarded).
 		Where(
-			"EXISTS (SELECT 1 FROM reports WHERE reports.id = (river_job.args->>'report_id')::uuid AND reports.status = @pending)",
+			"EXISTS (SELECT 1 FROM reports WHERE reports.id = (river_job.args->>'report_id')::uuid AND reports.status = @pending)"+
+				" AND NOT EXISTS (SELECT 1 FROM river_job AS live WHERE live.kind = river_job.kind"+
+				" AND live.args->>'report_id' = river_job.args->>'report_id' AND live.finalized_at IS NULL)",
 			river.NamedArgs{"pending": report.StatusPending.String()},
 		).
 		OrderBy(river.JobListOrderByID, river.SortOrderAsc).

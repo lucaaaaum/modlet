@@ -51,6 +51,11 @@ func (h *ReportHandler) MapEndpoints(api huma.API) {
 		o.Summary = "Get a report by ID"
 		o.Description = "Retrieves a report by its unique identifier."
 	})
+	post(write, "/{id}/reprocess", h.ReprocessReport, func(o *huma.Operation) {
+		o.Summary = "Reprocess a report"
+		o.Description = "Queues a reviewed or failed report for moderation again, with the same configuration. A new review is added; earlier ones are kept."
+		o.DefaultStatus = http.StatusAccepted
+	})
 	get(read, "/{id}/attempts", h.ListReportAttempts, func(o *huma.Operation) {
 		o.Summary = "List the attempts of a report"
 		o.Description = "Lists the moderation attempts of a report that ran to the end, successful or not, newest first."
@@ -284,6 +289,55 @@ func (h *ReportHandler) GetReportById(ctx context.Context, request *GetReportByI
 		return nil, err
 	}
 
+	return &ReportResponse{Body: moderation.FromEntity(reportEntity)}, nil
+}
+
+type ReprocessReportRequest struct {
+	Id uuid.UUID `path:"id" doc:"Unique identifier of the report (UUIDv7)"`
+}
+
+func (h *ReportHandler) ReprocessReport(ctx context.Context, request *ReprocessReportRequest) (*ReportResponse, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	reportEntity, err := queryReport(client, request.Id).Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error404NotFound("Report not found")
+	}
+	if err != nil {
+		return nil, err
+	}
+	if reportEntity.Status != report.StatusReviewed && reportEntity.Status != report.StatusFailed {
+		return nil, huma.Error409Conflict(fmt.Sprintf("only reviewed or failed reports can be reprocessed, and this one is %s", reportEntity.Status))
+	}
+	providerEntity := reportEntity.Edges.Configuration.Edges.Provider
+	if providerEntity.Status != provider.StatusActive {
+		return nil, huma.Error422UnprocessableEntity(fmt.Sprintf("provider %q is inactive", providerEntity.Name))
+	}
+
+	// The status predicate makes concurrent requests to reprocess the same
+	// report enqueue a single job: the second one blocks on the row, then
+	// finds it pending.
+	err = client.Report.UpdateOneID(reportEntity.ID).
+		Where(report.StatusIn(report.StatusReviewed, report.StatusFailed)).
+		SetStatus(report.StatusPending).
+		Exec(ctx)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error409Conflict("the report is already being reprocessed")
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := enqueueModeration(ctx, h.riverClient, reportEntity.ID); err != nil {
+		return nil, err
+	}
+
+	reportEntity, err = queryReport(client, reportEntity.ID).Only(ctx)
+	if err != nil {
+		return nil, err
+	}
 	return &ReportResponse{Body: moderation.FromEntity(reportEntity)}, nil
 }
 

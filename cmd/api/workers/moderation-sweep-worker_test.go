@@ -31,6 +31,9 @@ func TestModerationSweepFailsPendingReportsWhoseJobWasAbandoned(t *testing.T) {
 	reviewed := newReport(t, client, providerEntity, nil)
 	client.Report.UpdateOneID(reviewed).SetStatus(report.StatusReviewed).ExecX(ctx)
 	cancel(t, riverClient, insertModerationJob(t, riverClient, reviewed))
+	reprocessed := newReport(t, client, providerEntity, nil)
+	discard(t, pool, insertModerationJob(t, riverClient, reprocessed), time.Now())
+	insertModerationJob(t, riverClient, reprocessed)
 
 	worker := NewModerationSweepWorker(manager)
 	for range 2 {
@@ -40,11 +43,12 @@ func TestModerationSweepFailsPendingReportsWhoseJobWasAbandoned(t *testing.T) {
 	}
 
 	want := map[uuid.UUID]report.Status{
-		cancelled: report.StatusFailed,
-		discarded: report.StatusFailed,
-		waiting:   report.StatusPending,
-		longAgo:   report.StatusFailed,
-		reviewed:  report.StatusReviewed,
+		cancelled:   report.StatusFailed,
+		discarded:   report.StatusFailed,
+		waiting:     report.StatusPending,
+		longAgo:     report.StatusFailed,
+		reviewed:    report.StatusReviewed,
+		reprocessed: report.StatusPending,
 	}
 	for reportId, want := range want {
 		if got := client.Report.GetX(ctx, reportId).Status; got != want {
