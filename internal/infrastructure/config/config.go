@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"time"
 )
 
 type Config struct {
@@ -12,6 +13,9 @@ type Config struct {
 	// PromptInjectionGuard is the guard reports get when neither their
 	// registration nor their profile chooses.
 	PromptInjectionGuard bool
+	// JobGracePeriod is how long running moderations get to finish when the
+	// API stops, before River cancels them and retries them later.
+	JobGracePeriod time.Duration
 }
 
 func Load() (Config, error) {
@@ -19,10 +23,15 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	jobGracePeriod, err := getPositiveDurationEnv("JOB_GRACE_PERIOD", 60*time.Second)
+	if err != nil {
+		return Config{}, err
+	}
 	return Config{
 		DatabaseURL:          getEnv("DATABASE_URL", "postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable"),
 		OpenAIAPIKey:         os.Getenv("OPENAI_API_KEY"),
 		PromptInjectionGuard: promptInjectionGuard,
+		JobGracePeriod:       jobGracePeriod,
 	}, nil
 }
 
@@ -34,6 +43,20 @@ func getBoolEnv(key string, fallback bool) (bool, error) {
 	parsed, err := strconv.ParseBool(v)
 	if err != nil {
 		return false, fmt.Errorf("%s must be true or false, got %q", key, v)
+	}
+	return parsed, nil
+}
+
+// getPositiveDurationEnv rejects a zero or negative duration, which River would
+// take as waiting for running jobs forever.
+func getPositiveDurationEnv(key string, fallback time.Duration) (time.Duration, error) {
+	v := os.Getenv(key)
+	if v == "" {
+		return fallback, nil
+	}
+	parsed, err := time.ParseDuration(v)
+	if err != nil || parsed <= 0 {
+		return 0, fmt.Errorf("%s must be a positive duration such as 60s or 2m, got %q", key, v)
 	}
 	return parsed, nil
 }
