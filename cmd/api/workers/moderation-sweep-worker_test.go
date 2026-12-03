@@ -3,7 +3,6 @@ package workers
 import (
 	"modlet/ent/report"
 	"modlet/ent/reportfailure"
-	"modlet/internal/application/uow"
 	"modlet/internal/domain/ai"
 	"slices"
 	"testing"
@@ -18,7 +17,7 @@ import (
 )
 
 func TestModerationSweepFailsPendingReportsWhoseJobWasAbandoned(t *testing.T) {
-	client := newTestClient(t)
+	client, manager := newTestDatabase(t)
 	pool, riverClient := newTestRiverClient(t)
 	ctx := t.Context()
 	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(ctx)
@@ -35,7 +34,7 @@ func TestModerationSweepFailsPendingReportsWhoseJobWasAbandoned(t *testing.T) {
 	client.Report.UpdateOneID(reviewed).SetStatus(report.StatusReviewed).ExecX(ctx)
 	cancel(t, riverClient, insertModerationJob(t, riverClient, reviewed))
 
-	worker := NewModerationSweepWorker(uow.NewManager(client))
+	worker := NewModerationSweepWorker(manager)
 	for range 2 {
 		if err := worker.sweep(ctx, riverClient); err != nil {
 			t.Fatalf("sweep() error = %v", err)

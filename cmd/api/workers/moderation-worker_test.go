@@ -89,7 +89,7 @@ func freePort() (int, error) {
 }
 
 func TestModerationWorkerReviewsAPendingReport(t *testing.T) {
-	client := newTestClient(t)
+	client, manager := newTestDatabase(t)
 	ctx := t.Context()
 	providerEntity := client.Provider.Create().
 		SetName("fake").SetKind(ai.ProviderKindOpenAICompat).SetBaseURL("http://llm.test/v1").SetAPIKey("secret").
@@ -111,7 +111,7 @@ func TestModerationWorkerReviewsAPendingReport(t *testing.T) {
 		Extra:         map[string]any{"severity": "high"},
 	}}
 
-	if err := work(t, client, moderator, reportId); err != nil {
+	if err := work(t, manager, moderator, reportId); err != nil {
 		t.Fatalf("Work() error = %v", err)
 	}
 
@@ -146,14 +146,14 @@ func TestModerationWorkerReviewsAPendingReport(t *testing.T) {
 }
 
 func TestModerationWorkerStoresNoExtraWithoutASchema(t *testing.T) {
-	client := newTestClient(t)
+	client, manager := newTestDatabase(t)
 	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
 	reportId := newReport(t, client, providerEntity, nil)
 	moderator := &fakeModerator{response: &moderation.ModerationResponse{
 		ReportSummary: "r", ReviewSummary: "v", Verdict: moderation.VerdictPositive,
 	}}
 
-	if err := work(t, client, moderator, reportId); err != nil {
+	if err := work(t, manager, moderator, reportId); err != nil {
 		t.Fatalf("Work() error = %v", err)
 	}
 
@@ -164,7 +164,7 @@ func TestModerationWorkerStoresNoExtraWithoutASchema(t *testing.T) {
 }
 
 func TestModerationWorkerSkipsAReportNoLongerPending(t *testing.T) {
-	client := newTestClient(t)
+	client, manager := newTestDatabase(t)
 	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
 	reportId := newReport(t, client, providerEntity, nil)
 	moderator := &fakeModerator{response: &moderation.ModerationResponse{
@@ -172,7 +172,7 @@ func TestModerationWorkerSkipsAReportNoLongerPending(t *testing.T) {
 	}}
 
 	for range 2 {
-		if err := work(t, client, moderator, reportId); err != nil {
+		if err := work(t, manager, moderator, reportId); err != nil {
 			t.Fatalf("Work() error = %v", err)
 		}
 	}
@@ -186,13 +186,13 @@ func TestModerationWorkerSkipsAReportNoLongerPending(t *testing.T) {
 }
 
 func TestModerationWorkerRejectsAnInactiveProvider(t *testing.T) {
-	client := newTestClient(t)
+	client, manager := newTestDatabase(t)
 	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).
 		SetStatus(provider.StatusInactive).SaveX(t.Context())
 	reportId := newReport(t, client, providerEntity, nil)
 	moderator := &fakeModerator{}
 
-	err := work(t, client, moderator, reportId)
+	err := work(t, manager, moderator, reportId)
 	if !errors.Is(err, &river.JobCancelError{}) {
 		t.Errorf("Work() error = %v, want the job cancelled", err)
 	}
@@ -214,11 +214,11 @@ func TestModerationWorkerRecordsFailures(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			client := newTestClient(t)
+			client, manager := newTestDatabase(t)
 			providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
 			reportId := newReport(t, client, providerEntity, nil)
 
-			err := work(t, client, &fakeModerator{err: test.err}, reportId)
+			err := work(t, manager, &fakeModerator{err: test.err}, reportId)
 			if !errors.Is(err, test.err) {
 				t.Errorf("Work() error = %v, want %v", err, test.err)
 			}
@@ -257,7 +257,7 @@ func (f *fakeModerator) Moderate(_ context.Context, request moderation.Moderatio
 	return f.response, nil
 }
 
-func newTestClient(t *testing.T) *ent.Client {
+func newTestDatabase(t *testing.T) (*ent.Client, *uow.Manager) {
 	t.Helper()
 	if postgresPort == 0 {
 		t.Skip("initdb is not on PATH; run the tests from the dev shell")
@@ -280,7 +280,7 @@ func newTestClient(t *testing.T) *ent.Client {
 	if err := database.Migrate(t.Context(), db); err != nil {
 		t.Fatalf("migrating the test database: %v", err)
 	}
-	return ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
+	return ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db))), uow.NewManager(db)
 }
 
 func testDatabaseName(t *testing.T) string {
@@ -302,9 +302,9 @@ func newReport(t *testing.T, client *ent.Client, providerEntity *ent.Provider, c
 	return reportEntity.ID
 }
 
-func work(t *testing.T, client *ent.Client, moderator moderation.Moderator, reportId uuid.UUID) error {
+func work(t *testing.T, manager *uow.Manager, moderator moderation.Moderator, reportId uuid.UUID) error {
 	t.Helper()
-	worker := NewModerationWorker(uow.NewManager(client), moderator)
+	worker := NewModerationWorker(manager, moderator)
 	return worker.Work(t.Context(), &river.Job[ModerationArgs]{
 		JobRow: &rivertype.JobRow{ID: 1},
 		Args:   ModerationArgs{ReportId: reportId},

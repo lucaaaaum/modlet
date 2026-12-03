@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"modlet/cmd/api/workers"
@@ -18,16 +19,15 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 )
 
 type ReportHandler struct {
 	uow         *uow.Manager
-	riverClient *river.Client[pgx.Tx]
+	riverClient *river.Client[*sql.Tx]
 }
 
-func NewReportHandler(uow *uow.Manager, riverClient *river.Client[pgx.Tx]) *ReportHandler {
+func NewReportHandler(uow *uow.Manager, riverClient *river.Client[*sql.Tx]) *ReportHandler {
 	return &ReportHandler{
 		uow:         uow,
 		riverClient: riverClient,
@@ -109,16 +109,7 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 		return nil, err
 	}
 
-	// The River client runs on its own pgx pool, outside this transaction, so
-	// the job is only enqueued once the report is committed and visible to the
-	// worker.
-	err = uow.OnCommit(ctx, func(ctx context.Context) error {
-		_, err := h.riverClient.Insert(ctx, workers.ModerationArgs{
-			ReportId: newReport.ID,
-		}, nil)
-		return err
-	})
-	if err != nil {
+	if err := enqueueModeration(ctx, h.riverClient, newReport.ID); err != nil {
 		return nil, err
 	}
 
@@ -242,6 +233,18 @@ func activeProvider(ctx context.Context, client *ent.Client, name string) (*ent.
 		return nil, huma.Error422UnprocessableEntity(fmt.Sprintf("provider %q is inactive", name))
 	}
 	return providerEntity, nil
+}
+
+// enqueueModeration inserts the job in the unit of work's transaction, so the
+// report and its job commit together and no crash can leave one without the
+// other.
+func enqueueModeration(ctx context.Context, riverClient *river.Client[*sql.Tx], reportId uuid.UUID) error {
+	transaction, err := uow.Transaction(ctx)
+	if err != nil {
+		return err
+	}
+	_, err = riverClient.InsertTx(ctx, transaction, workers.ModerationArgs{ReportId: reportId}, nil)
+	return err
 }
 
 func queryReport(client *ent.Client, id uuid.UUID) *ent.ReportQuery {

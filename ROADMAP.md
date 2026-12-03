@@ -18,7 +18,7 @@
 - [ ] Sweep interval read from the configuration, instead of the fixed minute of the periodic job that fails reports whose moderation River gave up on.
 - [ ] Indexes for the sweep query: `reports.status` and the `report_id` in the moderation jobs' args.
 - [ ] Way to reprocess a failed report.
-- [ ] Enqueue the moderation job in the same transaction as its report, so a crash between the commit and the enqueue can't lose it.
+- [x] Enqueue the moderation job in the same transaction as its report, so a crash between the commit and the enqueue can't lose it.
 
 ### Security
 
