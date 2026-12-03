@@ -183,4 +183,6 @@ func mapEndpoints(api huma.API, unitOfWorkManager *uow.Manager, jobInserter *riv
 	handlers.NewMcpHandler(unitOfWorkManager).MapEndpoints(ai)
 	handlers.NewProviderHandler(unitOfWorkManager).MapEndpoints(ai)
 	handlers.NewProfileHandler(unitOfWorkManager).MapEndpoints(ai)
+
+	handlers.NewTokenHandler(unitOfWorkManager).MapEndpoints(api)
 }
