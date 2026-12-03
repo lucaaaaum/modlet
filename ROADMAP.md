@@ -53,7 +53,9 @@
 
 ## Access
 
-- [ ] Authentication.
+- [x] Authentication with API tokens (`Authorization: Bearer`), stored as SHA-256 hashes, expiring after a number of days or never, and revoked for good.
+- [ ] Two permission groups for tokens: administrators, who can do everything, and everyday tokens, which only register and read reports. Tokens without a group keep full access.
+- [ ] Record when each token was last used, gathered in memory and written once a minute (perhaps by a River job), so requests don't turn every read into a write.
 
 ## Platform
 
@@ -67,6 +69,7 @@
 - [ ] Validation errors returned without ent's `ent: validator failed for field …` prefix, which leaks an internal detail.
 - [ ] Graceful shutdown of the HTTP server and the River client.
 - [ ] Port read from the configuration.
+- [ ] Rename the binary from `api` to `modlet` (`cmd/api` → `cmd/modlet`), since it is the only one shipped and now has subcommands (`modlet token create`).
 - [ ] The application knows the version it runs (set at build time) and reports it as the MCP client's version, instead of a hardcoded `1.0.0`.
 
 ### Tests
