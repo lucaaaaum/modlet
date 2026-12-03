@@ -14,6 +14,7 @@ import (
 	"modlet/internal/infrastructure/database"
 	fantasymoderator "modlet/internal/infrastructure/fantasy"
 	"net/http"
+	"os"
 	"time"
 
 	"charm.land/log/v2"
@@ -28,6 +29,13 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 {
+		if err := runCommand(os.Args[1:]); err != nil {
+			log.Fatal("command failed", "error", err)
+		}
+		return
+	}
+
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatal("failed to load the configuration", "error", err)
