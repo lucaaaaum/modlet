@@ -16,6 +16,7 @@ import (
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
 	"modlet/ent/token"
+	"modlet/ent/webhook"
 	"reflect"
 	"sync"
 
@@ -92,6 +93,7 @@ func checkColumn(t, c string) error {
 			reportconfiguration.Table: reportconfiguration.ValidColumn,
 			review.Table:              review.ValidColumn,
 			token.Table:               token.ValidColumn,
+			webhook.Table:             webhook.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

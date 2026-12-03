@@ -270,6 +270,23 @@ var (
 		Columns:    TokensColumns,
 		PrimaryKey: []*schema.Column{TokensColumns[0]},
 	}
+	// WebhooksColumns holds the columns for the "webhooks" table.
+	WebhooksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Unique: true, Size: 100, SchemaType: map[string]string{"postgres": "varchar(100)"}},
+		{Name: "url", Type: field.TypeString, Size: 2000, SchemaType: map[string]string{"postgres": "varchar(2000)"}},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
+		{Name: "secret", Type: field.TypeString, Size: 100, SchemaType: map[string]string{"postgres": "varchar(100)"}},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
+	}
+	// WebhooksTable holds the schema information for the "webhooks" table.
+	WebhooksTable = &schema.Table{
+		Name:       "webhooks",
+		Columns:    WebhooksColumns,
+		PrimaryKey: []*schema.Column{WebhooksColumns[0]},
+	}
 	// ProfileMcpServersColumns holds the columns for the "profile_mcp_servers" table.
 	ProfileMcpServersColumns = []*schema.Column{
 		{Name: "profile_id", Type: field.TypeUUID},
@@ -332,6 +349,7 @@ var (
 		ReportConfigurationsTable,
 		ReviewsTable,
 		TokensTable,
+		WebhooksTable,
 		ProfileMcpServersTable,
 		ReportConfigurationMcpServersTable,
 	}

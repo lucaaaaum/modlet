@@ -1,4 +1,4 @@
-h1:3Bi8YpAtQ4gwnPgu9ruoL+fO/HwNy0XzSWE1bs/sG3I=
+h1:vf/1M8NDoNqLA5V0EOAE2fDVhJVtsQlw55rKnqDjW/U=
 20261027094356_init.up.sql h1:EPbUVhlozvypxOQzsTV7doTSa8EvlzcROGjv5+3rRHc=
 20261128185715_add_report_configurations.up.sql h1:E0pyOyBA6pjRhUm9FA1nSVUi482ws25+vIe6TD4hC/0=
 20261128190917_rename_foreign_keys.up.sql h1:vMYTgMFCSggPCnhOIGqmDvfM5uZ9wK6P0kdIVjwVWfQ=
@@ -13,3 +13,4 @@ h1:3Bi8YpAtQ4gwnPgu9ruoL+fO/HwNy0XzSWE1bs/sG3I=
 20261203194759_add_prompt_injection_guard_to_report_configurations.up.sql h1:OA1UK1dq8WkpPNUvD+vzu7CAOHY69dTdSFnUinwvX5o=
 20261203194905_add_prompt_injection_guard_to_profiles.up.sql h1:FTo1Cnk0l/bqhppcL9erKT70PwnNCQJCyaXmLyO50bI=
 20261203211417_add_tokens.up.sql h1:5A0YbYrwjLD+6bM6y03VsqrOd4I3uNaSB1yWQTCiWbE=
+20261203225151_add_webhooks.up.sql h1:rd+dTb1q51kUJW85/vDjt51Hz0HwSepVzQduqZbHKBM=

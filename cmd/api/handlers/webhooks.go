@@ -1,0 +1,192 @@
+package handlers
+
+import (
+	"context"
+	"modlet/ent"
+	"modlet/ent/webhook"
+	appnotification "modlet/internal/application/notification"
+	"modlet/internal/application/uow"
+	"modlet/internal/domain/notification"
+	"net/http"
+
+	entsql "entgo.io/ent/dialect/sql"
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
+)
+
+type WebhookHandler struct {
+	uow *uow.Manager
+}
+
+func NewWebhookHandler(uow *uow.Manager) *WebhookHandler {
+	return &WebhookHandler{
+		uow: uow,
+	}
+}
+
+func (h *WebhookHandler) MapEndpoints(api huma.API) {
+	webhooks := huma.NewGroup(api, "/webhooks")
+	webhooks.UseSimpleModifier(func(o *huma.Operation) {
+		o.Tags = append(o.Tags, "Webhooks")
+	})
+	read, write := newReadWriteRouters(webhooks, h.uow)
+	post(write, "", h.AddWebhook, func(o *huma.Operation) {
+		o.Summary = "Add a new webhook"
+		o.Description = "Registers an endpoint that profiles and reports can choose to be told about reviewed and failed reports. The response is the only one that shows the secret signing the deliveries."
+		o.DefaultStatus = http.StatusCreated
+	})
+	get(read, "", h.ListWebhooks, func(o *huma.Operation) {
+		o.Summary = "List all webhooks"
+		o.Description = "Lists every webhook registered, newest first. Secrets are never returned."
+	})
+	get(read, "/{id}", h.GetWebhookById, func(o *huma.Operation) {
+		o.Summary = "Get a webhook by ID"
+		o.Description = "Retrieves a webhook by its unique identifier. Its secret is never returned."
+	})
+	patch(write, "/{id}", h.UpdateWebhook, func(o *huma.Operation) {
+		o.Summary = "Update a webhook"
+		o.Description = "Changes a webhook's URL or description, or activates or deactivates it. Omitted fields are kept."
+	})
+	post(write, "/{id}/rotate-secret", h.RotateWebhookSecret, func(o *huma.Operation) {
+		o.Summary = "Rotate a webhook's secret"
+		o.Description = "Replaces the secret signing a webhook's deliveries, for when it leaked. The old secret stops working at once, even for retries of earlier deliveries, and the new one is shown only in this response."
+	})
+}
+
+type AddWebhookRequest struct {
+	Body struct {
+		Name        string `json:"name" minLength:"1" maxLength:"100" pattern:"^[a-z0-9][a-z0-9_-]*$" doc:"Unique name of the webhook"`
+		URL         string `json:"url" format:"uri" maxLength:"2000" doc:"Endpoint that receives the deliveries. Must use https, or http on localhost"`
+		Description string `json:"description,omitempty" maxLength:"500" doc:"Free-text description of the webhook"`
+	}
+}
+
+type WebhookWithSecretResponse struct {
+	Body *appnotification.WebhookWithSecretDto
+}
+
+func (h *WebhookHandler) AddWebhook(ctx context.Context, request *AddWebhookRequest) (*WebhookWithSecretResponse, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	newWebhook, err := client.Webhook.Create().
+		SetName(request.Body.Name).
+		SetURL(request.Body.URL).
+		SetDescription(request.Body.Description).
+		SetSecret(notification.NewSecret()).
+		Save(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return &WebhookWithSecretResponse{Body: appnotification.ToWebhookWithSecretDto(newWebhook)}, nil
+}
+
+func (h *WebhookHandler) ListWebhooks(ctx context.Context, request *PageRequest) (*PageResponse[*appnotification.WebhookDto], error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	query := client.Webhook.Query()
+	totalCount, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	webhooks, err := query.
+		Order(webhook.ByID(entsql.OrderDesc())).
+		Offset(request.Offset).
+		Limit(request.Limit).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	webhookDtos := make([]*appnotification.WebhookDto, len(webhooks))
+	for i, webhookEntity := range webhooks {
+		webhookDtos[i] = appnotification.ToWebhookDto(webhookEntity)
+	}
+	return &PageResponse[*appnotification.WebhookDto]{
+		Body: PageBody[*appnotification.WebhookDto]{
+			TotalCount: totalCount,
+			Items:      webhookDtos,
+		},
+	}, nil
+}
+
+type WebhookByIdRequest struct {
+	Id uuid.UUID `path:"id" doc:"Unique identifier of the webhook (UUIDv7)"`
+}
+
+type WebhookResponse struct {
+	Body *appnotification.WebhookDto
+}
+
+func (h *WebhookHandler) GetWebhookById(ctx context.Context, request *WebhookByIdRequest) (*WebhookResponse, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	webhookEntity, err := client.Webhook.Get(ctx, request.Id)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error404NotFound("Webhook not found")
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return &WebhookResponse{Body: appnotification.ToWebhookDto(webhookEntity)}, nil
+}
+
+type UpdateWebhookRequest struct {
+	Id   uuid.UUID `path:"id" doc:"Unique identifier of the webhook (UUIDv7)"`
+	Body struct {
+		URL         *string         `json:"url,omitempty" format:"uri" maxLength:"2000" doc:"Endpoint that receives the deliveries. Must use https, or http on localhost"`
+		Description *string         `json:"description,omitempty" maxLength:"500" doc:"Free-text description of the webhook"`
+		Status      *webhook.Status `json:"status,omitempty" enum:"active,inactive" doc:"Inactive webhooks receive no deliveries"`
+	}
+}
+
+func (h *WebhookHandler) UpdateWebhook(ctx context.Context, request *UpdateWebhookRequest) (*WebhookResponse, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	updatedWebhook, err := client.Webhook.UpdateOneID(request.Id).
+		SetNillableURL(request.Body.URL).
+		SetNillableDescription(request.Body.Description).
+		SetNillableStatus(request.Body.Status).
+		Save(ctx)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error404NotFound("Webhook not found")
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return &WebhookResponse{Body: appnotification.ToWebhookDto(updatedWebhook)}, nil
+}
+
+func (h *WebhookHandler) RotateWebhookSecret(ctx context.Context, request *WebhookByIdRequest) (*WebhookWithSecretResponse, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	updatedWebhook, err := client.Webhook.UpdateOneID(request.Id).
+		SetSecret(notification.NewSecret()).
+		Save(ctx)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error404NotFound("Webhook not found")
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return &WebhookWithSecretResponse{Body: appnotification.ToWebhookWithSecretDto(updatedWebhook)}, nil
+}
