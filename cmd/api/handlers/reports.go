@@ -2,32 +2,34 @@ package handlers
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"modlet/cmd/api/workers"
 	"modlet/ent"
+	"modlet/ent/mcptoolcall"
 	"modlet/ent/profile"
 	"modlet/ent/provider"
 	"modlet/ent/report"
-	"modlet/ent/reportfailure"
+	"modlet/ent/reportattempt"
 	appai "modlet/internal/application/ai"
 	"modlet/internal/application/moderation"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/ai"
 	"net/http"
 
+	entsql "entgo.io/ent/dialect/sql"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 )
 
 type ReportHandler struct {
 	uow         *uow.Manager
-	riverClient *river.Client[pgx.Tx]
+	riverClient *river.Client[*sql.Tx]
 }
 
-func NewReportHandler(uow *uow.Manager, riverClient *river.Client[pgx.Tx]) *ReportHandler {
+func NewReportHandler(uow *uow.Manager, riverClient *river.Client[*sql.Tx]) *ReportHandler {
 	return &ReportHandler{
 		uow:         uow,
 		riverClient: riverClient,
@@ -48,6 +50,19 @@ func (h *ReportHandler) MapEndpoints(api huma.API) {
 	get(read, "/{id}", h.GetReportById, func(o *huma.Operation) {
 		o.Summary = "Get a report by ID"
 		o.Description = "Retrieves a report by its unique identifier."
+	})
+	post(write, "/{id}/reprocess", h.ReprocessReport, func(o *huma.Operation) {
+		o.Summary = "Reprocess a report"
+		o.Description = "Queues a reviewed or failed report for moderation again, with the same configuration. A new review is added; earlier ones are kept."
+		o.DefaultStatus = http.StatusAccepted
+	})
+	get(read, "/{id}/attempts", h.ListReportAttempts, func(o *huma.Operation) {
+		o.Summary = "List the attempts of a report"
+		o.Description = "Lists the moderation attempts of a report that ran to the end, successful or not, newest first."
+	})
+	get(read, "/{id}/attempts/{attemptId}", h.GetReportAttemptById, func(o *huma.Operation) {
+		o.Summary = "Get an attempt of a report"
+		o.Description = "Retrieves one moderation attempt of a report with the MCP tool calls the agent made during it."
 	})
 }
 
@@ -109,16 +124,7 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 		return nil, err
 	}
 
-	// The River client runs on its own pgx pool, outside this transaction, so
-	// the job is only enqueued once the report is committed and visible to the
-	// worker.
-	err = uow.OnCommit(ctx, func(ctx context.Context) error {
-		_, err := h.riverClient.Insert(ctx, workers.ModerationArgs{
-			ReportId: newReport.ID,
-		}, nil)
-		return err
-	})
-	if err != nil {
+	if err := enqueueModeration(ctx, h.riverClient, newReport.ID); err != nil {
 		return nil, err
 	}
 
@@ -244,15 +250,24 @@ func activeProvider(ctx context.Context, client *ent.Client, name string) (*ent.
 	return providerEntity, nil
 }
 
+// enqueueModeration inserts the job in the unit of work's transaction, so the
+// report and its job commit together and no crash can leave one without the
+// other.
+func enqueueModeration(ctx context.Context, riverClient *river.Client[*sql.Tx], reportId uuid.UUID) error {
+	transaction, err := uow.Transaction(ctx)
+	if err != nil {
+		return err
+	}
+	_, err = riverClient.InsertTx(ctx, transaction, workers.ModerationArgs{ReportId: reportId}, nil)
+	return err
+}
+
 func queryReport(client *ent.Client, id uuid.UUID) *ent.ReportQuery {
 	return client.Report.
 		Query().
 		Where(report.ID(id)).
 		WithConfiguration(func(query *ent.ReportConfigurationQuery) {
 			query.WithProvider().WithMcpServers()
-		}).
-		WithFailures(func(query *ent.ReportFailureQuery) {
-			query.Order(ent.Asc(reportfailure.FieldCreatedAt, reportfailure.FieldID))
 		})
 }
 
@@ -275,4 +290,130 @@ func (h *ReportHandler) GetReportById(ctx context.Context, request *GetReportByI
 	}
 
 	return &ReportResponse{Body: moderation.FromEntity(reportEntity)}, nil
+}
+
+type ReprocessReportRequest struct {
+	Id uuid.UUID `path:"id" doc:"Unique identifier of the report (UUIDv7)"`
+}
+
+func (h *ReportHandler) ReprocessReport(ctx context.Context, request *ReprocessReportRequest) (*ReportResponse, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	reportEntity, err := queryReport(client, request.Id).Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error404NotFound("Report not found")
+	}
+	if err != nil {
+		return nil, err
+	}
+	if reportEntity.Status != report.StatusReviewed && reportEntity.Status != report.StatusFailed {
+		return nil, huma.Error409Conflict(fmt.Sprintf("only reviewed or failed reports can be reprocessed, and this one is %s", reportEntity.Status))
+	}
+	providerEntity := reportEntity.Edges.Configuration.Edges.Provider
+	if providerEntity.Status != provider.StatusActive {
+		return nil, huma.Error422UnprocessableEntity(fmt.Sprintf("provider %q is inactive", providerEntity.Name))
+	}
+
+	// The status predicate makes concurrent requests to reprocess the same
+	// report enqueue a single job: the second one blocks on the row, then
+	// finds it pending.
+	err = client.Report.UpdateOneID(reportEntity.ID).
+		Where(report.StatusIn(report.StatusReviewed, report.StatusFailed)).
+		SetStatus(report.StatusPending).
+		Exec(ctx)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error409Conflict("the report is already being reprocessed")
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := enqueueModeration(ctx, h.riverClient, reportEntity.ID); err != nil {
+		return nil, err
+	}
+
+	reportEntity, err = queryReport(client, reportEntity.ID).Only(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &ReportResponse{Body: moderation.FromEntity(reportEntity)}, nil
+}
+
+type ListReportAttemptsRequest struct {
+	PageRequest
+	Id uuid.UUID `path:"id" doc:"Unique identifier of the report (UUIDv7)"`
+}
+
+func (h *ReportHandler) ListReportAttempts(ctx context.Context, request *ListReportAttemptsRequest) (*PageResponse[*moderation.ReportAttemptDto], error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	exists, err := client.Report.Query().Where(report.ID(request.Id)).Exist(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, huma.Error404NotFound("Report not found")
+	}
+
+	query := client.ReportAttempt.Query().Where(reportattempt.ReportID(request.Id))
+	totalCount, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	attempts, err := query.
+		Order(reportattempt.ByStartedAt(entsql.OrderDesc()), reportattempt.ByID(entsql.OrderDesc())).
+		Offset(request.Offset).
+		Limit(request.Limit).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	attemptDtos := make([]*moderation.ReportAttemptDto, len(attempts))
+	for i, attempt := range attempts {
+		attemptDtos[i] = moderation.FromAttemptEntity(attempt)
+	}
+	return &PageResponse[*moderation.ReportAttemptDto]{
+		Body: PageBody[*moderation.ReportAttemptDto]{
+			TotalCount: totalCount,
+			Items:      attemptDtos,
+		},
+	}, nil
+}
+
+type GetReportAttemptByIdRequest struct {
+	Id        uuid.UUID `path:"id" doc:"Unique identifier of the report (UUIDv7)"`
+	AttemptId uuid.UUID `path:"attemptId" doc:"Unique identifier of the attempt (UUIDv7)"`
+}
+
+type ReportAttemptResponse struct {
+	Body *moderation.ReportAttemptDetailsDto
+}
+
+func (h *ReportHandler) GetReportAttemptById(ctx context.Context, request *GetReportAttemptByIdRequest) (*ReportAttemptResponse, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	attempt, err := client.ReportAttempt.Query().
+		Where(reportattempt.ID(request.AttemptId), reportattempt.ReportID(request.Id)).
+		WithMcpToolCalls(func(query *ent.MCPToolCallQuery) {
+			query.WithMcpTool().Order(mcptoolcall.ByStartedAt(), mcptoolcall.ByID())
+		}).
+		Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error404NotFound("Attempt not found")
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return &ReportAttemptResponse{Body: moderation.FromAttemptDetailsEntity(attempt)}, nil
 }

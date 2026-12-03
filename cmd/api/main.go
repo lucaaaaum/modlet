@@ -2,10 +2,10 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"log/slog"
 	"modlet/cmd/api/handlers"
 	"modlet/cmd/api/workers"
-	"modlet/ent"
 	"modlet/ent/provider"
 	_ "modlet/ent/runtime"
 	"modlet/internal/application/uow"
@@ -17,13 +17,12 @@ import (
 	"time"
 
 	"charm.land/log/v2"
-	"entgo.io/ent/dialect"
-	entsql "entgo.io/ent/dialect/sql"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/riverdriver/riverdatabasesql"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivermigrate"
 )
@@ -35,17 +34,16 @@ func main() {
 	if err != nil {
 		log.Fatal("failed to connect to database", "error", err)
 	}
-	entClient := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
-	defer entClient.Close()
 	if err := database.Migrate(context.Background(), db); err != nil {
 		log.Fatal("failed to migrate the database", "error", err)
 	}
 
-	unitOfWorkManager := uow.NewManager(entClient)
+	unitOfWorkManager := uow.NewManager(db)
 	seedOpenAIProvider(unitOfWorkManager, cfg)
 
 	riverClient := buildRiverClient(unitOfWorkManager, cfg)
 	defer riverClient.Stop(context.Background())
+	jobInserter := buildJobInserter(db)
 
 	mux := http.NewServeMux()
 	mapPingPong(mux)
@@ -55,7 +53,7 @@ func main() {
 	api := humago.New(mux, humaConfig)
 	api.UseMiddleware(logRequest)
 
-	mapEndpoints(api, unitOfWorkManager, riverClient)
+	mapEndpoints(api, unitOfWorkManager, jobInserter)
 
 	log.Info("starting the server", "addr", ":8080")
 	log.Fatal("failed to serve", "error", http.ListenAndServe(":8080", mux))
@@ -140,6 +138,19 @@ func buildRiverClient(unitOfWorkManager *uow.Manager, cfg config.Config) *river.
 	return riverClient
 }
 
+// buildJobInserter returns an insert-only River client on the database/sql
+// pool the unit of work uses, since the working client's pgx transactions
+// can't join the ones ent writes in.
+func buildJobInserter(db *sql.DB) *river.Client[*sql.Tx] {
+	jobInserter, err := river.NewClient(riverdatabasesql.New(db), &river.Config{
+		Logger: slog.New(log.Default()),
+	})
+	if err != nil {
+		log.Fatal("failed to create the river job inserter", "error", err)
+	}
+	return jobInserter
+}
+
 func mapPingPong(mux *http.ServeMux) {
 	mux.HandleFunc("GET /ping", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("pong"))
@@ -161,8 +172,8 @@ func logRequest(ctx huma.Context, next func(huma.Context)) {
 	)
 }
 
-func mapEndpoints(api huma.API, unitOfWorkManager *uow.Manager, riverClient *river.Client[pgx.Tx]) {
-	handlers.NewReportHandler(unitOfWorkManager, riverClient).MapEndpoints(api)
+func mapEndpoints(api huma.API, unitOfWorkManager *uow.Manager, jobInserter *river.Client[*sql.Tx]) {
+	handlers.NewReportHandler(unitOfWorkManager, jobInserter).MapEndpoints(api)
 	handlers.NewReviewHandler(unitOfWorkManager).MapEndpoints(api)
 
 	ai := huma.NewGroup(api, "/ai")

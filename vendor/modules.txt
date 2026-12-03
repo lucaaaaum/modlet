@@ -499,6 +499,10 @@ github.com/riverqueue/river/rivermigrate
 # github.com/riverqueue/river/riverdriver v0.39.0
 ## explicit; go 1.25.0
 github.com/riverqueue/river/riverdriver
+# github.com/riverqueue/river/riverdriver/riverdatabasesql v0.39.0
+## explicit; go 1.25.0
+github.com/riverqueue/river/riverdriver/riverdatabasesql
+github.com/riverqueue/river/riverdriver/riverdatabasesql/internal/dbsqlc
 # github.com/riverqueue/river/riverdriver/riverpgxv5 v0.39.0
 ## explicit; go 1.25.0
 github.com/riverqueue/river/riverdriver/riverpgxv5
@@ -521,6 +525,7 @@ github.com/riverqueue/river/rivershared/util/dbutil
 github.com/riverqueue/river/rivershared/util/maputil
 github.com/riverqueue/river/rivershared/util/ptrutil
 github.com/riverqueue/river/rivershared/util/randutil
+github.com/riverqueue/river/rivershared/util/savepointutil
 github.com/riverqueue/river/rivershared/util/serviceutil
 github.com/riverqueue/river/rivershared/util/sliceutil
 github.com/riverqueue/river/rivershared/util/testutil

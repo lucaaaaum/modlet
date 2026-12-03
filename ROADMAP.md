@@ -17,8 +17,8 @@
 - [x] `failed` status for reports whose job ran out of retries, so they don't stay `pending` forever.
 - [ ] Sweep interval read from the configuration, instead of the fixed minute of the periodic job that fails reports whose moderation River gave up on.
 - [ ] Indexes for the sweep query: `reports.status` and the `report_id` in the moderation jobs' args.
-- [ ] Way to reprocess a failed report.
-- [ ] Enqueue the moderation job in the same transaction as its report, so a crash between the commit and the enqueue can't lose it.
+- [x] Way to reprocess a report: a failed one, or a reviewed one whose MCP tools may now answer differently (`POST /reports/{id}/reprocess`).
+- [x] Enqueue the moderation job in the same transaction as its report, so a crash between the commit and the enqueue can't lose it.
 
 ### Security
 
@@ -27,7 +27,7 @@
 ### Auditing
 
 - [ ] Record the token usage of each moderation.
-- [ ] Record MCP tool calls (`MCPTool`, `MCPToolCall`).
+- [x] Record MCP tool calls (`MCPTool`, `MCPToolCall`).
 
 ## Reports
 
@@ -81,6 +81,6 @@ Mechanics from earlier ideas that nothing uses or changes. Decide whether each o
 
 - [x] Remove `severity` and `ReportCategory` from reports: each platform asks for its own severity and categories through an extra review schema.
 - [x] Remove the `resolved` status and `resolved_at`: modlet only moderates, and what a platform does with the verdict is its own business.
-- [ ] `MCPTool` and `MCPToolCall`, which nothing writes (see *Auditing*).
-- [ ] Reports with one or more `Review`s, when idempotency always leaves exactly one and nothing reprocesses a report.
+- [x] `MCPTool` and `MCPToolCall`, which nothing wrote: they now record the tools each server lists and the calls of each attempt (see *Auditing*).
+- [x] Reports with one or more `Review`s: they stay, since reprocessing a reviewed report adds a review.
 - [ ] The `openai` provider seeded from `OPENAI_API_KEY`, a special case for a single provider.

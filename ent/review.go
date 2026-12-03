@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"modlet/ent/report"
+	"modlet/ent/reportattempt"
 	"modlet/ent/review"
 	"modlet/internal/domain/moderation"
 	"strings"
@@ -35,6 +36,8 @@ type Review struct {
 	ReportID uuid.UUID `json:"report_id,omitempty"`
 	// Extra holds the value of the "extra" field.
 	Extra map[string]interface{} `json:"extra,omitempty"`
+	// AttemptID holds the value of the "attempt_id" field.
+	AttemptID uuid.UUID `json:"attempt_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ReviewQuery when eager-loading is set.
 	Edges        ReviewEdges `json:"edges"`
@@ -45,9 +48,11 @@ type Review struct {
 type ReviewEdges struct {
 	// Report holds the value of the report edge.
 	Report *Report `json:"report,omitempty"`
+	// Attempt holds the value of the attempt edge.
+	Attempt *ReportAttempt `json:"attempt,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // ReportOrErr returns the Report value or an error if the edge
@@ -61,6 +66,17 @@ func (e ReviewEdges) ReportOrErr() (*Report, error) {
 	return nil, &NotLoadedError{edge: "report"}
 }
 
+// AttemptOrErr returns the Attempt value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ReviewEdges) AttemptOrErr() (*ReportAttempt, error) {
+	if e.Attempt != nil {
+		return e.Attempt, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: reportattempt.Label}
+	}
+	return nil, &NotLoadedError{edge: "attempt"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Review) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
@@ -72,7 +88,7 @@ func (*Review) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullString)
 		case review.FieldCreatedAt, review.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
-		case review.FieldID, review.FieldReportID:
+		case review.FieldID, review.FieldReportID, review.FieldAttemptID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -139,6 +155,12 @@ func (_m *Review) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field extra: %w", err)
 				}
 			}
+		case review.FieldAttemptID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field attempt_id", values[i])
+			} else if value != nil {
+				_m.AttemptID = *value
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -155,6 +177,11 @@ func (_m *Review) Value(name string) (ent.Value, error) {
 // QueryReport queries the "report" edge of the Review entity.
 func (_m *Review) QueryReport() *ReportQuery {
 	return NewReviewClient(_m.config).QueryReport(_m)
+}
+
+// QueryAttempt queries the "attempt" edge of the Review entity.
+func (_m *Review) QueryAttempt() *ReportAttemptQuery {
+	return NewReviewClient(_m.config).QueryAttempt(_m)
 }
 
 // Update returns a builder for updating this Review.
@@ -200,6 +227,9 @@ func (_m *Review) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("extra=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Extra))
+	builder.WriteString(", ")
+	builder.WriteString("attempt_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AttemptID))
 	builder.WriteByte(')')
 	return builder.String()
 }

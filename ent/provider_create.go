@@ -10,6 +10,8 @@ import (
 	"modlet/internal/domain/ai"
 	"time"
 
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
@@ -20,6 +22,7 @@ type ProviderCreate struct {
 	config
 	mutation *ProviderMutation
 	hooks    []Hook
+	conflict []sql.ConflictOption
 }
 
 // SetCreatedAt sets the "created_at" field.
@@ -263,6 +266,7 @@ func (_c *ProviderCreate) createSpec() (*Provider, *sqlgraph.CreateSpec) {
 		_node = &Provider{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(provider.Table, sqlgraph.NewFieldSpec(provider.FieldID, field.TypeUUID))
 	)
+	_spec.OnConflict = _c.conflict
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
@@ -302,11 +306,325 @@ func (_c *ProviderCreate) createSpec() (*Provider, *sqlgraph.CreateSpec) {
 	return _node, _spec
 }
 
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.Provider.Create().
+//		SetCreatedAt(v).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.ProviderUpsert) {
+//			SetCreatedAt(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *ProviderCreate) OnConflict(opts ...sql.ConflictOption) *ProviderUpsertOne {
+	_c.conflict = opts
+	return &ProviderUpsertOne{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.Provider.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *ProviderCreate) OnConflictColumns(columns ...string) *ProviderUpsertOne {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &ProviderUpsertOne{
+		create: _c,
+	}
+}
+
+type (
+	// ProviderUpsertOne is the builder for "upsert"-ing
+	//  one Provider node.
+	ProviderUpsertOne struct {
+		create *ProviderCreate
+	}
+
+	// ProviderUpsert is the "OnConflict" setter.
+	ProviderUpsert struct {
+		*sql.UpdateSet
+	}
+)
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *ProviderUpsert) SetUpdatedAt(v time.Time) *ProviderUpsert {
+	u.Set(provider.FieldUpdatedAt, v)
+	return u
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *ProviderUpsert) UpdateUpdatedAt() *ProviderUpsert {
+	u.SetExcluded(provider.FieldUpdatedAt)
+	return u
+}
+
+// SetDescription sets the "description" field.
+func (u *ProviderUpsert) SetDescription(v string) *ProviderUpsert {
+	u.Set(provider.FieldDescription, v)
+	return u
+}
+
+// UpdateDescription sets the "description" field to the value that was provided on create.
+func (u *ProviderUpsert) UpdateDescription() *ProviderUpsert {
+	u.SetExcluded(provider.FieldDescription)
+	return u
+}
+
+// ClearDescription clears the value of the "description" field.
+func (u *ProviderUpsert) ClearDescription() *ProviderUpsert {
+	u.SetNull(provider.FieldDescription)
+	return u
+}
+
+// SetBaseURL sets the "base_url" field.
+func (u *ProviderUpsert) SetBaseURL(v string) *ProviderUpsert {
+	u.Set(provider.FieldBaseURL, v)
+	return u
+}
+
+// UpdateBaseURL sets the "base_url" field to the value that was provided on create.
+func (u *ProviderUpsert) UpdateBaseURL() *ProviderUpsert {
+	u.SetExcluded(provider.FieldBaseURL)
+	return u
+}
+
+// ClearBaseURL clears the value of the "base_url" field.
+func (u *ProviderUpsert) ClearBaseURL() *ProviderUpsert {
+	u.SetNull(provider.FieldBaseURL)
+	return u
+}
+
+// SetAPIKey sets the "api_key" field.
+func (u *ProviderUpsert) SetAPIKey(v string) *ProviderUpsert {
+	u.Set(provider.FieldAPIKey, v)
+	return u
+}
+
+// UpdateAPIKey sets the "api_key" field to the value that was provided on create.
+func (u *ProviderUpsert) UpdateAPIKey() *ProviderUpsert {
+	u.SetExcluded(provider.FieldAPIKey)
+	return u
+}
+
+// ClearAPIKey clears the value of the "api_key" field.
+func (u *ProviderUpsert) ClearAPIKey() *ProviderUpsert {
+	u.SetNull(provider.FieldAPIKey)
+	return u
+}
+
+// SetStatus sets the "status" field.
+func (u *ProviderUpsert) SetStatus(v provider.Status) *ProviderUpsert {
+	u.Set(provider.FieldStatus, v)
+	return u
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *ProviderUpsert) UpdateStatus() *ProviderUpsert {
+	u.SetExcluded(provider.FieldStatus)
+	return u
+}
+
+// UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
+// Using this option is equivalent to using:
+//
+//	client.Provider.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(provider.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *ProviderUpsertOne) UpdateNewValues() *ProviderUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		if _, exists := u.create.mutation.ID(); exists {
+			s.SetIgnore(provider.FieldID)
+		}
+		if _, exists := u.create.mutation.CreatedAt(); exists {
+			s.SetIgnore(provider.FieldCreatedAt)
+		}
+		if _, exists := u.create.mutation.Name(); exists {
+			s.SetIgnore(provider.FieldName)
+		}
+		if _, exists := u.create.mutation.Kind(); exists {
+			s.SetIgnore(provider.FieldKind)
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.Provider.Create().
+//	    OnConflict(sql.ResolveWithIgnore()).
+//	    Exec(ctx)
+func (u *ProviderUpsertOne) Ignore() *ProviderUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *ProviderUpsertOne) DoNothing() *ProviderUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the ProviderCreate.OnConflict
+// documentation for more info.
+func (u *ProviderUpsertOne) Update(set func(*ProviderUpsert)) *ProviderUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&ProviderUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *ProviderUpsertOne) SetUpdatedAt(v time.Time) *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetUpdatedAt(v)
+	})
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *ProviderUpsertOne) UpdateUpdatedAt() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateUpdatedAt()
+	})
+}
+
+// SetDescription sets the "description" field.
+func (u *ProviderUpsertOne) SetDescription(v string) *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetDescription(v)
+	})
+}
+
+// UpdateDescription sets the "description" field to the value that was provided on create.
+func (u *ProviderUpsertOne) UpdateDescription() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateDescription()
+	})
+}
+
+// ClearDescription clears the value of the "description" field.
+func (u *ProviderUpsertOne) ClearDescription() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.ClearDescription()
+	})
+}
+
+// SetBaseURL sets the "base_url" field.
+func (u *ProviderUpsertOne) SetBaseURL(v string) *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetBaseURL(v)
+	})
+}
+
+// UpdateBaseURL sets the "base_url" field to the value that was provided on create.
+func (u *ProviderUpsertOne) UpdateBaseURL() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateBaseURL()
+	})
+}
+
+// ClearBaseURL clears the value of the "base_url" field.
+func (u *ProviderUpsertOne) ClearBaseURL() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.ClearBaseURL()
+	})
+}
+
+// SetAPIKey sets the "api_key" field.
+func (u *ProviderUpsertOne) SetAPIKey(v string) *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetAPIKey(v)
+	})
+}
+
+// UpdateAPIKey sets the "api_key" field to the value that was provided on create.
+func (u *ProviderUpsertOne) UpdateAPIKey() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateAPIKey()
+	})
+}
+
+// ClearAPIKey clears the value of the "api_key" field.
+func (u *ProviderUpsertOne) ClearAPIKey() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.ClearAPIKey()
+	})
+}
+
+// SetStatus sets the "status" field.
+func (u *ProviderUpsertOne) SetStatus(v provider.Status) *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetStatus(v)
+	})
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *ProviderUpsertOne) UpdateStatus() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateStatus()
+	})
+}
+
+// Exec executes the query.
+func (u *ProviderUpsertOne) Exec(ctx context.Context) error {
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for ProviderCreate.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *ProviderUpsertOne) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// Exec executes the UPSERT query and returns the inserted/updated ID.
+func (u *ProviderUpsertOne) ID(ctx context.Context) (id uuid.UUID, err error) {
+	if u.create.driver.Dialect() == dialect.MySQL {
+		// In case of "ON CONFLICT", there is no way to get back non-numeric ID
+		// fields from the database since MySQL does not support the RETURNING clause.
+		return id, errors.New("ent: ProviderUpsertOne.ID is not supported by MySQL driver. Use ProviderUpsertOne.Exec instead")
+	}
+	node, err := u.create.Save(ctx)
+	if err != nil {
+		return id, err
+	}
+	return node.ID, nil
+}
+
+// IDX is like ID, but panics if an error occurs.
+func (u *ProviderUpsertOne) IDX(ctx context.Context) uuid.UUID {
+	id, err := u.ID(ctx)
+	if err != nil {
+		panic(err)
+	}
+	return id
+}
+
 // ProviderCreateBulk is the builder for creating many Provider entities in bulk.
 type ProviderCreateBulk struct {
 	config
 	err      error
 	builders []*ProviderCreate
+	conflict []sql.ConflictOption
 }
 
 // Save creates the Provider entities in the database.
@@ -336,6 +654,7 @@ func (_c *ProviderCreateBulk) Save(ctx context.Context) ([]*Provider, error) {
 					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
+					spec.OnConflict = _c.conflict
 					// Invoke the actual operation on the latest mutation in the chain.
 					if err = sqlgraph.BatchCreate(ctx, _c.driver, spec); err != nil {
 						if sqlgraph.IsConstraintError(err) {
@@ -382,6 +701,220 @@ func (_c *ProviderCreateBulk) Exec(ctx context.Context) error {
 // ExecX is like Exec, but panics if an error occurs.
 func (_c *ProviderCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.Provider.CreateBulk(builders...).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.ProviderUpsert) {
+//			SetCreatedAt(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *ProviderCreateBulk) OnConflict(opts ...sql.ConflictOption) *ProviderUpsertBulk {
+	_c.conflict = opts
+	return &ProviderUpsertBulk{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.Provider.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *ProviderCreateBulk) OnConflictColumns(columns ...string) *ProviderUpsertBulk {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &ProviderUpsertBulk{
+		create: _c,
+	}
+}
+
+// ProviderUpsertBulk is the builder for "upsert"-ing
+// a bulk of Provider nodes.
+type ProviderUpsertBulk struct {
+	create *ProviderCreateBulk
+}
+
+// UpdateNewValues updates the mutable fields using the new values that
+// were set on create. Using this option is equivalent to using:
+//
+//	client.Provider.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(provider.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *ProviderUpsertBulk) UpdateNewValues() *ProviderUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		for _, b := range u.create.builders {
+			if _, exists := b.mutation.ID(); exists {
+				s.SetIgnore(provider.FieldID)
+			}
+			if _, exists := b.mutation.CreatedAt(); exists {
+				s.SetIgnore(provider.FieldCreatedAt)
+			}
+			if _, exists := b.mutation.Name(); exists {
+				s.SetIgnore(provider.FieldName)
+			}
+			if _, exists := b.mutation.Kind(); exists {
+				s.SetIgnore(provider.FieldKind)
+			}
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.Provider.Create().
+//		OnConflict(sql.ResolveWithIgnore()).
+//		Exec(ctx)
+func (u *ProviderUpsertBulk) Ignore() *ProviderUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *ProviderUpsertBulk) DoNothing() *ProviderUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the ProviderCreateBulk.OnConflict
+// documentation for more info.
+func (u *ProviderUpsertBulk) Update(set func(*ProviderUpsert)) *ProviderUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&ProviderUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *ProviderUpsertBulk) SetUpdatedAt(v time.Time) *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetUpdatedAt(v)
+	})
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *ProviderUpsertBulk) UpdateUpdatedAt() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateUpdatedAt()
+	})
+}
+
+// SetDescription sets the "description" field.
+func (u *ProviderUpsertBulk) SetDescription(v string) *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetDescription(v)
+	})
+}
+
+// UpdateDescription sets the "description" field to the value that was provided on create.
+func (u *ProviderUpsertBulk) UpdateDescription() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateDescription()
+	})
+}
+
+// ClearDescription clears the value of the "description" field.
+func (u *ProviderUpsertBulk) ClearDescription() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.ClearDescription()
+	})
+}
+
+// SetBaseURL sets the "base_url" field.
+func (u *ProviderUpsertBulk) SetBaseURL(v string) *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetBaseURL(v)
+	})
+}
+
+// UpdateBaseURL sets the "base_url" field to the value that was provided on create.
+func (u *ProviderUpsertBulk) UpdateBaseURL() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateBaseURL()
+	})
+}
+
+// ClearBaseURL clears the value of the "base_url" field.
+func (u *ProviderUpsertBulk) ClearBaseURL() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.ClearBaseURL()
+	})
+}
+
+// SetAPIKey sets the "api_key" field.
+func (u *ProviderUpsertBulk) SetAPIKey(v string) *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetAPIKey(v)
+	})
+}
+
+// UpdateAPIKey sets the "api_key" field to the value that was provided on create.
+func (u *ProviderUpsertBulk) UpdateAPIKey() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateAPIKey()
+	})
+}
+
+// ClearAPIKey clears the value of the "api_key" field.
+func (u *ProviderUpsertBulk) ClearAPIKey() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.ClearAPIKey()
+	})
+}
+
+// SetStatus sets the "status" field.
+func (u *ProviderUpsertBulk) SetStatus(v provider.Status) *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetStatus(v)
+	})
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *ProviderUpsertBulk) UpdateStatus() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateStatus()
+	})
+}
+
+// Exec executes the query.
+func (u *ProviderUpsertBulk) Exec(ctx context.Context) error {
+	if u.create.err != nil {
+		return u.create.err
+	}
+	for i, b := range u.create.builders {
+		if len(b.conflict) != 0 {
+			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the ProviderCreateBulk instead", i)
+		}
+	}
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for ProviderCreateBulk.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *ProviderUpsertBulk) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
 		panic(err)
 	}
 }

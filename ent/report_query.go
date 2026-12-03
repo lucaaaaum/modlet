@@ -10,8 +10,8 @@ import (
 	"modlet/ent/predicate"
 	"modlet/ent/profile"
 	"modlet/ent/report"
+	"modlet/ent/reportattempt"
 	"modlet/ent/reportconfiguration"
-	"modlet/ent/reportfailure"
 	"modlet/ent/review"
 
 	"entgo.io/ent"
@@ -29,7 +29,7 @@ type ReportQuery struct {
 	inters            []Interceptor
 	predicates        []predicate.Report
 	withReviews       *ReviewQuery
-	withFailures      *ReportFailureQuery
+	withAttempts      *ReportAttemptQuery
 	withProfile       *ProfileQuery
 	withConfiguration *ReportConfigurationQuery
 	// intermediate query (i.e. traversal path).
@@ -90,9 +90,9 @@ func (_q *ReportQuery) QueryReviews() *ReviewQuery {
 	return query
 }
 
-// QueryFailures chains the current query on the "failures" edge.
-func (_q *ReportQuery) QueryFailures() *ReportFailureQuery {
-	query := (&ReportFailureClient{config: _q.config}).Query()
+// QueryAttempts chains the current query on the "attempts" edge.
+func (_q *ReportQuery) QueryAttempts() *ReportAttemptQuery {
+	query := (&ReportAttemptClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -103,8 +103,8 @@ func (_q *ReportQuery) QueryFailures() *ReportFailureQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(report.Table, report.FieldID, selector),
-			sqlgraph.To(reportfailure.Table, reportfailure.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, report.FailuresTable, report.FailuresColumn),
+			sqlgraph.To(reportattempt.Table, reportattempt.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, report.AttemptsTable, report.AttemptsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -349,7 +349,7 @@ func (_q *ReportQuery) Clone() *ReportQuery {
 		inters:            append([]Interceptor{}, _q.inters...),
 		predicates:        append([]predicate.Report{}, _q.predicates...),
 		withReviews:       _q.withReviews.Clone(),
-		withFailures:      _q.withFailures.Clone(),
+		withAttempts:      _q.withAttempts.Clone(),
 		withProfile:       _q.withProfile.Clone(),
 		withConfiguration: _q.withConfiguration.Clone(),
 		// clone intermediate query.
@@ -369,14 +369,14 @@ func (_q *ReportQuery) WithReviews(opts ...func(*ReviewQuery)) *ReportQuery {
 	return _q
 }
 
-// WithFailures tells the query-builder to eager-load the nodes that are connected to
-// the "failures" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ReportQuery) WithFailures(opts ...func(*ReportFailureQuery)) *ReportQuery {
-	query := (&ReportFailureClient{config: _q.config}).Query()
+// WithAttempts tells the query-builder to eager-load the nodes that are connected to
+// the "attempts" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ReportQuery) WithAttempts(opts ...func(*ReportAttemptQuery)) *ReportQuery {
+	query := (&ReportAttemptClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withFailures = query
+	_q.withAttempts = query
 	return _q
 }
 
@@ -482,7 +482,7 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 		_spec       = _q.querySpec()
 		loadedTypes = [4]bool{
 			_q.withReviews != nil,
-			_q.withFailures != nil,
+			_q.withAttempts != nil,
 			_q.withProfile != nil,
 			_q.withConfiguration != nil,
 		}
@@ -512,10 +512,10 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 			return nil, err
 		}
 	}
-	if query := _q.withFailures; query != nil {
-		if err := _q.loadFailures(ctx, query, nodes,
-			func(n *Report) { n.Edges.Failures = []*ReportFailure{} },
-			func(n *Report, e *ReportFailure) { n.Edges.Failures = append(n.Edges.Failures, e) }); err != nil {
+	if query := _q.withAttempts; query != nil {
+		if err := _q.loadAttempts(ctx, query, nodes,
+			func(n *Report) { n.Edges.Attempts = []*ReportAttempt{} },
+			func(n *Report, e *ReportAttempt) { n.Edges.Attempts = append(n.Edges.Attempts, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -564,7 +564,7 @@ func (_q *ReportQuery) loadReviews(ctx context.Context, query *ReviewQuery, node
 	}
 	return nil
 }
-func (_q *ReportQuery) loadFailures(ctx context.Context, query *ReportFailureQuery, nodes []*Report, init func(*Report), assign func(*Report, *ReportFailure)) error {
+func (_q *ReportQuery) loadAttempts(ctx context.Context, query *ReportAttemptQuery, nodes []*Report, init func(*Report), assign func(*Report, *ReportAttempt)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*Report)
 	for i := range nodes {
@@ -575,10 +575,10 @@ func (_q *ReportQuery) loadFailures(ctx context.Context, query *ReportFailureQue
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(reportfailure.FieldReportID)
+		query.ctx.AppendFieldOnce(reportattempt.FieldReportID)
 	}
-	query.Where(predicate.ReportFailure(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(report.FailuresColumn), fks...))
+	query.Where(predicate.ReportAttempt(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(report.AttemptsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

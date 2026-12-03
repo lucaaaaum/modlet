@@ -35,7 +35,7 @@ func (Report) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("reviews", Review.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
-		edge.To("failures", ReportFailure.Type).
+		edge.To("attempts", ReportAttempt.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("profile", Profile.Type).Field("profile_id").Unique().Immutable().
 			Annotations(entsql.OnDelete(entsql.Restrict)),

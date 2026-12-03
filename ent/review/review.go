@@ -31,8 +31,12 @@ const (
 	FieldReportID = "report_id"
 	// FieldExtra holds the string denoting the extra field in the database.
 	FieldExtra = "extra"
+	// FieldAttemptID holds the string denoting the attempt_id field in the database.
+	FieldAttemptID = "attempt_id"
 	// EdgeReport holds the string denoting the report edge name in mutations.
 	EdgeReport = "report"
+	// EdgeAttempt holds the string denoting the attempt edge name in mutations.
+	EdgeAttempt = "attempt"
 	// Table holds the table name of the review in the database.
 	Table = "reviews"
 	// ReportTable is the table that holds the report relation/edge.
@@ -42,6 +46,13 @@ const (
 	ReportInverseTable = "reports"
 	// ReportColumn is the table column denoting the report relation/edge.
 	ReportColumn = "report_id"
+	// AttemptTable is the table that holds the attempt relation/edge.
+	AttemptTable = "reviews"
+	// AttemptInverseTable is the table name for the ReportAttempt entity.
+	// It exists in this package in order to avoid circular dependency with the "reportattempt" package.
+	AttemptInverseTable = "report_attempts"
+	// AttemptColumn is the table column denoting the attempt relation/edge.
+	AttemptColumn = "attempt_id"
 )
 
 // Columns holds all SQL columns for review fields.
@@ -54,6 +65,7 @@ var Columns = []string{
 	FieldStatus,
 	FieldReportID,
 	FieldExtra,
+	FieldAttemptID,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -131,10 +143,22 @@ func ByReportID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldReportID, opts...).ToFunc()
 }
 
+// ByAttemptID orders the results by the attempt_id field.
+func ByAttemptID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAttemptID, opts...).ToFunc()
+}
+
 // ByReportField orders the results by report field.
 func ByReportField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newReportStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByAttemptField orders the results by attempt field.
+func ByAttemptField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newAttemptStep(), sql.OrderByField(field, opts...))
 	}
 }
 func newReportStep() *sqlgraph.Step {
@@ -142,5 +166,12 @@ func newReportStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ReportInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, ReportTable, ReportColumn),
+	)
+}
+func newAttemptStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(AttemptInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, true, AttemptTable, AttemptColumn),
 	)
 }

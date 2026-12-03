@@ -4,9 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"modlet/ent"
 	"modlet/ent/report"
-	"modlet/ent/reportfailure"
 	"modlet/internal/application/uow"
 
 	"charm.land/log/v2"
@@ -65,28 +63,25 @@ func (w *ModerationSweepWorker) sweep(ctx context.Context, client *river.Client[
 	return w.fail(ctx, abandoned)
 }
 
-// abandonedModeration is a pending report whose moderation job River gave up
-// on, with why it did.
-type abandonedModeration struct {
-	reportId    uuid.UUID
-	description string
-}
-
 // abandonedModerations looks at every job River still keeps, however long ago
 // it ended, so sweeps that run late never miss one; matching only pending
-// reports keeps the ones already failed out of every later sweep.
-func abandonedModerations(ctx context.Context, client *river.Client[pgx.Tx]) ([]abandonedModeration, error) {
+// reports keeps the ones already failed out of every later sweep. A report
+// with a live moderation job is skipped, because it was reprocessed after an
+// earlier job was abandoned, and that job no longer speaks for it.
+func abandonedModerations(ctx context.Context, client *river.Client[pgx.Tx]) ([]uuid.UUID, error) {
 	params := river.NewJobListParams().
 		Kinds(ModerationArgs{}.Kind()).
 		States(rivertype.JobStateCancelled, rivertype.JobStateDiscarded).
 		Where(
-			"EXISTS (SELECT 1 FROM reports WHERE reports.id = (river_job.args->>'report_id')::uuid AND reports.status = @pending)",
+			"EXISTS (SELECT 1 FROM reports WHERE reports.id = (river_job.args->>'report_id')::uuid AND reports.status = @pending)"+
+				" AND NOT EXISTS (SELECT 1 FROM river_job AS live WHERE live.kind = river_job.kind"+
+				" AND live.args->>'report_id' = river_job.args->>'report_id' AND live.finalized_at IS NULL)",
 			river.NamedArgs{"pending": report.StatusPending.String()},
 		).
 		OrderBy(river.JobListOrderByID, river.SortOrderAsc).
 		First(sweepPageSize)
 
-	var abandoned []abandonedModeration
+	var abandoned []uuid.UUID
 	for {
 		result, err := client.JobList(ctx, params)
 		if err != nil {
@@ -97,7 +92,7 @@ func abandonedModerations(ctx context.Context, client *river.Client[pgx.Tx]) ([]
 			if err := json.Unmarshal(job.EncodedArgs, &args); err != nil {
 				return nil, fmt.Errorf("decoding the arguments of job %d: %w", job.ID, err)
 			}
-			abandoned = append(abandoned, abandonedModeration{reportId: args.ReportId, description: finalFailureDescription(job)})
+			abandoned = append(abandoned, args.ReportId)
 		}
 		if len(result.Jobs) < sweepPageSize {
 			return abandoned, nil
@@ -106,47 +101,18 @@ func abandonedModerations(ctx context.Context, client *river.Client[pgx.Tx]) ([]
 	}
 }
 
-// finalFailureDescription repeats the job's last error only for a discarded
-// job, whose last attempt may have crashed without recording a failure; a
-// cancelled one follows the attempt failure that already tells why.
-func finalFailureDescription(job *rivertype.JobRow) string {
-	if job.State == rivertype.JobStateCancelled {
-		return "moderation stopped after a permanent failure"
-	}
-	description := fmt.Sprintf("moderation gave up after %d attempts", job.Attempt)
-	if len(job.Errors) == 0 {
-		return description
-	}
-	return description + ": " + job.Errors[len(job.Errors)-1].Error
-}
-
-func (w *ModerationSweepWorker) fail(ctx context.Context, abandoned []abandonedModeration) error {
+func (w *ModerationSweepWorker) fail(ctx context.Context, abandoned []uuid.UUID) error {
 	return w.uow.Write(ctx, func(ctx context.Context) error {
 		client, err := uow.Client(ctx)
 		if err != nil {
 			return err
 		}
-		failed := 0
-		for _, moderation := range abandoned {
-			err := client.Report.UpdateOneID(moderation.reportId).
-				Where(report.StatusEQ(report.StatusPending)).
-				SetStatus(report.StatusFailed).
-				Exec(ctx)
-			if ent.IsNotFound(err) {
-				continue
-			}
-			if err != nil {
-				return fmt.Errorf("failing report %s: %w", moderation.reportId, err)
-			}
-			err = client.ReportFailure.Create().
-				SetReportID(moderation.reportId).
-				SetKind(reportfailure.KindFinal).
-				SetDescription(moderation.description).
-				Exec(ctx)
-			if err != nil {
-				return fmt.Errorf("recording the final failure of report %s: %w", moderation.reportId, err)
-			}
-			failed++
+		failed, err := client.Report.Update().
+			Where(report.IDIn(abandoned...), report.StatusEQ(report.StatusPending)).
+			SetStatus(report.StatusFailed).
+			Save(ctx)
+		if err != nil {
+			return fmt.Errorf("failing the reports whose moderation was abandoned: %w", err)
 		}
 		if failed > 0 {
 			log.Infof("failed %d reports whose moderation was abandoned", failed)

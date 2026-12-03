@@ -3,8 +3,9 @@ package moderation
 import (
 	"encoding/json"
 	"modlet/ent"
+	"modlet/ent/mcptoolcall"
 	"modlet/ent/report"
-	"modlet/ent/reportfailure"
+	"modlet/ent/reportattempt"
 	appai "modlet/internal/application/ai"
 	"modlet/internal/domain/ai"
 	domainmoderation "modlet/internal/domain/moderation"
@@ -21,7 +22,6 @@ type ReportDto struct {
 	ReviewedAt    *time.Time              `json:"reviewed_at,omitempty" doc:"When the report was last reviewed (RFC 3339, UTC)"`
 	Status        report.Status           `json:"status" enum:"pending,reviewed,canceled,failed" doc:"Where the report is in its lifecycle; failed when moderation gave up on it"`
 	Configuration *ReportConfigurationDto `json:"configuration,omitempty" doc:"Setup the report is moderated with: the profile's, with the overrides given at registration applied"`
-	Failures      []ReportFailureDto      `json:"failures" doc:"Why moderation attempts failed, oldest first, kept as history even once the report is reviewed"`
 }
 
 func FromEntity(r *ent.Report) *ReportDto {
@@ -36,10 +36,6 @@ func FromEntity(r *ent.Report) *ReportDto {
 
 	if r.Edges.Configuration != nil {
 		dto.Configuration = FromConfigurationEntity(r.Edges.Configuration)
-	}
-	dto.Failures = make([]ReportFailureDto, len(r.Edges.Failures))
-	for i, failure := range r.Edges.Failures {
-		dto.Failures[i] = FromFailureEntity(failure)
 	}
 
 	return dto
@@ -72,19 +68,28 @@ func FromConfigurationEntity(c *ent.ReportConfiguration) *ReportConfigurationDto
 	return dto
 }
 
-type ReportFailureDto struct {
-	Kind        reportfailure.Kind `json:"kind" enum:"attempt,final" doc:"attempt when one try failed and moderation goes on; final when moderation gave up and the report failed"`
-	Description string             `json:"description" doc:"What went wrong, cut to 2000 bytes"`
-	CreatedAt   time.Time          `json:"created_at" doc:"When the failure happened (RFC 3339, UTC)"`
+type ReportAttemptDto struct {
+	Id         uuid.UUID            `json:"id" doc:"Unique identifier of the attempt (UUIDv7)"`
+	Status     reportattempt.Status `json:"status" enum:"succeeded,failed" doc:"succeeded when the attempt produced a review"`
+	Error      *string              `json:"error,omitempty" doc:"What went wrong, cut to 2000 bytes; only on failed attempts"`
+	StartedAt  time.Time            `json:"started_at" doc:"When the attempt began (RFC 3339, UTC)"`
+	FinishedAt time.Time            `json:"finished_at" doc:"When the attempt ended (RFC 3339, UTC)"`
 }
 
-func FromFailureEntity(f *ent.ReportFailure) ReportFailureDto {
-	return ReportFailureDto{Kind: f.Kind, Description: f.Description, CreatedAt: f.CreatedAt}
+func FromAttemptEntity(a *ent.ReportAttempt) *ReportAttemptDto {
+	return &ReportAttemptDto{
+		Id:         a.ID,
+		Status:     a.Status,
+		Error:      a.Error,
+		StartedAt:  a.StartedAt,
+		FinishedAt: a.FinishedAt,
+	}
 }
 
 type ReviewDto struct {
 	Id            uuid.UUID                `json:"id" doc:"Unique identifier of the review (UUIDv7)"`
 	ReportId      uuid.UUID                `json:"report_id" doc:"Report the review is about"`
+	AttemptId     uuid.UUID                `json:"attempt_id" doc:"Attempt that produced the review, whose MCP tool calls led to the verdict"`
 	ReportSummary string                   `json:"report_summary" doc:"Summary of the reported content"`
 	ReviewSummary string                   `json:"review_summary" doc:"Reasoning behind the verdict"`
 	Status        domainmoderation.Verdict `json:"status" enum:"inconclusive,positive,negative" doc:"Moderation verdict"`
@@ -95,6 +100,7 @@ type ReviewDto struct {
 func FromReviewEntity(r *ent.Review) *ReviewDto {
 	dto := &ReviewDto{
 		Id:            r.ID,
+		AttemptId:     r.AttemptID,
 		ReportSummary: r.ReportSummary,
 		ReviewSummary: r.ReviewSummary,
 		Status:        r.Status,
@@ -106,5 +112,48 @@ func FromReviewEntity(r *ent.Review) *ReviewDto {
 		dto.ReportId = r.Edges.Report.ID
 	}
 
+	return dto
+}
+
+type ReportAttemptDetailsDto struct {
+	ReportAttemptDto
+	McpToolCalls []McpToolCallDto `json:"mcp_tool_calls" doc:"Calls the agent made to MCP tools during the attempt, in the order they started"`
+}
+
+func FromAttemptDetailsEntity(a *ent.ReportAttempt) *ReportAttemptDetailsDto {
+	dto := &ReportAttemptDetailsDto{
+		ReportAttemptDto: *FromAttemptEntity(a),
+		McpToolCalls:     make([]McpToolCallDto, len(a.Edges.McpToolCalls)),
+	}
+	for i, call := range a.Edges.McpToolCalls {
+		dto.McpToolCalls[i] = FromMcpToolCallEntity(call)
+	}
+	return dto
+}
+
+type McpToolCallDto struct {
+	Id          uuid.UUID          `json:"id" doc:"Unique identifier of the call (UUIDv7)"`
+	McpServerId uuid.UUID          `json:"mcp_server" doc:"MCP server the tool belongs to"`
+	Tool        string             `json:"tool" doc:"Name of the tool the agent called"`
+	Arguments   map[string]any     `json:"arguments,omitempty" doc:"Arguments the agent sent"`
+	Status      mcptoolcall.Status `json:"status" enum:"succeeded,failed" doc:"failed when the server could not be reached or the tool reported an error"`
+	Result      string             `json:"result" doc:"What the tool answered, or the error, cut to 10000 bytes"`
+	StartedAt   time.Time          `json:"started_at" doc:"When the call was made (RFC 3339, UTC)"`
+	FinishedAt  time.Time          `json:"finished_at" doc:"When the answer came back (RFC 3339, UTC)"`
+}
+
+func FromMcpToolCallEntity(c *ent.MCPToolCall) McpToolCallDto {
+	dto := McpToolCallDto{
+		Id:         c.ID,
+		Arguments:  c.Arguments,
+		Status:     c.Status,
+		Result:     c.Result,
+		StartedAt:  c.StartedAt,
+		FinishedAt: c.FinishedAt,
+	}
+	if tool := c.Edges.McpTool; tool != nil {
+		dto.McpServerId = tool.McpServerID
+		dto.Tool = tool.Name
+	}
 	return dto
 }

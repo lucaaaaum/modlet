@@ -8,6 +8,7 @@ import (
 	"math"
 	"modlet/ent/predicate"
 	"modlet/ent/report"
+	"modlet/ent/reportattempt"
 	"modlet/ent/review"
 
 	"entgo.io/ent"
@@ -20,11 +21,12 @@ import (
 // ReviewQuery is the builder for querying Review entities.
 type ReviewQuery struct {
 	config
-	ctx        *QueryContext
-	order      []review.OrderOption
-	inters     []Interceptor
-	predicates []predicate.Review
-	withReport *ReportQuery
+	ctx         *QueryContext
+	order       []review.OrderOption
+	inters      []Interceptor
+	predicates  []predicate.Review
+	withReport  *ReportQuery
+	withAttempt *ReportAttemptQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -76,6 +78,28 @@ func (_q *ReviewQuery) QueryReport() *ReportQuery {
 			sqlgraph.From(review.Table, review.FieldID, selector),
 			sqlgraph.To(report.Table, report.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, review.ReportTable, review.ReportColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryAttempt chains the current query on the "attempt" edge.
+func (_q *ReviewQuery) QueryAttempt() *ReportAttemptQuery {
+	query := (&ReportAttemptClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(review.Table, review.FieldID, selector),
+			sqlgraph.To(reportattempt.Table, reportattempt.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, review.AttemptTable, review.AttemptColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -270,12 +294,13 @@ func (_q *ReviewQuery) Clone() *ReviewQuery {
 		return nil
 	}
 	return &ReviewQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]review.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.Review{}, _q.predicates...),
-		withReport: _q.withReport.Clone(),
+		config:      _q.config,
+		ctx:         _q.ctx.Clone(),
+		order:       append([]review.OrderOption{}, _q.order...),
+		inters:      append([]Interceptor{}, _q.inters...),
+		predicates:  append([]predicate.Review{}, _q.predicates...),
+		withReport:  _q.withReport.Clone(),
+		withAttempt: _q.withAttempt.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -290,6 +315,17 @@ func (_q *ReviewQuery) WithReport(opts ...func(*ReportQuery)) *ReviewQuery {
 		opt(query)
 	}
 	_q.withReport = query
+	return _q
+}
+
+// WithAttempt tells the query-builder to eager-load the nodes that are connected to
+// the "attempt" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ReviewQuery) WithAttempt(opts ...func(*ReportAttemptQuery)) *ReviewQuery {
+	query := (&ReportAttemptClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withAttempt = query
 	return _q
 }
 
@@ -371,8 +407,9 @@ func (_q *ReviewQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Revie
 	var (
 		nodes       = []*Review{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
 			_q.withReport != nil,
+			_q.withAttempt != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -396,6 +433,12 @@ func (_q *ReviewQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Revie
 	if query := _q.withReport; query != nil {
 		if err := _q.loadReport(ctx, query, nodes, nil,
 			func(n *Review, e *Report) { n.Edges.Report = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withAttempt; query != nil {
+		if err := _q.loadAttempt(ctx, query, nodes, nil,
+			func(n *Review, e *ReportAttempt) { n.Edges.Attempt = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -431,6 +474,35 @@ func (_q *ReviewQuery) loadReport(ctx context.Context, query *ReportQuery, nodes
 	}
 	return nil
 }
+func (_q *ReviewQuery) loadAttempt(ctx context.Context, query *ReportAttemptQuery, nodes []*Review, init func(*Review), assign func(*Review, *ReportAttempt)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Review)
+	for i := range nodes {
+		fk := nodes[i].AttemptID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(reportattempt.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "attempt_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 
 func (_q *ReviewQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -459,6 +531,9 @@ func (_q *ReviewQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withReport != nil {
 			_spec.Node.AddColumnOnce(review.FieldReportID)
+		}
+		if _q.withAttempt != nil {
+			_spec.Node.AddColumnOnce(review.FieldAttemptID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

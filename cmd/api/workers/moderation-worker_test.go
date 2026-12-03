@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"modlet/ent"
 	"modlet/ent/mcpserver"
+	"modlet/ent/mcptool"
+	"modlet/ent/mcptoolcall"
 	"modlet/ent/provider"
 	"modlet/ent/report"
-	"modlet/ent/reportfailure"
+	"modlet/ent/reportattempt"
 	_ "modlet/ent/runtime"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/ai"
@@ -21,6 +23,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	"entgo.io/ent/dialect"
@@ -89,7 +92,7 @@ func freePort() (int, error) {
 }
 
 func TestModerationWorkerReviewsAPendingReport(t *testing.T) {
-	client := newTestClient(t)
+	client, manager := newTestDatabase(t)
 	ctx := t.Context()
 	providerEntity := client.Provider.Create().
 		SetName("fake").SetKind(ai.ProviderKindOpenAICompat).SetBaseURL("http://llm.test/v1").SetAPIKey("secret").
@@ -111,7 +114,7 @@ func TestModerationWorkerReviewsAPendingReport(t *testing.T) {
 		Extra:         map[string]any{"severity": "high"},
 	}}
 
-	if err := work(t, client, moderator, reportId); err != nil {
+	if err := work(t, manager, moderator, reportId); err != nil {
 		t.Fatalf("Work() error = %v", err)
 	}
 
@@ -143,17 +146,24 @@ func TestModerationWorkerReviewsAPendingReport(t *testing.T) {
 		review.Status != moderation.VerdictNegative || !reflect.DeepEqual(review.Extra, map[string]any{"severity": "high"}) {
 		t.Errorf("review = %+v, want the moderator's verdict", review)
 	}
+
+	attempts := client.ReportAttempt.Query().Where(reportattempt.ReportID(reportId)).AllX(ctx)
+	if len(attempts) != 1 || attempts[0].Status != reportattempt.StatusSucceeded || attempts[0].Error != nil {
+		t.Errorf("attempts = %+v, want one succeeded attempt without an error", attempts)
+	} else if review.AttemptID != attempts[0].ID {
+		t.Errorf("review attempt = %s, want %s", review.AttemptID, attempts[0].ID)
+	}
 }
 
 func TestModerationWorkerStoresNoExtraWithoutASchema(t *testing.T) {
-	client := newTestClient(t)
+	client, manager := newTestDatabase(t)
 	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
 	reportId := newReport(t, client, providerEntity, nil)
 	moderator := &fakeModerator{response: &moderation.ModerationResponse{
 		ReportSummary: "r", ReviewSummary: "v", Verdict: moderation.VerdictPositive,
 	}}
 
-	if err := work(t, client, moderator, reportId); err != nil {
+	if err := work(t, manager, moderator, reportId); err != nil {
 		t.Fatalf("Work() error = %v", err)
 	}
 
@@ -164,7 +174,7 @@ func TestModerationWorkerStoresNoExtraWithoutASchema(t *testing.T) {
 }
 
 func TestModerationWorkerSkipsAReportNoLongerPending(t *testing.T) {
-	client := newTestClient(t)
+	client, manager := newTestDatabase(t)
 	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
 	reportId := newReport(t, client, providerEntity, nil)
 	moderator := &fakeModerator{response: &moderation.ModerationResponse{
@@ -172,7 +182,7 @@ func TestModerationWorkerSkipsAReportNoLongerPending(t *testing.T) {
 	}}
 
 	for range 2 {
-		if err := work(t, client, moderator, reportId); err != nil {
+		if err := work(t, manager, moderator, reportId); err != nil {
 			t.Fatalf("Work() error = %v", err)
 		}
 	}
@@ -186,13 +196,13 @@ func TestModerationWorkerSkipsAReportNoLongerPending(t *testing.T) {
 }
 
 func TestModerationWorkerRejectsAnInactiveProvider(t *testing.T) {
-	client := newTestClient(t)
+	client, manager := newTestDatabase(t)
 	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).
 		SetStatus(provider.StatusInactive).SaveX(t.Context())
 	reportId := newReport(t, client, providerEntity, nil)
 	moderator := &fakeModerator{}
 
-	err := work(t, client, moderator, reportId)
+	err := work(t, manager, moderator, reportId)
 	if !errors.Is(err, &river.JobCancelError{}) {
 		t.Errorf("Work() error = %v, want the job cancelled", err)
 	}
@@ -201,7 +211,7 @@ func TestModerationWorkerRejectsAnInactiveProvider(t *testing.T) {
 	}
 }
 
-func TestModerationWorkerRecordsFailures(t *testing.T) {
+func TestModerationWorkerRecordsFailedAttempts(t *testing.T) {
 	tests := []struct {
 		name     string
 		err      error
@@ -214,11 +224,11 @@ func TestModerationWorkerRecordsFailures(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			client := newTestClient(t)
+			client, manager := newTestDatabase(t)
 			providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
 			reportId := newReport(t, client, providerEntity, nil)
 
-			err := work(t, client, &fakeModerator{err: test.err}, reportId)
+			err := work(t, manager, &fakeModerator{err: test.err}, reportId)
 			if !errors.Is(err, test.err) {
 				t.Errorf("Work() error = %v, want %v", err, test.err)
 			}
@@ -228,36 +238,136 @@ func TestModerationWorkerRecordsFailures(t *testing.T) {
 			if status := client.Report.GetX(t.Context(), reportId).Status; status != report.StatusPending {
 				t.Errorf("report status = %s, want pending", status)
 			}
-			failures := client.ReportFailure.Query().Where(reportfailure.ReportID(reportId)).AllX(t.Context())
-			if len(failures) != 1 || failures[0].Kind != reportfailure.KindAttempt {
-				t.Fatalf("failures = %+v, want one attempt", failures)
+			attempts := client.ReportAttempt.Query().Where(reportattempt.ReportID(reportId)).AllX(t.Context())
+			if len(attempts) != 1 || attempts[0].Status != reportattempt.StatusFailed || attempts[0].Error == nil {
+				t.Fatalf("attempts = %+v, want one failed attempt with an error", attempts)
 			}
-			description := failures[0].Description
-			if !strings.Contains(description, test.contains) || len(description) > 2000 || !utf8.ValidString(description) {
-				t.Errorf("description = %q, want valid UTF-8 of at most 2000 bytes containing %q", description, test.contains)
+			if attempts[0].FinishedAt.Before(attempts[0].StartedAt) {
+				t.Errorf("attempt finished at %v, before it started at %v", attempts[0].FinishedAt, attempts[0].StartedAt)
+			}
+			message := *attempts[0].Error
+			if !strings.Contains(message, test.contains) || len(message) > 2000 || !utf8.ValidString(message) {
+				t.Errorf("error = %q, want valid UTF-8 of at most 2000 bytes containing %q", message, test.contains)
 			}
 		})
 	}
 }
 
+func TestModerationWorkerSyncsToolsAndRecordsCalls(t *testing.T) {
+	client, manager := newTestDatabase(t)
+	ctx := t.Context()
+	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(ctx)
+	server := client.MCPServer.Create().SetName("search").SetDescription("x").SetURL("http://mcp.test/search").SaveX(ctx)
+	unreached := client.MCPServer.Create().SetName("unreached").SetDescription("x").SetURL("http://mcp.test/unreached").SaveX(ctx)
+	retired := client.MCPTool.Create().SetMcpServer(server).SetName("retired").SaveX(ctx)
+	changed := client.MCPTool.Create().SetMcpServer(server).SetName("lookup").SetDescription("old").
+		SetStatus(mcptool.StatusUnavailable).SaveX(ctx)
+	untouched := client.MCPTool.Create().SetMcpServer(unreached).SetName("other").SaveX(ctx)
+	reportId := newReport(t, client, providerEntity, func(create *ent.ReportConfigurationCreate) {
+		create.AddMcpServers(server, unreached)
+	})
+	started := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
+	trace := moderation.ModerationTrace{
+		Listings: []moderation.MCPToolListing{{Server: "search", Tools: []moderation.MCPTool{
+			{Name: "lookup", Description: strings.Repeat("d", 2500), InputSchema: map[string]any{"type": "object"}},
+			{Name: "history", Description: "Past reports"},
+		}}},
+		Calls: []moderation.MCPToolCall{
+			{Server: "search", Tool: "lookup", Arguments: map[string]any{"user": "u1"}, Result: "found", StartedAt: started, FinishedAt: started.Add(time.Second)},
+			{Server: "search", Tool: "history", Result: "timeout", Failed: true, StartedAt: started, FinishedAt: started.Add(time.Second)},
+		},
+	}
+	moderator := &fakeModerator{trace: trace, response: &moderation.ModerationResponse{
+		ReportSummary: "r", ReviewSummary: "v", Verdict: moderation.VerdictPositive,
+	}}
+
+	if err := work(t, manager, moderator, reportId); err != nil {
+		t.Fatalf("Work() error = %v", err)
+	}
+
+	wantStatus := map[uuid.UUID]mcptool.Status{
+		retired.ID:   mcptool.StatusUnavailable,
+		changed.ID:   mcptool.StatusAvailable,
+		untouched.ID: mcptool.StatusAvailable,
+	}
+	for id, want := range wantStatus {
+		if got := client.MCPTool.GetX(ctx, id).Status; got != want {
+			t.Errorf("tool %s status = %s, want %s", id, got, want)
+		}
+	}
+	lookup := client.MCPTool.GetX(ctx, changed.ID)
+	if len(lookup.Description) != 2000 || !reflect.DeepEqual(lookup.InputSchema, map[string]any{"type": "object"}) {
+		t.Errorf("lookup = %d-byte description, schema %v; want it refreshed and truncated", len(lookup.Description), lookup.InputSchema)
+	}
+	history := client.MCPTool.Query().Where(mcptool.Name("history"), mcptool.McpServerID(server.ID)).OnlyX(ctx)
+
+	review := client.Report.Query().Where(report.ID(reportId)).QueryReviews().OnlyX(ctx)
+	calls := client.MCPToolCall.Query().Where(mcptoolcall.AttemptID(review.AttemptID)).
+		Order(mcptoolcall.ByMcpToolID()).AllX(ctx)
+	want := map[uuid.UUID]struct {
+		status    mcptoolcall.Status
+		result    string
+		arguments map[string]any
+	}{
+		changed.ID: {mcptoolcall.StatusSucceeded, "found", map[string]any{"user": "u1"}},
+		history.ID: {mcptoolcall.StatusFailed, "timeout", nil},
+	}
+	if len(calls) != len(want) {
+		t.Fatalf("attempt has %d calls, want %d", len(calls), len(want))
+	}
+	for _, call := range calls {
+		want := want[call.McpToolID]
+		if call.Status != want.status || call.Result != want.result || !reflect.DeepEqual(call.Arguments, want.arguments) ||
+			!call.StartedAt.Equal(started) || !call.FinishedAt.Equal(started.Add(time.Second)) {
+			t.Errorf("call to tool %s = %+v, want %+v", call.McpToolID, call, want)
+		}
+	}
+}
+
+func TestModerationWorkerRecordsTheCallsOfAFailedAttempt(t *testing.T) {
+	client, manager := newTestDatabase(t)
+	ctx := t.Context()
+	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(ctx)
+	server := client.MCPServer.Create().SetName("search").SetDescription("x").SetURL("http://mcp.test/search").SaveX(ctx)
+	reportId := newReport(t, client, providerEntity, func(create *ent.ReportConfigurationCreate) {
+		create.AddMcpServers(server)
+	})
+	now := time.Now().UTC()
+	moderator := &fakeModerator{err: errors.New("verdict failed"), trace: moderation.ModerationTrace{
+		Listings: []moderation.MCPToolListing{{Server: "search", Tools: []moderation.MCPTool{{Name: "ban"}}}},
+		Calls:    []moderation.MCPToolCall{{Server: "search", Tool: "ban", Result: "banned", StartedAt: now, FinishedAt: now}},
+	}}
+
+	if err := work(t, manager, moderator, reportId); err == nil {
+		t.Fatal("Work() error = nil, want the moderation's error")
+	}
+
+	attemptEntity := client.ReportAttempt.Query().Where(reportattempt.ReportID(reportId)).OnlyX(ctx)
+	calls := attemptEntity.QueryMcpToolCalls().WithMcpTool().AllX(ctx)
+	if attemptEntity.Status != reportattempt.StatusFailed || len(calls) != 1 || calls[0].Edges.McpTool.Name != "ban" {
+		t.Errorf("attempt %s with calls %+v, want a failed attempt with the call to ban", attemptEntity.Status, calls)
+	}
+}
+
 type fakeModerator struct {
 	response *moderation.ModerationResponse
+	trace    moderation.ModerationTrace
 	err      error
 	requests []moderation.ModerationRequest
 }
 
-func (f *fakeModerator) Moderate(_ context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, error) {
+func (f *fakeModerator) Moderate(_ context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, moderation.ModerationTrace, error) {
 	f.requests = append(f.requests, request)
 	if f.err != nil {
-		return nil, f.err
+		return nil, f.trace, f.err
 	}
 	if f.response == nil {
-		return nil, errors.New("no response configured")
+		return nil, f.trace, errors.New("no response configured")
 	}
-	return f.response, nil
+	return f.response, f.trace, nil
 }
 
-func newTestClient(t *testing.T) *ent.Client {
+func newTestDatabase(t *testing.T) (*ent.Client, *uow.Manager) {
 	t.Helper()
 	if postgresPort == 0 {
 		t.Skip("initdb is not on PATH; run the tests from the dev shell")
@@ -280,7 +390,7 @@ func newTestClient(t *testing.T) *ent.Client {
 	if err := database.Migrate(t.Context(), db); err != nil {
 		t.Fatalf("migrating the test database: %v", err)
 	}
-	return ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db)))
+	return ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db))), uow.NewManager(db)
 }
 
 func testDatabaseName(t *testing.T) string {
@@ -302,9 +412,9 @@ func newReport(t *testing.T, client *ent.Client, providerEntity *ent.Provider, c
 	return reportEntity.ID
 }
 
-func work(t *testing.T, client *ent.Client, moderator moderation.Moderator, reportId uuid.UUID) error {
+func work(t *testing.T, manager *uow.Manager, moderator moderation.Moderator, reportId uuid.UUID) error {
 	t.Helper()
-	worker := NewModerationWorker(uow.NewManager(client), moderator)
+	worker := NewModerationWorker(manager, moderator)
 	return worker.Work(t.Context(), &river.Job[ModerationArgs]{
 		JobRow: &rivertype.JobRow{ID: 1},
 		Args:   ModerationArgs{ReportId: reportId},

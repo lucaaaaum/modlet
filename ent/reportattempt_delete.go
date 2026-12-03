@@ -5,33 +5,33 @@ package ent
 import (
 	"context"
 	"modlet/ent/predicate"
-	"modlet/ent/reportfailure"
+	"modlet/ent/reportattempt"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 )
 
-// ReportFailureDelete is the builder for deleting a ReportFailure entity.
-type ReportFailureDelete struct {
+// ReportAttemptDelete is the builder for deleting a ReportAttempt entity.
+type ReportAttemptDelete struct {
 	config
 	hooks    []Hook
-	mutation *ReportFailureMutation
+	mutation *ReportAttemptMutation
 }
 
-// Where appends a list predicates to the ReportFailureDelete builder.
-func (_d *ReportFailureDelete) Where(ps ...predicate.ReportFailure) *ReportFailureDelete {
+// Where appends a list predicates to the ReportAttemptDelete builder.
+func (_d *ReportAttemptDelete) Where(ps ...predicate.ReportAttempt) *ReportAttemptDelete {
 	_d.mutation.Where(ps...)
 	return _d
 }
 
 // Exec executes the deletion query and returns how many vertices were deleted.
-func (_d *ReportFailureDelete) Exec(ctx context.Context) (int, error) {
+func (_d *ReportAttemptDelete) Exec(ctx context.Context) (int, error) {
 	return withHooks(ctx, _d.sqlExec, _d.mutation, _d.hooks)
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_d *ReportFailureDelete) ExecX(ctx context.Context) int {
+func (_d *ReportAttemptDelete) ExecX(ctx context.Context) int {
 	n, err := _d.Exec(ctx)
 	if err != nil {
 		panic(err)
@@ -39,8 +39,8 @@ func (_d *ReportFailureDelete) ExecX(ctx context.Context) int {
 	return n
 }
 
-func (_d *ReportFailureDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(reportfailure.Table, sqlgraph.NewFieldSpec(reportfailure.FieldID, field.TypeUUID))
+func (_d *ReportAttemptDelete) sqlExec(ctx context.Context) (int, error) {
+	_spec := sqlgraph.NewDeleteSpec(reportattempt.Table, sqlgraph.NewFieldSpec(reportattempt.FieldID, field.TypeUUID))
 	if ps := _d.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -56,32 +56,32 @@ func (_d *ReportFailureDelete) sqlExec(ctx context.Context) (int, error) {
 	return affected, err
 }
 
-// ReportFailureDeleteOne is the builder for deleting a single ReportFailure entity.
-type ReportFailureDeleteOne struct {
-	_d *ReportFailureDelete
+// ReportAttemptDeleteOne is the builder for deleting a single ReportAttempt entity.
+type ReportAttemptDeleteOne struct {
+	_d *ReportAttemptDelete
 }
 
-// Where appends a list predicates to the ReportFailureDelete builder.
-func (_d *ReportFailureDeleteOne) Where(ps ...predicate.ReportFailure) *ReportFailureDeleteOne {
+// Where appends a list predicates to the ReportAttemptDelete builder.
+func (_d *ReportAttemptDeleteOne) Where(ps ...predicate.ReportAttempt) *ReportAttemptDeleteOne {
 	_d._d.mutation.Where(ps...)
 	return _d
 }
 
 // Exec executes the deletion query.
-func (_d *ReportFailureDeleteOne) Exec(ctx context.Context) error {
+func (_d *ReportAttemptDeleteOne) Exec(ctx context.Context) error {
 	n, err := _d._d.Exec(ctx)
 	switch {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{reportfailure.Label}
+		return &NotFoundError{reportattempt.Label}
 	default:
 		return nil
 	}
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_d *ReportFailureDeleteOne) ExecX(ctx context.Context) {
+func (_d *ReportAttemptDeleteOne) ExecX(ctx context.Context) {
 	if err := _d.Exec(ctx); err != nil {
 		panic(err)
 	}

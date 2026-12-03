@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"modlet/ent/mcpserver"
 	"modlet/ent/mcptool"
@@ -27,8 +28,10 @@ type MCPTool struct {
 	Name string `json:"name,omitempty"`
 	// Description holds the value of the "description" field.
 	Description string `json:"description,omitempty"`
-	// Version holds the value of the "version" field.
-	Version string `json:"version,omitempty"`
+	// InputSchema holds the value of the "input_schema" field.
+	InputSchema map[string]interface{} `json:"input_schema,omitempty"`
+	// Status holds the value of the "status" field.
+	Status mcptool.Status `json:"status,omitempty"`
 	// McpServerID holds the value of the "mcp_server_id" field.
 	McpServerID uuid.UUID `json:"mcp_server_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -73,7 +76,9 @@ func (*MCPTool) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case mcptool.FieldName, mcptool.FieldDescription, mcptool.FieldVersion:
+		case mcptool.FieldInputSchema:
+			values[i] = new([]byte)
+		case mcptool.FieldName, mcptool.FieldDescription, mcptool.FieldStatus:
 			values[i] = new(sql.NullString)
 		case mcptool.FieldCreatedAt, mcptool.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -124,11 +129,19 @@ func (_m *MCPTool) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Description = value.String
 			}
-		case mcptool.FieldVersion:
+		case mcptool.FieldInputSchema:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field input_schema", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.InputSchema); err != nil {
+					return fmt.Errorf("unmarshal field input_schema: %w", err)
+				}
+			}
+		case mcptool.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
+				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
-				_m.Version = value.String
+				_m.Status = mcptool.Status(value.String)
 			}
 		case mcptool.FieldMcpServerID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -194,8 +207,11 @@ func (_m *MCPTool) String() string {
 	builder.WriteString("description=")
 	builder.WriteString(_m.Description)
 	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(_m.Version)
+	builder.WriteString("input_schema=")
+	builder.WriteString(fmt.Sprintf("%v", _m.InputSchema))
+	builder.WriteString(", ")
+	builder.WriteString("status=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Status))
 	builder.WriteString(", ")
 	builder.WriteString("mcp_server_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.McpServerID))

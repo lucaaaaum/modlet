@@ -9,8 +9,8 @@ import (
 	"modlet/ent/profile"
 	"modlet/ent/provider"
 	"modlet/ent/report"
+	"modlet/ent/reportattempt"
 	"modlet/ent/reportconfiguration"
-	"modlet/ent/reportfailure"
 	"modlet/ent/review"
 	"modlet/ent/schema"
 	"modlet/internal/domain/ai"
@@ -57,6 +57,8 @@ func init() {
 	// mcpserver.DefaultID holds the default value on creation for the id field.
 	mcpserver.DefaultID = mcpserverDescID.Default.(func() uuid.UUID)
 	mcptoolMixin := schema.MCPTool{}.Mixin()
+	mcptoolHooks := schema.MCPTool{}.Hooks()
+	mcptool.Hooks[0] = mcptoolHooks[0]
 	mcptoolMixinFields0 := mcptoolMixin[0].Fields()
 	_ = mcptoolMixinFields0
 	mcptoolFields := schema.MCPTool{}.Fields()
@@ -93,29 +95,13 @@ func init() {
 	mcptoolDescDescription := mcptoolFields[1].Descriptor()
 	// mcptool.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	mcptool.DescriptionValidator = mcptoolDescDescription.Validators[0].(func(string) error)
-	// mcptoolDescVersion is the schema descriptor for version field.
-	mcptoolDescVersion := mcptoolFields[2].Descriptor()
-	// mcptool.VersionValidator is a validator for the "version" field. It is called by the builders before save.
-	mcptool.VersionValidator = func() func(string) error {
-		validators := mcptoolDescVersion.Validators
-		fns := [...]func(string) error{
-			validators[0].(func(string) error),
-			validators[1].(func(string) error),
-		}
-		return func(version string) error {
-			for _, fn := range fns {
-				if err := fn(version); err != nil {
-					return err
-				}
-			}
-			return nil
-		}
-	}()
 	// mcptoolDescID is the schema descriptor for id field.
 	mcptoolDescID := mcptoolMixinFields0[0].Descriptor()
 	// mcptool.DefaultID holds the default value on creation for the id field.
 	mcptool.DefaultID = mcptoolDescID.Default.(func() uuid.UUID)
 	mcptoolcallMixin := schema.MCPToolCall{}.Mixin()
+	mcptoolcallHooks := schema.MCPToolCall{}.Hooks()
+	mcptoolcall.Hooks[0] = mcptoolcallHooks[0]
 	mcptoolcallMixinFields0 := mcptoolcallMixin[0].Fields()
 	_ = mcptoolcallMixinFields0
 	mcptoolcallFields := schema.MCPToolCall{}.Fields()
@@ -130,6 +116,10 @@ func init() {
 	mcptoolcall.DefaultUpdatedAt = mcptoolcallDescUpdatedAt.Default.(func() time.Time)
 	// mcptoolcall.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	mcptoolcall.UpdateDefaultUpdatedAt = mcptoolcallDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// mcptoolcallDescResult is the schema descriptor for result field.
+	mcptoolcallDescResult := mcptoolcallFields[2].Descriptor()
+	// mcptoolcall.ResultValidator is a validator for the "result" field. It is called by the builders before save.
+	mcptoolcall.ResultValidator = mcptoolcallDescResult.Validators[0].(func(string) error)
 	// mcptoolcallDescID is the schema descriptor for id field.
 	mcptoolcallDescID := mcptoolcallMixinFields0[0].Descriptor()
 	// mcptoolcall.DefaultID holds the default value on creation for the id field.
@@ -278,6 +268,31 @@ func init() {
 	reportDescID := reportMixinFields0[0].Descriptor()
 	// report.DefaultID holds the default value on creation for the id field.
 	report.DefaultID = reportDescID.Default.(func() uuid.UUID)
+	reportattemptMixin := schema.ReportAttempt{}.Mixin()
+	reportattemptHooks := schema.ReportAttempt{}.Hooks()
+	reportattempt.Hooks[0] = reportattemptHooks[0]
+	reportattemptMixinFields0 := reportattemptMixin[0].Fields()
+	_ = reportattemptMixinFields0
+	reportattemptFields := schema.ReportAttempt{}.Fields()
+	_ = reportattemptFields
+	// reportattemptDescCreatedAt is the schema descriptor for created_at field.
+	reportattemptDescCreatedAt := reportattemptMixinFields0[1].Descriptor()
+	// reportattempt.DefaultCreatedAt holds the default value on creation for the created_at field.
+	reportattempt.DefaultCreatedAt = reportattemptDescCreatedAt.Default.(func() time.Time)
+	// reportattemptDescUpdatedAt is the schema descriptor for updated_at field.
+	reportattemptDescUpdatedAt := reportattemptMixinFields0[2].Descriptor()
+	// reportattempt.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	reportattempt.DefaultUpdatedAt = reportattemptDescUpdatedAt.Default.(func() time.Time)
+	// reportattempt.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	reportattempt.UpdateDefaultUpdatedAt = reportattemptDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// reportattemptDescError is the schema descriptor for error field.
+	reportattemptDescError := reportattemptFields[1].Descriptor()
+	// reportattempt.ErrorValidator is a validator for the "error" field. It is called by the builders before save.
+	reportattempt.ErrorValidator = reportattemptDescError.Validators[0].(func(string) error)
+	// reportattemptDescID is the schema descriptor for id field.
+	reportattemptDescID := reportattemptMixinFields0[0].Descriptor()
+	// reportattempt.DefaultID holds the default value on creation for the id field.
+	reportattempt.DefaultID = reportattemptDescID.Default.(func() uuid.UUID)
 	reportconfigurationMixin := schema.ReportConfiguration{}.Mixin()
 	reportconfigurationMixinFields0 := reportconfigurationMixin[0].Fields()
 	_ = reportconfigurationMixinFields0
@@ -328,31 +343,6 @@ func init() {
 	reportconfigurationDescID := reportconfigurationMixinFields0[0].Descriptor()
 	// reportconfiguration.DefaultID holds the default value on creation for the id field.
 	reportconfiguration.DefaultID = reportconfigurationDescID.Default.(func() uuid.UUID)
-	reportfailureMixin := schema.ReportFailure{}.Mixin()
-	reportfailureHooks := schema.ReportFailure{}.Hooks()
-	reportfailure.Hooks[0] = reportfailureHooks[0]
-	reportfailureMixinFields0 := reportfailureMixin[0].Fields()
-	_ = reportfailureMixinFields0
-	reportfailureFields := schema.ReportFailure{}.Fields()
-	_ = reportfailureFields
-	// reportfailureDescCreatedAt is the schema descriptor for created_at field.
-	reportfailureDescCreatedAt := reportfailureMixinFields0[1].Descriptor()
-	// reportfailure.DefaultCreatedAt holds the default value on creation for the created_at field.
-	reportfailure.DefaultCreatedAt = reportfailureDescCreatedAt.Default.(func() time.Time)
-	// reportfailureDescUpdatedAt is the schema descriptor for updated_at field.
-	reportfailureDescUpdatedAt := reportfailureMixinFields0[2].Descriptor()
-	// reportfailure.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	reportfailure.DefaultUpdatedAt = reportfailureDescUpdatedAt.Default.(func() time.Time)
-	// reportfailure.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	reportfailure.UpdateDefaultUpdatedAt = reportfailureDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// reportfailureDescDescription is the schema descriptor for description field.
-	reportfailureDescDescription := reportfailureFields[1].Descriptor()
-	// reportfailure.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
-	reportfailure.DescriptionValidator = reportfailureDescDescription.Validators[0].(func(string) error)
-	// reportfailureDescID is the schema descriptor for id field.
-	reportfailureDescID := reportfailureMixinFields0[0].Descriptor()
-	// reportfailure.DefaultID holds the default value on creation for the id field.
-	reportfailure.DefaultID = reportfailureDescID.Default.(func() uuid.UUID)
 	reviewMixin := schema.Review{}.Mixin()
 	reviewMixinFields0 := reviewMixin[0].Fields()
 	_ = reviewMixinFields0

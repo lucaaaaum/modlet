@@ -12,8 +12,8 @@ import (
 	"modlet/ent/profile"
 	"modlet/ent/provider"
 	"modlet/ent/report"
+	"modlet/ent/reportattempt"
 	"modlet/ent/reportconfiguration"
-	"modlet/ent/reportfailure"
 	"modlet/ent/review"
 	"reflect"
 	"sync"
@@ -87,8 +87,8 @@ func checkColumn(t, c string) error {
 			profile.Table:             profile.ValidColumn,
 			provider.Table:            provider.ValidColumn,
 			report.Table:              report.ValidColumn,
+			reportattempt.Table:       reportattempt.ValidColumn,
 			reportconfiguration.Table: reportconfiguration.ValidColumn,
-			reportfailure.Table:       reportfailure.ValidColumn,
 			review.Table:              review.ValidColumn,
 		})
 	})

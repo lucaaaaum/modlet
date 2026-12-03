@@ -279,21 +279,21 @@ func HasReviewsWith(preds ...predicate.Review) predicate.Report {
 	})
 }
 
-// HasFailures applies the HasEdge predicate on the "failures" edge.
-func HasFailures() predicate.Report {
+// HasAttempts applies the HasEdge predicate on the "attempts" edge.
+func HasAttempts() predicate.Report {
 	return predicate.Report(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, FailuresTable, FailuresColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, AttemptsTable, AttemptsColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasFailuresWith applies the HasEdge predicate on the "failures" edge with a given conditions (other predicates).
-func HasFailuresWith(preds ...predicate.ReportFailure) predicate.Report {
+// HasAttemptsWith applies the HasEdge predicate on the "attempts" edge with a given conditions (other predicates).
+func HasAttemptsWith(preds ...predicate.ReportAttempt) predicate.Report {
 	return predicate.Report(func(s *sql.Selector) {
-		step := newFailuresStep()
+		step := newAttemptsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

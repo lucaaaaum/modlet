@@ -3,6 +3,7 @@
 package migrate
 
 import (
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/dialect/sql/schema"
 	"entgo.io/ent/schema/field"
 )
@@ -30,8 +31,9 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "name", Type: field.TypeString, Size: 250, SchemaType: map[string]string{"postgres": "varchar(250)"}},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
-		{Name: "version", Type: field.TypeString, Size: 50, SchemaType: map[string]string{"postgres": "varchar(50)"}},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 2000, SchemaType: map[string]string{"postgres": "varchar(2000)"}},
+		{Name: "input_schema", Type: field.TypeJSON, Nullable: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"available", "unavailable"}, Default: "available"},
 		{Name: "mcp_server_id", Type: field.TypeUUID},
 	}
 	// McpToolsTable holds the schema information for the "mcp_tools" table.
@@ -42,7 +44,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "mcp_tools_mcp_servers_mcp_server",
-				Columns:    []*schema.Column{McpToolsColumns[6]},
+				Columns:    []*schema.Column{McpToolsColumns[7]},
 				RefColumns: []*schema.Column{McpServersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -51,7 +53,7 @@ var (
 			{
 				Name:    "mcptool_name_mcp_server_id",
 				Unique:  true,
-				Columns: []*schema.Column{McpToolsColumns[3], McpToolsColumns[6]},
+				Columns: []*schema.Column{McpToolsColumns[3], McpToolsColumns[7]},
 			},
 		},
 	}
@@ -60,7 +62,13 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "arguments", Type: field.TypeJSON, Nullable: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"succeeded", "failed"}},
+		{Name: "result", Type: field.TypeString, Size: 10000, SchemaType: map[string]string{"postgres": "varchar(10000)"}},
+		{Name: "started_at", Type: field.TypeTime},
+		{Name: "finished_at", Type: field.TypeTime},
 		{Name: "mcp_tool_id", Type: field.TypeUUID},
+		{Name: "attempt_id", Type: field.TypeUUID},
 	}
 	// McpToolCallsTable holds the schema information for the "mcp_tool_calls" table.
 	McpToolCallsTable = &schema.Table{
@@ -70,8 +78,14 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "mcp_tool_calls_mcp_tools_mcp_tool",
-				Columns:    []*schema.Column{McpToolCallsColumns[3]},
+				Columns:    []*schema.Column{McpToolCallsColumns[8]},
 				RefColumns: []*schema.Column{McpToolsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "mcp_tool_calls_report_attempts_mcp_tool_calls",
+				Columns:    []*schema.Column{McpToolCallsColumns[9]},
+				RefColumns: []*schema.Column{ReportAttemptsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
@@ -147,6 +161,31 @@ var (
 			},
 		},
 	}
+	// ReportAttemptsColumns holds the columns for the "report_attempts" table.
+	ReportAttemptsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"succeeded", "failed"}},
+		{Name: "error", Type: field.TypeString, Nullable: true, Size: 2000, SchemaType: map[string]string{"postgres": "varchar(2000)"}},
+		{Name: "started_at", Type: field.TypeTime},
+		{Name: "finished_at", Type: field.TypeTime},
+		{Name: "report_id", Type: field.TypeUUID},
+	}
+	// ReportAttemptsTable holds the schema information for the "report_attempts" table.
+	ReportAttemptsTable = &schema.Table{
+		Name:       "report_attempts",
+		Columns:    ReportAttemptsColumns,
+		PrimaryKey: []*schema.Column{ReportAttemptsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "report_attempts_reports_attempts",
+				Columns:    []*schema.Column{ReportAttemptsColumns[7]},
+				RefColumns: []*schema.Column{ReportsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
 	// ReportConfigurationsColumns holds the columns for the "report_configurations" table.
 	ReportConfigurationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -180,29 +219,6 @@ var (
 			},
 		},
 	}
-	// ReportFailuresColumns holds the columns for the "report_failures" table.
-	ReportFailuresColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeUUID},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"attempt", "final"}},
-		{Name: "description", Type: field.TypeString, Size: 2000, SchemaType: map[string]string{"postgres": "varchar(2000)"}},
-		{Name: "report_id", Type: field.TypeUUID},
-	}
-	// ReportFailuresTable holds the schema information for the "report_failures" table.
-	ReportFailuresTable = &schema.Table{
-		Name:       "report_failures",
-		Columns:    ReportFailuresColumns,
-		PrimaryKey: []*schema.Column{ReportFailuresColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "report_failures_reports_failures",
-				Columns:    []*schema.Column{ReportFailuresColumns[5]},
-				RefColumns: []*schema.Column{ReportsColumns[0]},
-				OnDelete:   schema.Cascade,
-			},
-		},
-	}
 	// ReviewsColumns holds the columns for the "reviews" table.
 	ReviewsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -213,6 +229,7 @@ var (
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"inconclusive", "positive", "negative"}, Default: "inconclusive"},
 		{Name: "extra", Type: field.TypeJSON, Nullable: true},
 		{Name: "report_id", Type: field.TypeUUID},
+		{Name: "attempt_id", Type: field.TypeUUID, Unique: true},
 	}
 	// ReviewsTable holds the schema information for the "reviews" table.
 	ReviewsTable = &schema.Table{
@@ -224,6 +241,12 @@ var (
 				Symbol:     "reviews_reports_reviews",
 				Columns:    []*schema.Column{ReviewsColumns[7]},
 				RefColumns: []*schema.Column{ReportsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "reviews_report_attempts_review",
+				Columns:    []*schema.Column{ReviewsColumns[8]},
+				RefColumns: []*schema.Column{ReportAttemptsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
@@ -286,8 +309,8 @@ var (
 		ProfilesTable,
 		ProvidersTable,
 		ReportsTable,
+		ReportAttemptsTable,
 		ReportConfigurationsTable,
-		ReportFailuresTable,
 		ReviewsTable,
 		ProfileMcpServersTable,
 		ReportConfigurationMcpServersTable,
@@ -297,12 +320,18 @@ var (
 func init() {
 	McpToolsTable.ForeignKeys[0].RefTable = McpServersTable
 	McpToolCallsTable.ForeignKeys[0].RefTable = McpToolsTable
+	McpToolCallsTable.ForeignKeys[1].RefTable = ReportAttemptsTable
 	ProfilesTable.ForeignKeys[0].RefTable = ProvidersTable
 	ReportsTable.ForeignKeys[0].RefTable = ProfilesTable
+	ReportAttemptsTable.ForeignKeys[0].RefTable = ReportsTable
+	ReportAttemptsTable.Annotation = &entsql.Annotation{}
+	ReportAttemptsTable.Annotation.Checks = map[string]string{
+		"report_attempts_error_iff_failed": "(status = 'failed') = (error IS NOT NULL)",
+	}
 	ReportConfigurationsTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportConfigurationsTable.ForeignKeys[1].RefTable = ProvidersTable
-	ReportFailuresTable.ForeignKeys[0].RefTable = ReportsTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable
+	ReviewsTable.ForeignKeys[1].RefTable = ReportAttemptsTable
 	ProfileMcpServersTable.ForeignKeys[0].RefTable = ProfilesTable
 	ProfileMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
 	ReportConfigurationMcpServersTable.ForeignKeys[0].RefTable = ReportConfigurationsTable

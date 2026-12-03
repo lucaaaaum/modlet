@@ -22,12 +22,14 @@ func NewFantasyModerator() *FantasyModerator {
 
 var defaultSystemMessage = "You are a content moderation assistant. You will be given a report and you will provide a summary of the report, a review of the report, and a status of the report. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."
 
-func (f FantasyModerator) Moderate(ctx context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, error) {
-	response, err := f.moderate(ctx, request)
+func (f FantasyModerator) Moderate(ctx context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, moderation.ModerationTrace, error) {
+	recorder := &traceRecorder{}
+	response, err := f.moderate(ctx, request, recorder)
+	trace := recorder.snapshot()
 	if err != nil {
-		return nil, classify(err)
+		return nil, trace, classify(err)
 	}
-	return response, nil
+	return response, trace, nil
 }
 
 // classify trusts fantasy's own judgement of which provider errors are worth
@@ -41,7 +43,7 @@ func classify(err error) error {
 	return err
 }
 
-func (f FantasyModerator) moderate(ctx context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, error) {
+func (f FantasyModerator) moderate(ctx context.Context, request moderation.ModerationRequest, recorder *traceRecorder) (*moderation.ModerationResponse, error) {
 	configuration := request.Configuration
 	provider, err := newProvider(configuration.Provider)
 	if err != nil {
@@ -68,8 +70,9 @@ func (f FantasyModerator) moderate(ctx context.Context, request moderation.Moder
 			return nil, err
 		}
 
+		recorder.recordListing(mcpServer.Name, result.Tools)
 		for _, tool := range result.Tools {
-			tools = append(tools, newMCPAgentTool(session, tool))
+			tools = append(tools, newMCPAgentTool(session, mcpServer.Name, tool, recorder))
 		}
 	}
 

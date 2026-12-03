@@ -17,8 +17,8 @@ import (
 	"modlet/ent/profile"
 	"modlet/ent/provider"
 	"modlet/ent/report"
+	"modlet/ent/reportattempt"
 	"modlet/ent/reportconfiguration"
-	"modlet/ent/reportfailure"
 	"modlet/ent/review"
 
 	"entgo.io/ent"
@@ -45,10 +45,10 @@ type Client struct {
 	Provider *ProviderClient
 	// Report is the client for interacting with the Report builders.
 	Report *ReportClient
+	// ReportAttempt is the client for interacting with the ReportAttempt builders.
+	ReportAttempt *ReportAttemptClient
 	// ReportConfiguration is the client for interacting with the ReportConfiguration builders.
 	ReportConfiguration *ReportConfigurationClient
-	// ReportFailure is the client for interacting with the ReportFailure builders.
-	ReportFailure *ReportFailureClient
 	// Review is the client for interacting with the Review builders.
 	Review *ReviewClient
 }
@@ -68,8 +68,8 @@ func (c *Client) init() {
 	c.Profile = NewProfileClient(c.config)
 	c.Provider = NewProviderClient(c.config)
 	c.Report = NewReportClient(c.config)
+	c.ReportAttempt = NewReportAttemptClient(c.config)
 	c.ReportConfiguration = NewReportConfigurationClient(c.config)
-	c.ReportFailure = NewReportFailureClient(c.config)
 	c.Review = NewReviewClient(c.config)
 }
 
@@ -169,8 +169,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Profile:             NewProfileClient(cfg),
 		Provider:            NewProviderClient(cfg),
 		Report:              NewReportClient(cfg),
+		ReportAttempt:       NewReportAttemptClient(cfg),
 		ReportConfiguration: NewReportConfigurationClient(cfg),
-		ReportFailure:       NewReportFailureClient(cfg),
 		Review:              NewReviewClient(cfg),
 	}, nil
 }
@@ -197,8 +197,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Profile:             NewProfileClient(cfg),
 		Provider:            NewProviderClient(cfg),
 		Report:              NewReportClient(cfg),
+		ReportAttempt:       NewReportAttemptClient(cfg),
 		ReportConfiguration: NewReportConfigurationClient(cfg),
-		ReportFailure:       NewReportFailureClient(cfg),
 		Review:              NewReviewClient(cfg),
 	}, nil
 }
@@ -230,7 +230,7 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.MCPServer, c.MCPTool, c.MCPToolCall, c.Profile, c.Provider, c.Report,
-		c.ReportConfiguration, c.ReportFailure, c.Review,
+		c.ReportAttempt, c.ReportConfiguration, c.Review,
 	} {
 		n.Use(hooks...)
 	}
@@ -241,7 +241,7 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.MCPServer, c.MCPTool, c.MCPToolCall, c.Profile, c.Provider, c.Report,
-		c.ReportConfiguration, c.ReportFailure, c.Review,
+		c.ReportAttempt, c.ReportConfiguration, c.Review,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -262,10 +262,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Provider.mutate(ctx, m)
 	case *ReportMutation:
 		return c.Report.mutate(ctx, m)
+	case *ReportAttemptMutation:
+		return c.ReportAttempt.mutate(ctx, m)
 	case *ReportConfigurationMutation:
 		return c.ReportConfiguration.mutate(ctx, m)
-	case *ReportFailureMutation:
-		return c.ReportFailure.mutate(ctx, m)
 	case *ReviewMutation:
 		return c.Review.mutate(ctx, m)
 	default:
@@ -596,7 +596,8 @@ func (c *MCPToolClient) QueryMcpToolCall(_m *MCPTool) *MCPToolCallQuery {
 
 // Hooks returns the client hooks.
 func (c *MCPToolClient) Hooks() []Hook {
-	return c.hooks.MCPTool
+	hooks := c.hooks.MCPTool
+	return append(hooks[:len(hooks):len(hooks)], mcptool.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -743,9 +744,26 @@ func (c *MCPToolCallClient) QueryMcpTool(_m *MCPToolCall) *MCPToolQuery {
 	return query
 }
 
+// QueryAttempt queries the attempt edge of a MCPToolCall.
+func (c *MCPToolCallClient) QueryAttempt(_m *MCPToolCall) *ReportAttemptQuery {
+	query := (&ReportAttemptClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(mcptoolcall.Table, mcptoolcall.FieldID, id),
+			sqlgraph.To(reportattempt.Table, reportattempt.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, mcptoolcall.AttemptTable, mcptoolcall.AttemptColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *MCPToolCallClient) Hooks() []Hook {
-	return c.hooks.MCPToolCall
+	hooks := c.hooks.MCPToolCall
+	return append(hooks[:len(hooks):len(hooks)], mcptoolcall.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -1190,15 +1208,15 @@ func (c *ReportClient) QueryReviews(_m *Report) *ReviewQuery {
 	return query
 }
 
-// QueryFailures queries the failures edge of a Report.
-func (c *ReportClient) QueryFailures(_m *Report) *ReportFailureQuery {
-	query := (&ReportFailureClient{config: c.config}).Query()
+// QueryAttempts queries the attempts edge of a Report.
+func (c *ReportClient) QueryAttempts(_m *Report) *ReportAttemptQuery {
+	query := (&ReportAttemptClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(report.Table, report.FieldID, id),
-			sqlgraph.To(reportfailure.Table, reportfailure.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, report.FailuresTable, report.FailuresColumn),
+			sqlgraph.To(reportattempt.Table, reportattempt.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, report.AttemptsTable, report.AttemptsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -1260,6 +1278,188 @@ func (c *ReportClient) mutate(ctx context.Context, m *ReportMutation) (Value, er
 		return (&ReportDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Report mutation op: %q", m.Op())
+	}
+}
+
+// ReportAttemptClient is a client for the ReportAttempt schema.
+type ReportAttemptClient struct {
+	config
+}
+
+// NewReportAttemptClient returns a client for the ReportAttempt from the given config.
+func NewReportAttemptClient(c config) *ReportAttemptClient {
+	return &ReportAttemptClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `reportattempt.Hooks(f(g(h())))`.
+func (c *ReportAttemptClient) Use(hooks ...Hook) {
+	c.hooks.ReportAttempt = append(c.hooks.ReportAttempt, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `reportattempt.Intercept(f(g(h())))`.
+func (c *ReportAttemptClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ReportAttempt = append(c.inters.ReportAttempt, interceptors...)
+}
+
+// Create returns a builder for creating a ReportAttempt entity.
+func (c *ReportAttemptClient) Create() *ReportAttemptCreate {
+	mutation := newReportAttemptMutation(c.config, OpCreate)
+	return &ReportAttemptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ReportAttempt entities.
+func (c *ReportAttemptClient) CreateBulk(builders ...*ReportAttemptCreate) *ReportAttemptCreateBulk {
+	return &ReportAttemptCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ReportAttemptClient) MapCreateBulk(slice any, setFunc func(*ReportAttemptCreate, int)) *ReportAttemptCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ReportAttemptCreateBulk{err: fmt.Errorf("calling to ReportAttemptClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ReportAttemptCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ReportAttemptCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ReportAttempt.
+func (c *ReportAttemptClient) Update() *ReportAttemptUpdate {
+	mutation := newReportAttemptMutation(c.config, OpUpdate)
+	return &ReportAttemptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ReportAttemptClient) UpdateOne(_m *ReportAttempt) *ReportAttemptUpdateOne {
+	mutation := newReportAttemptMutation(c.config, OpUpdateOne, withReportAttempt(_m))
+	return &ReportAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ReportAttemptClient) UpdateOneID(id uuid.UUID) *ReportAttemptUpdateOne {
+	mutation := newReportAttemptMutation(c.config, OpUpdateOne, withReportAttemptID(id))
+	return &ReportAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ReportAttempt.
+func (c *ReportAttemptClient) Delete() *ReportAttemptDelete {
+	mutation := newReportAttemptMutation(c.config, OpDelete)
+	return &ReportAttemptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ReportAttemptClient) DeleteOne(_m *ReportAttempt) *ReportAttemptDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ReportAttemptClient) DeleteOneID(id uuid.UUID) *ReportAttemptDeleteOne {
+	builder := c.Delete().Where(reportattempt.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ReportAttemptDeleteOne{builder}
+}
+
+// Query returns a query builder for ReportAttempt.
+func (c *ReportAttemptClient) Query() *ReportAttemptQuery {
+	return &ReportAttemptQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeReportAttempt},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ReportAttempt entity by its id.
+func (c *ReportAttemptClient) Get(ctx context.Context, id uuid.UUID) (*ReportAttempt, error) {
+	return c.Query().Where(reportattempt.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ReportAttemptClient) GetX(ctx context.Context, id uuid.UUID) *ReportAttempt {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryReport queries the report edge of a ReportAttempt.
+func (c *ReportAttemptClient) QueryReport(_m *ReportAttempt) *ReportQuery {
+	query := (&ReportClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(reportattempt.Table, reportattempt.FieldID, id),
+			sqlgraph.To(report.Table, report.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, reportattempt.ReportTable, reportattempt.ReportColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReview queries the review edge of a ReportAttempt.
+func (c *ReportAttemptClient) QueryReview(_m *ReportAttempt) *ReviewQuery {
+	query := (&ReviewClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(reportattempt.Table, reportattempt.FieldID, id),
+			sqlgraph.To(review.Table, review.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, reportattempt.ReviewTable, reportattempt.ReviewColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryMcpToolCalls queries the mcp_tool_calls edge of a ReportAttempt.
+func (c *ReportAttemptClient) QueryMcpToolCalls(_m *ReportAttempt) *MCPToolCallQuery {
+	query := (&MCPToolCallClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(reportattempt.Table, reportattempt.FieldID, id),
+			sqlgraph.To(mcptoolcall.Table, mcptoolcall.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, reportattempt.McpToolCallsTable, reportattempt.McpToolCallsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ReportAttemptClient) Hooks() []Hook {
+	hooks := c.hooks.ReportAttempt
+	return append(hooks[:len(hooks):len(hooks)], reportattempt.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *ReportAttemptClient) Interceptors() []Interceptor {
+	return c.inters.ReportAttempt
+}
+
+func (c *ReportAttemptClient) mutate(ctx context.Context, m *ReportAttemptMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ReportAttemptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ReportAttemptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ReportAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ReportAttemptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ReportAttempt mutation op: %q", m.Op())
 	}
 }
 
@@ -1444,156 +1644,6 @@ func (c *ReportConfigurationClient) mutate(ctx context.Context, m *ReportConfigu
 	}
 }
 
-// ReportFailureClient is a client for the ReportFailure schema.
-type ReportFailureClient struct {
-	config
-}
-
-// NewReportFailureClient returns a client for the ReportFailure from the given config.
-func NewReportFailureClient(c config) *ReportFailureClient {
-	return &ReportFailureClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `reportfailure.Hooks(f(g(h())))`.
-func (c *ReportFailureClient) Use(hooks ...Hook) {
-	c.hooks.ReportFailure = append(c.hooks.ReportFailure, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `reportfailure.Intercept(f(g(h())))`.
-func (c *ReportFailureClient) Intercept(interceptors ...Interceptor) {
-	c.inters.ReportFailure = append(c.inters.ReportFailure, interceptors...)
-}
-
-// Create returns a builder for creating a ReportFailure entity.
-func (c *ReportFailureClient) Create() *ReportFailureCreate {
-	mutation := newReportFailureMutation(c.config, OpCreate)
-	return &ReportFailureCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of ReportFailure entities.
-func (c *ReportFailureClient) CreateBulk(builders ...*ReportFailureCreate) *ReportFailureCreateBulk {
-	return &ReportFailureCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *ReportFailureClient) MapCreateBulk(slice any, setFunc func(*ReportFailureCreate, int)) *ReportFailureCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &ReportFailureCreateBulk{err: fmt.Errorf("calling to ReportFailureClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*ReportFailureCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &ReportFailureCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for ReportFailure.
-func (c *ReportFailureClient) Update() *ReportFailureUpdate {
-	mutation := newReportFailureMutation(c.config, OpUpdate)
-	return &ReportFailureUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *ReportFailureClient) UpdateOne(_m *ReportFailure) *ReportFailureUpdateOne {
-	mutation := newReportFailureMutation(c.config, OpUpdateOne, withReportFailure(_m))
-	return &ReportFailureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *ReportFailureClient) UpdateOneID(id uuid.UUID) *ReportFailureUpdateOne {
-	mutation := newReportFailureMutation(c.config, OpUpdateOne, withReportFailureID(id))
-	return &ReportFailureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for ReportFailure.
-func (c *ReportFailureClient) Delete() *ReportFailureDelete {
-	mutation := newReportFailureMutation(c.config, OpDelete)
-	return &ReportFailureDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *ReportFailureClient) DeleteOne(_m *ReportFailure) *ReportFailureDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *ReportFailureClient) DeleteOneID(id uuid.UUID) *ReportFailureDeleteOne {
-	builder := c.Delete().Where(reportfailure.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &ReportFailureDeleteOne{builder}
-}
-
-// Query returns a query builder for ReportFailure.
-func (c *ReportFailureClient) Query() *ReportFailureQuery {
-	return &ReportFailureQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeReportFailure},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a ReportFailure entity by its id.
-func (c *ReportFailureClient) Get(ctx context.Context, id uuid.UUID) (*ReportFailure, error) {
-	return c.Query().Where(reportfailure.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *ReportFailureClient) GetX(ctx context.Context, id uuid.UUID) *ReportFailure {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryReport queries the report edge of a ReportFailure.
-func (c *ReportFailureClient) QueryReport(_m *ReportFailure) *ReportQuery {
-	query := (&ReportClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(reportfailure.Table, reportfailure.FieldID, id),
-			sqlgraph.To(report.Table, report.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, reportfailure.ReportTable, reportfailure.ReportColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *ReportFailureClient) Hooks() []Hook {
-	hooks := c.hooks.ReportFailure
-	return append(hooks[:len(hooks):len(hooks)], reportfailure.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *ReportFailureClient) Interceptors() []Interceptor {
-	return c.inters.ReportFailure
-}
-
-func (c *ReportFailureClient) mutate(ctx context.Context, m *ReportFailureMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&ReportFailureCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&ReportFailureUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&ReportFailureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&ReportFailureDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown ReportFailure mutation op: %q", m.Op())
-	}
-}
-
 // ReviewClient is a client for the Review schema.
 type ReviewClient struct {
 	config
@@ -1718,6 +1768,22 @@ func (c *ReviewClient) QueryReport(_m *Review) *ReportQuery {
 	return query
 }
 
+// QueryAttempt queries the attempt edge of a Review.
+func (c *ReviewClient) QueryAttempt(_m *Review) *ReportAttemptQuery {
+	query := (&ReportAttemptClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(review.Table, review.FieldID, id),
+			sqlgraph.To(reportattempt.Table, reportattempt.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, review.AttemptTable, review.AttemptColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *ReviewClient) Hooks() []Hook {
 	return c.hooks.Review
@@ -1746,11 +1812,11 @@ func (c *ReviewClient) mutate(ctx context.Context, m *ReviewMutation) (Value, er
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		MCPServer, MCPTool, MCPToolCall, Profile, Provider, Report, ReportConfiguration,
-		ReportFailure, Review []ent.Hook
+		MCPServer, MCPTool, MCPToolCall, Profile, Provider, Report, ReportAttempt,
+		ReportConfiguration, Review []ent.Hook
 	}
 	inters struct {
-		MCPServer, MCPTool, MCPToolCall, Profile, Provider, Report, ReportConfiguration,
-		ReportFailure, Review []ent.Interceptor
+		MCPServer, MCPTool, MCPToolCall, Profile, Provider, Report, ReportAttempt,
+		ReportConfiguration, Review []ent.Interceptor
 	}
 )
