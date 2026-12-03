@@ -93,3 +93,28 @@ func TestOverrideSetupReplacesTheExtraReviewSchema(t *testing.T) {
 		t.Errorf("schema = %+v, want the request's", replaced.extraReviewSchema)
 	}
 }
+
+func TestOverrideSetupReplacesThePromptInjectionGuard(t *testing.T) {
+	tests := []struct {
+		name    string
+		profile *bool
+		request *bool
+		want    *bool
+	}{
+		{"neither chooses", nil, nil, nil},
+		{"only the profile chooses", new(false), nil, new(false)},
+		{"the request overrides the profile", new(false), new(true), new(true)},
+		{"only the request chooses", nil, new(false), new(false)},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			setup := reportSetup{model: "gpt-5", promptInjectionGuard: test.profile}
+			if err := overrideSetup(t.Context(), nil, &setup, ReportConfigurationBody{PromptInjectionGuard: test.request}); err != nil {
+				t.Fatalf("overrideSetup() error = %v", err)
+			}
+			if got := setup.promptInjectionGuard; (got == nil) != (test.want == nil) || got != nil && *got != *test.want {
+				t.Errorf("guard = %v, want %v", got, test.want)
+			}
+		})
+	}
+}

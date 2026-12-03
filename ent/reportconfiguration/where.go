@@ -87,6 +87,11 @@ func SystemPrompt(v string) predicate.ReportConfiguration {
 	return predicate.ReportConfiguration(sql.FieldEQ(FieldSystemPrompt, v))
 }
 
+// PromptInjectionGuard applies equality check predicate on the "prompt_injection_guard" field. It's identical to PromptInjectionGuardEQ.
+func PromptInjectionGuard(v bool) predicate.ReportConfiguration {
+	return predicate.ReportConfiguration(sql.FieldEQ(FieldPromptInjectionGuard, v))
+}
+
 // MaxSteps applies equality check predicate on the "max_steps" field. It's identical to MaxStepsEQ.
 func MaxSteps(v int) predicate.ReportConfiguration {
 	return predicate.ReportConfiguration(sql.FieldEQ(FieldMaxSteps, v))
@@ -390,6 +395,16 @@ func SystemPromptEqualFold(v string) predicate.ReportConfiguration {
 // SystemPromptContainsFold applies the ContainsFold predicate on the "system_prompt" field.
 func SystemPromptContainsFold(v string) predicate.ReportConfiguration {
 	return predicate.ReportConfiguration(sql.FieldContainsFold(FieldSystemPrompt, v))
+}
+
+// PromptInjectionGuardEQ applies the EQ predicate on the "prompt_injection_guard" field.
+func PromptInjectionGuardEQ(v bool) predicate.ReportConfiguration {
+	return predicate.ReportConfiguration(sql.FieldEQ(FieldPromptInjectionGuard, v))
+}
+
+// PromptInjectionGuardNEQ applies the NEQ predicate on the "prompt_injection_guard" field.
+func PromptInjectionGuardNEQ(v bool) predicate.ReportConfiguration {
+	return predicate.ReportConfiguration(sql.FieldNEQ(FieldPromptInjectionGuard, v))
 }
 
 // MaxStepsEQ applies the EQ predicate on the "max_steps" field.

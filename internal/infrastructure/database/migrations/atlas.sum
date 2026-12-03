@@ -1,4 +1,4 @@
-h1:cMeizZngcqi74i6uCeMOfmABY8j7Md6yVwtr2TOsFmc=
+h1:cL2tng4gbl5CGkyVe6nLWBzmGs9RBzzaB7yk4LERczI=
 20261027094356_init.up.sql h1:EPbUVhlozvypxOQzsTV7doTSa8EvlzcROGjv5+3rRHc=
 20261128185715_add_report_configurations.up.sql h1:E0pyOyBA6pjRhUm9FA1nSVUi482ws25+vIe6TD4hC/0=
 20261128190917_rename_foreign_keys.up.sql h1:vMYTgMFCSggPCnhOIGqmDvfM5uZ9wK6P0kdIVjwVWfQ=
@@ -10,3 +10,5 @@ h1:cMeizZngcqi74i6uCeMOfmABY8j7Md6yVwtr2TOsFmc=
 20261203184830_add_report_attempts.up.sql h1:T+5yWIEUXz2fF6j5PwoCqshvem/87lQoLMfo7voYFTo=
 20261203185003_add_review_attempts.up.sql h1:zwJLA6VWKQrbaQ4eZLkZU3VSZTizsCWO3ihT2aVnOfI=
 20261203185143_audit_mcp_tool_calls.up.sql h1:k8ZVvMGrR6IZMYOzioP38bB/KJVyvV26+ERKYRhln8M=
+20261203194759_add_prompt_injection_guard_to_report_configurations.up.sql h1:OA1UK1dq8WkpPNUvD+vzu7CAOHY69dTdSFnUinwvX5o=
+20261203194905_add_prompt_injection_guard_to_profiles.up.sql h1:FTo1Cnk0l/bqhppcL9erKT70PwnNCQJCyaXmLyO50bI=

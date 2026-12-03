@@ -34,6 +34,7 @@ func (Profile) Fields() []ent.Field {
 		varchar(field.String("model"), 200).NotEmpty().Immutable(),
 		field.Enum("effort").GoType(ai.Effort("")).Optional().Nillable().Immutable(),
 		varchar(field.String("system_prompt"), 20000).Optional().Immutable(),
+		field.Bool("prompt_injection_guard").Optional().Nillable().Immutable(),
 		field.Int("max_steps").Range(1, 50).Default(10).Immutable(),
 		outputSchema(field.Bytes("extra_review_schema")).Optional().Immutable(),
 		field.Enum("status").Values("active", "inactive").Default("active"),

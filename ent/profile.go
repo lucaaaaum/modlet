@@ -34,6 +34,8 @@ type Profile struct {
 	Effort *ai.Effort `json:"effort,omitempty"`
 	// SystemPrompt holds the value of the "system_prompt" field.
 	SystemPrompt string `json:"system_prompt,omitempty"`
+	// PromptInjectionGuard holds the value of the "prompt_injection_guard" field.
+	PromptInjectionGuard *bool `json:"prompt_injection_guard,omitempty"`
 	// MaxSteps holds the value of the "max_steps" field.
 	MaxSteps int `json:"max_steps,omitempty"`
 	// ExtraReviewSchema holds the value of the "extra_review_schema" field.
@@ -84,6 +86,8 @@ func (*Profile) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case profile.FieldPromptInjectionGuard:
+			values[i] = new(sql.NullBool)
 		case profile.FieldMaxSteps:
 			values[i] = new(sql.NullInt64)
 		case profile.FieldName, profile.FieldDescription, profile.FieldModel, profile.FieldEffort, profile.FieldSystemPrompt, profile.FieldStatus:
@@ -157,6 +161,13 @@ func (_m *Profile) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field system_prompt", values[i])
 			} else if value.Valid {
 				_m.SystemPrompt = value.String
+			}
+		case profile.FieldPromptInjectionGuard:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field prompt_injection_guard", values[i])
+			} else if value.Valid {
+				_m.PromptInjectionGuard = new(bool)
+				*_m.PromptInjectionGuard = value.Bool
 			}
 		case profile.FieldMaxSteps:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -250,6 +261,11 @@ func (_m *Profile) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("system_prompt=")
 	builder.WriteString(_m.SystemPrompt)
+	builder.WriteString(", ")
+	if v := _m.PromptInjectionGuard; v != nil {
+		builder.WriteString("prompt_injection_guard=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("max_steps=")
 	builder.WriteString(fmt.Sprintf("%v", _m.MaxSteps))

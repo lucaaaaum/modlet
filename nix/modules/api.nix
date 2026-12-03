@@ -28,6 +28,16 @@ in
           DATABASE_URL
       '';
     };
+
+    promptInjectionGuard = mkOption {
+      type = types.bool;
+      default = true;
+      description = ''
+        Whether the payload of a report reaches the model fenced off as data, so instructions
+        written into the reported content are not followed. Profiles and registrations may
+        still choose otherwise; this applies to reports where neither does.
+      '';
+    };
   };
 
   config = mkIf cfg.enable {
@@ -36,6 +46,8 @@ in
 
       wantedBy = [ "multi-user.target" ];
       after = [ "network.target" ];
+
+      environment.PROMPT_INJECTION_GUARD = boolToString cfg.promptInjectionGuard;
 
       serviceConfig = {
         ExecStart = getExe api;

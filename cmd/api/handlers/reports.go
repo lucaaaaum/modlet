@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -25,14 +26,16 @@ import (
 )
 
 type ReportHandler struct {
-	uow         *uow.Manager
-	riverClient *river.Client[*sql.Tx]
+	uow                  *uow.Manager
+	riverClient          *river.Client[*sql.Tx]
+	promptInjectionGuard bool
 }
 
-func NewReportHandler(uow *uow.Manager, riverClient *river.Client[*sql.Tx]) *ReportHandler {
+func NewReportHandler(uow *uow.Manager, riverClient *river.Client[*sql.Tx], promptInjectionGuard bool) *ReportHandler {
 	return &ReportHandler{
-		uow:         uow,
-		riverClient: riverClient,
+		uow:                  uow,
+		riverClient:          riverClient,
+		promptInjectionGuard: promptInjectionGuard,
 	}
 }
 
@@ -77,12 +80,13 @@ type RegisterReportBody struct {
 }
 
 type ReportConfigurationBody struct {
-	Model             string                 `json:"model,omitempty" minLength:"3" maxLength:"251" doc:"Model that moderates the report, as \"provider/model\" (e.g. openai/gpt-5 or openrouter/anthropic/claude-sonnet-5-5), where provider is the name of a registered provider"`
-	Effort            *ai.Effort             `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"How much the model reasons before answering; providers that lack a level get the closest one. Omit for the profile's, or else the provider's default"`
-	SystemPrompt      *string                `json:"system_prompt,omitempty" maxLength:"20000" doc:"Instructions the model gets before the report"`
-	MaxSteps          *int                   `json:"max_steps,omitempty" minimum:"1" maximum:"50" doc:"Most steps the agent may take while moderating (10 unless the profile sets another)"`
-	MCPServers        []uuid.UUID            `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating. Replaces the profile's list, so an empty one leaves the agent with none"`
-	ExtraReviewSchema *appai.OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields the review carries, beyond the summaries and the verdict. All of them are required. Replaces the profile's schema"`
+	Model                string                 `json:"model,omitempty" minLength:"3" maxLength:"251" doc:"Model that moderates the report, as \"provider/model\" (e.g. openai/gpt-5 or openrouter/anthropic/claude-sonnet-5-5), where provider is the name of a registered provider"`
+	Effort               *ai.Effort             `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"How much the model reasons before answering; providers that lack a level get the closest one. Omit for the profile's, or else the provider's default"`
+	SystemPrompt         *string                `json:"system_prompt,omitempty" maxLength:"20000" doc:"Instructions the model gets before the report"`
+	PromptInjectionGuard *bool                  `json:"prompt_injection_guard,omitempty" doc:"Whether the payload reaches the model fenced off as data, so instructions written into the reported content are not followed. Omit for the profile's choice, or else the server's setting (on unless the server turns it off)"`
+	MaxSteps             *int                   `json:"max_steps,omitempty" minimum:"1" maximum:"50" doc:"Most steps the agent may take while moderating (10 unless the profile sets another)"`
+	MCPServers           []uuid.UUID            `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating. Replaces the profile's list, so an empty one leaves the agent with none"`
+	ExtraReviewSchema    *appai.OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields the review carries, beyond the summaries and the verdict. All of them are required. Replaces the profile's schema"`
 }
 
 type ReportResponse struct {
@@ -114,6 +118,7 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 		SetModel(setup.model).
 		SetNillableEffort(setup.effort).
 		SetSystemPrompt(setup.systemPrompt).
+		SetPromptInjectionGuard(*cmp.Or(setup.promptInjectionGuard, &h.promptInjectionGuard)).
 		SetNillableMaxSteps(setup.maxSteps).
 		AddMcpServerIDs(setup.mcpServers...)
 	if setup.extraReviewSchema != nil {
@@ -137,14 +142,15 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 }
 
 type reportSetup struct {
-	profileId         *uuid.UUID
-	provider          *ent.Provider
-	model             string
-	effort            *ai.Effort
-	systemPrompt      string
-	maxSteps          *int
-	mcpServers        []uuid.UUID
-	extraReviewSchema *ai.OutputSchema
+	profileId            *uuid.UUID
+	provider             *ent.Provider
+	model                string
+	effort               *ai.Effort
+	systemPrompt         string
+	promptInjectionGuard *bool
+	maxSteps             *int
+	mcpServers           []uuid.UUID
+	extraReviewSchema    *ai.OutputSchema
 }
 
 func resolveSetup(ctx context.Context, client *ent.Client, body RegisterReportBody) (reportSetup, error) {
@@ -194,14 +200,15 @@ func profileSetup(ctx context.Context, client *ent.Client, id uuid.UUID) (report
 		mcpServers = append(mcpServers, server.ID)
 	}
 	return reportSetup{
-		profileId:         &profileEntity.ID,
-		provider:          profileEntity.Edges.Provider,
-		model:             profileEntity.Model,
-		effort:            profileEntity.Effort,
-		systemPrompt:      profileEntity.SystemPrompt,
-		maxSteps:          &profileEntity.MaxSteps,
-		mcpServers:        mcpServers,
-		extraReviewSchema: profileEntity.ExtraReviewSchema,
+		profileId:            &profileEntity.ID,
+		provider:             profileEntity.Edges.Provider,
+		model:                profileEntity.Model,
+		effort:               profileEntity.Effort,
+		systemPrompt:         profileEntity.SystemPrompt,
+		promptInjectionGuard: profileEntity.PromptInjectionGuard,
+		maxSteps:             &profileEntity.MaxSteps,
+		mcpServers:           mcpServers,
+		extraReviewSchema:    profileEntity.ExtraReviewSchema,
 	}, nil
 }
 
@@ -223,6 +230,9 @@ func overrideSetup(ctx context.Context, client *ent.Client, setup *reportSetup, 
 	}
 	if configuration.SystemPrompt != nil {
 		setup.systemPrompt = *configuration.SystemPrompt
+	}
+	if configuration.PromptInjectionGuard != nil {
+		setup.promptInjectionGuard = configuration.PromptInjectionGuard
 	}
 	if configuration.MaxSteps != nil {
 		setup.maxSteps = configuration.MaxSteps

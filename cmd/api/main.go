@@ -28,7 +28,10 @@ import (
 )
 
 func main() {
-	cfg := config.Load()
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatal("failed to load the configuration", "error", err)
+	}
 
 	db, err := database.Open(cfg.DatabaseURL)
 	if err != nil {
@@ -53,7 +56,7 @@ func main() {
 	api := humago.New(mux, humaConfig)
 	api.UseMiddleware(logRequest)
 
-	mapEndpoints(api, unitOfWorkManager, jobInserter)
+	mapEndpoints(api, unitOfWorkManager, jobInserter, cfg)
 
 	log.Info("starting the server", "addr", ":8080")
 	log.Fatal("failed to serve", "error", http.ListenAndServe(":8080", mux))
@@ -172,8 +175,8 @@ func logRequest(ctx huma.Context, next func(huma.Context)) {
 	)
 }
 
-func mapEndpoints(api huma.API, unitOfWorkManager *uow.Manager, jobInserter *river.Client[*sql.Tx]) {
-	handlers.NewReportHandler(unitOfWorkManager, jobInserter).MapEndpoints(api)
+func mapEndpoints(api huma.API, unitOfWorkManager *uow.Manager, jobInserter *river.Client[*sql.Tx], cfg config.Config) {
+	handlers.NewReportHandler(unitOfWorkManager, jobInserter, cfg.PromptInjectionGuard).MapEndpoints(api)
 	handlers.NewReviewHandler(unitOfWorkManager).MapEndpoints(api)
 
 	ai := huma.NewGroup(api, "/ai")

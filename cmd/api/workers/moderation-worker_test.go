@@ -104,7 +104,7 @@ func TestModerationWorkerReviewsAPendingReport(t *testing.T) {
 		"severity": {Type: ai.SchemaTypeString, Enum: []any{"low", "high"}},
 	}}
 	reportId := newReport(t, client, providerEntity, func(create *ent.ReportConfigurationCreate) {
-		create.SetEffort(ai.EffortHigh).SetSystemPrompt("Be strict.").SetMaxSteps(7).
+		create.SetEffort(ai.EffortHigh).SetSystemPrompt("Be strict.").SetPromptInjectionGuard(true).SetMaxSteps(7).
 			AddMcpServers(active, inactive).SetExtraReviewSchema(schema)
 	})
 	moderator := &fakeModerator{response: &moderation.ModerationResponse{
@@ -120,13 +120,14 @@ func TestModerationWorkerReviewsAPendingReport(t *testing.T) {
 
 	want := moderation.ModerationRequest{
 		Configuration: moderation.ModerationConfiguration{
-			Provider:          moderation.Provider{Kind: ai.ProviderKindOpenAICompat, BaseURL: "http://llm.test/v1", APIKey: "secret"},
-			Model:             "llama",
-			Effort:            new(ai.EffortHigh),
-			SystemPrompt:      "Be strict.",
-			MaxSteps:          7,
-			MCPServers:        []moderation.MCPServer{{Name: "active", URL: "http://mcp.test/active"}},
-			ExtraReviewSchema: schema,
+			Provider:             moderation.Provider{Kind: ai.ProviderKindOpenAICompat, BaseURL: "http://llm.test/v1", APIKey: "secret"},
+			Model:                "llama",
+			Effort:               new(ai.EffortHigh),
+			SystemPrompt:         "Be strict.",
+			PromptInjectionGuard: true,
+			MaxSteps:             7,
+			MCPServers:           []moderation.MCPServer{{Name: "active", URL: "http://mcp.test/active"}},
+			ExtraReviewSchema:    schema,
 		},
 		Payload: []byte(`{"message":"hi"}`),
 	}
@@ -426,7 +427,8 @@ func postgresURL(database string) string {
 func newReport(t *testing.T, client *ent.Client, providerEntity *ent.Provider, configure func(*ent.ReportConfigurationCreate)) uuid.UUID {
 	t.Helper()
 	reportEntity := client.Report.Create().SetPayload([]byte(`{"message":"hi"}`)).SaveX(t.Context())
-	create := client.ReportConfiguration.Create().SetReport(reportEntity).SetProvider(providerEntity).SetModel("llama")
+	create := client.ReportConfiguration.Create().SetReport(reportEntity).SetProvider(providerEntity).SetModel("llama").
+		SetPromptInjectionGuard(false)
 	if configure != nil {
 		configure(create)
 	}
