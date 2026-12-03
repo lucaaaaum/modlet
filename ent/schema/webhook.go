@@ -5,6 +5,7 @@ import (
 	"regexp"
 
 	"entgo.io/ent"
+	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 )
 
@@ -34,5 +35,8 @@ func (Webhook) Fields() []ent.Field {
 
 // Edges of the Webhook.
 func (Webhook) Edges() []ent.Edge {
-	return nil
+	return []ent.Edge{
+		edge.From("profiles", Profile.Type).Ref("webhooks"),
+		edge.From("report_configurations", ReportConfiguration.Type).Ref("webhooks"),
+	}
 }

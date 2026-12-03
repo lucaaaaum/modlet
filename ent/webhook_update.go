@@ -7,12 +7,15 @@ import (
 	"errors"
 	"fmt"
 	"modlet/ent/predicate"
+	"modlet/ent/profile"
+	"modlet/ent/reportconfiguration"
 	"modlet/ent/webhook"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 )
 
 // WebhookUpdate is the builder for updating Webhook entities.
@@ -96,9 +99,81 @@ func (_u *WebhookUpdate) SetNillableStatus(v *webhook.Status) *WebhookUpdate {
 	return _u
 }
 
+// AddProfileIDs adds the "profiles" edge to the Profile entity by IDs.
+func (_u *WebhookUpdate) AddProfileIDs(ids ...uuid.UUID) *WebhookUpdate {
+	_u.mutation.AddProfileIDs(ids...)
+	return _u
+}
+
+// AddProfiles adds the "profiles" edges to the Profile entity.
+func (_u *WebhookUpdate) AddProfiles(v ...*Profile) *WebhookUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddProfileIDs(ids...)
+}
+
+// AddReportConfigurationIDs adds the "report_configurations" edge to the ReportConfiguration entity by IDs.
+func (_u *WebhookUpdate) AddReportConfigurationIDs(ids ...uuid.UUID) *WebhookUpdate {
+	_u.mutation.AddReportConfigurationIDs(ids...)
+	return _u
+}
+
+// AddReportConfigurations adds the "report_configurations" edges to the ReportConfiguration entity.
+func (_u *WebhookUpdate) AddReportConfigurations(v ...*ReportConfiguration) *WebhookUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReportConfigurationIDs(ids...)
+}
+
 // Mutation returns the WebhookMutation object of the builder.
 func (_u *WebhookUpdate) Mutation() *WebhookMutation {
 	return _u.mutation
+}
+
+// ClearProfiles clears all "profiles" edges to the Profile entity.
+func (_u *WebhookUpdate) ClearProfiles() *WebhookUpdate {
+	_u.mutation.ClearProfiles()
+	return _u
+}
+
+// RemoveProfileIDs removes the "profiles" edge to Profile entities by IDs.
+func (_u *WebhookUpdate) RemoveProfileIDs(ids ...uuid.UUID) *WebhookUpdate {
+	_u.mutation.RemoveProfileIDs(ids...)
+	return _u
+}
+
+// RemoveProfiles removes "profiles" edges to Profile entities.
+func (_u *WebhookUpdate) RemoveProfiles(v ...*Profile) *WebhookUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveProfileIDs(ids...)
+}
+
+// ClearReportConfigurations clears all "report_configurations" edges to the ReportConfiguration entity.
+func (_u *WebhookUpdate) ClearReportConfigurations() *WebhookUpdate {
+	_u.mutation.ClearReportConfigurations()
+	return _u
+}
+
+// RemoveReportConfigurationIDs removes the "report_configurations" edge to ReportConfiguration entities by IDs.
+func (_u *WebhookUpdate) RemoveReportConfigurationIDs(ids ...uuid.UUID) *WebhookUpdate {
+	_u.mutation.RemoveReportConfigurationIDs(ids...)
+	return _u
+}
+
+// RemoveReportConfigurations removes "report_configurations" edges to ReportConfiguration entities.
+func (_u *WebhookUpdate) RemoveReportConfigurations(v ...*ReportConfiguration) *WebhookUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReportConfigurationIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -192,6 +267,96 @@ func (_u *WebhookUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(webhook.FieldStatus, field.TypeEnum, value)
 	}
+	if _u.mutation.ProfilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   webhook.ProfilesTable,
+			Columns: webhook.ProfilesPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedProfilesIDs(); len(nodes) > 0 && !_u.mutation.ProfilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   webhook.ProfilesTable,
+			Columns: webhook.ProfilesPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ProfilesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   webhook.ProfilesTable,
+			Columns: webhook.ProfilesPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReportConfigurationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   webhook.ReportConfigurationsTable,
+			Columns: webhook.ReportConfigurationsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReportConfigurationsIDs(); len(nodes) > 0 && !_u.mutation.ReportConfigurationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   webhook.ReportConfigurationsTable,
+			Columns: webhook.ReportConfigurationsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReportConfigurationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   webhook.ReportConfigurationsTable,
+			Columns: webhook.ReportConfigurationsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{webhook.Label}
@@ -280,9 +445,81 @@ func (_u *WebhookUpdateOne) SetNillableStatus(v *webhook.Status) *WebhookUpdateO
 	return _u
 }
 
+// AddProfileIDs adds the "profiles" edge to the Profile entity by IDs.
+func (_u *WebhookUpdateOne) AddProfileIDs(ids ...uuid.UUID) *WebhookUpdateOne {
+	_u.mutation.AddProfileIDs(ids...)
+	return _u
+}
+
+// AddProfiles adds the "profiles" edges to the Profile entity.
+func (_u *WebhookUpdateOne) AddProfiles(v ...*Profile) *WebhookUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddProfileIDs(ids...)
+}
+
+// AddReportConfigurationIDs adds the "report_configurations" edge to the ReportConfiguration entity by IDs.
+func (_u *WebhookUpdateOne) AddReportConfigurationIDs(ids ...uuid.UUID) *WebhookUpdateOne {
+	_u.mutation.AddReportConfigurationIDs(ids...)
+	return _u
+}
+
+// AddReportConfigurations adds the "report_configurations" edges to the ReportConfiguration entity.
+func (_u *WebhookUpdateOne) AddReportConfigurations(v ...*ReportConfiguration) *WebhookUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddReportConfigurationIDs(ids...)
+}
+
 // Mutation returns the WebhookMutation object of the builder.
 func (_u *WebhookUpdateOne) Mutation() *WebhookMutation {
 	return _u.mutation
+}
+
+// ClearProfiles clears all "profiles" edges to the Profile entity.
+func (_u *WebhookUpdateOne) ClearProfiles() *WebhookUpdateOne {
+	_u.mutation.ClearProfiles()
+	return _u
+}
+
+// RemoveProfileIDs removes the "profiles" edge to Profile entities by IDs.
+func (_u *WebhookUpdateOne) RemoveProfileIDs(ids ...uuid.UUID) *WebhookUpdateOne {
+	_u.mutation.RemoveProfileIDs(ids...)
+	return _u
+}
+
+// RemoveProfiles removes "profiles" edges to Profile entities.
+func (_u *WebhookUpdateOne) RemoveProfiles(v ...*Profile) *WebhookUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveProfileIDs(ids...)
+}
+
+// ClearReportConfigurations clears all "report_configurations" edges to the ReportConfiguration entity.
+func (_u *WebhookUpdateOne) ClearReportConfigurations() *WebhookUpdateOne {
+	_u.mutation.ClearReportConfigurations()
+	return _u
+}
+
+// RemoveReportConfigurationIDs removes the "report_configurations" edge to ReportConfiguration entities by IDs.
+func (_u *WebhookUpdateOne) RemoveReportConfigurationIDs(ids ...uuid.UUID) *WebhookUpdateOne {
+	_u.mutation.RemoveReportConfigurationIDs(ids...)
+	return _u
+}
+
+// RemoveReportConfigurations removes "report_configurations" edges to ReportConfiguration entities.
+func (_u *WebhookUpdateOne) RemoveReportConfigurations(v ...*ReportConfiguration) *WebhookUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveReportConfigurationIDs(ids...)
 }
 
 // Where appends a list predicates to the WebhookUpdate builder.
@@ -405,6 +642,96 @@ func (_u *WebhookUpdateOne) sqlSave(ctx context.Context) (_node *Webhook, err er
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(webhook.FieldStatus, field.TypeEnum, value)
+	}
+	if _u.mutation.ProfilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   webhook.ProfilesTable,
+			Columns: webhook.ProfilesPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedProfilesIDs(); len(nodes) > 0 && !_u.mutation.ProfilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   webhook.ProfilesTable,
+			Columns: webhook.ProfilesPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ProfilesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   webhook.ProfilesTable,
+			Columns: webhook.ProfilesPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ReportConfigurationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   webhook.ReportConfigurationsTable,
+			Columns: webhook.ReportConfigurationsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedReportConfigurationsIDs(); len(nodes) > 0 && !_u.mutation.ReportConfigurationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   webhook.ReportConfigurationsTable,
+			Columns: webhook.ReportConfigurationsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReportConfigurationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   webhook.ReportConfigurationsTable,
+			Columns: webhook.ReportConfigurationsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &Webhook{config: _u.config}
 	_spec.Assign = _node.assignValues

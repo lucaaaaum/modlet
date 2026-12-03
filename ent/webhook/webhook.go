@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -29,8 +30,22 @@ const (
 	FieldSecret = "secret"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// EdgeProfiles holds the string denoting the profiles edge name in mutations.
+	EdgeProfiles = "profiles"
+	// EdgeReportConfigurations holds the string denoting the report_configurations edge name in mutations.
+	EdgeReportConfigurations = "report_configurations"
 	// Table holds the table name of the webhook in the database.
 	Table = "webhooks"
+	// ProfilesTable is the table that holds the profiles relation/edge. The primary key declared below.
+	ProfilesTable = "profile_webhooks"
+	// ProfilesInverseTable is the table name for the Profile entity.
+	// It exists in this package in order to avoid circular dependency with the "profile" package.
+	ProfilesInverseTable = "profiles"
+	// ReportConfigurationsTable is the table that holds the report_configurations relation/edge. The primary key declared below.
+	ReportConfigurationsTable = "report_configuration_webhooks"
+	// ReportConfigurationsInverseTable is the table name for the ReportConfiguration entity.
+	// It exists in this package in order to avoid circular dependency with the "reportconfiguration" package.
+	ReportConfigurationsInverseTable = "report_configurations"
 )
 
 // Columns holds all SQL columns for webhook fields.
@@ -44,6 +59,15 @@ var Columns = []string{
 	FieldSecret,
 	FieldStatus,
 }
+
+var (
+	// ProfilesPrimaryKey and ProfilesColumn2 are the table columns denoting the
+	// primary key for the profiles relation (M2M).
+	ProfilesPrimaryKey = []string{"profile_id", "webhook_id"}
+	// ReportConfigurationsPrimaryKey and ReportConfigurationsColumn2 are the table columns denoting the
+	// primary key for the report_configurations relation (M2M).
+	ReportConfigurationsPrimaryKey = []string{"report_configuration_id", "webhook_id"}
+)
 
 // ValidColumn reports if the column name is valid (part of the table columns).
 func ValidColumn(column string) bool {
@@ -141,4 +165,46 @@ func BySecret(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// ByProfilesCount orders the results by profiles count.
+func ByProfilesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newProfilesStep(), opts...)
+	}
+}
+
+// ByProfiles orders the results by profiles terms.
+func ByProfiles(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newProfilesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByReportConfigurationsCount orders the results by report_configurations count.
+func ByReportConfigurationsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newReportConfigurationsStep(), opts...)
+	}
+}
+
+// ByReportConfigurations orders the results by report_configurations terms.
+func ByReportConfigurations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newReportConfigurationsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+func newProfilesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ProfilesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2M, true, ProfilesTable, ProfilesPrimaryKey...),
+	)
+}
+func newReportConfigurationsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ReportConfigurationsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2M, true, ReportConfigurationsTable, ReportConfigurationsPrimaryKey...),
+	)
 }

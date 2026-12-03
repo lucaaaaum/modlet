@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -453,6 +454,52 @@ func StatusIn(vs ...Status) predicate.Webhook {
 // StatusNotIn applies the NotIn predicate on the "status" field.
 func StatusNotIn(vs ...Status) predicate.Webhook {
 	return predicate.Webhook(sql.FieldNotIn(FieldStatus, vs...))
+}
+
+// HasProfiles applies the HasEdge predicate on the "profiles" edge.
+func HasProfiles() predicate.Webhook {
+	return predicate.Webhook(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, ProfilesTable, ProfilesPrimaryKey...),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasProfilesWith applies the HasEdge predicate on the "profiles" edge with a given conditions (other predicates).
+func HasProfilesWith(preds ...predicate.Profile) predicate.Webhook {
+	return predicate.Webhook(func(s *sql.Selector) {
+		step := newProfilesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasReportConfigurations applies the HasEdge predicate on the "report_configurations" edge.
+func HasReportConfigurations() predicate.Webhook {
+	return predicate.Webhook(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, ReportConfigurationsTable, ReportConfigurationsPrimaryKey...),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasReportConfigurationsWith applies the HasEdge predicate on the "report_configurations" edge with a given conditions (other predicates).
+func HasReportConfigurationsWith(preds ...predicate.ReportConfiguration) predicate.Webhook {
+	return predicate.Webhook(func(s *sql.Selector) {
+		step := newReportConfigurationsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

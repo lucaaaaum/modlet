@@ -942,6 +942,22 @@ func (c *ProfileClient) QueryMcpServers(_m *Profile) *MCPServerQuery {
 	return query
 }
 
+// QueryWebhooks queries the webhooks edge of a Profile.
+func (c *ProfileClient) QueryWebhooks(_m *Profile) *WebhookQuery {
+	query := (&WebhookClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(profile.Table, profile.FieldID, id),
+			sqlgraph.To(webhook.Table, webhook.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, false, profile.WebhooksTable, profile.WebhooksPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *ProfileClient) Hooks() []Hook {
 	return c.hooks.Profile
@@ -1635,6 +1651,22 @@ func (c *ReportConfigurationClient) QueryMcpServers(_m *ReportConfiguration) *MC
 	return query
 }
 
+// QueryWebhooks queries the webhooks edge of a ReportConfiguration.
+func (c *ReportConfigurationClient) QueryWebhooks(_m *ReportConfiguration) *WebhookQuery {
+	query := (&WebhookClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(reportconfiguration.Table, reportconfiguration.FieldID, id),
+			sqlgraph.To(webhook.Table, webhook.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, false, reportconfiguration.WebhooksTable, reportconfiguration.WebhooksPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *ReportConfigurationClient) Hooks() []Hook {
 	return c.hooks.ReportConfiguration
@@ -2066,6 +2098,38 @@ func (c *WebhookClient) GetX(ctx context.Context, id uuid.UUID) *Webhook {
 		panic(err)
 	}
 	return obj
+}
+
+// QueryProfiles queries the profiles edge of a Webhook.
+func (c *WebhookClient) QueryProfiles(_m *Webhook) *ProfileQuery {
+	query := (&ProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(webhook.Table, webhook.FieldID, id),
+			sqlgraph.To(profile.Table, profile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, webhook.ProfilesTable, webhook.ProfilesPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReportConfigurations queries the report_configurations edge of a Webhook.
+func (c *WebhookClient) QueryReportConfigurations(_m *Webhook) *ReportConfigurationQuery {
+	query := (&ReportConfigurationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(webhook.Table, webhook.FieldID, id),
+			sqlgraph.To(reportconfiguration.Table, reportconfiguration.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, webhook.ReportConfigurationsTable, webhook.ReportConfigurationsPrimaryKey...),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
 }
 
 // Hooks returns the client hooks.

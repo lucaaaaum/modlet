@@ -4,9 +4,12 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 	"modlet/ent/predicate"
+	"modlet/ent/profile"
+	"modlet/ent/reportconfiguration"
 	"modlet/ent/webhook"
 
 	"entgo.io/ent"
@@ -19,10 +22,12 @@ import (
 // WebhookQuery is the builder for querying Webhook entities.
 type WebhookQuery struct {
 	config
-	ctx        *QueryContext
-	order      []webhook.OrderOption
-	inters     []Interceptor
-	predicates []predicate.Webhook
+	ctx                      *QueryContext
+	order                    []webhook.OrderOption
+	inters                   []Interceptor
+	predicates               []predicate.Webhook
+	withProfiles             *ProfileQuery
+	withReportConfigurations *ReportConfigurationQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -57,6 +62,50 @@ func (_q *WebhookQuery) Unique(unique bool) *WebhookQuery {
 func (_q *WebhookQuery) Order(o ...webhook.OrderOption) *WebhookQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryProfiles chains the current query on the "profiles" edge.
+func (_q *WebhookQuery) QueryProfiles() *ProfileQuery {
+	query := (&ProfileClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(webhook.Table, webhook.FieldID, selector),
+			sqlgraph.To(profile.Table, profile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, webhook.ProfilesTable, webhook.ProfilesPrimaryKey...),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryReportConfigurations chains the current query on the "report_configurations" edge.
+func (_q *WebhookQuery) QueryReportConfigurations() *ReportConfigurationQuery {
+	query := (&ReportConfigurationClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(webhook.Table, webhook.FieldID, selector),
+			sqlgraph.To(reportconfiguration.Table, reportconfiguration.FieldID),
+			sqlgraph.Edge(sqlgraph.M2M, true, webhook.ReportConfigurationsTable, webhook.ReportConfigurationsPrimaryKey...),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // First returns the first Webhook entity from the query.
@@ -246,15 +295,39 @@ func (_q *WebhookQuery) Clone() *WebhookQuery {
 		return nil
 	}
 	return &WebhookQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]webhook.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.Webhook{}, _q.predicates...),
+		config:                   _q.config,
+		ctx:                      _q.ctx.Clone(),
+		order:                    append([]webhook.OrderOption{}, _q.order...),
+		inters:                   append([]Interceptor{}, _q.inters...),
+		predicates:               append([]predicate.Webhook{}, _q.predicates...),
+		withProfiles:             _q.withProfiles.Clone(),
+		withReportConfigurations: _q.withReportConfigurations.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
+}
+
+// WithProfiles tells the query-builder to eager-load the nodes that are connected to
+// the "profiles" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *WebhookQuery) WithProfiles(opts ...func(*ProfileQuery)) *WebhookQuery {
+	query := (&ProfileClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withProfiles = query
+	return _q
+}
+
+// WithReportConfigurations tells the query-builder to eager-load the nodes that are connected to
+// the "report_configurations" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *WebhookQuery) WithReportConfigurations(opts ...func(*ReportConfigurationQuery)) *WebhookQuery {
+	query := (&ReportConfigurationClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withReportConfigurations = query
+	return _q
 }
 
 // GroupBy is used to group vertices by one or more fields/columns.
@@ -333,8 +406,12 @@ func (_q *WebhookQuery) prepareQuery(ctx context.Context) error {
 
 func (_q *WebhookQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Webhook, error) {
 	var (
-		nodes = []*Webhook{}
-		_spec = _q.querySpec()
+		nodes       = []*Webhook{}
+		_spec       = _q.querySpec()
+		loadedTypes = [2]bool{
+			_q.withProfiles != nil,
+			_q.withReportConfigurations != nil,
+		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*Webhook).scanValues(nil, columns)
@@ -342,6 +419,7 @@ func (_q *WebhookQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Webh
 	_spec.Assign = func(columns []string, values []any) error {
 		node := &Webhook{config: _q.config}
 		nodes = append(nodes, node)
+		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
 	}
 	for i := range hooks {
@@ -353,7 +431,146 @@ func (_q *WebhookQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Webh
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withProfiles; query != nil {
+		if err := _q.loadProfiles(ctx, query, nodes,
+			func(n *Webhook) { n.Edges.Profiles = []*Profile{} },
+			func(n *Webhook, e *Profile) { n.Edges.Profiles = append(n.Edges.Profiles, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withReportConfigurations; query != nil {
+		if err := _q.loadReportConfigurations(ctx, query, nodes,
+			func(n *Webhook) { n.Edges.ReportConfigurations = []*ReportConfiguration{} },
+			func(n *Webhook, e *ReportConfiguration) {
+				n.Edges.ReportConfigurations = append(n.Edges.ReportConfigurations, e)
+			}); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
+}
+
+func (_q *WebhookQuery) loadProfiles(ctx context.Context, query *ProfileQuery, nodes []*Webhook, init func(*Webhook), assign func(*Webhook, *Profile)) error {
+	edgeIDs := make([]driver.Value, len(nodes))
+	byID := make(map[uuid.UUID]*Webhook)
+	nids := make(map[uuid.UUID]map[*Webhook]struct{})
+	for i, node := range nodes {
+		edgeIDs[i] = node.ID
+		byID[node.ID] = node
+		if init != nil {
+			init(node)
+		}
+	}
+	query.Where(func(s *sql.Selector) {
+		joinT := sql.Table(webhook.ProfilesTable)
+		s.Join(joinT).On(s.C(profile.FieldID), joinT.C(webhook.ProfilesPrimaryKey[0]))
+		s.Where(sql.InValues(joinT.C(webhook.ProfilesPrimaryKey[1]), edgeIDs...))
+		columns := s.SelectedColumns()
+		s.Select(joinT.C(webhook.ProfilesPrimaryKey[1]))
+		s.AppendSelect(columns...)
+		s.SetDistinct(false)
+	})
+	if err := query.prepareQuery(ctx); err != nil {
+		return err
+	}
+	qr := QuerierFunc(func(ctx context.Context, q Query) (Value, error) {
+		return query.sqlAll(ctx, func(_ context.Context, spec *sqlgraph.QuerySpec) {
+			assign := spec.Assign
+			values := spec.ScanValues
+			spec.ScanValues = func(columns []string) ([]any, error) {
+				values, err := values(columns[1:])
+				if err != nil {
+					return nil, err
+				}
+				return append([]any{new(uuid.UUID)}, values...), nil
+			}
+			spec.Assign = func(columns []string, values []any) error {
+				outValue := *values[0].(*uuid.UUID)
+				inValue := *values[1].(*uuid.UUID)
+				if nids[inValue] == nil {
+					nids[inValue] = map[*Webhook]struct{}{byID[outValue]: {}}
+					return assign(columns[1:], values[1:])
+				}
+				nids[inValue][byID[outValue]] = struct{}{}
+				return nil
+			}
+		})
+	})
+	neighbors, err := withInterceptors[[]*Profile](ctx, query, qr, query.inters)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected "profiles" node returned %v`, n.ID)
+		}
+		for kn := range nodes {
+			assign(kn, n)
+		}
+	}
+	return nil
+}
+func (_q *WebhookQuery) loadReportConfigurations(ctx context.Context, query *ReportConfigurationQuery, nodes []*Webhook, init func(*Webhook), assign func(*Webhook, *ReportConfiguration)) error {
+	edgeIDs := make([]driver.Value, len(nodes))
+	byID := make(map[uuid.UUID]*Webhook)
+	nids := make(map[uuid.UUID]map[*Webhook]struct{})
+	for i, node := range nodes {
+		edgeIDs[i] = node.ID
+		byID[node.ID] = node
+		if init != nil {
+			init(node)
+		}
+	}
+	query.Where(func(s *sql.Selector) {
+		joinT := sql.Table(webhook.ReportConfigurationsTable)
+		s.Join(joinT).On(s.C(reportconfiguration.FieldID), joinT.C(webhook.ReportConfigurationsPrimaryKey[0]))
+		s.Where(sql.InValues(joinT.C(webhook.ReportConfigurationsPrimaryKey[1]), edgeIDs...))
+		columns := s.SelectedColumns()
+		s.Select(joinT.C(webhook.ReportConfigurationsPrimaryKey[1]))
+		s.AppendSelect(columns...)
+		s.SetDistinct(false)
+	})
+	if err := query.prepareQuery(ctx); err != nil {
+		return err
+	}
+	qr := QuerierFunc(func(ctx context.Context, q Query) (Value, error) {
+		return query.sqlAll(ctx, func(_ context.Context, spec *sqlgraph.QuerySpec) {
+			assign := spec.Assign
+			values := spec.ScanValues
+			spec.ScanValues = func(columns []string) ([]any, error) {
+				values, err := values(columns[1:])
+				if err != nil {
+					return nil, err
+				}
+				return append([]any{new(uuid.UUID)}, values...), nil
+			}
+			spec.Assign = func(columns []string, values []any) error {
+				outValue := *values[0].(*uuid.UUID)
+				inValue := *values[1].(*uuid.UUID)
+				if nids[inValue] == nil {
+					nids[inValue] = map[*Webhook]struct{}{byID[outValue]: {}}
+					return assign(columns[1:], values[1:])
+				}
+				nids[inValue][byID[outValue]] = struct{}{}
+				return nil
+			}
+		})
+	})
+	neighbors, err := withInterceptors[[]*ReportConfiguration](ctx, query, qr, query.inters)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected "report_configurations" node returned %v`, n.ID)
+		}
+		for kn := range nodes {
+			assign(kn, n)
+		}
+	}
+	return nil
 }
 
 func (_q *WebhookQuery) sqlCount(ctx context.Context) (int, error) {

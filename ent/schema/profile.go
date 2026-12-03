@@ -48,5 +48,6 @@ func (Profile) Edges() []ent.Edge {
 		edge.To("provider", Provider.Type).Field("provider_id").Unique().Required().Immutable().
 			Annotations(entsql.OnDelete(entsql.Restrict)),
 		edge.To("mcp_servers", MCPServer.Type),
+		edge.To("webhooks", Webhook.Type),
 	}
 }

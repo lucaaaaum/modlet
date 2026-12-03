@@ -31,8 +31,40 @@ type Webhook struct {
 	// Secret holds the value of the "secret" field.
 	Secret string `json:"-"`
 	// Status holds the value of the "status" field.
-	Status       webhook.Status `json:"status,omitempty"`
+	Status webhook.Status `json:"status,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the WebhookQuery when eager-loading is set.
+	Edges        WebhookEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// WebhookEdges holds the relations/edges for other nodes in the graph.
+type WebhookEdges struct {
+	// Profiles holds the value of the profiles edge.
+	Profiles []*Profile `json:"profiles,omitempty"`
+	// ReportConfigurations holds the value of the report_configurations edge.
+	ReportConfigurations []*ReportConfiguration `json:"report_configurations,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [2]bool
+}
+
+// ProfilesOrErr returns the Profiles value or an error if the edge
+// was not loaded in eager-loading.
+func (e WebhookEdges) ProfilesOrErr() ([]*Profile, error) {
+	if e.loadedTypes[0] {
+		return e.Profiles, nil
+	}
+	return nil, &NotLoadedError{edge: "profiles"}
+}
+
+// ReportConfigurationsOrErr returns the ReportConfigurations value or an error if the edge
+// was not loaded in eager-loading.
+func (e WebhookEdges) ReportConfigurationsOrErr() ([]*ReportConfiguration, error) {
+	if e.loadedTypes[1] {
+		return e.ReportConfigurations, nil
+	}
+	return nil, &NotLoadedError{edge: "report_configurations"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -120,6 +152,16 @@ func (_m *Webhook) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Webhook) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryProfiles queries the "profiles" edge of the Webhook entity.
+func (_m *Webhook) QueryProfiles() *ProfileQuery {
+	return NewWebhookClient(_m.config).QueryProfiles(_m)
+}
+
+// QueryReportConfigurations queries the "report_configurations" edge of the Webhook entity.
+func (_m *Webhook) QueryReportConfigurations() *ReportConfigurationQuery {
+	return NewWebhookClient(_m.config).QueryReportConfigurations(_m)
 }
 
 // Update returns a builder for updating this Webhook.

@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"modlet/ent/profile"
+	"modlet/ent/reportconfiguration"
 	"modlet/ent/webhook"
 	"time"
 
@@ -110,6 +112,36 @@ func (_c *WebhookCreate) SetNillableID(v *uuid.UUID) *WebhookCreate {
 		_c.SetID(*v)
 	}
 	return _c
+}
+
+// AddProfileIDs adds the "profiles" edge to the Profile entity by IDs.
+func (_c *WebhookCreate) AddProfileIDs(ids ...uuid.UUID) *WebhookCreate {
+	_c.mutation.AddProfileIDs(ids...)
+	return _c
+}
+
+// AddProfiles adds the "profiles" edges to the Profile entity.
+func (_c *WebhookCreate) AddProfiles(v ...*Profile) *WebhookCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddProfileIDs(ids...)
+}
+
+// AddReportConfigurationIDs adds the "report_configurations" edge to the ReportConfiguration entity by IDs.
+func (_c *WebhookCreate) AddReportConfigurationIDs(ids ...uuid.UUID) *WebhookCreate {
+	_c.mutation.AddReportConfigurationIDs(ids...)
+	return _c
+}
+
+// AddReportConfigurations adds the "report_configurations" edges to the ReportConfiguration entity.
+func (_c *WebhookCreate) AddReportConfigurations(v ...*ReportConfiguration) *WebhookCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddReportConfigurationIDs(ids...)
 }
 
 // Mutation returns the WebhookMutation object of the builder.
@@ -273,6 +305,38 @@ func (_c *WebhookCreate) createSpec() (*Webhook, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(webhook.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
+	}
+	if nodes := _c.mutation.ProfilesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   webhook.ProfilesTable,
+			Columns: webhook.ProfilesPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(profile.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ReportConfigurationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: true,
+			Table:   webhook.ReportConfigurationsTable,
+			Columns: webhook.ReportConfigurationsPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

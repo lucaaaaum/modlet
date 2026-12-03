@@ -312,6 +312,31 @@ var (
 			},
 		},
 	}
+	// ProfileWebhooksColumns holds the columns for the "profile_webhooks" table.
+	ProfileWebhooksColumns = []*schema.Column{
+		{Name: "profile_id", Type: field.TypeUUID},
+		{Name: "webhook_id", Type: field.TypeUUID},
+	}
+	// ProfileWebhooksTable holds the schema information for the "profile_webhooks" table.
+	ProfileWebhooksTable = &schema.Table{
+		Name:       "profile_webhooks",
+		Columns:    ProfileWebhooksColumns,
+		PrimaryKey: []*schema.Column{ProfileWebhooksColumns[0], ProfileWebhooksColumns[1]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "profile_webhooks_profile_id",
+				Columns:    []*schema.Column{ProfileWebhooksColumns[0]},
+				RefColumns: []*schema.Column{ProfilesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "profile_webhooks_webhook_id",
+				Columns:    []*schema.Column{ProfileWebhooksColumns[1]},
+				RefColumns: []*schema.Column{WebhooksColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
 	// ReportConfigurationMcpServersColumns holds the columns for the "report_configuration_mcp_servers" table.
 	ReportConfigurationMcpServersColumns = []*schema.Column{
 		{Name: "report_configuration_id", Type: field.TypeUUID},
@@ -337,6 +362,31 @@ var (
 			},
 		},
 	}
+	// ReportConfigurationWebhooksColumns holds the columns for the "report_configuration_webhooks" table.
+	ReportConfigurationWebhooksColumns = []*schema.Column{
+		{Name: "report_configuration_id", Type: field.TypeUUID},
+		{Name: "webhook_id", Type: field.TypeUUID},
+	}
+	// ReportConfigurationWebhooksTable holds the schema information for the "report_configuration_webhooks" table.
+	ReportConfigurationWebhooksTable = &schema.Table{
+		Name:       "report_configuration_webhooks",
+		Columns:    ReportConfigurationWebhooksColumns,
+		PrimaryKey: []*schema.Column{ReportConfigurationWebhooksColumns[0], ReportConfigurationWebhooksColumns[1]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "report_configuration_webhooks_report_configuration_id",
+				Columns:    []*schema.Column{ReportConfigurationWebhooksColumns[0]},
+				RefColumns: []*schema.Column{ReportConfigurationsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "report_configuration_webhooks_webhook_id",
+				Columns:    []*schema.Column{ReportConfigurationWebhooksColumns[1]},
+				RefColumns: []*schema.Column{WebhooksColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		McpServersTable,
@@ -351,7 +401,9 @@ var (
 		TokensTable,
 		WebhooksTable,
 		ProfileMcpServersTable,
+		ProfileWebhooksTable,
 		ReportConfigurationMcpServersTable,
+		ReportConfigurationWebhooksTable,
 	}
 )
 
@@ -376,6 +428,10 @@ func init() {
 	}
 	ProfileMcpServersTable.ForeignKeys[0].RefTable = ProfilesTable
 	ProfileMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
+	ProfileWebhooksTable.ForeignKeys[0].RefTable = ProfilesTable
+	ProfileWebhooksTable.ForeignKeys[1].RefTable = WebhooksTable
 	ReportConfigurationMcpServersTable.ForeignKeys[0].RefTable = ReportConfigurationsTable
 	ReportConfigurationMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
+	ReportConfigurationWebhooksTable.ForeignKeys[0].RefTable = ReportConfigurationsTable
+	ReportConfigurationWebhooksTable.ForeignKeys[1].RefTable = WebhooksTable
 }

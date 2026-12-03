@@ -10,6 +10,7 @@ import (
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportconfiguration"
+	"modlet/ent/webhook"
 	"modlet/internal/domain/ai"
 	"time"
 
@@ -165,6 +166,21 @@ func (_c *ReportConfigurationCreate) AddMcpServers(v ...*MCPServer) *ReportConfi
 		ids[i] = v[i].ID
 	}
 	return _c.AddMcpServerIDs(ids...)
+}
+
+// AddWebhookIDs adds the "webhooks" edge to the Webhook entity by IDs.
+func (_c *ReportConfigurationCreate) AddWebhookIDs(ids ...uuid.UUID) *ReportConfigurationCreate {
+	_c.mutation.AddWebhookIDs(ids...)
+	return _c
+}
+
+// AddWebhooks adds the "webhooks" edges to the Webhook entity.
+func (_c *ReportConfigurationCreate) AddWebhooks(v ...*Webhook) *ReportConfigurationCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddWebhookIDs(ids...)
 }
 
 // Mutation returns the ReportConfigurationMutation object of the builder.
@@ -392,6 +408,22 @@ func (_c *ReportConfigurationCreate) createSpec() (*ReportConfiguration, *sqlgra
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.WebhooksIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: false,
+			Table:   reportconfiguration.WebhooksTable,
+			Columns: reportconfiguration.WebhooksPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(webhook.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
