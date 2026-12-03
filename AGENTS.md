@@ -22,7 +22,7 @@ go run ./cmd/api
 direnv allow
 ```
 
-The Nix code lives under `nix/`, as in the Buraco do Mago projects: `nix/packages/api` builds the API (`buildGo127Module`, matching the `go` directive in `go.mod`; nixpkgs' default `go` lags behind it), and `nix/modules/api.nix` is the NixOS module exposed as `nixosModules.api` (`services.modlet.api`), which runs the API as a systemd service and loads its secrets (`DATABASE_URL`) from `secretsFile`. The flake itself only wires those and the dev shells: `default`, `cuda` and `rocm` differ only in the Ollama build, and all of them bring Go, ent, PostgreSQL and the golang-migrate CLI (built with the `postgres` and `sqlite3` drivers), and source the gitignored `.env` for local secrets.
+The Nix code lives under `nix/`, as in the Buraco do Mago projects: `nix/packages/api` builds the API (`buildGo127Module`, matching the `go` directive in `go.mod`; nixpkgs' default `go` lags behind it), and `nix/modules/api.nix` is the NixOS module exposed as `nixosModules.api` (`services.modlet.api`), which runs the API as a systemd service and loads its secrets (`DATABASE_URL`) from `secretsFile`, and sets `PROMPT_INJECTION_GUARD` from `promptInjectionGuard`. The flake itself only wires those and the dev shells: `default`, `cuda` and `rocm` differ only in the Ollama build, and all of them bring Go, ent, PostgreSQL and the golang-migrate CLI (built with the `postgres` and `sqlite3` drivers), and source the gitignored `.env` for local secrets.
 
 Environment variables (see `internal/infrastructure/config/config.go`):
 - `DATABASE_URL` — Postgres connection string (default `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`)
