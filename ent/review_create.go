@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"modlet/ent/report"
+	"modlet/ent/reportattempt"
 	"modlet/ent/review"
 	"modlet/internal/domain/moderation"
 	"time"
@@ -89,6 +90,12 @@ func (_c *ReviewCreate) SetExtra(v map[string]interface{}) *ReviewCreate {
 	return _c
 }
 
+// SetAttemptID sets the "attempt_id" field.
+func (_c *ReviewCreate) SetAttemptID(v uuid.UUID) *ReviewCreate {
+	_c.mutation.SetAttemptID(v)
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ReviewCreate) SetID(v uuid.UUID) *ReviewCreate {
 	_c.mutation.SetID(v)
@@ -106,6 +113,11 @@ func (_c *ReviewCreate) SetNillableID(v *uuid.UUID) *ReviewCreate {
 // SetReport sets the "report" edge to the Report entity.
 func (_c *ReviewCreate) SetReport(v *Report) *ReviewCreate {
 	return _c.SetReportID(v.ID)
+}
+
+// SetAttempt sets the "attempt" edge to the ReportAttempt entity.
+func (_c *ReviewCreate) SetAttempt(v *ReportAttempt) *ReviewCreate {
+	return _c.SetAttemptID(v.ID)
 }
 
 // Mutation returns the ReviewMutation object of the builder.
@@ -196,8 +208,14 @@ func (_c *ReviewCreate) check() error {
 	if _, ok := _c.mutation.ReportID(); !ok {
 		return &ValidationError{Name: "report_id", err: errors.New(`ent: missing required field "Review.report_id"`)}
 	}
+	if _, ok := _c.mutation.AttemptID(); !ok {
+		return &ValidationError{Name: "attempt_id", err: errors.New(`ent: missing required field "Review.attempt_id"`)}
+	}
 	if len(_c.mutation.ReportIDs()) == 0 {
 		return &ValidationError{Name: "report", err: errors.New(`ent: missing required edge "Review.report"`)}
+	}
+	if len(_c.mutation.AttemptIDs()) == 0 {
+		return &ValidationError{Name: "attempt", err: errors.New(`ent: missing required edge "Review.attempt"`)}
 	}
 	return nil
 }
@@ -273,6 +291,23 @@ func (_c *ReviewCreate) createSpec() (*Review, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.ReportID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.AttemptIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: true,
+			Table:   review.AttemptTable,
+			Columns: []string{review.AttemptColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(reportattempt.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.AttemptID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

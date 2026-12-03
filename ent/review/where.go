@@ -82,6 +82,11 @@ func ReportID(v uuid.UUID) predicate.Review {
 	return predicate.Review(sql.FieldEQ(FieldReportID, v))
 }
 
+// AttemptID applies equality check predicate on the "attempt_id" field. It's identical to AttemptIDEQ.
+func AttemptID(v uuid.UUID) predicate.Review {
+	return predicate.Review(sql.FieldEQ(FieldAttemptID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Review {
 	return predicate.Review(sql.FieldEQ(FieldCreatedAt, v))
@@ -352,6 +357,26 @@ func ExtraNotNil() predicate.Review {
 	return predicate.Review(sql.FieldNotNull(FieldExtra))
 }
 
+// AttemptIDEQ applies the EQ predicate on the "attempt_id" field.
+func AttemptIDEQ(v uuid.UUID) predicate.Review {
+	return predicate.Review(sql.FieldEQ(FieldAttemptID, v))
+}
+
+// AttemptIDNEQ applies the NEQ predicate on the "attempt_id" field.
+func AttemptIDNEQ(v uuid.UUID) predicate.Review {
+	return predicate.Review(sql.FieldNEQ(FieldAttemptID, v))
+}
+
+// AttemptIDIn applies the In predicate on the "attempt_id" field.
+func AttemptIDIn(vs ...uuid.UUID) predicate.Review {
+	return predicate.Review(sql.FieldIn(FieldAttemptID, vs...))
+}
+
+// AttemptIDNotIn applies the NotIn predicate on the "attempt_id" field.
+func AttemptIDNotIn(vs ...uuid.UUID) predicate.Review {
+	return predicate.Review(sql.FieldNotIn(FieldAttemptID, vs...))
+}
+
 // HasReport applies the HasEdge predicate on the "report" edge.
 func HasReport() predicate.Review {
 	return predicate.Review(func(s *sql.Selector) {
@@ -367,6 +392,29 @@ func HasReport() predicate.Review {
 func HasReportWith(preds ...predicate.Report) predicate.Review {
 	return predicate.Review(func(s *sql.Selector) {
 		step := newReportStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasAttempt applies the HasEdge predicate on the "attempt" edge.
+func HasAttempt() predicate.Review {
+	return predicate.Review(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, AttemptTable, AttemptColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasAttemptWith applies the HasEdge predicate on the "attempt" edge with a given conditions (other predicates).
+func HasAttemptWith(preds ...predicate.ReportAttempt) predicate.Review {
+	return predicate.Review(func(s *sql.Selector) {
+		step := newAttemptStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

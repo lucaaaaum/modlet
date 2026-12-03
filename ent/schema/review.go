@@ -29,6 +29,7 @@ func (Review) Fields() []ent.Field {
 		field.Enum("status").GoType(moderation.Verdict("")).Default(string(moderation.VerdictInconclusive)).Immutable(),
 		field.UUID("report_id", uuid.UUID{}).Immutable(),
 		field.JSON("extra", map[string]any{}).Optional().Immutable(),
+		field.UUID("attempt_id", uuid.UUID{}).Unique().Immutable(),
 	}
 }
 
@@ -36,5 +37,6 @@ func (Review) Fields() []ent.Field {
 func (Review) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("report", Report.Type).Ref("reviews").Field("report_id").Unique().Required().Immutable(),
+		edge.From("attempt", ReportAttempt.Type).Ref("review").Field("attempt_id").Unique().Required().Immutable(),
 	}
 }

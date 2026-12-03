@@ -216,6 +216,7 @@ var (
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"inconclusive", "positive", "negative"}, Default: "inconclusive"},
 		{Name: "extra", Type: field.TypeJSON, Nullable: true},
 		{Name: "report_id", Type: field.TypeUUID},
+		{Name: "attempt_id", Type: field.TypeUUID, Unique: true},
 	}
 	// ReviewsTable holds the schema information for the "reviews" table.
 	ReviewsTable = &schema.Table{
@@ -227,6 +228,12 @@ var (
 				Symbol:     "reviews_reports_reviews",
 				Columns:    []*schema.Column{ReviewsColumns[7]},
 				RefColumns: []*schema.Column{ReportsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "reviews_report_attempts_review",
+				Columns:    []*schema.Column{ReviewsColumns[8]},
+				RefColumns: []*schema.Column{ReportAttemptsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
@@ -310,6 +317,7 @@ func init() {
 	ReportConfigurationsTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportConfigurationsTable.ForeignKeys[1].RefTable = ProvidersTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable
+	ReviewsTable.ForeignKeys[1].RefTable = ReportAttemptsTable
 	ProfileMcpServersTable.ForeignKeys[0].RefTable = ProfilesTable
 	ProfileMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
 	ReportConfigurationMcpServersTable.ForeignKeys[0].RefTable = ReportConfigurationsTable

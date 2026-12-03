@@ -147,6 +147,8 @@ func TestModerationWorkerReviewsAPendingReport(t *testing.T) {
 	attempts := client.ReportAttempt.Query().Where(reportattempt.ReportID(reportId)).AllX(ctx)
 	if len(attempts) != 1 || attempts[0].Status != reportattempt.StatusSucceeded || attempts[0].Error != nil {
 		t.Errorf("attempts = %+v, want one succeeded attempt without an error", attempts)
+	} else if review.AttemptID != attempts[0].ID {
+		t.Errorf("review attempt = %s, want %s", review.AttemptID, attempts[0].ID)
 	}
 }
 

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"modlet/ent/report"
 	"modlet/ent/reportattempt"
+	"modlet/ent/review"
 	"time"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -105,6 +106,25 @@ func (_c *ReportAttemptCreate) SetNillableID(v *uuid.UUID) *ReportAttemptCreate 
 // SetReport sets the "report" edge to the Report entity.
 func (_c *ReportAttemptCreate) SetReport(v *Report) *ReportAttemptCreate {
 	return _c.SetReportID(v.ID)
+}
+
+// SetReviewID sets the "review" edge to the Review entity by ID.
+func (_c *ReportAttemptCreate) SetReviewID(id uuid.UUID) *ReportAttemptCreate {
+	_c.mutation.SetReviewID(id)
+	return _c
+}
+
+// SetNillableReviewID sets the "review" edge to the Review entity by ID if the given value is not nil.
+func (_c *ReportAttemptCreate) SetNillableReviewID(id *uuid.UUID) *ReportAttemptCreate {
+	if id != nil {
+		_c = _c.SetReviewID(*id)
+	}
+	return _c
+}
+
+// SetReview sets the "review" edge to the Review entity.
+func (_c *ReportAttemptCreate) SetReview(v *Review) *ReportAttemptCreate {
+	return _c.SetReviewID(v.ID)
 }
 
 // Mutation returns the ReportAttemptMutation object of the builder.
@@ -275,6 +295,22 @@ func (_c *ReportAttemptCreate) createSpec() (*ReportAttempt, *sqlgraph.CreateSpe
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.ReportID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ReviewIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   reportattempt.ReviewTable,
+			Columns: []string{reportattempt.ReviewColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

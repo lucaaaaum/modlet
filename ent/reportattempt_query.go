@@ -4,11 +4,13 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 	"modlet/ent/predicate"
 	"modlet/ent/report"
 	"modlet/ent/reportattempt"
+	"modlet/ent/review"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
@@ -25,6 +27,7 @@ type ReportAttemptQuery struct {
 	inters     []Interceptor
 	predicates []predicate.ReportAttempt
 	withReport *ReportQuery
+	withReview *ReviewQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -76,6 +79,28 @@ func (_q *ReportAttemptQuery) QueryReport() *ReportQuery {
 			sqlgraph.From(reportattempt.Table, reportattempt.FieldID, selector),
 			sqlgraph.To(report.Table, report.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, reportattempt.ReportTable, reportattempt.ReportColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryReview chains the current query on the "review" edge.
+func (_q *ReportAttemptQuery) QueryReview() *ReviewQuery {
+	query := (&ReviewClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(reportattempt.Table, reportattempt.FieldID, selector),
+			sqlgraph.To(review.Table, review.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, reportattempt.ReviewTable, reportattempt.ReviewColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -276,6 +301,7 @@ func (_q *ReportAttemptQuery) Clone() *ReportAttemptQuery {
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.ReportAttempt{}, _q.predicates...),
 		withReport: _q.withReport.Clone(),
+		withReview: _q.withReview.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -290,6 +316,17 @@ func (_q *ReportAttemptQuery) WithReport(opts ...func(*ReportQuery)) *ReportAtte
 		opt(query)
 	}
 	_q.withReport = query
+	return _q
+}
+
+// WithReview tells the query-builder to eager-load the nodes that are connected to
+// the "review" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ReportAttemptQuery) WithReview(opts ...func(*ReviewQuery)) *ReportAttemptQuery {
+	query := (&ReviewClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withReview = query
 	return _q
 }
 
@@ -371,8 +408,9 @@ func (_q *ReportAttemptQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([
 	var (
 		nodes       = []*ReportAttempt{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
 			_q.withReport != nil,
+			_q.withReview != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -396,6 +434,12 @@ func (_q *ReportAttemptQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([
 	if query := _q.withReport; query != nil {
 		if err := _q.loadReport(ctx, query, nodes, nil,
 			func(n *ReportAttempt, e *Report) { n.Edges.Report = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withReview; query != nil {
+		if err := _q.loadReview(ctx, query, nodes, nil,
+			func(n *ReportAttempt, e *Review) { n.Edges.Review = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -428,6 +472,33 @@ func (_q *ReportAttemptQuery) loadReport(ctx context.Context, query *ReportQuery
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *ReportAttemptQuery) loadReview(ctx context.Context, query *ReviewQuery, nodes []*ReportAttempt, init func(*ReportAttempt), assign func(*ReportAttempt, *Review)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*ReportAttempt)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(review.FieldAttemptID)
+	}
+	query.Where(predicate.Review(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(reportattempt.ReviewColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.AttemptID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "attempt_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }

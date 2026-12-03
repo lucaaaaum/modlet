@@ -38,6 +38,8 @@ func (ReportAttempt) Fields() []ent.Field {
 func (ReportAttempt) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("report", Report.Type).Ref("attempts").Field("report_id").Unique().Required().Immutable(),
+		edge.To("review", Review.Type).Unique().
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

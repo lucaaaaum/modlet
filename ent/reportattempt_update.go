@@ -8,11 +8,13 @@ import (
 	"fmt"
 	"modlet/ent/predicate"
 	"modlet/ent/reportattempt"
+	"modlet/ent/review"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 )
 
 // ReportAttemptUpdate is the builder for updating ReportAttempt entities.
@@ -34,9 +36,34 @@ func (_u *ReportAttemptUpdate) SetUpdatedAt(v time.Time) *ReportAttemptUpdate {
 	return _u
 }
 
+// SetReviewID sets the "review" edge to the Review entity by ID.
+func (_u *ReportAttemptUpdate) SetReviewID(id uuid.UUID) *ReportAttemptUpdate {
+	_u.mutation.SetReviewID(id)
+	return _u
+}
+
+// SetNillableReviewID sets the "review" edge to the Review entity by ID if the given value is not nil.
+func (_u *ReportAttemptUpdate) SetNillableReviewID(id *uuid.UUID) *ReportAttemptUpdate {
+	if id != nil {
+		_u = _u.SetReviewID(*id)
+	}
+	return _u
+}
+
+// SetReview sets the "review" edge to the Review entity.
+func (_u *ReportAttemptUpdate) SetReview(v *Review) *ReportAttemptUpdate {
+	return _u.SetReviewID(v.ID)
+}
+
 // Mutation returns the ReportAttemptMutation object of the builder.
 func (_u *ReportAttemptUpdate) Mutation() *ReportAttemptMutation {
 	return _u.mutation
+}
+
+// ClearReview clears the "review" edge to the Review entity.
+func (_u *ReportAttemptUpdate) ClearReview() *ReportAttemptUpdate {
+	_u.mutation.ClearReview()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -107,6 +134,35 @@ func (_u *ReportAttemptUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	if _u.mutation.ErrorCleared() {
 		_spec.ClearField(reportattempt.FieldError, field.TypeString)
 	}
+	if _u.mutation.ReviewCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   reportattempt.ReviewTable,
+			Columns: []string{reportattempt.ReviewColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReviewIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   reportattempt.ReviewTable,
+			Columns: []string{reportattempt.ReviewColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{reportattempt.Label}
@@ -133,9 +189,34 @@ func (_u *ReportAttemptUpdateOne) SetUpdatedAt(v time.Time) *ReportAttemptUpdate
 	return _u
 }
 
+// SetReviewID sets the "review" edge to the Review entity by ID.
+func (_u *ReportAttemptUpdateOne) SetReviewID(id uuid.UUID) *ReportAttemptUpdateOne {
+	_u.mutation.SetReviewID(id)
+	return _u
+}
+
+// SetNillableReviewID sets the "review" edge to the Review entity by ID if the given value is not nil.
+func (_u *ReportAttemptUpdateOne) SetNillableReviewID(id *uuid.UUID) *ReportAttemptUpdateOne {
+	if id != nil {
+		_u = _u.SetReviewID(*id)
+	}
+	return _u
+}
+
+// SetReview sets the "review" edge to the Review entity.
+func (_u *ReportAttemptUpdateOne) SetReview(v *Review) *ReportAttemptUpdateOne {
+	return _u.SetReviewID(v.ID)
+}
+
 // Mutation returns the ReportAttemptMutation object of the builder.
 func (_u *ReportAttemptUpdateOne) Mutation() *ReportAttemptMutation {
 	return _u.mutation
+}
+
+// ClearReview clears the "review" edge to the Review entity.
+func (_u *ReportAttemptUpdateOne) ClearReview() *ReportAttemptUpdateOne {
+	_u.mutation.ClearReview()
+	return _u
 }
 
 // Where appends a list predicates to the ReportAttemptUpdate builder.
@@ -235,6 +316,35 @@ func (_u *ReportAttemptUpdateOne) sqlSave(ctx context.Context) (_node *ReportAtt
 	}
 	if _u.mutation.ErrorCleared() {
 		_spec.ClearField(reportattempt.FieldError, field.TypeString)
+	}
+	if _u.mutation.ReviewCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   reportattempt.ReviewTable,
+			Columns: []string{reportattempt.ReviewColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ReviewIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   reportattempt.ReviewTable,
+			Columns: []string{reportattempt.ReviewColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &ReportAttempt{config: _u.config}
 	_spec.Assign = _node.assignValues

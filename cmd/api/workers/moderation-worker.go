@@ -166,18 +166,19 @@ func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report
 			return fmt.Errorf("marking report %s as reviewed: %w", reportEntity.ID, err)
 		}
 
-		err = client.ReportAttempt.Create().
+		attempt, err := client.ReportAttempt.Create().
 			SetReportID(reportEntity.ID).
 			SetStatus(reportattempt.StatusSucceeded).
 			SetStartedAt(startedAt).
 			SetFinishedAt(time.Now().UTC()).
-			Exec(ctx)
+			Save(ctx)
 		if err != nil {
 			return fmt.Errorf("recording the attempt of report %s: %w", reportEntity.ID, err)
 		}
 
 		create := client.Review.Create().
 			SetReportID(reportEntity.ID).
+			SetAttemptID(attempt.ID).
 			SetReportSummary(response.ReportSummary).
 			SetReviewSummary(response.ReviewSummary).
 			SetStatus(response.Verdict)

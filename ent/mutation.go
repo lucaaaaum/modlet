@@ -5037,6 +5037,8 @@ type ReportAttemptMutation struct {
 	clearedFields map[string]struct{}
 	report        *uuid.UUID
 	clearedreport bool
+	review        *uuid.UUID
+	clearedreview bool
 	done          bool
 	oldValue      func(context.Context) (*ReportAttempt, error)
 	predicates    []predicate.ReportAttempt
@@ -5438,6 +5440,45 @@ func (m *ReportAttemptMutation) ResetReport() {
 	m.clearedreport = false
 }
 
+// SetReviewID sets the "review" edge to the Review entity by id.
+func (m *ReportAttemptMutation) SetReviewID(id uuid.UUID) {
+	m.review = &id
+}
+
+// ClearReview clears the "review" edge to the Review entity.
+func (m *ReportAttemptMutation) ClearReview() {
+	m.clearedreview = true
+}
+
+// ReviewCleared reports if the "review" edge to the Review entity was cleared.
+func (m *ReportAttemptMutation) ReviewCleared() bool {
+	return m.clearedreview
+}
+
+// ReviewID returns the "review" edge ID in the mutation.
+func (m *ReportAttemptMutation) ReviewID() (id uuid.UUID, exists bool) {
+	if m.review != nil {
+		return *m.review, true
+	}
+	return
+}
+
+// ReviewIDs returns the "review" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ReviewID instead. It exists only for internal usage by the builders.
+func (m *ReportAttemptMutation) ReviewIDs() (ids []uuid.UUID) {
+	if id := m.review; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetReview resets all changes to the "review" edge.
+func (m *ReportAttemptMutation) ResetReview() {
+	m.review = nil
+	m.clearedreview = false
+}
+
 // Where appends a list predicates to the ReportAttemptMutation builder.
 func (m *ReportAttemptMutation) Where(ps ...predicate.ReportAttempt) {
 	m.predicates = append(m.predicates, ps...)
@@ -5682,9 +5723,12 @@ func (m *ReportAttemptMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ReportAttemptMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.report != nil {
 		edges = append(edges, reportattempt.EdgeReport)
+	}
+	if m.review != nil {
+		edges = append(edges, reportattempt.EdgeReview)
 	}
 	return edges
 }
@@ -5697,13 +5741,17 @@ func (m *ReportAttemptMutation) AddedIDs(name string) []ent.Value {
 		if id := m.report; id != nil {
 			return []ent.Value{*id}
 		}
+	case reportattempt.EdgeReview:
+		if id := m.review; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ReportAttemptMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	return edges
 }
 
@@ -5715,9 +5763,12 @@ func (m *ReportAttemptMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ReportAttemptMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.clearedreport {
 		edges = append(edges, reportattempt.EdgeReport)
+	}
+	if m.clearedreview {
+		edges = append(edges, reportattempt.EdgeReview)
 	}
 	return edges
 }
@@ -5728,6 +5779,8 @@ func (m *ReportAttemptMutation) EdgeCleared(name string) bool {
 	switch name {
 	case reportattempt.EdgeReport:
 		return m.clearedreport
+	case reportattempt.EdgeReview:
+		return m.clearedreview
 	}
 	return false
 }
@@ -5739,6 +5792,9 @@ func (m *ReportAttemptMutation) ClearEdge(name string) error {
 	case reportattempt.EdgeReport:
 		m.ClearReport()
 		return nil
+	case reportattempt.EdgeReview:
+		m.ClearReview()
+		return nil
 	}
 	return fmt.Errorf("unknown ReportAttempt unique edge %s", name)
 }
@@ -5749,6 +5805,9 @@ func (m *ReportAttemptMutation) ResetEdge(name string) error {
 	switch name {
 	case reportattempt.EdgeReport:
 		m.ResetReport()
+		return nil
+	case reportattempt.EdgeReview:
+		m.ResetReview()
 		return nil
 	}
 	return fmt.Errorf("unknown ReportAttempt edge %s", name)
@@ -6814,6 +6873,8 @@ type ReviewMutation struct {
 	clearedFields  map[string]struct{}
 	report         *uuid.UUID
 	clearedreport  bool
+	attempt        *uuid.UUID
+	clearedattempt bool
 	done           bool
 	oldValue       func(context.Context) (*Review, error)
 	predicates     []predicate.Review
@@ -7188,6 +7249,42 @@ func (m *ReviewMutation) ResetExtra() {
 	delete(m.clearedFields, review.FieldExtra)
 }
 
+// SetAttemptID sets the "attempt_id" field.
+func (m *ReviewMutation) SetAttemptID(u uuid.UUID) {
+	m.attempt = &u
+}
+
+// AttemptID returns the value of the "attempt_id" field in the mutation.
+func (m *ReviewMutation) AttemptID() (r uuid.UUID, exists bool) {
+	v := m.attempt
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAttemptID returns the old "attempt_id" field's value of the Review entity.
+// If the Review object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReviewMutation) OldAttemptID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAttemptID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAttemptID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAttemptID: %w", err)
+	}
+	return oldValue.AttemptID, nil
+}
+
+// ResetAttemptID resets all changes to the "attempt_id" field.
+func (m *ReviewMutation) ResetAttemptID() {
+	m.attempt = nil
+}
+
 // ClearReport clears the "report" edge to the Report entity.
 func (m *ReviewMutation) ClearReport() {
 	m.clearedreport = true
@@ -7213,6 +7310,33 @@ func (m *ReviewMutation) ReportIDs() (ids []uuid.UUID) {
 func (m *ReviewMutation) ResetReport() {
 	m.report = nil
 	m.clearedreport = false
+}
+
+// ClearAttempt clears the "attempt" edge to the ReportAttempt entity.
+func (m *ReviewMutation) ClearAttempt() {
+	m.clearedattempt = true
+	m.clearedFields[review.FieldAttemptID] = struct{}{}
+}
+
+// AttemptCleared reports if the "attempt" edge to the ReportAttempt entity was cleared.
+func (m *ReviewMutation) AttemptCleared() bool {
+	return m.clearedattempt
+}
+
+// AttemptIDs returns the "attempt" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AttemptID instead. It exists only for internal usage by the builders.
+func (m *ReviewMutation) AttemptIDs() (ids []uuid.UUID) {
+	if id := m.attempt; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAttempt resets all changes to the "attempt" edge.
+func (m *ReviewMutation) ResetAttempt() {
+	m.attempt = nil
+	m.clearedattempt = false
 }
 
 // Where appends a list predicates to the ReviewMutation builder.
@@ -7249,7 +7373,7 @@ func (m *ReviewMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReviewMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, review.FieldCreatedAt)
 	}
@@ -7270,6 +7394,9 @@ func (m *ReviewMutation) Fields() []string {
 	}
 	if m.extra != nil {
 		fields = append(fields, review.FieldExtra)
+	}
+	if m.attempt != nil {
+		fields = append(fields, review.FieldAttemptID)
 	}
 	return fields
 }
@@ -7293,6 +7420,8 @@ func (m *ReviewMutation) Field(name string) (ent.Value, bool) {
 		return m.ReportID()
 	case review.FieldExtra:
 		return m.Extra()
+	case review.FieldAttemptID:
+		return m.AttemptID()
 	}
 	return nil, false
 }
@@ -7316,6 +7445,8 @@ func (m *ReviewMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldReportID(ctx)
 	case review.FieldExtra:
 		return m.OldExtra(ctx)
+	case review.FieldAttemptID:
+		return m.OldAttemptID(ctx)
 	}
 	return nil, fmt.Errorf("unknown Review field %s", name)
 }
@@ -7373,6 +7504,13 @@ func (m *ReviewMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetExtra(v)
+		return nil
+	case review.FieldAttemptID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAttemptID(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Review field %s", name)
@@ -7453,15 +7591,21 @@ func (m *ReviewMutation) ResetField(name string) error {
 	case review.FieldExtra:
 		m.ResetExtra()
 		return nil
+	case review.FieldAttemptID:
+		m.ResetAttemptID()
+		return nil
 	}
 	return fmt.Errorf("unknown Review field %s", name)
 }
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ReviewMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.report != nil {
 		edges = append(edges, review.EdgeReport)
+	}
+	if m.attempt != nil {
+		edges = append(edges, review.EdgeAttempt)
 	}
 	return edges
 }
@@ -7474,13 +7618,17 @@ func (m *ReviewMutation) AddedIDs(name string) []ent.Value {
 		if id := m.report; id != nil {
 			return []ent.Value{*id}
 		}
+	case review.EdgeAttempt:
+		if id := m.attempt; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ReviewMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	return edges
 }
 
@@ -7492,9 +7640,12 @@ func (m *ReviewMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ReviewMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.clearedreport {
 		edges = append(edges, review.EdgeReport)
+	}
+	if m.clearedattempt {
+		edges = append(edges, review.EdgeAttempt)
 	}
 	return edges
 }
@@ -7505,6 +7656,8 @@ func (m *ReviewMutation) EdgeCleared(name string) bool {
 	switch name {
 	case review.EdgeReport:
 		return m.clearedreport
+	case review.EdgeAttempt:
+		return m.clearedattempt
 	}
 	return false
 }
@@ -7516,6 +7669,9 @@ func (m *ReviewMutation) ClearEdge(name string) error {
 	case review.EdgeReport:
 		m.ClearReport()
 		return nil
+	case review.EdgeAttempt:
+		m.ClearAttempt()
+		return nil
 	}
 	return fmt.Errorf("unknown Review unique edge %s", name)
 }
@@ -7526,6 +7682,9 @@ func (m *ReviewMutation) ResetEdge(name string) error {
 	switch name {
 	case review.EdgeReport:
 		m.ResetReport()
+		return nil
+	case review.EdgeAttempt:
+		m.ResetAttempt()
 		return nil
 	}
 	return fmt.Errorf("unknown Review edge %s", name)

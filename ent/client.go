@@ -1387,6 +1387,22 @@ func (c *ReportAttemptClient) QueryReport(_m *ReportAttempt) *ReportQuery {
 	return query
 }
 
+// QueryReview queries the review edge of a ReportAttempt.
+func (c *ReportAttemptClient) QueryReview(_m *ReportAttempt) *ReviewQuery {
+	query := (&ReviewClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(reportattempt.Table, reportattempt.FieldID, id),
+			sqlgraph.To(review.Table, review.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, reportattempt.ReviewTable, reportattempt.ReviewColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *ReportAttemptClient) Hooks() []Hook {
 	hooks := c.hooks.ReportAttempt
@@ -1711,6 +1727,22 @@ func (c *ReviewClient) QueryReport(_m *Review) *ReportQuery {
 			sqlgraph.From(review.Table, review.FieldID, id),
 			sqlgraph.To(report.Table, report.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, review.ReportTable, review.ReportColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAttempt queries the attempt edge of a Review.
+func (c *ReviewClient) QueryAttempt(_m *Review) *ReportAttemptQuery {
+	query := (&ReportAttemptClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(review.Table, review.FieldID, id),
+			sqlgraph.To(reportattempt.Table, reportattempt.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, review.AttemptTable, review.AttemptColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil

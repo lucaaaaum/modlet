@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"modlet/ent/report"
 	"modlet/ent/reportattempt"
+	"modlet/ent/review"
 	"strings"
 	"time"
 
@@ -43,9 +44,11 @@ type ReportAttempt struct {
 type ReportAttemptEdges struct {
 	// Report holds the value of the report edge.
 	Report *Report `json:"report,omitempty"`
+	// Review holds the value of the review edge.
+	Review *Review `json:"review,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // ReportOrErr returns the Report value or an error if the edge
@@ -57,6 +60,17 @@ func (e ReportAttemptEdges) ReportOrErr() (*Report, error) {
 		return nil, &NotFoundError{label: report.Label}
 	}
 	return nil, &NotLoadedError{edge: "report"}
+}
+
+// ReviewOrErr returns the Review value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ReportAttemptEdges) ReviewOrErr() (*Review, error) {
+	if e.Review != nil {
+		return e.Review, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: review.Label}
+	}
+	return nil, &NotLoadedError{edge: "review"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -150,6 +164,11 @@ func (_m *ReportAttempt) Value(name string) (ent.Value, error) {
 // QueryReport queries the "report" edge of the ReportAttempt entity.
 func (_m *ReportAttempt) QueryReport() *ReportQuery {
 	return NewReportAttemptClient(_m.config).QueryReport(_m)
+}
+
+// QueryReview queries the "review" edge of the ReportAttempt entity.
+func (_m *ReportAttempt) QueryReview() *ReviewQuery {
+	return NewReportAttemptClient(_m.config).QueryReview(_m)
 }
 
 // Update returns a builder for updating this ReportAttempt.

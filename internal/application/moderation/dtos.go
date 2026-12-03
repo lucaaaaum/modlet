@@ -88,6 +88,7 @@ func FromAttemptEntity(a *ent.ReportAttempt) *ReportAttemptDto {
 type ReviewDto struct {
 	Id            uuid.UUID                `json:"id" doc:"Unique identifier of the review (UUIDv7)"`
 	ReportId      uuid.UUID                `json:"report_id" doc:"Report the review is about"`
+	AttemptId     uuid.UUID                `json:"attempt_id" doc:"Attempt that produced the review, whose MCP tool calls led to the verdict"`
 	ReportSummary string                   `json:"report_summary" doc:"Summary of the reported content"`
 	ReviewSummary string                   `json:"review_summary" doc:"Reasoning behind the verdict"`
 	Status        domainmoderation.Verdict `json:"status" enum:"inconclusive,positive,negative" doc:"Moderation verdict"`
@@ -98,6 +99,7 @@ type ReviewDto struct {
 func FromReviewEntity(r *ent.Review) *ReviewDto {
 	dto := &ReviewDto{
 		Id:            r.ID,
+		AttemptId:     r.AttemptID,
 		ReportSummary: r.ReportSummary,
 		ReviewSummary: r.ReviewSummary,
 		Status:        r.Status,

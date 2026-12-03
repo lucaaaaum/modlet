@@ -384,6 +384,29 @@ func HasReportWith(preds ...predicate.Report) predicate.ReportAttempt {
 	})
 }
 
+// HasReview applies the HasEdge predicate on the "review" edge.
+func HasReview() predicate.ReportAttempt {
+	return predicate.ReportAttempt(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, ReviewTable, ReviewColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasReviewWith applies the HasEdge predicate on the "review" edge with a given conditions (other predicates).
+func HasReviewWith(preds ...predicate.Review) predicate.ReportAttempt {
+	return predicate.ReportAttempt(func(s *sql.Selector) {
+		step := newReviewStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.ReportAttempt) predicate.ReportAttempt {
 	return predicate.ReportAttempt(sql.AndPredicates(predicates...))
