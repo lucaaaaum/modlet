@@ -272,8 +272,11 @@ github.com/clipperhouse/uax29/v2/graphemes
 # github.com/danielgtaylor/huma/v2 v2.39.1
 ## explicit; go 1.25.0
 github.com/danielgtaylor/huma/v2
+github.com/danielgtaylor/huma/v2/adapters/humaflow
+github.com/danielgtaylor/huma/v2/adapters/humaflow/flow
 github.com/danielgtaylor/huma/v2/adapters/humago
 github.com/danielgtaylor/huma/v2/casing
+github.com/danielgtaylor/huma/v2/humatest
 github.com/danielgtaylor/huma/v2/negotiation
 github.com/danielgtaylor/huma/v2/queryparam
 github.com/danielgtaylor/huma/v2/validation

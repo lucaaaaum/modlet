@@ -54,3 +54,6 @@ func ReportConfigurationOrErr(p ReportConfiguration, err error) ReportConfigurat
 
 // Review is the predicate function for review builders.
 type Review func(*sql.Selector)
+
+// Token is the predicate function for token builders.
+type Token func(*sql.Selector)

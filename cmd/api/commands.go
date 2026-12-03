@@ -1,0 +1,71 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"modlet/internal/application/access"
+	"modlet/internal/application/uow"
+	domainaccess "modlet/internal/domain/access"
+	"modlet/internal/infrastructure/config"
+	"modlet/internal/infrastructure/database"
+	"os"
+)
+
+const usage = "usage: api token create -name <name> (-expires-in-days <days> | -never-expires)"
+
+// runCommand serves the commands that need no running API, such as issuing
+// the first token, which the API itself can't issue without one.
+func runCommand(args []string) error {
+	if len(args) < 2 || args[0] != "token" || args[1] != "create" {
+		return errors.New(usage)
+	}
+	return createToken(context.Background(), args[2:], os.Stdout)
+}
+
+func createToken(ctx context.Context, args []string, out io.Writer) error {
+	flags := flag.NewFlagSet("token create", flag.ContinueOnError)
+	name := flags.String("name", "", "unique name of the token, telling whom it is issued to")
+	days := flags.Int("expires-in-days", 0, fmt.Sprintf("days until the token expires, 1 to %d", domainaccess.MaxExpirationDays))
+	never := flags.Bool("never-expires", false, "issue a token that never expires")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if flags.NArg() > 0 {
+		return errors.New(usage)
+	}
+	expiration := domainaccess.Expiration{InDays: *days, Never: *never}
+	if err := expiration.Validate(); err != nil {
+		return err
+	}
+
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	db, err := database.Open(cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	if err := database.Migrate(ctx, db); err != nil {
+		return err
+	}
+
+	var secret string
+	err = uow.NewManager(db).Write(ctx, func(ctx context.Context) error {
+		client, err := uow.Client(ctx)
+		if err != nil {
+			return err
+		}
+		_, secret, err = access.IssueToken(ctx, client, *name, expiration)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintln(out, secret)
+	return err
+}

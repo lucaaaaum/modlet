@@ -14,6 +14,7 @@ import (
 	"modlet/internal/infrastructure/database"
 	fantasymoderator "modlet/internal/infrastructure/fantasy"
 	"net/http"
+	"os"
 	"time"
 
 	"charm.land/log/v2"
@@ -28,6 +29,13 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 {
+		if err := runCommand(os.Args[1:]); err != nil {
+			log.Fatal("command failed", "error", err)
+		}
+		return
+	}
+
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatal("failed to load the configuration", "error", err)
@@ -53,8 +61,9 @@ func main() {
 
 	humaConfig := huma.DefaultConfig("Modlet API Reference", "0.0.0-alfa")
 	humaConfig.DocsRenderer = huma.DocsRendererScalar
+	handlers.DeclareTokenSecurity(&humaConfig)
 	api := humago.New(mux, humaConfig)
-	api.UseMiddleware(logRequest)
+	api.UseMiddleware(logRequest, handlers.RequireToken(api, handlers.TokenAuthenticator(unitOfWorkManager)))
 
 	mapEndpoints(api, unitOfWorkManager, jobInserter, cfg)
 
@@ -183,4 +192,6 @@ func mapEndpoints(api huma.API, unitOfWorkManager *uow.Manager, jobInserter *riv
 	handlers.NewMcpHandler(unitOfWorkManager).MapEndpoints(ai)
 	handlers.NewProviderHandler(unitOfWorkManager).MapEndpoints(ai)
 	handlers.NewProfileHandler(unitOfWorkManager).MapEndpoints(ai)
+
+	handlers.NewTokenHandler(unitOfWorkManager).MapEndpoints(api)
 }

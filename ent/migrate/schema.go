@@ -253,6 +253,23 @@ var (
 			},
 		},
 	}
+	// TokensColumns holds the columns for the "tokens" table.
+	TokensColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "name", Type: field.TypeString, Unique: true, Size: 100, SchemaType: map[string]string{"postgres": "varchar(100)"}},
+		{Name: "token_hash", Type: field.TypeBytes, Unique: true},
+		{Name: "expires_at", Type: field.TypeTime, Nullable: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "revoked"}, Default: "active"},
+		{Name: "revoked_at", Type: field.TypeTime, Nullable: true},
+	}
+	// TokensTable holds the schema information for the "tokens" table.
+	TokensTable = &schema.Table{
+		Name:       "tokens",
+		Columns:    TokensColumns,
+		PrimaryKey: []*schema.Column{TokensColumns[0]},
+	}
 	// ProfileMcpServersColumns holds the columns for the "profile_mcp_servers" table.
 	ProfileMcpServersColumns = []*schema.Column{
 		{Name: "profile_id", Type: field.TypeUUID},
@@ -314,6 +331,7 @@ var (
 		ReportAttemptsTable,
 		ReportConfigurationsTable,
 		ReviewsTable,
+		TokensTable,
 		ProfileMcpServersTable,
 		ReportConfigurationMcpServersTable,
 	}
@@ -334,6 +352,10 @@ func init() {
 	ReportConfigurationsTable.ForeignKeys[1].RefTable = ProvidersTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable
 	ReviewsTable.ForeignKeys[1].RefTable = ReportAttemptsTable
+	TokensTable.Annotation = &entsql.Annotation{}
+	TokensTable.Annotation.Checks = map[string]string{
+		"tokens_revoked_at_iff_revoked": "(status = 'revoked') = (revoked_at IS NOT NULL)",
+	}
 	ProfileMcpServersTable.ForeignKeys[0].RefTable = ProfilesTable
 	ProfileMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
 	ReportConfigurationMcpServersTable.ForeignKeys[0].RefTable = ReportConfigurationsTable
