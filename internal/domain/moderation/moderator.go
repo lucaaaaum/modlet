@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"modlet/internal/domain/ai"
+	"time"
 )
 
 // Moderator moderates a report. Its errors wrap ErrPermanent when moderating
-// the same request again would fail the same way.
+// the same request again would fail the same way. The trace comes back even
+// with an error, because the tools the agent called before the failure may
+// have had effects worth auditing.
 type Moderator interface {
-	Moderate(ctx context.Context, request ModerationRequest) (*ModerationResponse, error)
+	Moderate(ctx context.Context, request ModerationRequest) (*ModerationResponse, ModerationTrace, error)
 }
 
 // ErrPermanent marks a moderation failure that retrying cannot fix, such as a
@@ -54,4 +57,38 @@ type ModerationResponse struct {
 	ReviewSummary string
 	Verdict       Verdict
 	Extra         map[string]any
+}
+
+// ModerationTrace is what the moderation did on the MCP servers: the tools
+// each server it reached offered, and the calls the agent made.
+type ModerationTrace struct {
+	Listings []MCPToolListing
+	Calls    []MCPToolCall
+}
+
+// MCPToolListing is every tool a server offered, so the tools it no longer
+// offers can be told apart from the ones it was never asked about.
+type MCPToolListing struct {
+	Server string
+	Tools  []MCPTool
+}
+
+// MCPTool is a tool an MCP server offered, as it described itself.
+type MCPTool struct {
+	Name        string
+	Description string
+	InputSchema map[string]any
+}
+
+// MCPToolCall is one call the agent made to a tool. Failed is set when the
+// server could not be reached or the tool itself reported an error, whose
+// message is then the Result.
+type MCPToolCall struct {
+	Server     string
+	Tool       string
+	Arguments  map[string]any
+	Result     string
+	Failed     bool
+	StartedAt  time.Time
+	FinishedAt time.Time
 }

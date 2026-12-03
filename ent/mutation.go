@@ -939,7 +939,8 @@ type MCPToolMutation struct {
 	updated_at           *time.Time
 	name                 *string
 	description          *string
-	version              *string
+	input_schema         *map[string]interface{}
+	status               *mcptool.Status
 	clearedFields        map[string]struct{}
 	mcp_server           *uuid.UUID
 	clearedmcp_server    bool
@@ -1212,40 +1213,89 @@ func (m *MCPToolMutation) ResetDescription() {
 	delete(m.clearedFields, mcptool.FieldDescription)
 }
 
-// SetVersion sets the "version" field.
-func (m *MCPToolMutation) SetVersion(s string) {
-	m.version = &s
+// SetInputSchema sets the "input_schema" field.
+func (m *MCPToolMutation) SetInputSchema(value map[string]interface{}) {
+	m.input_schema = &value
 }
 
-// Version returns the value of the "version" field in the mutation.
-func (m *MCPToolMutation) Version() (r string, exists bool) {
-	v := m.version
+// InputSchema returns the value of the "input_schema" field in the mutation.
+func (m *MCPToolMutation) InputSchema() (r map[string]interface{}, exists bool) {
+	v := m.input_schema
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldVersion returns the old "version" field's value of the MCPTool entity.
+// OldInputSchema returns the old "input_schema" field's value of the MCPTool entity.
 // If the MCPTool object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *MCPToolMutation) OldVersion(ctx context.Context) (v string, err error) {
+func (m *MCPToolMutation) OldInputSchema(ctx context.Context) (v map[string]interface{}, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldVersion is only allowed on UpdateOne operations")
+		return v, errors.New("OldInputSchema is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldVersion requires an ID field in the mutation")
+		return v, errors.New("OldInputSchema requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldVersion: %w", err)
+		return v, fmt.Errorf("querying old value for OldInputSchema: %w", err)
 	}
-	return oldValue.Version, nil
+	return oldValue.InputSchema, nil
 }
 
-// ResetVersion resets all changes to the "version" field.
-func (m *MCPToolMutation) ResetVersion() {
-	m.version = nil
+// ClearInputSchema clears the value of the "input_schema" field.
+func (m *MCPToolMutation) ClearInputSchema() {
+	m.input_schema = nil
+	m.clearedFields[mcptool.FieldInputSchema] = struct{}{}
+}
+
+// InputSchemaCleared returns if the "input_schema" field was cleared in this mutation.
+func (m *MCPToolMutation) InputSchemaCleared() bool {
+	_, ok := m.clearedFields[mcptool.FieldInputSchema]
+	return ok
+}
+
+// ResetInputSchema resets all changes to the "input_schema" field.
+func (m *MCPToolMutation) ResetInputSchema() {
+	m.input_schema = nil
+	delete(m.clearedFields, mcptool.FieldInputSchema)
+}
+
+// SetStatus sets the "status" field.
+func (m *MCPToolMutation) SetStatus(value mcptool.Status) {
+	m.status = &value
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *MCPToolMutation) Status() (r mcptool.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the MCPTool entity.
+// If the MCPTool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MCPToolMutation) OldStatus(ctx context.Context) (v mcptool.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *MCPToolMutation) ResetStatus() {
+	m.status = nil
 }
 
 // SetMcpServerID sets the "mcp_server_id" field.
@@ -1399,7 +1449,7 @@ func (m *MCPToolMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MCPToolMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 7)
 	if m.created_at != nil {
 		fields = append(fields, mcptool.FieldCreatedAt)
 	}
@@ -1412,8 +1462,11 @@ func (m *MCPToolMutation) Fields() []string {
 	if m.description != nil {
 		fields = append(fields, mcptool.FieldDescription)
 	}
-	if m.version != nil {
-		fields = append(fields, mcptool.FieldVersion)
+	if m.input_schema != nil {
+		fields = append(fields, mcptool.FieldInputSchema)
+	}
+	if m.status != nil {
+		fields = append(fields, mcptool.FieldStatus)
 	}
 	if m.mcp_server != nil {
 		fields = append(fields, mcptool.FieldMcpServerID)
@@ -1434,8 +1487,10 @@ func (m *MCPToolMutation) Field(name string) (ent.Value, bool) {
 		return m.Name()
 	case mcptool.FieldDescription:
 		return m.Description()
-	case mcptool.FieldVersion:
-		return m.Version()
+	case mcptool.FieldInputSchema:
+		return m.InputSchema()
+	case mcptool.FieldStatus:
+		return m.Status()
 	case mcptool.FieldMcpServerID:
 		return m.McpServerID()
 	}
@@ -1455,8 +1510,10 @@ func (m *MCPToolMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldName(ctx)
 	case mcptool.FieldDescription:
 		return m.OldDescription(ctx)
-	case mcptool.FieldVersion:
-		return m.OldVersion(ctx)
+	case mcptool.FieldInputSchema:
+		return m.OldInputSchema(ctx)
+	case mcptool.FieldStatus:
+		return m.OldStatus(ctx)
 	case mcptool.FieldMcpServerID:
 		return m.OldMcpServerID(ctx)
 	}
@@ -1496,12 +1553,19 @@ func (m *MCPToolMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetDescription(v)
 		return nil
-	case mcptool.FieldVersion:
-		v, ok := value.(string)
+	case mcptool.FieldInputSchema:
+		v, ok := value.(map[string]interface{})
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetVersion(v)
+		m.SetInputSchema(v)
+		return nil
+	case mcptool.FieldStatus:
+		v, ok := value.(mcptool.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
 		return nil
 	case mcptool.FieldMcpServerID:
 		v, ok := value.(uuid.UUID)
@@ -1543,6 +1607,9 @@ func (m *MCPToolMutation) ClearedFields() []string {
 	if m.FieldCleared(mcptool.FieldDescription) {
 		fields = append(fields, mcptool.FieldDescription)
 	}
+	if m.FieldCleared(mcptool.FieldInputSchema) {
+		fields = append(fields, mcptool.FieldInputSchema)
+	}
 	return fields
 }
 
@@ -1559,6 +1626,9 @@ func (m *MCPToolMutation) ClearField(name string) error {
 	switch name {
 	case mcptool.FieldDescription:
 		m.ClearDescription()
+		return nil
+	case mcptool.FieldInputSchema:
+		m.ClearInputSchema()
 		return nil
 	}
 	return fmt.Errorf("unknown MCPTool nullable field %s", name)
@@ -1580,8 +1650,11 @@ func (m *MCPToolMutation) ResetField(name string) error {
 	case mcptool.FieldDescription:
 		m.ResetDescription()
 		return nil
-	case mcptool.FieldVersion:
-		m.ResetVersion()
+	case mcptool.FieldInputSchema:
+		m.ResetInputSchema()
+		return nil
+	case mcptool.FieldStatus:
+		m.ResetStatus()
 		return nil
 	case mcptool.FieldMcpServerID:
 		m.ResetMcpServerID()
@@ -1700,9 +1773,16 @@ type MCPToolCallMutation struct {
 	id              *uuid.UUID
 	created_at      *time.Time
 	updated_at      *time.Time
+	arguments       *map[string]interface{}
+	status          *mcptoolcall.Status
+	result          *string
+	started_at      *time.Time
+	finished_at     *time.Time
 	clearedFields   map[string]struct{}
 	mcp_tool        *uuid.UUID
 	clearedmcp_tool bool
+	attempt         *uuid.UUID
+	clearedattempt  bool
 	done            bool
 	oldValue        func(context.Context) (*MCPToolCall, error)
 	predicates      []predicate.MCPToolCall
@@ -1884,6 +1964,199 @@ func (m *MCPToolCallMutation) ResetUpdatedAt() {
 	m.updated_at = nil
 }
 
+// SetArguments sets the "arguments" field.
+func (m *MCPToolCallMutation) SetArguments(value map[string]interface{}) {
+	m.arguments = &value
+}
+
+// Arguments returns the value of the "arguments" field in the mutation.
+func (m *MCPToolCallMutation) Arguments() (r map[string]interface{}, exists bool) {
+	v := m.arguments
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldArguments returns the old "arguments" field's value of the MCPToolCall entity.
+// If the MCPToolCall object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MCPToolCallMutation) OldArguments(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldArguments is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldArguments requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldArguments: %w", err)
+	}
+	return oldValue.Arguments, nil
+}
+
+// ClearArguments clears the value of the "arguments" field.
+func (m *MCPToolCallMutation) ClearArguments() {
+	m.arguments = nil
+	m.clearedFields[mcptoolcall.FieldArguments] = struct{}{}
+}
+
+// ArgumentsCleared returns if the "arguments" field was cleared in this mutation.
+func (m *MCPToolCallMutation) ArgumentsCleared() bool {
+	_, ok := m.clearedFields[mcptoolcall.FieldArguments]
+	return ok
+}
+
+// ResetArguments resets all changes to the "arguments" field.
+func (m *MCPToolCallMutation) ResetArguments() {
+	m.arguments = nil
+	delete(m.clearedFields, mcptoolcall.FieldArguments)
+}
+
+// SetStatus sets the "status" field.
+func (m *MCPToolCallMutation) SetStatus(value mcptoolcall.Status) {
+	m.status = &value
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *MCPToolCallMutation) Status() (r mcptoolcall.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the MCPToolCall entity.
+// If the MCPToolCall object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MCPToolCallMutation) OldStatus(ctx context.Context) (v mcptoolcall.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *MCPToolCallMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetResult sets the "result" field.
+func (m *MCPToolCallMutation) SetResult(s string) {
+	m.result = &s
+}
+
+// Result returns the value of the "result" field in the mutation.
+func (m *MCPToolCallMutation) Result() (r string, exists bool) {
+	v := m.result
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResult returns the old "result" field's value of the MCPToolCall entity.
+// If the MCPToolCall object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MCPToolCallMutation) OldResult(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResult is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResult requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResult: %w", err)
+	}
+	return oldValue.Result, nil
+}
+
+// ResetResult resets all changes to the "result" field.
+func (m *MCPToolCallMutation) ResetResult() {
+	m.result = nil
+}
+
+// SetStartedAt sets the "started_at" field.
+func (m *MCPToolCallMutation) SetStartedAt(t time.Time) {
+	m.started_at = &t
+}
+
+// StartedAt returns the value of the "started_at" field in the mutation.
+func (m *MCPToolCallMutation) StartedAt() (r time.Time, exists bool) {
+	v := m.started_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStartedAt returns the old "started_at" field's value of the MCPToolCall entity.
+// If the MCPToolCall object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MCPToolCallMutation) OldStartedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStartedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStartedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStartedAt: %w", err)
+	}
+	return oldValue.StartedAt, nil
+}
+
+// ResetStartedAt resets all changes to the "started_at" field.
+func (m *MCPToolCallMutation) ResetStartedAt() {
+	m.started_at = nil
+}
+
+// SetFinishedAt sets the "finished_at" field.
+func (m *MCPToolCallMutation) SetFinishedAt(t time.Time) {
+	m.finished_at = &t
+}
+
+// FinishedAt returns the value of the "finished_at" field in the mutation.
+func (m *MCPToolCallMutation) FinishedAt() (r time.Time, exists bool) {
+	v := m.finished_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFinishedAt returns the old "finished_at" field's value of the MCPToolCall entity.
+// If the MCPToolCall object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MCPToolCallMutation) OldFinishedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFinishedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFinishedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFinishedAt: %w", err)
+	}
+	return oldValue.FinishedAt, nil
+}
+
+// ResetFinishedAt resets all changes to the "finished_at" field.
+func (m *MCPToolCallMutation) ResetFinishedAt() {
+	m.finished_at = nil
+}
+
 // SetMcpToolID sets the "mcp_tool_id" field.
 func (m *MCPToolCallMutation) SetMcpToolID(u uuid.UUID) {
 	m.mcp_tool = &u
@@ -1920,6 +2193,42 @@ func (m *MCPToolCallMutation) ResetMcpToolID() {
 	m.mcp_tool = nil
 }
 
+// SetAttemptID sets the "attempt_id" field.
+func (m *MCPToolCallMutation) SetAttemptID(u uuid.UUID) {
+	m.attempt = &u
+}
+
+// AttemptID returns the value of the "attempt_id" field in the mutation.
+func (m *MCPToolCallMutation) AttemptID() (r uuid.UUID, exists bool) {
+	v := m.attempt
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAttemptID returns the old "attempt_id" field's value of the MCPToolCall entity.
+// If the MCPToolCall object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MCPToolCallMutation) OldAttemptID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAttemptID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAttemptID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAttemptID: %w", err)
+	}
+	return oldValue.AttemptID, nil
+}
+
+// ResetAttemptID resets all changes to the "attempt_id" field.
+func (m *MCPToolCallMutation) ResetAttemptID() {
+	m.attempt = nil
+}
+
 // ClearMcpTool clears the "mcp_tool" edge to the MCPTool entity.
 func (m *MCPToolCallMutation) ClearMcpTool() {
 	m.clearedmcp_tool = true
@@ -1945,6 +2254,33 @@ func (m *MCPToolCallMutation) McpToolIDs() (ids []uuid.UUID) {
 func (m *MCPToolCallMutation) ResetMcpTool() {
 	m.mcp_tool = nil
 	m.clearedmcp_tool = false
+}
+
+// ClearAttempt clears the "attempt" edge to the ReportAttempt entity.
+func (m *MCPToolCallMutation) ClearAttempt() {
+	m.clearedattempt = true
+	m.clearedFields[mcptoolcall.FieldAttemptID] = struct{}{}
+}
+
+// AttemptCleared reports if the "attempt" edge to the ReportAttempt entity was cleared.
+func (m *MCPToolCallMutation) AttemptCleared() bool {
+	return m.clearedattempt
+}
+
+// AttemptIDs returns the "attempt" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AttemptID instead. It exists only for internal usage by the builders.
+func (m *MCPToolCallMutation) AttemptIDs() (ids []uuid.UUID) {
+	if id := m.attempt; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAttempt resets all changes to the "attempt" edge.
+func (m *MCPToolCallMutation) ResetAttempt() {
+	m.attempt = nil
+	m.clearedattempt = false
 }
 
 // Where appends a list predicates to the MCPToolCallMutation builder.
@@ -1981,15 +2317,33 @@ func (m *MCPToolCallMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MCPToolCallMutation) Fields() []string {
-	fields := make([]string, 0, 3)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, mcptoolcall.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, mcptoolcall.FieldUpdatedAt)
 	}
+	if m.arguments != nil {
+		fields = append(fields, mcptoolcall.FieldArguments)
+	}
+	if m.status != nil {
+		fields = append(fields, mcptoolcall.FieldStatus)
+	}
+	if m.result != nil {
+		fields = append(fields, mcptoolcall.FieldResult)
+	}
+	if m.started_at != nil {
+		fields = append(fields, mcptoolcall.FieldStartedAt)
+	}
+	if m.finished_at != nil {
+		fields = append(fields, mcptoolcall.FieldFinishedAt)
+	}
 	if m.mcp_tool != nil {
 		fields = append(fields, mcptoolcall.FieldMcpToolID)
+	}
+	if m.attempt != nil {
+		fields = append(fields, mcptoolcall.FieldAttemptID)
 	}
 	return fields
 }
@@ -2003,8 +2357,20 @@ func (m *MCPToolCallMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case mcptoolcall.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case mcptoolcall.FieldArguments:
+		return m.Arguments()
+	case mcptoolcall.FieldStatus:
+		return m.Status()
+	case mcptoolcall.FieldResult:
+		return m.Result()
+	case mcptoolcall.FieldStartedAt:
+		return m.StartedAt()
+	case mcptoolcall.FieldFinishedAt:
+		return m.FinishedAt()
 	case mcptoolcall.FieldMcpToolID:
 		return m.McpToolID()
+	case mcptoolcall.FieldAttemptID:
+		return m.AttemptID()
 	}
 	return nil, false
 }
@@ -2018,8 +2384,20 @@ func (m *MCPToolCallMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldCreatedAt(ctx)
 	case mcptoolcall.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case mcptoolcall.FieldArguments:
+		return m.OldArguments(ctx)
+	case mcptoolcall.FieldStatus:
+		return m.OldStatus(ctx)
+	case mcptoolcall.FieldResult:
+		return m.OldResult(ctx)
+	case mcptoolcall.FieldStartedAt:
+		return m.OldStartedAt(ctx)
+	case mcptoolcall.FieldFinishedAt:
+		return m.OldFinishedAt(ctx)
 	case mcptoolcall.FieldMcpToolID:
 		return m.OldMcpToolID(ctx)
+	case mcptoolcall.FieldAttemptID:
+		return m.OldAttemptID(ctx)
 	}
 	return nil, fmt.Errorf("unknown MCPToolCall field %s", name)
 }
@@ -2043,12 +2421,54 @@ func (m *MCPToolCallMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetUpdatedAt(v)
 		return nil
+	case mcptoolcall.FieldArguments:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetArguments(v)
+		return nil
+	case mcptoolcall.FieldStatus:
+		v, ok := value.(mcptoolcall.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case mcptoolcall.FieldResult:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResult(v)
+		return nil
+	case mcptoolcall.FieldStartedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStartedAt(v)
+		return nil
+	case mcptoolcall.FieldFinishedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFinishedAt(v)
+		return nil
 	case mcptoolcall.FieldMcpToolID:
 		v, ok := value.(uuid.UUID)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetMcpToolID(v)
+		return nil
+	case mcptoolcall.FieldAttemptID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAttemptID(v)
 		return nil
 	}
 	return fmt.Errorf("unknown MCPToolCall field %s", name)
@@ -2079,7 +2499,11 @@ func (m *MCPToolCallMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *MCPToolCallMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(mcptoolcall.FieldArguments) {
+		fields = append(fields, mcptoolcall.FieldArguments)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -2092,6 +2516,11 @@ func (m *MCPToolCallMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *MCPToolCallMutation) ClearField(name string) error {
+	switch name {
+	case mcptoolcall.FieldArguments:
+		m.ClearArguments()
+		return nil
+	}
 	return fmt.Errorf("unknown MCPToolCall nullable field %s", name)
 }
 
@@ -2105,8 +2534,26 @@ func (m *MCPToolCallMutation) ResetField(name string) error {
 	case mcptoolcall.FieldUpdatedAt:
 		m.ResetUpdatedAt()
 		return nil
+	case mcptoolcall.FieldArguments:
+		m.ResetArguments()
+		return nil
+	case mcptoolcall.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case mcptoolcall.FieldResult:
+		m.ResetResult()
+		return nil
+	case mcptoolcall.FieldStartedAt:
+		m.ResetStartedAt()
+		return nil
+	case mcptoolcall.FieldFinishedAt:
+		m.ResetFinishedAt()
+		return nil
 	case mcptoolcall.FieldMcpToolID:
 		m.ResetMcpToolID()
+		return nil
+	case mcptoolcall.FieldAttemptID:
+		m.ResetAttemptID()
 		return nil
 	}
 	return fmt.Errorf("unknown MCPToolCall field %s", name)
@@ -2114,9 +2561,12 @@ func (m *MCPToolCallMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *MCPToolCallMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.mcp_tool != nil {
 		edges = append(edges, mcptoolcall.EdgeMcpTool)
+	}
+	if m.attempt != nil {
+		edges = append(edges, mcptoolcall.EdgeAttempt)
 	}
 	return edges
 }
@@ -2129,13 +2579,17 @@ func (m *MCPToolCallMutation) AddedIDs(name string) []ent.Value {
 		if id := m.mcp_tool; id != nil {
 			return []ent.Value{*id}
 		}
+	case mcptoolcall.EdgeAttempt:
+		if id := m.attempt; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *MCPToolCallMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	return edges
 }
 
@@ -2147,9 +2601,12 @@ func (m *MCPToolCallMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *MCPToolCallMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.clearedmcp_tool {
 		edges = append(edges, mcptoolcall.EdgeMcpTool)
+	}
+	if m.clearedattempt {
+		edges = append(edges, mcptoolcall.EdgeAttempt)
 	}
 	return edges
 }
@@ -2160,6 +2617,8 @@ func (m *MCPToolCallMutation) EdgeCleared(name string) bool {
 	switch name {
 	case mcptoolcall.EdgeMcpTool:
 		return m.clearedmcp_tool
+	case mcptoolcall.EdgeAttempt:
+		return m.clearedattempt
 	}
 	return false
 }
@@ -2171,6 +2630,9 @@ func (m *MCPToolCallMutation) ClearEdge(name string) error {
 	case mcptoolcall.EdgeMcpTool:
 		m.ClearMcpTool()
 		return nil
+	case mcptoolcall.EdgeAttempt:
+		m.ClearAttempt()
+		return nil
 	}
 	return fmt.Errorf("unknown MCPToolCall unique edge %s", name)
 }
@@ -2181,6 +2643,9 @@ func (m *MCPToolCallMutation) ResetEdge(name string) error {
 	switch name {
 	case mcptoolcall.EdgeMcpTool:
 		m.ResetMcpTool()
+		return nil
+	case mcptoolcall.EdgeAttempt:
+		m.ResetAttempt()
 		return nil
 	}
 	return fmt.Errorf("unknown MCPToolCall edge %s", name)
@@ -5025,23 +5490,26 @@ func (m *ReportMutation) ResetEdge(name string) error {
 // ReportAttemptMutation represents an operation that mutates the ReportAttempt nodes in the graph.
 type ReportAttemptMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	created_at    *time.Time
-	updated_at    *time.Time
-	status        *reportattempt.Status
-	error         *string
-	started_at    *time.Time
-	finished_at   *time.Time
-	clearedFields map[string]struct{}
-	report        *uuid.UUID
-	clearedreport bool
-	review        *uuid.UUID
-	clearedreview bool
-	done          bool
-	oldValue      func(context.Context) (*ReportAttempt, error)
-	predicates    []predicate.ReportAttempt
+	op                    Op
+	typ                   string
+	id                    *uuid.UUID
+	created_at            *time.Time
+	updated_at            *time.Time
+	status                *reportattempt.Status
+	error                 *string
+	started_at            *time.Time
+	finished_at           *time.Time
+	clearedFields         map[string]struct{}
+	report                *uuid.UUID
+	clearedreport         bool
+	review                *uuid.UUID
+	clearedreview         bool
+	mcp_tool_calls        map[uuid.UUID]struct{}
+	removedmcp_tool_calls map[uuid.UUID]struct{}
+	clearedmcp_tool_calls bool
+	done                  bool
+	oldValue              func(context.Context) (*ReportAttempt, error)
+	predicates            []predicate.ReportAttempt
 }
 
 var _ ent.Mutation = (*ReportAttemptMutation)(nil)
@@ -5479,6 +5947,60 @@ func (m *ReportAttemptMutation) ResetReview() {
 	m.clearedreview = false
 }
 
+// AddMcpToolCallIDs adds the "mcp_tool_calls" edge to the MCPToolCall entity by ids.
+func (m *ReportAttemptMutation) AddMcpToolCallIDs(ids ...uuid.UUID) {
+	if m.mcp_tool_calls == nil {
+		m.mcp_tool_calls = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.mcp_tool_calls[ids[i]] = struct{}{}
+	}
+}
+
+// ClearMcpToolCalls clears the "mcp_tool_calls" edge to the MCPToolCall entity.
+func (m *ReportAttemptMutation) ClearMcpToolCalls() {
+	m.clearedmcp_tool_calls = true
+}
+
+// McpToolCallsCleared reports if the "mcp_tool_calls" edge to the MCPToolCall entity was cleared.
+func (m *ReportAttemptMutation) McpToolCallsCleared() bool {
+	return m.clearedmcp_tool_calls
+}
+
+// RemoveMcpToolCallIDs removes the "mcp_tool_calls" edge to the MCPToolCall entity by IDs.
+func (m *ReportAttemptMutation) RemoveMcpToolCallIDs(ids ...uuid.UUID) {
+	if m.removedmcp_tool_calls == nil {
+		m.removedmcp_tool_calls = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.mcp_tool_calls, ids[i])
+		m.removedmcp_tool_calls[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedMcpToolCalls returns the removed IDs of the "mcp_tool_calls" edge to the MCPToolCall entity.
+func (m *ReportAttemptMutation) RemovedMcpToolCallsIDs() (ids []uuid.UUID) {
+	for id := range m.removedmcp_tool_calls {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// McpToolCallsIDs returns the "mcp_tool_calls" edge IDs in the mutation.
+func (m *ReportAttemptMutation) McpToolCallsIDs() (ids []uuid.UUID) {
+	for id := range m.mcp_tool_calls {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetMcpToolCalls resets all changes to the "mcp_tool_calls" edge.
+func (m *ReportAttemptMutation) ResetMcpToolCalls() {
+	m.mcp_tool_calls = nil
+	m.clearedmcp_tool_calls = false
+	m.removedmcp_tool_calls = nil
+}
+
 // Where appends a list predicates to the ReportAttemptMutation builder.
 func (m *ReportAttemptMutation) Where(ps ...predicate.ReportAttempt) {
 	m.predicates = append(m.predicates, ps...)
@@ -5723,12 +6245,15 @@ func (m *ReportAttemptMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ReportAttemptMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.report != nil {
 		edges = append(edges, reportattempt.EdgeReport)
 	}
 	if m.review != nil {
 		edges = append(edges, reportattempt.EdgeReview)
+	}
+	if m.mcp_tool_calls != nil {
+		edges = append(edges, reportattempt.EdgeMcpToolCalls)
 	}
 	return edges
 }
@@ -5745,30 +6270,50 @@ func (m *ReportAttemptMutation) AddedIDs(name string) []ent.Value {
 		if id := m.review; id != nil {
 			return []ent.Value{*id}
 		}
+	case reportattempt.EdgeMcpToolCalls:
+		ids := make([]ent.Value, 0, len(m.mcp_tool_calls))
+		for id := range m.mcp_tool_calls {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ReportAttemptMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
+	if m.removedmcp_tool_calls != nil {
+		edges = append(edges, reportattempt.EdgeMcpToolCalls)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *ReportAttemptMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case reportattempt.EdgeMcpToolCalls:
+		ids := make([]ent.Value, 0, len(m.removedmcp_tool_calls))
+		for id := range m.removedmcp_tool_calls {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ReportAttemptMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.clearedreport {
 		edges = append(edges, reportattempt.EdgeReport)
 	}
 	if m.clearedreview {
 		edges = append(edges, reportattempt.EdgeReview)
+	}
+	if m.clearedmcp_tool_calls {
+		edges = append(edges, reportattempt.EdgeMcpToolCalls)
 	}
 	return edges
 }
@@ -5781,6 +6326,8 @@ func (m *ReportAttemptMutation) EdgeCleared(name string) bool {
 		return m.clearedreport
 	case reportattempt.EdgeReview:
 		return m.clearedreview
+	case reportattempt.EdgeMcpToolCalls:
+		return m.clearedmcp_tool_calls
 	}
 	return false
 }
@@ -5808,6 +6355,9 @@ func (m *ReportAttemptMutation) ResetEdge(name string) error {
 		return nil
 	case reportattempt.EdgeReview:
 		m.ResetReview()
+		return nil
+	case reportattempt.EdgeMcpToolCalls:
+		m.ResetMcpToolCalls()
 		return nil
 	}
 	return fmt.Errorf("unknown ReportAttempt edge %s", name)

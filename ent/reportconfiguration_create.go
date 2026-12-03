@@ -13,6 +13,8 @@ import (
 	"modlet/internal/domain/ai"
 	"time"
 
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
@@ -23,6 +25,7 @@ type ReportConfigurationCreate struct {
 	config
 	mutation *ReportConfigurationMutation
 	hooks    []Hook
+	conflict []sql.ConflictOption
 }
 
 // SetCreatedAt sets the "created_at" field.
@@ -296,6 +299,7 @@ func (_c *ReportConfigurationCreate) createSpec() (*ReportConfiguration, *sqlgra
 		_node = &ReportConfiguration{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(reportconfiguration.Table, sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID))
 	)
+	_spec.OnConflict = _c.conflict
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
@@ -385,11 +389,197 @@ func (_c *ReportConfigurationCreate) createSpec() (*ReportConfiguration, *sqlgra
 	return _node, _spec, nil
 }
 
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.ReportConfiguration.Create().
+//		SetCreatedAt(v).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.ReportConfigurationUpsert) {
+//			SetCreatedAt(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *ReportConfigurationCreate) OnConflict(opts ...sql.ConflictOption) *ReportConfigurationUpsertOne {
+	_c.conflict = opts
+	return &ReportConfigurationUpsertOne{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.ReportConfiguration.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *ReportConfigurationCreate) OnConflictColumns(columns ...string) *ReportConfigurationUpsertOne {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &ReportConfigurationUpsertOne{
+		create: _c,
+	}
+}
+
+type (
+	// ReportConfigurationUpsertOne is the builder for "upsert"-ing
+	//  one ReportConfiguration node.
+	ReportConfigurationUpsertOne struct {
+		create *ReportConfigurationCreate
+	}
+
+	// ReportConfigurationUpsert is the "OnConflict" setter.
+	ReportConfigurationUpsert struct {
+		*sql.UpdateSet
+	}
+)
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *ReportConfigurationUpsert) SetUpdatedAt(v time.Time) *ReportConfigurationUpsert {
+	u.Set(reportconfiguration.FieldUpdatedAt, v)
+	return u
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *ReportConfigurationUpsert) UpdateUpdatedAt() *ReportConfigurationUpsert {
+	u.SetExcluded(reportconfiguration.FieldUpdatedAt)
+	return u
+}
+
+// UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
+// Using this option is equivalent to using:
+//
+//	client.ReportConfiguration.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(reportconfiguration.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *ReportConfigurationUpsertOne) UpdateNewValues() *ReportConfigurationUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		if _, exists := u.create.mutation.ID(); exists {
+			s.SetIgnore(reportconfiguration.FieldID)
+		}
+		if _, exists := u.create.mutation.CreatedAt(); exists {
+			s.SetIgnore(reportconfiguration.FieldCreatedAt)
+		}
+		if _, exists := u.create.mutation.ReportID(); exists {
+			s.SetIgnore(reportconfiguration.FieldReportID)
+		}
+		if _, exists := u.create.mutation.ProviderID(); exists {
+			s.SetIgnore(reportconfiguration.FieldProviderID)
+		}
+		if _, exists := u.create.mutation.Model(); exists {
+			s.SetIgnore(reportconfiguration.FieldModel)
+		}
+		if _, exists := u.create.mutation.Effort(); exists {
+			s.SetIgnore(reportconfiguration.FieldEffort)
+		}
+		if _, exists := u.create.mutation.SystemPrompt(); exists {
+			s.SetIgnore(reportconfiguration.FieldSystemPrompt)
+		}
+		if _, exists := u.create.mutation.MaxSteps(); exists {
+			s.SetIgnore(reportconfiguration.FieldMaxSteps)
+		}
+		if _, exists := u.create.mutation.ExtraReviewSchema(); exists {
+			s.SetIgnore(reportconfiguration.FieldExtraReviewSchema)
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.ReportConfiguration.Create().
+//	    OnConflict(sql.ResolveWithIgnore()).
+//	    Exec(ctx)
+func (u *ReportConfigurationUpsertOne) Ignore() *ReportConfigurationUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *ReportConfigurationUpsertOne) DoNothing() *ReportConfigurationUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the ReportConfigurationCreate.OnConflict
+// documentation for more info.
+func (u *ReportConfigurationUpsertOne) Update(set func(*ReportConfigurationUpsert)) *ReportConfigurationUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&ReportConfigurationUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *ReportConfigurationUpsertOne) SetUpdatedAt(v time.Time) *ReportConfigurationUpsertOne {
+	return u.Update(func(s *ReportConfigurationUpsert) {
+		s.SetUpdatedAt(v)
+	})
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *ReportConfigurationUpsertOne) UpdateUpdatedAt() *ReportConfigurationUpsertOne {
+	return u.Update(func(s *ReportConfigurationUpsert) {
+		s.UpdateUpdatedAt()
+	})
+}
+
+// Exec executes the query.
+func (u *ReportConfigurationUpsertOne) Exec(ctx context.Context) error {
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for ReportConfigurationCreate.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *ReportConfigurationUpsertOne) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// Exec executes the UPSERT query and returns the inserted/updated ID.
+func (u *ReportConfigurationUpsertOne) ID(ctx context.Context) (id uuid.UUID, err error) {
+	if u.create.driver.Dialect() == dialect.MySQL {
+		// In case of "ON CONFLICT", there is no way to get back non-numeric ID
+		// fields from the database since MySQL does not support the RETURNING clause.
+		return id, errors.New("ent: ReportConfigurationUpsertOne.ID is not supported by MySQL driver. Use ReportConfigurationUpsertOne.Exec instead")
+	}
+	node, err := u.create.Save(ctx)
+	if err != nil {
+		return id, err
+	}
+	return node.ID, nil
+}
+
+// IDX is like ID, but panics if an error occurs.
+func (u *ReportConfigurationUpsertOne) IDX(ctx context.Context) uuid.UUID {
+	id, err := u.ID(ctx)
+	if err != nil {
+		panic(err)
+	}
+	return id
+}
+
 // ReportConfigurationCreateBulk is the builder for creating many ReportConfiguration entities in bulk.
 type ReportConfigurationCreateBulk struct {
 	config
 	err      error
 	builders []*ReportConfigurationCreate
+	conflict []sql.ConflictOption
 }
 
 // Save creates the ReportConfiguration entities in the database.
@@ -422,6 +612,7 @@ func (_c *ReportConfigurationCreateBulk) Save(ctx context.Context) ([]*ReportCon
 					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
+					spec.OnConflict = _c.conflict
 					// Invoke the actual operation on the latest mutation in the chain.
 					if err = sqlgraph.BatchCreate(ctx, _c.driver, spec); err != nil {
 						if sqlgraph.IsConstraintError(err) {
@@ -468,6 +659,158 @@ func (_c *ReportConfigurationCreateBulk) Exec(ctx context.Context) error {
 // ExecX is like Exec, but panics if an error occurs.
 func (_c *ReportConfigurationCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.ReportConfiguration.CreateBulk(builders...).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.ReportConfigurationUpsert) {
+//			SetCreatedAt(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *ReportConfigurationCreateBulk) OnConflict(opts ...sql.ConflictOption) *ReportConfigurationUpsertBulk {
+	_c.conflict = opts
+	return &ReportConfigurationUpsertBulk{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.ReportConfiguration.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *ReportConfigurationCreateBulk) OnConflictColumns(columns ...string) *ReportConfigurationUpsertBulk {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &ReportConfigurationUpsertBulk{
+		create: _c,
+	}
+}
+
+// ReportConfigurationUpsertBulk is the builder for "upsert"-ing
+// a bulk of ReportConfiguration nodes.
+type ReportConfigurationUpsertBulk struct {
+	create *ReportConfigurationCreateBulk
+}
+
+// UpdateNewValues updates the mutable fields using the new values that
+// were set on create. Using this option is equivalent to using:
+//
+//	client.ReportConfiguration.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(reportconfiguration.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *ReportConfigurationUpsertBulk) UpdateNewValues() *ReportConfigurationUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		for _, b := range u.create.builders {
+			if _, exists := b.mutation.ID(); exists {
+				s.SetIgnore(reportconfiguration.FieldID)
+			}
+			if _, exists := b.mutation.CreatedAt(); exists {
+				s.SetIgnore(reportconfiguration.FieldCreatedAt)
+			}
+			if _, exists := b.mutation.ReportID(); exists {
+				s.SetIgnore(reportconfiguration.FieldReportID)
+			}
+			if _, exists := b.mutation.ProviderID(); exists {
+				s.SetIgnore(reportconfiguration.FieldProviderID)
+			}
+			if _, exists := b.mutation.Model(); exists {
+				s.SetIgnore(reportconfiguration.FieldModel)
+			}
+			if _, exists := b.mutation.Effort(); exists {
+				s.SetIgnore(reportconfiguration.FieldEffort)
+			}
+			if _, exists := b.mutation.SystemPrompt(); exists {
+				s.SetIgnore(reportconfiguration.FieldSystemPrompt)
+			}
+			if _, exists := b.mutation.MaxSteps(); exists {
+				s.SetIgnore(reportconfiguration.FieldMaxSteps)
+			}
+			if _, exists := b.mutation.ExtraReviewSchema(); exists {
+				s.SetIgnore(reportconfiguration.FieldExtraReviewSchema)
+			}
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.ReportConfiguration.Create().
+//		OnConflict(sql.ResolveWithIgnore()).
+//		Exec(ctx)
+func (u *ReportConfigurationUpsertBulk) Ignore() *ReportConfigurationUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *ReportConfigurationUpsertBulk) DoNothing() *ReportConfigurationUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the ReportConfigurationCreateBulk.OnConflict
+// documentation for more info.
+func (u *ReportConfigurationUpsertBulk) Update(set func(*ReportConfigurationUpsert)) *ReportConfigurationUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&ReportConfigurationUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *ReportConfigurationUpsertBulk) SetUpdatedAt(v time.Time) *ReportConfigurationUpsertBulk {
+	return u.Update(func(s *ReportConfigurationUpsert) {
+		s.SetUpdatedAt(v)
+	})
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *ReportConfigurationUpsertBulk) UpdateUpdatedAt() *ReportConfigurationUpsertBulk {
+	return u.Update(func(s *ReportConfigurationUpsert) {
+		s.UpdateUpdatedAt()
+	})
+}
+
+// Exec executes the query.
+func (u *ReportConfigurationUpsertBulk) Exec(ctx context.Context) error {
+	if u.create.err != nil {
+		return u.create.err
+	}
+	for i, b := range u.create.builders {
+		if len(b.conflict) != 0 {
+			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the ReportConfigurationCreateBulk instead", i)
+		}
+	}
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for ReportConfigurationCreateBulk.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *ReportConfigurationUpsertBulk) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
 		panic(err)
 	}
 }

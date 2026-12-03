@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"modlet/ent/mcptoolcall"
 	"modlet/ent/predicate"
 	"modlet/ent/reportattempt"
 	"modlet/ent/review"
@@ -55,6 +56,21 @@ func (_u *ReportAttemptUpdate) SetReview(v *Review) *ReportAttemptUpdate {
 	return _u.SetReviewID(v.ID)
 }
 
+// AddMcpToolCallIDs adds the "mcp_tool_calls" edge to the MCPToolCall entity by IDs.
+func (_u *ReportAttemptUpdate) AddMcpToolCallIDs(ids ...uuid.UUID) *ReportAttemptUpdate {
+	_u.mutation.AddMcpToolCallIDs(ids...)
+	return _u
+}
+
+// AddMcpToolCalls adds the "mcp_tool_calls" edges to the MCPToolCall entity.
+func (_u *ReportAttemptUpdate) AddMcpToolCalls(v ...*MCPToolCall) *ReportAttemptUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddMcpToolCallIDs(ids...)
+}
+
 // Mutation returns the ReportAttemptMutation object of the builder.
 func (_u *ReportAttemptUpdate) Mutation() *ReportAttemptMutation {
 	return _u.mutation
@@ -64,6 +80,27 @@ func (_u *ReportAttemptUpdate) Mutation() *ReportAttemptMutation {
 func (_u *ReportAttemptUpdate) ClearReview() *ReportAttemptUpdate {
 	_u.mutation.ClearReview()
 	return _u
+}
+
+// ClearMcpToolCalls clears all "mcp_tool_calls" edges to the MCPToolCall entity.
+func (_u *ReportAttemptUpdate) ClearMcpToolCalls() *ReportAttemptUpdate {
+	_u.mutation.ClearMcpToolCalls()
+	return _u
+}
+
+// RemoveMcpToolCallIDs removes the "mcp_tool_calls" edge to MCPToolCall entities by IDs.
+func (_u *ReportAttemptUpdate) RemoveMcpToolCallIDs(ids ...uuid.UUID) *ReportAttemptUpdate {
+	_u.mutation.RemoveMcpToolCallIDs(ids...)
+	return _u
+}
+
+// RemoveMcpToolCalls removes "mcp_tool_calls" edges to MCPToolCall entities.
+func (_u *ReportAttemptUpdate) RemoveMcpToolCalls(v ...*MCPToolCall) *ReportAttemptUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveMcpToolCallIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -163,6 +200,51 @@ func (_u *ReportAttemptUpdate) sqlSave(ctx context.Context) (_node int, err erro
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.McpToolCallsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   reportattempt.McpToolCallsTable,
+			Columns: []string{reportattempt.McpToolCallsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(mcptoolcall.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedMcpToolCallsIDs(); len(nodes) > 0 && !_u.mutation.McpToolCallsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   reportattempt.McpToolCallsTable,
+			Columns: []string{reportattempt.McpToolCallsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(mcptoolcall.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.McpToolCallsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   reportattempt.McpToolCallsTable,
+			Columns: []string{reportattempt.McpToolCallsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(mcptoolcall.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{reportattempt.Label}
@@ -208,6 +290,21 @@ func (_u *ReportAttemptUpdateOne) SetReview(v *Review) *ReportAttemptUpdateOne {
 	return _u.SetReviewID(v.ID)
 }
 
+// AddMcpToolCallIDs adds the "mcp_tool_calls" edge to the MCPToolCall entity by IDs.
+func (_u *ReportAttemptUpdateOne) AddMcpToolCallIDs(ids ...uuid.UUID) *ReportAttemptUpdateOne {
+	_u.mutation.AddMcpToolCallIDs(ids...)
+	return _u
+}
+
+// AddMcpToolCalls adds the "mcp_tool_calls" edges to the MCPToolCall entity.
+func (_u *ReportAttemptUpdateOne) AddMcpToolCalls(v ...*MCPToolCall) *ReportAttemptUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddMcpToolCallIDs(ids...)
+}
+
 // Mutation returns the ReportAttemptMutation object of the builder.
 func (_u *ReportAttemptUpdateOne) Mutation() *ReportAttemptMutation {
 	return _u.mutation
@@ -217,6 +314,27 @@ func (_u *ReportAttemptUpdateOne) Mutation() *ReportAttemptMutation {
 func (_u *ReportAttemptUpdateOne) ClearReview() *ReportAttemptUpdateOne {
 	_u.mutation.ClearReview()
 	return _u
+}
+
+// ClearMcpToolCalls clears all "mcp_tool_calls" edges to the MCPToolCall entity.
+func (_u *ReportAttemptUpdateOne) ClearMcpToolCalls() *ReportAttemptUpdateOne {
+	_u.mutation.ClearMcpToolCalls()
+	return _u
+}
+
+// RemoveMcpToolCallIDs removes the "mcp_tool_calls" edge to MCPToolCall entities by IDs.
+func (_u *ReportAttemptUpdateOne) RemoveMcpToolCallIDs(ids ...uuid.UUID) *ReportAttemptUpdateOne {
+	_u.mutation.RemoveMcpToolCallIDs(ids...)
+	return _u
+}
+
+// RemoveMcpToolCalls removes "mcp_tool_calls" edges to MCPToolCall entities.
+func (_u *ReportAttemptUpdateOne) RemoveMcpToolCalls(v ...*MCPToolCall) *ReportAttemptUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveMcpToolCallIDs(ids...)
 }
 
 // Where appends a list predicates to the ReportAttemptUpdate builder.
@@ -339,6 +457,51 @@ func (_u *ReportAttemptUpdateOne) sqlSave(ctx context.Context) (_node *ReportAtt
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(review.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.McpToolCallsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   reportattempt.McpToolCallsTable,
+			Columns: []string{reportattempt.McpToolCallsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(mcptoolcall.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedMcpToolCallsIDs(); len(nodes) > 0 && !_u.mutation.McpToolCallsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   reportattempt.McpToolCallsTable,
+			Columns: []string{reportattempt.McpToolCallsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(mcptoolcall.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.McpToolCallsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   reportattempt.McpToolCallsTable,
+			Columns: []string{reportattempt.McpToolCallsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(mcptoolcall.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"modlet/internal/domain/moderation"
 	"strings"
+	"time"
 
 	"charm.land/fantasy"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -12,12 +14,14 @@ import (
 
 type mcpAgentTool struct {
 	session         *mcp.ClientSession
+	server          string
 	tool            *mcp.Tool
+	recorder        *traceRecorder
 	providerOptions fantasy.ProviderOptions
 }
 
-func newMCPAgentTool(session *mcp.ClientSession, tool *mcp.Tool) fantasy.AgentTool {
-	return &mcpAgentTool{session: session, tool: tool}
+func newMCPAgentTool(session *mcp.ClientSession, server string, tool *mcp.Tool, recorder *traceRecorder) fantasy.AgentTool {
+	return &mcpAgentTool{session: session, server: server, tool: tool, recorder: recorder}
 }
 
 func (t *mcpAgentTool) Info() fantasy.ToolInfo {
@@ -51,12 +55,22 @@ func (t *mcpAgentTool) Run(ctx context.Context, call fantasy.ToolCall) (fantasy.
 		return fantasy.NewTextErrorResponse(fmt.Sprintf("invalid parameters: %s", err)), nil
 	}
 
+	record := moderation.MCPToolCall{Server: t.server, Tool: t.tool.Name, Arguments: arguments, StartedAt: time.Now().UTC()}
+	response := t.call(ctx, arguments)
+	record.FinishedAt = time.Now().UTC()
+	record.Result = response.Content
+	record.Failed = response.IsError
+	t.recorder.recordCall(record)
+	return response, nil
+}
+
+func (t *mcpAgentTool) call(ctx context.Context, arguments map[string]any) fantasy.ToolResponse {
 	result, err := t.session.CallTool(ctx, &mcp.CallToolParams{
 		Name:      t.tool.Name,
 		Arguments: arguments,
 	})
 	if err != nil {
-		return fantasy.NewTextErrorResponse(err.Error()), nil
+		return fantasy.NewTextErrorResponse(err.Error())
 	}
 
 	var text strings.Builder
@@ -68,7 +82,7 @@ func (t *mcpAgentTool) Run(ctx context.Context, call fantasy.ToolCall) (fantasy.
 
 	response := fantasy.NewTextResponse(text.String())
 	response.IsError = result.IsError
-	return response, nil
+	return response
 }
 
 func (t *mcpAgentTool) ProviderOptions() fantasy.ProviderOptions {

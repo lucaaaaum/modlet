@@ -12,6 +12,8 @@ import (
 	"modlet/ent/reportconfiguration"
 	"time"
 
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
@@ -22,6 +24,7 @@ type MCPServerCreate struct {
 	config
 	mutation *MCPServerMutation
 	hooks    []Hook
+	conflict []sql.ConflictOption
 }
 
 // SetCreatedAt sets the "created_at" field.
@@ -272,6 +275,7 @@ func (_c *MCPServerCreate) createSpec() (*MCPServer, *sqlgraph.CreateSpec) {
 		_node = &MCPServer{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(mcpserver.Table, sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID))
 	)
+	_spec.OnConflict = _c.conflict
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
@@ -351,11 +355,293 @@ func (_c *MCPServerCreate) createSpec() (*MCPServer, *sqlgraph.CreateSpec) {
 	return _node, _spec
 }
 
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.MCPServer.Create().
+//		SetCreatedAt(v).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.MCPServerUpsert) {
+//			SetCreatedAt(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *MCPServerCreate) OnConflict(opts ...sql.ConflictOption) *MCPServerUpsertOne {
+	_c.conflict = opts
+	return &MCPServerUpsertOne{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.MCPServer.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *MCPServerCreate) OnConflictColumns(columns ...string) *MCPServerUpsertOne {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &MCPServerUpsertOne{
+		create: _c,
+	}
+}
+
+type (
+	// MCPServerUpsertOne is the builder for "upsert"-ing
+	//  one MCPServer node.
+	MCPServerUpsertOne struct {
+		create *MCPServerCreate
+	}
+
+	// MCPServerUpsert is the "OnConflict" setter.
+	MCPServerUpsert struct {
+		*sql.UpdateSet
+	}
+)
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *MCPServerUpsert) SetUpdatedAt(v time.Time) *MCPServerUpsert {
+	u.Set(mcpserver.FieldUpdatedAt, v)
+	return u
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *MCPServerUpsert) UpdateUpdatedAt() *MCPServerUpsert {
+	u.SetExcluded(mcpserver.FieldUpdatedAt)
+	return u
+}
+
+// SetName sets the "name" field.
+func (u *MCPServerUpsert) SetName(v string) *MCPServerUpsert {
+	u.Set(mcpserver.FieldName, v)
+	return u
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *MCPServerUpsert) UpdateName() *MCPServerUpsert {
+	u.SetExcluded(mcpserver.FieldName)
+	return u
+}
+
+// SetDescription sets the "description" field.
+func (u *MCPServerUpsert) SetDescription(v string) *MCPServerUpsert {
+	u.Set(mcpserver.FieldDescription, v)
+	return u
+}
+
+// UpdateDescription sets the "description" field to the value that was provided on create.
+func (u *MCPServerUpsert) UpdateDescription() *MCPServerUpsert {
+	u.SetExcluded(mcpserver.FieldDescription)
+	return u
+}
+
+// ClearDescription clears the value of the "description" field.
+func (u *MCPServerUpsert) ClearDescription() *MCPServerUpsert {
+	u.SetNull(mcpserver.FieldDescription)
+	return u
+}
+
+// SetURL sets the "url" field.
+func (u *MCPServerUpsert) SetURL(v string) *MCPServerUpsert {
+	u.Set(mcpserver.FieldURL, v)
+	return u
+}
+
+// UpdateURL sets the "url" field to the value that was provided on create.
+func (u *MCPServerUpsert) UpdateURL() *MCPServerUpsert {
+	u.SetExcluded(mcpserver.FieldURL)
+	return u
+}
+
+// SetStatus sets the "status" field.
+func (u *MCPServerUpsert) SetStatus(v mcpserver.Status) *MCPServerUpsert {
+	u.Set(mcpserver.FieldStatus, v)
+	return u
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *MCPServerUpsert) UpdateStatus() *MCPServerUpsert {
+	u.SetExcluded(mcpserver.FieldStatus)
+	return u
+}
+
+// UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
+// Using this option is equivalent to using:
+//
+//	client.MCPServer.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(mcpserver.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *MCPServerUpsertOne) UpdateNewValues() *MCPServerUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		if _, exists := u.create.mutation.ID(); exists {
+			s.SetIgnore(mcpserver.FieldID)
+		}
+		if _, exists := u.create.mutation.CreatedAt(); exists {
+			s.SetIgnore(mcpserver.FieldCreatedAt)
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.MCPServer.Create().
+//	    OnConflict(sql.ResolveWithIgnore()).
+//	    Exec(ctx)
+func (u *MCPServerUpsertOne) Ignore() *MCPServerUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *MCPServerUpsertOne) DoNothing() *MCPServerUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the MCPServerCreate.OnConflict
+// documentation for more info.
+func (u *MCPServerUpsertOne) Update(set func(*MCPServerUpsert)) *MCPServerUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&MCPServerUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *MCPServerUpsertOne) SetUpdatedAt(v time.Time) *MCPServerUpsertOne {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.SetUpdatedAt(v)
+	})
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *MCPServerUpsertOne) UpdateUpdatedAt() *MCPServerUpsertOne {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.UpdateUpdatedAt()
+	})
+}
+
+// SetName sets the "name" field.
+func (u *MCPServerUpsertOne) SetName(v string) *MCPServerUpsertOne {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.SetName(v)
+	})
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *MCPServerUpsertOne) UpdateName() *MCPServerUpsertOne {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.UpdateName()
+	})
+}
+
+// SetDescription sets the "description" field.
+func (u *MCPServerUpsertOne) SetDescription(v string) *MCPServerUpsertOne {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.SetDescription(v)
+	})
+}
+
+// UpdateDescription sets the "description" field to the value that was provided on create.
+func (u *MCPServerUpsertOne) UpdateDescription() *MCPServerUpsertOne {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.UpdateDescription()
+	})
+}
+
+// ClearDescription clears the value of the "description" field.
+func (u *MCPServerUpsertOne) ClearDescription() *MCPServerUpsertOne {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.ClearDescription()
+	})
+}
+
+// SetURL sets the "url" field.
+func (u *MCPServerUpsertOne) SetURL(v string) *MCPServerUpsertOne {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.SetURL(v)
+	})
+}
+
+// UpdateURL sets the "url" field to the value that was provided on create.
+func (u *MCPServerUpsertOne) UpdateURL() *MCPServerUpsertOne {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.UpdateURL()
+	})
+}
+
+// SetStatus sets the "status" field.
+func (u *MCPServerUpsertOne) SetStatus(v mcpserver.Status) *MCPServerUpsertOne {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.SetStatus(v)
+	})
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *MCPServerUpsertOne) UpdateStatus() *MCPServerUpsertOne {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.UpdateStatus()
+	})
+}
+
+// Exec executes the query.
+func (u *MCPServerUpsertOne) Exec(ctx context.Context) error {
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for MCPServerCreate.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *MCPServerUpsertOne) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// Exec executes the UPSERT query and returns the inserted/updated ID.
+func (u *MCPServerUpsertOne) ID(ctx context.Context) (id uuid.UUID, err error) {
+	if u.create.driver.Dialect() == dialect.MySQL {
+		// In case of "ON CONFLICT", there is no way to get back non-numeric ID
+		// fields from the database since MySQL does not support the RETURNING clause.
+		return id, errors.New("ent: MCPServerUpsertOne.ID is not supported by MySQL driver. Use MCPServerUpsertOne.Exec instead")
+	}
+	node, err := u.create.Save(ctx)
+	if err != nil {
+		return id, err
+	}
+	return node.ID, nil
+}
+
+// IDX is like ID, but panics if an error occurs.
+func (u *MCPServerUpsertOne) IDX(ctx context.Context) uuid.UUID {
+	id, err := u.ID(ctx)
+	if err != nil {
+		panic(err)
+	}
+	return id
+}
+
 // MCPServerCreateBulk is the builder for creating many MCPServer entities in bulk.
 type MCPServerCreateBulk struct {
 	config
 	err      error
 	builders []*MCPServerCreate
+	conflict []sql.ConflictOption
 }
 
 // Save creates the MCPServer entities in the database.
@@ -385,6 +671,7 @@ func (_c *MCPServerCreateBulk) Save(ctx context.Context) ([]*MCPServer, error) {
 					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
+					spec.OnConflict = _c.conflict
 					// Invoke the actual operation on the latest mutation in the chain.
 					if err = sqlgraph.BatchCreate(ctx, _c.driver, spec); err != nil {
 						if sqlgraph.IsConstraintError(err) {
@@ -431,6 +718,200 @@ func (_c *MCPServerCreateBulk) Exec(ctx context.Context) error {
 // ExecX is like Exec, but panics if an error occurs.
 func (_c *MCPServerCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.MCPServer.CreateBulk(builders...).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.MCPServerUpsert) {
+//			SetCreatedAt(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *MCPServerCreateBulk) OnConflict(opts ...sql.ConflictOption) *MCPServerUpsertBulk {
+	_c.conflict = opts
+	return &MCPServerUpsertBulk{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.MCPServer.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *MCPServerCreateBulk) OnConflictColumns(columns ...string) *MCPServerUpsertBulk {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &MCPServerUpsertBulk{
+		create: _c,
+	}
+}
+
+// MCPServerUpsertBulk is the builder for "upsert"-ing
+// a bulk of MCPServer nodes.
+type MCPServerUpsertBulk struct {
+	create *MCPServerCreateBulk
+}
+
+// UpdateNewValues updates the mutable fields using the new values that
+// were set on create. Using this option is equivalent to using:
+//
+//	client.MCPServer.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(mcpserver.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *MCPServerUpsertBulk) UpdateNewValues() *MCPServerUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		for _, b := range u.create.builders {
+			if _, exists := b.mutation.ID(); exists {
+				s.SetIgnore(mcpserver.FieldID)
+			}
+			if _, exists := b.mutation.CreatedAt(); exists {
+				s.SetIgnore(mcpserver.FieldCreatedAt)
+			}
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.MCPServer.Create().
+//		OnConflict(sql.ResolveWithIgnore()).
+//		Exec(ctx)
+func (u *MCPServerUpsertBulk) Ignore() *MCPServerUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *MCPServerUpsertBulk) DoNothing() *MCPServerUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the MCPServerCreateBulk.OnConflict
+// documentation for more info.
+func (u *MCPServerUpsertBulk) Update(set func(*MCPServerUpsert)) *MCPServerUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&MCPServerUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *MCPServerUpsertBulk) SetUpdatedAt(v time.Time) *MCPServerUpsertBulk {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.SetUpdatedAt(v)
+	})
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *MCPServerUpsertBulk) UpdateUpdatedAt() *MCPServerUpsertBulk {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.UpdateUpdatedAt()
+	})
+}
+
+// SetName sets the "name" field.
+func (u *MCPServerUpsertBulk) SetName(v string) *MCPServerUpsertBulk {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.SetName(v)
+	})
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *MCPServerUpsertBulk) UpdateName() *MCPServerUpsertBulk {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.UpdateName()
+	})
+}
+
+// SetDescription sets the "description" field.
+func (u *MCPServerUpsertBulk) SetDescription(v string) *MCPServerUpsertBulk {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.SetDescription(v)
+	})
+}
+
+// UpdateDescription sets the "description" field to the value that was provided on create.
+func (u *MCPServerUpsertBulk) UpdateDescription() *MCPServerUpsertBulk {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.UpdateDescription()
+	})
+}
+
+// ClearDescription clears the value of the "description" field.
+func (u *MCPServerUpsertBulk) ClearDescription() *MCPServerUpsertBulk {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.ClearDescription()
+	})
+}
+
+// SetURL sets the "url" field.
+func (u *MCPServerUpsertBulk) SetURL(v string) *MCPServerUpsertBulk {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.SetURL(v)
+	})
+}
+
+// UpdateURL sets the "url" field to the value that was provided on create.
+func (u *MCPServerUpsertBulk) UpdateURL() *MCPServerUpsertBulk {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.UpdateURL()
+	})
+}
+
+// SetStatus sets the "status" field.
+func (u *MCPServerUpsertBulk) SetStatus(v mcpserver.Status) *MCPServerUpsertBulk {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.SetStatus(v)
+	})
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *MCPServerUpsertBulk) UpdateStatus() *MCPServerUpsertBulk {
+	return u.Update(func(s *MCPServerUpsert) {
+		s.UpdateStatus()
+	})
+}
+
+// Exec executes the query.
+func (u *MCPServerUpsertBulk) Exec(ctx context.Context) error {
+	if u.create.err != nil {
+		return u.create.err
+	}
+	for i, b := range u.create.builders {
+		if len(b.conflict) != 0 {
+			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the MCPServerCreateBulk instead", i)
+		}
+	}
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for MCPServerCreateBulk.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *MCPServerUpsertBulk) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
 		panic(err)
 	}
 }

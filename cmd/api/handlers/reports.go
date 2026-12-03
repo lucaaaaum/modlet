@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"modlet/cmd/api/workers"
 	"modlet/ent"
+	"modlet/ent/mcptoolcall"
 	"modlet/ent/profile"
 	"modlet/ent/provider"
 	"modlet/ent/report"
@@ -53,6 +54,10 @@ func (h *ReportHandler) MapEndpoints(api huma.API) {
 	get(read, "/{id}/attempts", h.ListReportAttempts, func(o *huma.Operation) {
 		o.Summary = "List the attempts of a report"
 		o.Description = "Lists the moderation attempts of a report that ran to the end, successful or not, newest first."
+	})
+	get(read, "/{id}/attempts/{attemptId}", h.GetReportAttemptById, func(o *huma.Operation) {
+		o.Summary = "Get an attempt of a report"
+		o.Description = "Retrieves one moderation attempt of a report with the MCP tool calls the agent made during it."
 	})
 }
 
@@ -326,4 +331,35 @@ func (h *ReportHandler) ListReportAttempts(ctx context.Context, request *ListRep
 			Items:      attemptDtos,
 		},
 	}, nil
+}
+
+type GetReportAttemptByIdRequest struct {
+	Id        uuid.UUID `path:"id" doc:"Unique identifier of the report (UUIDv7)"`
+	AttemptId uuid.UUID `path:"attemptId" doc:"Unique identifier of the attempt (UUIDv7)"`
+}
+
+type ReportAttemptResponse struct {
+	Body *moderation.ReportAttemptDetailsDto
+}
+
+func (h *ReportHandler) GetReportAttemptById(ctx context.Context, request *GetReportAttemptByIdRequest) (*ReportAttemptResponse, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	attempt, err := client.ReportAttempt.Query().
+		Where(reportattempt.ID(request.AttemptId), reportattempt.ReportID(request.Id)).
+		WithMcpToolCalls(func(query *ent.MCPToolCallQuery) {
+			query.WithMcpTool().Order(mcptoolcall.ByStartedAt(), mcptoolcall.ByID())
+		}).
+		Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error404NotFound("Attempt not found")
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return &ReportAttemptResponse{Body: moderation.FromAttemptDetailsEntity(attempt)}, nil
 }

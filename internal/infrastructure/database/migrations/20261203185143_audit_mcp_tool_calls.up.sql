@@ -1,0 +1,4 @@
+-- modify "mcp_tools" table
+ALTER TABLE "mcp_tools" ALTER COLUMN "description" TYPE character varying(2000), DROP COLUMN "version", ADD COLUMN "input_schema" jsonb NULL, ADD COLUMN "status" character varying NOT NULL DEFAULT 'available';
+-- modify "mcp_tool_calls" table
+ALTER TABLE "mcp_tool_calls" DROP CONSTRAINT "mcp_tool_calls_mcp_tools_mcp_tool", ADD COLUMN "arguments" jsonb NULL, ADD COLUMN "status" character varying NOT NULL, ADD COLUMN "result" character varying(10000) NOT NULL, ADD COLUMN "started_at" timestamptz NOT NULL, ADD COLUMN "finished_at" timestamptz NOT NULL, ADD COLUMN "attempt_id" uuid NOT NULL, ADD CONSTRAINT "mcp_tool_calls_mcp_tools_mcp_tool" FOREIGN KEY ("mcp_tool_id") REFERENCES "mcp_tools" ("id") ON UPDATE NO ACTION ON DELETE RESTRICT, ADD CONSTRAINT "mcp_tool_calls_report_attempts_mcp_tool_calls" FOREIGN KEY ("attempt_id") REFERENCES "report_attempts" ("id") ON UPDATE NO ACTION ON DELETE CASCADE;

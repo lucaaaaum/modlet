@@ -407,6 +407,29 @@ func HasReviewWith(preds ...predicate.Review) predicate.ReportAttempt {
 	})
 }
 
+// HasMcpToolCalls applies the HasEdge predicate on the "mcp_tool_calls" edge.
+func HasMcpToolCalls() predicate.ReportAttempt {
+	return predicate.ReportAttempt(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, McpToolCallsTable, McpToolCallsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasMcpToolCallsWith applies the HasEdge predicate on the "mcp_tool_calls" edge with a given conditions (other predicates).
+func HasMcpToolCallsWith(preds ...predicate.MCPToolCall) predicate.ReportAttempt {
+	return predicate.ReportAttempt(func(s *sql.Selector) {
+		step := newMcpToolCallsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.ReportAttempt) predicate.ReportAttempt {
 	return predicate.ReportAttempt(sql.AndPredicates(predicates...))

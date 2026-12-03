@@ -3,9 +3,11 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"modlet/ent/mcptool"
 	"modlet/ent/mcptoolcall"
+	"modlet/ent/reportattempt"
 	"strings"
 	"time"
 
@@ -23,8 +25,20 @@ type MCPToolCall struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Arguments holds the value of the "arguments" field.
+	Arguments map[string]interface{} `json:"arguments,omitempty"`
+	// Status holds the value of the "status" field.
+	Status mcptoolcall.Status `json:"status,omitempty"`
+	// Result holds the value of the "result" field.
+	Result string `json:"result,omitempty"`
+	// StartedAt holds the value of the "started_at" field.
+	StartedAt time.Time `json:"started_at,omitempty"`
+	// FinishedAt holds the value of the "finished_at" field.
+	FinishedAt time.Time `json:"finished_at,omitempty"`
 	// McpToolID holds the value of the "mcp_tool_id" field.
 	McpToolID uuid.UUID `json:"mcp_tool_id,omitempty"`
+	// AttemptID holds the value of the "attempt_id" field.
+	AttemptID uuid.UUID `json:"attempt_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the MCPToolCallQuery when eager-loading is set.
 	Edges        MCPToolCallEdges `json:"edges"`
@@ -35,9 +49,11 @@ type MCPToolCall struct {
 type MCPToolCallEdges struct {
 	// McpTool holds the value of the mcp_tool edge.
 	McpTool *MCPTool `json:"mcp_tool,omitempty"`
+	// Attempt holds the value of the attempt edge.
+	Attempt *ReportAttempt `json:"attempt,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // McpToolOrErr returns the McpTool value or an error if the edge
@@ -51,14 +67,29 @@ func (e MCPToolCallEdges) McpToolOrErr() (*MCPTool, error) {
 	return nil, &NotLoadedError{edge: "mcp_tool"}
 }
 
+// AttemptOrErr returns the Attempt value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e MCPToolCallEdges) AttemptOrErr() (*ReportAttempt, error) {
+	if e.Attempt != nil {
+		return e.Attempt, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: reportattempt.Label}
+	}
+	return nil, &NotLoadedError{edge: "attempt"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*MCPToolCall) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case mcptoolcall.FieldCreatedAt, mcptoolcall.FieldUpdatedAt:
+		case mcptoolcall.FieldArguments:
+			values[i] = new([]byte)
+		case mcptoolcall.FieldStatus, mcptoolcall.FieldResult:
+			values[i] = new(sql.NullString)
+		case mcptoolcall.FieldCreatedAt, mcptoolcall.FieldUpdatedAt, mcptoolcall.FieldStartedAt, mcptoolcall.FieldFinishedAt:
 			values[i] = new(sql.NullTime)
-		case mcptoolcall.FieldID, mcptoolcall.FieldMcpToolID:
+		case mcptoolcall.FieldID, mcptoolcall.FieldMcpToolID, mcptoolcall.FieldAttemptID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -93,11 +124,49 @@ func (_m *MCPToolCall) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case mcptoolcall.FieldArguments:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field arguments", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Arguments); err != nil {
+					return fmt.Errorf("unmarshal field arguments: %w", err)
+				}
+			}
+		case mcptoolcall.FieldStatus:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field status", values[i])
+			} else if value.Valid {
+				_m.Status = mcptoolcall.Status(value.String)
+			}
+		case mcptoolcall.FieldResult:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field result", values[i])
+			} else if value.Valid {
+				_m.Result = value.String
+			}
+		case mcptoolcall.FieldStartedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field started_at", values[i])
+			} else if value.Valid {
+				_m.StartedAt = value.Time
+			}
+		case mcptoolcall.FieldFinishedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field finished_at", values[i])
+			} else if value.Valid {
+				_m.FinishedAt = value.Time
+			}
 		case mcptoolcall.FieldMcpToolID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field mcp_tool_id", values[i])
 			} else if value != nil {
 				_m.McpToolID = *value
+			}
+		case mcptoolcall.FieldAttemptID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field attempt_id", values[i])
+			} else if value != nil {
+				_m.AttemptID = *value
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -115,6 +184,11 @@ func (_m *MCPToolCall) Value(name string) (ent.Value, error) {
 // QueryMcpTool queries the "mcp_tool" edge of the MCPToolCall entity.
 func (_m *MCPToolCall) QueryMcpTool() *MCPToolQuery {
 	return NewMCPToolCallClient(_m.config).QueryMcpTool(_m)
+}
+
+// QueryAttempt queries the "attempt" edge of the MCPToolCall entity.
+func (_m *MCPToolCall) QueryAttempt() *ReportAttemptQuery {
+	return NewMCPToolCallClient(_m.config).QueryAttempt(_m)
 }
 
 // Update returns a builder for updating this MCPToolCall.
@@ -146,8 +220,26 @@ func (_m *MCPToolCall) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	builder.WriteString("arguments=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Arguments))
+	builder.WriteString(", ")
+	builder.WriteString("status=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	builder.WriteString("result=")
+	builder.WriteString(_m.Result)
+	builder.WriteString(", ")
+	builder.WriteString("started_at=")
+	builder.WriteString(_m.StartedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("finished_at=")
+	builder.WriteString(_m.FinishedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
 	builder.WriteString("mcp_tool_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.McpToolID))
+	builder.WriteString(", ")
+	builder.WriteString("attempt_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AttemptID))
 	builder.WriteByte(')')
 	return builder.String()
 }

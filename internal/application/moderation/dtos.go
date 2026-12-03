@@ -3,6 +3,7 @@ package moderation
 import (
 	"encoding/json"
 	"modlet/ent"
+	"modlet/ent/mcptoolcall"
 	"modlet/ent/report"
 	"modlet/ent/reportattempt"
 	appai "modlet/internal/application/ai"
@@ -111,5 +112,48 @@ func FromReviewEntity(r *ent.Review) *ReviewDto {
 		dto.ReportId = r.Edges.Report.ID
 	}
 
+	return dto
+}
+
+type ReportAttemptDetailsDto struct {
+	ReportAttemptDto
+	McpToolCalls []McpToolCallDto `json:"mcp_tool_calls" doc:"Calls the agent made to MCP tools during the attempt, in the order they started"`
+}
+
+func FromAttemptDetailsEntity(a *ent.ReportAttempt) *ReportAttemptDetailsDto {
+	dto := &ReportAttemptDetailsDto{
+		ReportAttemptDto: *FromAttemptEntity(a),
+		McpToolCalls:     make([]McpToolCallDto, len(a.Edges.McpToolCalls)),
+	}
+	for i, call := range a.Edges.McpToolCalls {
+		dto.McpToolCalls[i] = FromMcpToolCallEntity(call)
+	}
+	return dto
+}
+
+type McpToolCallDto struct {
+	Id          uuid.UUID          `json:"id" doc:"Unique identifier of the call (UUIDv7)"`
+	McpServerId uuid.UUID          `json:"mcp_server" doc:"MCP server the tool belongs to"`
+	Tool        string             `json:"tool" doc:"Name of the tool the agent called"`
+	Arguments   map[string]any     `json:"arguments,omitempty" doc:"Arguments the agent sent"`
+	Status      mcptoolcall.Status `json:"status" enum:"succeeded,failed" doc:"failed when the server could not be reached or the tool reported an error"`
+	Result      string             `json:"result" doc:"What the tool answered, or the error, cut to 10000 bytes"`
+	StartedAt   time.Time          `json:"started_at" doc:"When the call was made (RFC 3339, UTC)"`
+	FinishedAt  time.Time          `json:"finished_at" doc:"When the answer came back (RFC 3339, UTC)"`
+}
+
+func FromMcpToolCallEntity(c *ent.MCPToolCall) McpToolCallDto {
+	dto := McpToolCallDto{
+		Id:         c.ID,
+		Arguments:  c.Arguments,
+		Status:     c.Status,
+		Result:     c.Result,
+		StartedAt:  c.StartedAt,
+		FinishedAt: c.FinishedAt,
+	}
+	if tool := c.Edges.McpTool; tool != nil {
+		dto.McpServerId = tool.McpServerID
+		dto.Tool = tool.Name
+	}
 	return dto
 }

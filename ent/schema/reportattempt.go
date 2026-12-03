@@ -40,6 +40,8 @@ func (ReportAttempt) Edges() []ent.Edge {
 		edge.From("report", Report.Type).Ref("attempts").Field("report_id").Unique().Required().Immutable(),
 		edge.To("review", Review.Type).Unique().
 			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("mcp_tool_calls", MCPToolCall.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

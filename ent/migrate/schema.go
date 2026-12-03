@@ -31,8 +31,9 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "name", Type: field.TypeString, Size: 250, SchemaType: map[string]string{"postgres": "varchar(250)"}},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
-		{Name: "version", Type: field.TypeString, Size: 50, SchemaType: map[string]string{"postgres": "varchar(50)"}},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 2000, SchemaType: map[string]string{"postgres": "varchar(2000)"}},
+		{Name: "input_schema", Type: field.TypeJSON, Nullable: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"available", "unavailable"}, Default: "available"},
 		{Name: "mcp_server_id", Type: field.TypeUUID},
 	}
 	// McpToolsTable holds the schema information for the "mcp_tools" table.
@@ -43,7 +44,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "mcp_tools_mcp_servers_mcp_server",
-				Columns:    []*schema.Column{McpToolsColumns[6]},
+				Columns:    []*schema.Column{McpToolsColumns[7]},
 				RefColumns: []*schema.Column{McpServersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -52,7 +53,7 @@ var (
 			{
 				Name:    "mcptool_name_mcp_server_id",
 				Unique:  true,
-				Columns: []*schema.Column{McpToolsColumns[3], McpToolsColumns[6]},
+				Columns: []*schema.Column{McpToolsColumns[3], McpToolsColumns[7]},
 			},
 		},
 	}
@@ -61,7 +62,13 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "arguments", Type: field.TypeJSON, Nullable: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"succeeded", "failed"}},
+		{Name: "result", Type: field.TypeString, Size: 10000, SchemaType: map[string]string{"postgres": "varchar(10000)"}},
+		{Name: "started_at", Type: field.TypeTime},
+		{Name: "finished_at", Type: field.TypeTime},
 		{Name: "mcp_tool_id", Type: field.TypeUUID},
+		{Name: "attempt_id", Type: field.TypeUUID},
 	}
 	// McpToolCallsTable holds the schema information for the "mcp_tool_calls" table.
 	McpToolCallsTable = &schema.Table{
@@ -71,8 +78,14 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "mcp_tool_calls_mcp_tools_mcp_tool",
-				Columns:    []*schema.Column{McpToolCallsColumns[3]},
+				Columns:    []*schema.Column{McpToolCallsColumns[8]},
 				RefColumns: []*schema.Column{McpToolsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "mcp_tool_calls_report_attempts_mcp_tool_calls",
+				Columns:    []*schema.Column{McpToolCallsColumns[9]},
+				RefColumns: []*schema.Column{ReportAttemptsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
@@ -307,6 +320,7 @@ var (
 func init() {
 	McpToolsTable.ForeignKeys[0].RefTable = McpServersTable
 	McpToolCallsTable.ForeignKeys[0].RefTable = McpToolsTable
+	McpToolCallsTable.ForeignKeys[1].RefTable = ReportAttemptsTable
 	ProfilesTable.ForeignKeys[0].RefTable = ProvidersTable
 	ReportsTable.ForeignKeys[0].RefTable = ProfilesTable
 	ReportAttemptsTable.ForeignKeys[0].RefTable = ReportsTable

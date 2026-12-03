@@ -57,6 +57,8 @@ func init() {
 	// mcpserver.DefaultID holds the default value on creation for the id field.
 	mcpserver.DefaultID = mcpserverDescID.Default.(func() uuid.UUID)
 	mcptoolMixin := schema.MCPTool{}.Mixin()
+	mcptoolHooks := schema.MCPTool{}.Hooks()
+	mcptool.Hooks[0] = mcptoolHooks[0]
 	mcptoolMixinFields0 := mcptoolMixin[0].Fields()
 	_ = mcptoolMixinFields0
 	mcptoolFields := schema.MCPTool{}.Fields()
@@ -93,29 +95,13 @@ func init() {
 	mcptoolDescDescription := mcptoolFields[1].Descriptor()
 	// mcptool.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	mcptool.DescriptionValidator = mcptoolDescDescription.Validators[0].(func(string) error)
-	// mcptoolDescVersion is the schema descriptor for version field.
-	mcptoolDescVersion := mcptoolFields[2].Descriptor()
-	// mcptool.VersionValidator is a validator for the "version" field. It is called by the builders before save.
-	mcptool.VersionValidator = func() func(string) error {
-		validators := mcptoolDescVersion.Validators
-		fns := [...]func(string) error{
-			validators[0].(func(string) error),
-			validators[1].(func(string) error),
-		}
-		return func(version string) error {
-			for _, fn := range fns {
-				if err := fn(version); err != nil {
-					return err
-				}
-			}
-			return nil
-		}
-	}()
 	// mcptoolDescID is the schema descriptor for id field.
 	mcptoolDescID := mcptoolMixinFields0[0].Descriptor()
 	// mcptool.DefaultID holds the default value on creation for the id field.
 	mcptool.DefaultID = mcptoolDescID.Default.(func() uuid.UUID)
 	mcptoolcallMixin := schema.MCPToolCall{}.Mixin()
+	mcptoolcallHooks := schema.MCPToolCall{}.Hooks()
+	mcptoolcall.Hooks[0] = mcptoolcallHooks[0]
 	mcptoolcallMixinFields0 := mcptoolcallMixin[0].Fields()
 	_ = mcptoolcallMixinFields0
 	mcptoolcallFields := schema.MCPToolCall{}.Fields()
@@ -130,6 +116,10 @@ func init() {
 	mcptoolcall.DefaultUpdatedAt = mcptoolcallDescUpdatedAt.Default.(func() time.Time)
 	// mcptoolcall.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	mcptoolcall.UpdateDefaultUpdatedAt = mcptoolcallDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// mcptoolcallDescResult is the schema descriptor for result field.
+	mcptoolcallDescResult := mcptoolcallFields[2].Descriptor()
+	// mcptoolcall.ResultValidator is a validator for the "result" field. It is called by the builders before save.
+	mcptoolcall.ResultValidator = mcptoolcallDescResult.Validators[0].(func(string) error)
 	// mcptoolcallDescID is the schema descriptor for id field.
 	mcptoolcallDescID := mcptoolcallMixinFields0[0].Descriptor()
 	// mcptoolcall.DefaultID holds the default value on creation for the id field.

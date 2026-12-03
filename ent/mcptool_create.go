@@ -11,6 +11,8 @@ import (
 	"modlet/ent/mcptoolcall"
 	"time"
 
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
@@ -21,6 +23,7 @@ type MCPToolCreate struct {
 	config
 	mutation *MCPToolMutation
 	hooks    []Hook
+	conflict []sql.ConflictOption
 }
 
 // SetCreatedAt sets the "created_at" field.
@@ -71,9 +74,23 @@ func (_c *MCPToolCreate) SetNillableDescription(v *string) *MCPToolCreate {
 	return _c
 }
 
-// SetVersion sets the "version" field.
-func (_c *MCPToolCreate) SetVersion(v string) *MCPToolCreate {
-	_c.mutation.SetVersion(v)
+// SetInputSchema sets the "input_schema" field.
+func (_c *MCPToolCreate) SetInputSchema(v map[string]interface{}) *MCPToolCreate {
+	_c.mutation.SetInputSchema(v)
+	return _c
+}
+
+// SetStatus sets the "status" field.
+func (_c *MCPToolCreate) SetStatus(v mcptool.Status) *MCPToolCreate {
+	_c.mutation.SetStatus(v)
+	return _c
+}
+
+// SetNillableStatus sets the "status" field if the given value is not nil.
+func (_c *MCPToolCreate) SetNillableStatus(v *mcptool.Status) *MCPToolCreate {
+	if v != nil {
+		_c.SetStatus(*v)
+	}
 	return _c
 }
 
@@ -124,7 +141,9 @@ func (_c *MCPToolCreate) Mutation() *MCPToolMutation {
 
 // Save creates the MCPTool in the database.
 func (_c *MCPToolCreate) Save(ctx context.Context) (*MCPTool, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -151,19 +170,33 @@ func (_c *MCPToolCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *MCPToolCreate) defaults() {
+func (_c *MCPToolCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if mcptool.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized mcptool.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := mcptool.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if mcptool.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized mcptool.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := mcptool.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.Status(); !ok {
+		v := mcptool.DefaultStatus
+		_c.mutation.SetStatus(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if mcptool.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized mcptool.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := mcptool.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -187,12 +220,12 @@ func (_c *MCPToolCreate) check() error {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "MCPTool.description": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`ent: missing required field "MCPTool.version"`)}
+	if _, ok := _c.mutation.Status(); !ok {
+		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "MCPTool.status"`)}
 	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := mcptool.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`ent: validator failed for field "MCPTool.version": %w`, err)}
+	if v, ok := _c.mutation.Status(); ok {
+		if err := mcptool.StatusValidator(v); err != nil {
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "MCPTool.status": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.McpServerID(); !ok {
@@ -232,6 +265,7 @@ func (_c *MCPToolCreate) createSpec() (*MCPTool, *sqlgraph.CreateSpec) {
 		_node = &MCPTool{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(mcptool.Table, sqlgraph.NewFieldSpec(mcptool.FieldID, field.TypeUUID))
 	)
+	_spec.OnConflict = _c.conflict
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
@@ -252,9 +286,13 @@ func (_c *MCPToolCreate) createSpec() (*MCPTool, *sqlgraph.CreateSpec) {
 		_spec.SetField(mcptool.FieldDescription, field.TypeString, value)
 		_node.Description = value
 	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(mcptool.FieldVersion, field.TypeString, value)
-		_node.Version = value
+	if value, ok := _c.mutation.InputSchema(); ok {
+		_spec.SetField(mcptool.FieldInputSchema, field.TypeJSON, value)
+		_node.InputSchema = value
+	}
+	if value, ok := _c.mutation.Status(); ok {
+		_spec.SetField(mcptool.FieldStatus, field.TypeEnum, value)
+		_node.Status = value
 	}
 	if nodes := _c.mutation.McpServerIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -292,11 +330,286 @@ func (_c *MCPToolCreate) createSpec() (*MCPTool, *sqlgraph.CreateSpec) {
 	return _node, _spec
 }
 
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.MCPTool.Create().
+//		SetCreatedAt(v).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.MCPToolUpsert) {
+//			SetCreatedAt(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *MCPToolCreate) OnConflict(opts ...sql.ConflictOption) *MCPToolUpsertOne {
+	_c.conflict = opts
+	return &MCPToolUpsertOne{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.MCPTool.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *MCPToolCreate) OnConflictColumns(columns ...string) *MCPToolUpsertOne {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &MCPToolUpsertOne{
+		create: _c,
+	}
+}
+
+type (
+	// MCPToolUpsertOne is the builder for "upsert"-ing
+	//  one MCPTool node.
+	MCPToolUpsertOne struct {
+		create *MCPToolCreate
+	}
+
+	// MCPToolUpsert is the "OnConflict" setter.
+	MCPToolUpsert struct {
+		*sql.UpdateSet
+	}
+)
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *MCPToolUpsert) SetUpdatedAt(v time.Time) *MCPToolUpsert {
+	u.Set(mcptool.FieldUpdatedAt, v)
+	return u
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *MCPToolUpsert) UpdateUpdatedAt() *MCPToolUpsert {
+	u.SetExcluded(mcptool.FieldUpdatedAt)
+	return u
+}
+
+// SetDescription sets the "description" field.
+func (u *MCPToolUpsert) SetDescription(v string) *MCPToolUpsert {
+	u.Set(mcptool.FieldDescription, v)
+	return u
+}
+
+// UpdateDescription sets the "description" field to the value that was provided on create.
+func (u *MCPToolUpsert) UpdateDescription() *MCPToolUpsert {
+	u.SetExcluded(mcptool.FieldDescription)
+	return u
+}
+
+// ClearDescription clears the value of the "description" field.
+func (u *MCPToolUpsert) ClearDescription() *MCPToolUpsert {
+	u.SetNull(mcptool.FieldDescription)
+	return u
+}
+
+// SetInputSchema sets the "input_schema" field.
+func (u *MCPToolUpsert) SetInputSchema(v map[string]interface{}) *MCPToolUpsert {
+	u.Set(mcptool.FieldInputSchema, v)
+	return u
+}
+
+// UpdateInputSchema sets the "input_schema" field to the value that was provided on create.
+func (u *MCPToolUpsert) UpdateInputSchema() *MCPToolUpsert {
+	u.SetExcluded(mcptool.FieldInputSchema)
+	return u
+}
+
+// ClearInputSchema clears the value of the "input_schema" field.
+func (u *MCPToolUpsert) ClearInputSchema() *MCPToolUpsert {
+	u.SetNull(mcptool.FieldInputSchema)
+	return u
+}
+
+// SetStatus sets the "status" field.
+func (u *MCPToolUpsert) SetStatus(v mcptool.Status) *MCPToolUpsert {
+	u.Set(mcptool.FieldStatus, v)
+	return u
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *MCPToolUpsert) UpdateStatus() *MCPToolUpsert {
+	u.SetExcluded(mcptool.FieldStatus)
+	return u
+}
+
+// UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
+// Using this option is equivalent to using:
+//
+//	client.MCPTool.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(mcptool.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *MCPToolUpsertOne) UpdateNewValues() *MCPToolUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		if _, exists := u.create.mutation.ID(); exists {
+			s.SetIgnore(mcptool.FieldID)
+		}
+		if _, exists := u.create.mutation.CreatedAt(); exists {
+			s.SetIgnore(mcptool.FieldCreatedAt)
+		}
+		if _, exists := u.create.mutation.Name(); exists {
+			s.SetIgnore(mcptool.FieldName)
+		}
+		if _, exists := u.create.mutation.McpServerID(); exists {
+			s.SetIgnore(mcptool.FieldMcpServerID)
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.MCPTool.Create().
+//	    OnConflict(sql.ResolveWithIgnore()).
+//	    Exec(ctx)
+func (u *MCPToolUpsertOne) Ignore() *MCPToolUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *MCPToolUpsertOne) DoNothing() *MCPToolUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the MCPToolCreate.OnConflict
+// documentation for more info.
+func (u *MCPToolUpsertOne) Update(set func(*MCPToolUpsert)) *MCPToolUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&MCPToolUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *MCPToolUpsertOne) SetUpdatedAt(v time.Time) *MCPToolUpsertOne {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.SetUpdatedAt(v)
+	})
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *MCPToolUpsertOne) UpdateUpdatedAt() *MCPToolUpsertOne {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.UpdateUpdatedAt()
+	})
+}
+
+// SetDescription sets the "description" field.
+func (u *MCPToolUpsertOne) SetDescription(v string) *MCPToolUpsertOne {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.SetDescription(v)
+	})
+}
+
+// UpdateDescription sets the "description" field to the value that was provided on create.
+func (u *MCPToolUpsertOne) UpdateDescription() *MCPToolUpsertOne {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.UpdateDescription()
+	})
+}
+
+// ClearDescription clears the value of the "description" field.
+func (u *MCPToolUpsertOne) ClearDescription() *MCPToolUpsertOne {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.ClearDescription()
+	})
+}
+
+// SetInputSchema sets the "input_schema" field.
+func (u *MCPToolUpsertOne) SetInputSchema(v map[string]interface{}) *MCPToolUpsertOne {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.SetInputSchema(v)
+	})
+}
+
+// UpdateInputSchema sets the "input_schema" field to the value that was provided on create.
+func (u *MCPToolUpsertOne) UpdateInputSchema() *MCPToolUpsertOne {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.UpdateInputSchema()
+	})
+}
+
+// ClearInputSchema clears the value of the "input_schema" field.
+func (u *MCPToolUpsertOne) ClearInputSchema() *MCPToolUpsertOne {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.ClearInputSchema()
+	})
+}
+
+// SetStatus sets the "status" field.
+func (u *MCPToolUpsertOne) SetStatus(v mcptool.Status) *MCPToolUpsertOne {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.SetStatus(v)
+	})
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *MCPToolUpsertOne) UpdateStatus() *MCPToolUpsertOne {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.UpdateStatus()
+	})
+}
+
+// Exec executes the query.
+func (u *MCPToolUpsertOne) Exec(ctx context.Context) error {
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for MCPToolCreate.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *MCPToolUpsertOne) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// Exec executes the UPSERT query and returns the inserted/updated ID.
+func (u *MCPToolUpsertOne) ID(ctx context.Context) (id uuid.UUID, err error) {
+	if u.create.driver.Dialect() == dialect.MySQL {
+		// In case of "ON CONFLICT", there is no way to get back non-numeric ID
+		// fields from the database since MySQL does not support the RETURNING clause.
+		return id, errors.New("ent: MCPToolUpsertOne.ID is not supported by MySQL driver. Use MCPToolUpsertOne.Exec instead")
+	}
+	node, err := u.create.Save(ctx)
+	if err != nil {
+		return id, err
+	}
+	return node.ID, nil
+}
+
+// IDX is like ID, but panics if an error occurs.
+func (u *MCPToolUpsertOne) IDX(ctx context.Context) uuid.UUID {
+	id, err := u.ID(ctx)
+	if err != nil {
+		panic(err)
+	}
+	return id
+}
+
 // MCPToolCreateBulk is the builder for creating many MCPTool entities in bulk.
 type MCPToolCreateBulk struct {
 	config
 	err      error
 	builders []*MCPToolCreate
+	conflict []sql.ConflictOption
 }
 
 // Save creates the MCPTool entities in the database.
@@ -326,6 +639,7 @@ func (_c *MCPToolCreateBulk) Save(ctx context.Context) ([]*MCPTool, error) {
 					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
+					spec.OnConflict = _c.conflict
 					// Invoke the actual operation on the latest mutation in the chain.
 					if err = sqlgraph.BatchCreate(ctx, _c.driver, spec); err != nil {
 						if sqlgraph.IsConstraintError(err) {
@@ -372,6 +686,199 @@ func (_c *MCPToolCreateBulk) Exec(ctx context.Context) error {
 // ExecX is like Exec, but panics if an error occurs.
 func (_c *MCPToolCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.MCPTool.CreateBulk(builders...).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.MCPToolUpsert) {
+//			SetCreatedAt(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *MCPToolCreateBulk) OnConflict(opts ...sql.ConflictOption) *MCPToolUpsertBulk {
+	_c.conflict = opts
+	return &MCPToolUpsertBulk{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.MCPTool.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *MCPToolCreateBulk) OnConflictColumns(columns ...string) *MCPToolUpsertBulk {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &MCPToolUpsertBulk{
+		create: _c,
+	}
+}
+
+// MCPToolUpsertBulk is the builder for "upsert"-ing
+// a bulk of MCPTool nodes.
+type MCPToolUpsertBulk struct {
+	create *MCPToolCreateBulk
+}
+
+// UpdateNewValues updates the mutable fields using the new values that
+// were set on create. Using this option is equivalent to using:
+//
+//	client.MCPTool.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(mcptool.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *MCPToolUpsertBulk) UpdateNewValues() *MCPToolUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		for _, b := range u.create.builders {
+			if _, exists := b.mutation.ID(); exists {
+				s.SetIgnore(mcptool.FieldID)
+			}
+			if _, exists := b.mutation.CreatedAt(); exists {
+				s.SetIgnore(mcptool.FieldCreatedAt)
+			}
+			if _, exists := b.mutation.Name(); exists {
+				s.SetIgnore(mcptool.FieldName)
+			}
+			if _, exists := b.mutation.McpServerID(); exists {
+				s.SetIgnore(mcptool.FieldMcpServerID)
+			}
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.MCPTool.Create().
+//		OnConflict(sql.ResolveWithIgnore()).
+//		Exec(ctx)
+func (u *MCPToolUpsertBulk) Ignore() *MCPToolUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *MCPToolUpsertBulk) DoNothing() *MCPToolUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the MCPToolCreateBulk.OnConflict
+// documentation for more info.
+func (u *MCPToolUpsertBulk) Update(set func(*MCPToolUpsert)) *MCPToolUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&MCPToolUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *MCPToolUpsertBulk) SetUpdatedAt(v time.Time) *MCPToolUpsertBulk {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.SetUpdatedAt(v)
+	})
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *MCPToolUpsertBulk) UpdateUpdatedAt() *MCPToolUpsertBulk {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.UpdateUpdatedAt()
+	})
+}
+
+// SetDescription sets the "description" field.
+func (u *MCPToolUpsertBulk) SetDescription(v string) *MCPToolUpsertBulk {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.SetDescription(v)
+	})
+}
+
+// UpdateDescription sets the "description" field to the value that was provided on create.
+func (u *MCPToolUpsertBulk) UpdateDescription() *MCPToolUpsertBulk {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.UpdateDescription()
+	})
+}
+
+// ClearDescription clears the value of the "description" field.
+func (u *MCPToolUpsertBulk) ClearDescription() *MCPToolUpsertBulk {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.ClearDescription()
+	})
+}
+
+// SetInputSchema sets the "input_schema" field.
+func (u *MCPToolUpsertBulk) SetInputSchema(v map[string]interface{}) *MCPToolUpsertBulk {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.SetInputSchema(v)
+	})
+}
+
+// UpdateInputSchema sets the "input_schema" field to the value that was provided on create.
+func (u *MCPToolUpsertBulk) UpdateInputSchema() *MCPToolUpsertBulk {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.UpdateInputSchema()
+	})
+}
+
+// ClearInputSchema clears the value of the "input_schema" field.
+func (u *MCPToolUpsertBulk) ClearInputSchema() *MCPToolUpsertBulk {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.ClearInputSchema()
+	})
+}
+
+// SetStatus sets the "status" field.
+func (u *MCPToolUpsertBulk) SetStatus(v mcptool.Status) *MCPToolUpsertBulk {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.SetStatus(v)
+	})
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *MCPToolUpsertBulk) UpdateStatus() *MCPToolUpsertBulk {
+	return u.Update(func(s *MCPToolUpsert) {
+		s.UpdateStatus()
+	})
+}
+
+// Exec executes the query.
+func (u *MCPToolUpsertBulk) Exec(ctx context.Context) error {
+	if u.create.err != nil {
+		return u.create.err
+	}
+	for i, b := range u.create.builders {
+		if len(b.conflict) != 0 {
+			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the MCPToolCreateBulk instead", i)
+		}
+	}
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for MCPToolCreateBulk.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *MCPToolUpsertBulk) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
 		panic(err)
 	}
 }

@@ -76,11 +76,6 @@ func Description(v string) predicate.MCPTool {
 	return predicate.MCPTool(sql.FieldEQ(FieldDescription, v))
 }
 
-// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v string) predicate.MCPTool {
-	return predicate.MCPTool(sql.FieldEQ(FieldVersion, v))
-}
-
 // McpServerID applies equality check predicate on the "mcp_server_id" field. It's identical to McpServerIDEQ.
 func McpServerID(v uuid.UUID) predicate.MCPTool {
 	return predicate.MCPTool(sql.FieldEQ(FieldMcpServerID, v))
@@ -306,69 +301,34 @@ func DescriptionContainsFold(v string) predicate.MCPTool {
 	return predicate.MCPTool(sql.FieldContainsFold(FieldDescription, v))
 }
 
-// VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v string) predicate.MCPTool {
-	return predicate.MCPTool(sql.FieldEQ(FieldVersion, v))
+// InputSchemaIsNil applies the IsNil predicate on the "input_schema" field.
+func InputSchemaIsNil() predicate.MCPTool {
+	return predicate.MCPTool(sql.FieldIsNull(FieldInputSchema))
 }
 
-// VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v string) predicate.MCPTool {
-	return predicate.MCPTool(sql.FieldNEQ(FieldVersion, v))
+// InputSchemaNotNil applies the NotNil predicate on the "input_schema" field.
+func InputSchemaNotNil() predicate.MCPTool {
+	return predicate.MCPTool(sql.FieldNotNull(FieldInputSchema))
 }
 
-// VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...string) predicate.MCPTool {
-	return predicate.MCPTool(sql.FieldIn(FieldVersion, vs...))
+// StatusEQ applies the EQ predicate on the "status" field.
+func StatusEQ(v Status) predicate.MCPTool {
+	return predicate.MCPTool(sql.FieldEQ(FieldStatus, v))
 }
 
-// VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...string) predicate.MCPTool {
-	return predicate.MCPTool(sql.FieldNotIn(FieldVersion, vs...))
+// StatusNEQ applies the NEQ predicate on the "status" field.
+func StatusNEQ(v Status) predicate.MCPTool {
+	return predicate.MCPTool(sql.FieldNEQ(FieldStatus, v))
 }
 
-// VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v string) predicate.MCPTool {
-	return predicate.MCPTool(sql.FieldGT(FieldVersion, v))
+// StatusIn applies the In predicate on the "status" field.
+func StatusIn(vs ...Status) predicate.MCPTool {
+	return predicate.MCPTool(sql.FieldIn(FieldStatus, vs...))
 }
 
-// VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v string) predicate.MCPTool {
-	return predicate.MCPTool(sql.FieldGTE(FieldVersion, v))
-}
-
-// VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v string) predicate.MCPTool {
-	return predicate.MCPTool(sql.FieldLT(FieldVersion, v))
-}
-
-// VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v string) predicate.MCPTool {
-	return predicate.MCPTool(sql.FieldLTE(FieldVersion, v))
-}
-
-// VersionContains applies the Contains predicate on the "version" field.
-func VersionContains(v string) predicate.MCPTool {
-	return predicate.MCPTool(sql.FieldContains(FieldVersion, v))
-}
-
-// VersionHasPrefix applies the HasPrefix predicate on the "version" field.
-func VersionHasPrefix(v string) predicate.MCPTool {
-	return predicate.MCPTool(sql.FieldHasPrefix(FieldVersion, v))
-}
-
-// VersionHasSuffix applies the HasSuffix predicate on the "version" field.
-func VersionHasSuffix(v string) predicate.MCPTool {
-	return predicate.MCPTool(sql.FieldHasSuffix(FieldVersion, v))
-}
-
-// VersionEqualFold applies the EqualFold predicate on the "version" field.
-func VersionEqualFold(v string) predicate.MCPTool {
-	return predicate.MCPTool(sql.FieldEqualFold(FieldVersion, v))
-}
-
-// VersionContainsFold applies the ContainsFold predicate on the "version" field.
-func VersionContainsFold(v string) predicate.MCPTool {
-	return predicate.MCPTool(sql.FieldContainsFold(FieldVersion, v))
+// StatusNotIn applies the NotIn predicate on the "status" field.
+func StatusNotIn(vs ...Status) predicate.MCPTool {
+	return predicate.MCPTool(sql.FieldNotIn(FieldStatus, vs...))
 }
 
 // McpServerIDEQ applies the EQ predicate on the "mcp_server_id" field.

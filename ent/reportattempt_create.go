@@ -6,11 +6,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"modlet/ent/mcptoolcall"
 	"modlet/ent/report"
 	"modlet/ent/reportattempt"
 	"modlet/ent/review"
 	"time"
 
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
@@ -21,6 +24,7 @@ type ReportAttemptCreate struct {
 	config
 	mutation *ReportAttemptMutation
 	hooks    []Hook
+	conflict []sql.ConflictOption
 }
 
 // SetCreatedAt sets the "created_at" field.
@@ -125,6 +129,21 @@ func (_c *ReportAttemptCreate) SetNillableReviewID(id *uuid.UUID) *ReportAttempt
 // SetReview sets the "review" edge to the Review entity.
 func (_c *ReportAttemptCreate) SetReview(v *Review) *ReportAttemptCreate {
 	return _c.SetReviewID(v.ID)
+}
+
+// AddMcpToolCallIDs adds the "mcp_tool_calls" edge to the MCPToolCall entity by IDs.
+func (_c *ReportAttemptCreate) AddMcpToolCallIDs(ids ...uuid.UUID) *ReportAttemptCreate {
+	_c.mutation.AddMcpToolCallIDs(ids...)
+	return _c
+}
+
+// AddMcpToolCalls adds the "mcp_tool_calls" edges to the MCPToolCall entity.
+func (_c *ReportAttemptCreate) AddMcpToolCalls(v ...*MCPToolCall) *ReportAttemptCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddMcpToolCallIDs(ids...)
 }
 
 // Mutation returns the ReportAttemptMutation object of the builder.
@@ -252,6 +271,7 @@ func (_c *ReportAttemptCreate) createSpec() (*ReportAttempt, *sqlgraph.CreateSpe
 		_node = &ReportAttempt{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(reportattempt.Table, sqlgraph.NewFieldSpec(reportattempt.FieldID, field.TypeUUID))
 	)
+	_spec.OnConflict = _c.conflict
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
@@ -313,7 +333,202 @@ func (_c *ReportAttemptCreate) createSpec() (*ReportAttempt, *sqlgraph.CreateSpe
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
+	if nodes := _c.mutation.McpToolCallsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   reportattempt.McpToolCallsTable,
+			Columns: []string{reportattempt.McpToolCallsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(mcptoolcall.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
 	return _node, _spec
+}
+
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.ReportAttempt.Create().
+//		SetCreatedAt(v).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.ReportAttemptUpsert) {
+//			SetCreatedAt(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *ReportAttemptCreate) OnConflict(opts ...sql.ConflictOption) *ReportAttemptUpsertOne {
+	_c.conflict = opts
+	return &ReportAttemptUpsertOne{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.ReportAttempt.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *ReportAttemptCreate) OnConflictColumns(columns ...string) *ReportAttemptUpsertOne {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &ReportAttemptUpsertOne{
+		create: _c,
+	}
+}
+
+type (
+	// ReportAttemptUpsertOne is the builder for "upsert"-ing
+	//  one ReportAttempt node.
+	ReportAttemptUpsertOne struct {
+		create *ReportAttemptCreate
+	}
+
+	// ReportAttemptUpsert is the "OnConflict" setter.
+	ReportAttemptUpsert struct {
+		*sql.UpdateSet
+	}
+)
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *ReportAttemptUpsert) SetUpdatedAt(v time.Time) *ReportAttemptUpsert {
+	u.Set(reportattempt.FieldUpdatedAt, v)
+	return u
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *ReportAttemptUpsert) UpdateUpdatedAt() *ReportAttemptUpsert {
+	u.SetExcluded(reportattempt.FieldUpdatedAt)
+	return u
+}
+
+// UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
+// Using this option is equivalent to using:
+//
+//	client.ReportAttempt.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(reportattempt.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *ReportAttemptUpsertOne) UpdateNewValues() *ReportAttemptUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		if _, exists := u.create.mutation.ID(); exists {
+			s.SetIgnore(reportattempt.FieldID)
+		}
+		if _, exists := u.create.mutation.CreatedAt(); exists {
+			s.SetIgnore(reportattempt.FieldCreatedAt)
+		}
+		if _, exists := u.create.mutation.Status(); exists {
+			s.SetIgnore(reportattempt.FieldStatus)
+		}
+		if _, exists := u.create.mutation.Error(); exists {
+			s.SetIgnore(reportattempt.FieldError)
+		}
+		if _, exists := u.create.mutation.StartedAt(); exists {
+			s.SetIgnore(reportattempt.FieldStartedAt)
+		}
+		if _, exists := u.create.mutation.FinishedAt(); exists {
+			s.SetIgnore(reportattempt.FieldFinishedAt)
+		}
+		if _, exists := u.create.mutation.ReportID(); exists {
+			s.SetIgnore(reportattempt.FieldReportID)
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.ReportAttempt.Create().
+//	    OnConflict(sql.ResolveWithIgnore()).
+//	    Exec(ctx)
+func (u *ReportAttemptUpsertOne) Ignore() *ReportAttemptUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *ReportAttemptUpsertOne) DoNothing() *ReportAttemptUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the ReportAttemptCreate.OnConflict
+// documentation for more info.
+func (u *ReportAttemptUpsertOne) Update(set func(*ReportAttemptUpsert)) *ReportAttemptUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&ReportAttemptUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *ReportAttemptUpsertOne) SetUpdatedAt(v time.Time) *ReportAttemptUpsertOne {
+	return u.Update(func(s *ReportAttemptUpsert) {
+		s.SetUpdatedAt(v)
+	})
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *ReportAttemptUpsertOne) UpdateUpdatedAt() *ReportAttemptUpsertOne {
+	return u.Update(func(s *ReportAttemptUpsert) {
+		s.UpdateUpdatedAt()
+	})
+}
+
+// Exec executes the query.
+func (u *ReportAttemptUpsertOne) Exec(ctx context.Context) error {
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for ReportAttemptCreate.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *ReportAttemptUpsertOne) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// Exec executes the UPSERT query and returns the inserted/updated ID.
+func (u *ReportAttemptUpsertOne) ID(ctx context.Context) (id uuid.UUID, err error) {
+	if u.create.driver.Dialect() == dialect.MySQL {
+		// In case of "ON CONFLICT", there is no way to get back non-numeric ID
+		// fields from the database since MySQL does not support the RETURNING clause.
+		return id, errors.New("ent: ReportAttemptUpsertOne.ID is not supported by MySQL driver. Use ReportAttemptUpsertOne.Exec instead")
+	}
+	node, err := u.create.Save(ctx)
+	if err != nil {
+		return id, err
+	}
+	return node.ID, nil
+}
+
+// IDX is like ID, but panics if an error occurs.
+func (u *ReportAttemptUpsertOne) IDX(ctx context.Context) uuid.UUID {
+	id, err := u.ID(ctx)
+	if err != nil {
+		panic(err)
+	}
+	return id
 }
 
 // ReportAttemptCreateBulk is the builder for creating many ReportAttempt entities in bulk.
@@ -321,6 +536,7 @@ type ReportAttemptCreateBulk struct {
 	config
 	err      error
 	builders []*ReportAttemptCreate
+	conflict []sql.ConflictOption
 }
 
 // Save creates the ReportAttempt entities in the database.
@@ -350,6 +566,7 @@ func (_c *ReportAttemptCreateBulk) Save(ctx context.Context) ([]*ReportAttempt, 
 					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
+					spec.OnConflict = _c.conflict
 					// Invoke the actual operation on the latest mutation in the chain.
 					if err = sqlgraph.BatchCreate(ctx, _c.driver, spec); err != nil {
 						if sqlgraph.IsConstraintError(err) {
@@ -396,6 +613,152 @@ func (_c *ReportAttemptCreateBulk) Exec(ctx context.Context) error {
 // ExecX is like Exec, but panics if an error occurs.
 func (_c *ReportAttemptCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.ReportAttempt.CreateBulk(builders...).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.ReportAttemptUpsert) {
+//			SetCreatedAt(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *ReportAttemptCreateBulk) OnConflict(opts ...sql.ConflictOption) *ReportAttemptUpsertBulk {
+	_c.conflict = opts
+	return &ReportAttemptUpsertBulk{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.ReportAttempt.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *ReportAttemptCreateBulk) OnConflictColumns(columns ...string) *ReportAttemptUpsertBulk {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &ReportAttemptUpsertBulk{
+		create: _c,
+	}
+}
+
+// ReportAttemptUpsertBulk is the builder for "upsert"-ing
+// a bulk of ReportAttempt nodes.
+type ReportAttemptUpsertBulk struct {
+	create *ReportAttemptCreateBulk
+}
+
+// UpdateNewValues updates the mutable fields using the new values that
+// were set on create. Using this option is equivalent to using:
+//
+//	client.ReportAttempt.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(reportattempt.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *ReportAttemptUpsertBulk) UpdateNewValues() *ReportAttemptUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		for _, b := range u.create.builders {
+			if _, exists := b.mutation.ID(); exists {
+				s.SetIgnore(reportattempt.FieldID)
+			}
+			if _, exists := b.mutation.CreatedAt(); exists {
+				s.SetIgnore(reportattempt.FieldCreatedAt)
+			}
+			if _, exists := b.mutation.Status(); exists {
+				s.SetIgnore(reportattempt.FieldStatus)
+			}
+			if _, exists := b.mutation.Error(); exists {
+				s.SetIgnore(reportattempt.FieldError)
+			}
+			if _, exists := b.mutation.StartedAt(); exists {
+				s.SetIgnore(reportattempt.FieldStartedAt)
+			}
+			if _, exists := b.mutation.FinishedAt(); exists {
+				s.SetIgnore(reportattempt.FieldFinishedAt)
+			}
+			if _, exists := b.mutation.ReportID(); exists {
+				s.SetIgnore(reportattempt.FieldReportID)
+			}
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.ReportAttempt.Create().
+//		OnConflict(sql.ResolveWithIgnore()).
+//		Exec(ctx)
+func (u *ReportAttemptUpsertBulk) Ignore() *ReportAttemptUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *ReportAttemptUpsertBulk) DoNothing() *ReportAttemptUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the ReportAttemptCreateBulk.OnConflict
+// documentation for more info.
+func (u *ReportAttemptUpsertBulk) Update(set func(*ReportAttemptUpsert)) *ReportAttemptUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&ReportAttemptUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *ReportAttemptUpsertBulk) SetUpdatedAt(v time.Time) *ReportAttemptUpsertBulk {
+	return u.Update(func(s *ReportAttemptUpsert) {
+		s.SetUpdatedAt(v)
+	})
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *ReportAttemptUpsertBulk) UpdateUpdatedAt() *ReportAttemptUpsertBulk {
+	return u.Update(func(s *ReportAttemptUpsert) {
+		s.UpdateUpdatedAt()
+	})
+}
+
+// Exec executes the query.
+func (u *ReportAttemptUpsertBulk) Exec(ctx context.Context) error {
+	if u.create.err != nil {
+		return u.create.err
+	}
+	for i, b := range u.create.builders {
+		if len(b.conflict) != 0 {
+			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the ReportAttemptCreateBulk instead", i)
+		}
+	}
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for ReportAttemptCreateBulk.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *ReportAttemptUpsertBulk) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
 		panic(err)
 	}
 }

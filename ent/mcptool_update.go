@@ -54,6 +54,32 @@ func (_u *MCPToolUpdate) ClearDescription() *MCPToolUpdate {
 	return _u
 }
 
+// SetInputSchema sets the "input_schema" field.
+func (_u *MCPToolUpdate) SetInputSchema(v map[string]interface{}) *MCPToolUpdate {
+	_u.mutation.SetInputSchema(v)
+	return _u
+}
+
+// ClearInputSchema clears the value of the "input_schema" field.
+func (_u *MCPToolUpdate) ClearInputSchema() *MCPToolUpdate {
+	_u.mutation.ClearInputSchema()
+	return _u
+}
+
+// SetStatus sets the "status" field.
+func (_u *MCPToolUpdate) SetStatus(v mcptool.Status) *MCPToolUpdate {
+	_u.mutation.SetStatus(v)
+	return _u
+}
+
+// SetNillableStatus sets the "status" field if the given value is not nil.
+func (_u *MCPToolUpdate) SetNillableStatus(v *mcptool.Status) *MCPToolUpdate {
+	if v != nil {
+		_u.SetStatus(*v)
+	}
+	return _u
+}
+
 // Mutation returns the MCPToolMutation object of the builder.
 func (_u *MCPToolUpdate) Mutation() *MCPToolMutation {
 	return _u.mutation
@@ -61,7 +87,9 @@ func (_u *MCPToolUpdate) Mutation() *MCPToolMutation {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *MCPToolUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -88,11 +116,15 @@ func (_u *MCPToolUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *MCPToolUpdate) defaults() {
+func (_u *MCPToolUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if mcptool.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized mcptool.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := mcptool.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -100,6 +132,11 @@ func (_u *MCPToolUpdate) check() error {
 	if v, ok := _u.mutation.Description(); ok {
 		if err := mcptool.DescriptionValidator(v); err != nil {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "MCPTool.description": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Status(); ok {
+		if err := mcptool.StatusValidator(v); err != nil {
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "MCPTool.status": %w`, err)}
 		}
 	}
 	if _u.mutation.McpServerCleared() && len(_u.mutation.McpServerIDs()) > 0 {
@@ -128,6 +165,15 @@ func (_u *MCPToolUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(mcptool.FieldDescription, field.TypeString)
+	}
+	if value, ok := _u.mutation.InputSchema(); ok {
+		_spec.SetField(mcptool.FieldInputSchema, field.TypeJSON, value)
+	}
+	if _u.mutation.InputSchemaCleared() {
+		_spec.ClearField(mcptool.FieldInputSchema, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.Status(); ok {
+		_spec.SetField(mcptool.FieldStatus, field.TypeEnum, value)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -175,6 +221,32 @@ func (_u *MCPToolUpdateOne) ClearDescription() *MCPToolUpdateOne {
 	return _u
 }
 
+// SetInputSchema sets the "input_schema" field.
+func (_u *MCPToolUpdateOne) SetInputSchema(v map[string]interface{}) *MCPToolUpdateOne {
+	_u.mutation.SetInputSchema(v)
+	return _u
+}
+
+// ClearInputSchema clears the value of the "input_schema" field.
+func (_u *MCPToolUpdateOne) ClearInputSchema() *MCPToolUpdateOne {
+	_u.mutation.ClearInputSchema()
+	return _u
+}
+
+// SetStatus sets the "status" field.
+func (_u *MCPToolUpdateOne) SetStatus(v mcptool.Status) *MCPToolUpdateOne {
+	_u.mutation.SetStatus(v)
+	return _u
+}
+
+// SetNillableStatus sets the "status" field if the given value is not nil.
+func (_u *MCPToolUpdateOne) SetNillableStatus(v *mcptool.Status) *MCPToolUpdateOne {
+	if v != nil {
+		_u.SetStatus(*v)
+	}
+	return _u
+}
+
 // Mutation returns the MCPToolMutation object of the builder.
 func (_u *MCPToolUpdateOne) Mutation() *MCPToolMutation {
 	return _u.mutation
@@ -195,7 +267,9 @@ func (_u *MCPToolUpdateOne) Select(field string, fields ...string) *MCPToolUpdat
 
 // Save executes the query and returns the updated MCPTool entity.
 func (_u *MCPToolUpdateOne) Save(ctx context.Context) (*MCPTool, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -222,11 +296,15 @@ func (_u *MCPToolUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *MCPToolUpdateOne) defaults() {
+func (_u *MCPToolUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if mcptool.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized mcptool.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := mcptool.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -234,6 +312,11 @@ func (_u *MCPToolUpdateOne) check() error {
 	if v, ok := _u.mutation.Description(); ok {
 		if err := mcptool.DescriptionValidator(v); err != nil {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "MCPTool.description": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Status(); ok {
+		if err := mcptool.StatusValidator(v); err != nil {
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "MCPTool.status": %w`, err)}
 		}
 	}
 	if _u.mutation.McpServerCleared() && len(_u.mutation.McpServerIDs()) > 0 {
@@ -279,6 +362,15 @@ func (_u *MCPToolUpdateOne) sqlSave(ctx context.Context) (_node *MCPTool, err er
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(mcptool.FieldDescription, field.TypeString)
+	}
+	if value, ok := _u.mutation.InputSchema(); ok {
+		_spec.SetField(mcptool.FieldInputSchema, field.TypeJSON, value)
+	}
+	if _u.mutation.InputSchemaCleared() {
+		_spec.ClearField(mcptool.FieldInputSchema, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.Status(); ok {
+		_spec.SetField(mcptool.FieldStatus, field.TypeEnum, value)
 	}
 	_node = &MCPTool{config: _u.config}
 	_spec.Assign = _node.assignValues

@@ -35,6 +35,8 @@ const (
 	EdgeReport = "report"
 	// EdgeReview holds the string denoting the review edge name in mutations.
 	EdgeReview = "review"
+	// EdgeMcpToolCalls holds the string denoting the mcp_tool_calls edge name in mutations.
+	EdgeMcpToolCalls = "mcp_tool_calls"
 	// Table holds the table name of the reportattempt in the database.
 	Table = "report_attempts"
 	// ReportTable is the table that holds the report relation/edge.
@@ -51,6 +53,13 @@ const (
 	ReviewInverseTable = "reviews"
 	// ReviewColumn is the table column denoting the review relation/edge.
 	ReviewColumn = "attempt_id"
+	// McpToolCallsTable is the table that holds the mcp_tool_calls relation/edge.
+	McpToolCallsTable = "mcp_tool_calls"
+	// McpToolCallsInverseTable is the table name for the MCPToolCall entity.
+	// It exists in this package in order to avoid circular dependency with the "mcptoolcall" package.
+	McpToolCallsInverseTable = "mcp_tool_calls"
+	// McpToolCallsColumn is the table column denoting the mcp_tool_calls relation/edge.
+	McpToolCallsColumn = "attempt_id"
 )
 
 // Columns holds all SQL columns for reportattempt fields.
@@ -173,6 +182,20 @@ func ByReviewField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newReviewStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByMcpToolCallsCount orders the results by mcp_tool_calls count.
+func ByMcpToolCallsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newMcpToolCallsStep(), opts...)
+	}
+}
+
+// ByMcpToolCalls orders the results by mcp_tool_calls terms.
+func ByMcpToolCalls(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newMcpToolCallsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newReportStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -185,5 +208,12 @@ func newReviewStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ReviewInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2O, false, ReviewTable, ReviewColumn),
+	)
+}
+func newMcpToolCallsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(McpToolCallsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, McpToolCallsTable, McpToolCallsColumn),
 	)
 }

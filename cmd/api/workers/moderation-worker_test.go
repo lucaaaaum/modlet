@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"modlet/ent"
 	"modlet/ent/mcpserver"
+	"modlet/ent/mcptool"
+	"modlet/ent/mcptoolcall"
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportattempt"
@@ -21,6 +23,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	"entgo.io/ent/dialect"
@@ -250,21 +253,118 @@ func TestModerationWorkerRecordsFailedAttempts(t *testing.T) {
 	}
 }
 
+func TestModerationWorkerSyncsToolsAndRecordsCalls(t *testing.T) {
+	client, manager := newTestDatabase(t)
+	ctx := t.Context()
+	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(ctx)
+	server := client.MCPServer.Create().SetName("search").SetDescription("x").SetURL("http://mcp.test/search").SaveX(ctx)
+	unreached := client.MCPServer.Create().SetName("unreached").SetDescription("x").SetURL("http://mcp.test/unreached").SaveX(ctx)
+	retired := client.MCPTool.Create().SetMcpServer(server).SetName("retired").SaveX(ctx)
+	changed := client.MCPTool.Create().SetMcpServer(server).SetName("lookup").SetDescription("old").
+		SetStatus(mcptool.StatusUnavailable).SaveX(ctx)
+	untouched := client.MCPTool.Create().SetMcpServer(unreached).SetName("other").SaveX(ctx)
+	reportId := newReport(t, client, providerEntity, func(create *ent.ReportConfigurationCreate) {
+		create.AddMcpServers(server, unreached)
+	})
+	started := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
+	trace := moderation.ModerationTrace{
+		Listings: []moderation.MCPToolListing{{Server: "search", Tools: []moderation.MCPTool{
+			{Name: "lookup", Description: strings.Repeat("d", 2500), InputSchema: map[string]any{"type": "object"}},
+			{Name: "history", Description: "Past reports"},
+		}}},
+		Calls: []moderation.MCPToolCall{
+			{Server: "search", Tool: "lookup", Arguments: map[string]any{"user": "u1"}, Result: "found", StartedAt: started, FinishedAt: started.Add(time.Second)},
+			{Server: "search", Tool: "history", Result: "timeout", Failed: true, StartedAt: started, FinishedAt: started.Add(time.Second)},
+		},
+	}
+	moderator := &fakeModerator{trace: trace, response: &moderation.ModerationResponse{
+		ReportSummary: "r", ReviewSummary: "v", Verdict: moderation.VerdictPositive,
+	}}
+
+	if err := work(t, manager, moderator, reportId); err != nil {
+		t.Fatalf("Work() error = %v", err)
+	}
+
+	wantStatus := map[uuid.UUID]mcptool.Status{
+		retired.ID:   mcptool.StatusUnavailable,
+		changed.ID:   mcptool.StatusAvailable,
+		untouched.ID: mcptool.StatusAvailable,
+	}
+	for id, want := range wantStatus {
+		if got := client.MCPTool.GetX(ctx, id).Status; got != want {
+			t.Errorf("tool %s status = %s, want %s", id, got, want)
+		}
+	}
+	lookup := client.MCPTool.GetX(ctx, changed.ID)
+	if len(lookup.Description) != 2000 || !reflect.DeepEqual(lookup.InputSchema, map[string]any{"type": "object"}) {
+		t.Errorf("lookup = %d-byte description, schema %v; want it refreshed and truncated", len(lookup.Description), lookup.InputSchema)
+	}
+	history := client.MCPTool.Query().Where(mcptool.Name("history"), mcptool.McpServerID(server.ID)).OnlyX(ctx)
+
+	review := client.Report.Query().Where(report.ID(reportId)).QueryReviews().OnlyX(ctx)
+	calls := client.MCPToolCall.Query().Where(mcptoolcall.AttemptID(review.AttemptID)).
+		Order(mcptoolcall.ByMcpToolID()).AllX(ctx)
+	want := map[uuid.UUID]struct {
+		status    mcptoolcall.Status
+		result    string
+		arguments map[string]any
+	}{
+		changed.ID: {mcptoolcall.StatusSucceeded, "found", map[string]any{"user": "u1"}},
+		history.ID: {mcptoolcall.StatusFailed, "timeout", nil},
+	}
+	if len(calls) != len(want) {
+		t.Fatalf("attempt has %d calls, want %d", len(calls), len(want))
+	}
+	for _, call := range calls {
+		want := want[call.McpToolID]
+		if call.Status != want.status || call.Result != want.result || !reflect.DeepEqual(call.Arguments, want.arguments) ||
+			!call.StartedAt.Equal(started) || !call.FinishedAt.Equal(started.Add(time.Second)) {
+			t.Errorf("call to tool %s = %+v, want %+v", call.McpToolID, call, want)
+		}
+	}
+}
+
+func TestModerationWorkerRecordsTheCallsOfAFailedAttempt(t *testing.T) {
+	client, manager := newTestDatabase(t)
+	ctx := t.Context()
+	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(ctx)
+	server := client.MCPServer.Create().SetName("search").SetDescription("x").SetURL("http://mcp.test/search").SaveX(ctx)
+	reportId := newReport(t, client, providerEntity, func(create *ent.ReportConfigurationCreate) {
+		create.AddMcpServers(server)
+	})
+	now := time.Now().UTC()
+	moderator := &fakeModerator{err: errors.New("verdict failed"), trace: moderation.ModerationTrace{
+		Listings: []moderation.MCPToolListing{{Server: "search", Tools: []moderation.MCPTool{{Name: "ban"}}}},
+		Calls:    []moderation.MCPToolCall{{Server: "search", Tool: "ban", Result: "banned", StartedAt: now, FinishedAt: now}},
+	}}
+
+	if err := work(t, manager, moderator, reportId); err == nil {
+		t.Fatal("Work() error = nil, want the moderation's error")
+	}
+
+	attemptEntity := client.ReportAttempt.Query().Where(reportattempt.ReportID(reportId)).OnlyX(ctx)
+	calls := attemptEntity.QueryMcpToolCalls().WithMcpTool().AllX(ctx)
+	if attemptEntity.Status != reportattempt.StatusFailed || len(calls) != 1 || calls[0].Edges.McpTool.Name != "ban" {
+		t.Errorf("attempt %s with calls %+v, want a failed attempt with the call to ban", attemptEntity.Status, calls)
+	}
+}
+
 type fakeModerator struct {
 	response *moderation.ModerationResponse
+	trace    moderation.ModerationTrace
 	err      error
 	requests []moderation.ModerationRequest
 }
 
-func (f *fakeModerator) Moderate(_ context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, error) {
+func (f *fakeModerator) Moderate(_ context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, moderation.ModerationTrace, error) {
 	f.requests = append(f.requests, request)
 	if f.err != nil {
-		return nil, f.err
+		return nil, f.trace, f.err
 	}
 	if f.response == nil {
-		return nil, errors.New("no response configured")
+		return nil, f.trace, errors.New("no response configured")
 	}
-	return f.response, nil
+	return f.response, f.trace, nil
 }
 
 func newTestDatabase(t *testing.T) (*ent.Client, *uow.Manager) {

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"modlet/ent"
 	"modlet/ent/mcpserver"
+	"modlet/ent/mcptool"
+	"modlet/ent/mcptoolcall"
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportattempt"
@@ -39,13 +41,22 @@ func NewModerationWorker(uow *uow.Manager, moderator moderation.Moderator) *Mode
 	}
 }
 
+// attempt gathers what one run of the job learns along the way, because its
+// record needs it whether the run succeeds or fails.
+type attempt struct {
+	reportId  uuid.UUID
+	startedAt time.Time
+	servers   []*ent.MCPServer
+	trace     moderation.ModerationTrace
+}
+
 // Work keeps the moderation call outside any transaction, because it can take
 // minutes and would otherwise hold a database connection open the whole time.
 func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationArgs]) error {
 	log.Infof("starting job %v", job.ID)
-	startedAt := time.Now().UTC()
+	current := &attempt{reportId: job.Args.ReportId, startedAt: time.Now().UTC()}
 
-	err := w.moderate(ctx, job.Args, startedAt)
+	err := w.moderate(ctx, current)
 	if errors.Is(err, errReportNotPending) {
 		log.Infof("skipping job %v: report %s is no longer pending", job.ID, job.Args.ReportId)
 		return nil
@@ -55,7 +66,7 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 		return nil
 	}
 
-	w.recordFailedAttempt(ctx, job.Args.ReportId, startedAt, err)
+	w.recordFailedAttempt(ctx, current, err)
 	if errors.Is(err, moderation.ErrPermanent) {
 		log.Errorf("cancelling job %v: %v", job.ID, err)
 		return river.JobCancel(err)
@@ -68,21 +79,23 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 // itself could be marked as completed.
 var errReportNotPending = errors.New("report is no longer pending")
 
-func (w *ModerationWorker) moderate(ctx context.Context, args ModerationArgs, startedAt time.Time) error {
-	reportEntity, err := w.load(ctx, args)
+func (w *ModerationWorker) moderate(ctx context.Context, current *attempt) error {
+	reportEntity, err := w.load(ctx, current.reportId)
 	if err != nil {
 		return err
 	}
+	current.servers = reportEntity.Edges.Configuration.Edges.McpServers
 
-	response, err := w.moderator.Moderate(ctx, moderationRequest(reportEntity))
+	response, trace, err := w.moderator.Moderate(ctx, moderationRequest(reportEntity))
+	current.trace = trace
 	if err != nil {
 		return fmt.Errorf("moderating report %s: %w", reportEntity.ID, err)
 	}
 
-	return w.persist(ctx, reportEntity, startedAt, response)
+	return w.persist(ctx, current, response)
 }
 
-func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.Report, error) {
+func (w *ModerationWorker) load(ctx context.Context, reportId uuid.UUID) (*ent.Report, error) {
 	var reportEntity *ent.Report
 	err := w.uow.Read(ctx, func(ctx context.Context) error {
 		client, err := uow.Client(ctx)
@@ -90,7 +103,7 @@ func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.
 			return err
 		}
 		reportEntity, err = client.Report.Query().
-			Where(report.ID(args.ReportId)).
+			Where(report.ID(reportId)).
 			WithConfiguration(func(query *ent.ReportConfigurationQuery) {
 				query.WithProvider().WithMcpServers(func(query *ent.MCPServerQuery) {
 					query.Where(mcpserver.StatusEQ(mcpserver.StatusActive))
@@ -98,7 +111,7 @@ func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.
 			}).
 			Only(ctx)
 		if err != nil {
-			return fmt.Errorf("loading report %s: %w", args.ReportId, err)
+			return fmt.Errorf("loading report %s: %w", reportId, err)
 		}
 		return nil
 	})
@@ -144,7 +157,7 @@ func moderationRequest(reportEntity *ent.Report) moderation.ModerationRequest {
 	}
 }
 
-func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report, startedAt time.Time, response *moderation.ModerationResponse) error {
+func (w *ModerationWorker) persist(ctx context.Context, current *attempt, response *moderation.ModerationResponse) error {
 	return w.uow.Write(ctx, func(ctx context.Context) error {
 		client, err := uow.Client(ctx)
 		if err != nil {
@@ -154,7 +167,7 @@ func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report
 		// The report is updated before the review is created so its row lock
 		// serializes concurrent runs of the same job: the second one blocks,
 		// then sees the report already reviewed and matches no row.
-		_, err = client.Report.UpdateOneID(reportEntity.ID).
+		_, err = client.Report.UpdateOneID(current.reportId).
 			Where(report.StatusEQ(report.StatusPending)).
 			SetStatus(report.StatusReviewed).
 			SetReviewedAt(time.Now().UTC()).
@@ -163,22 +176,17 @@ func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report
 			return errReportNotPending
 		}
 		if err != nil {
-			return fmt.Errorf("marking report %s as reviewed: %w", reportEntity.ID, err)
+			return fmt.Errorf("marking report %s as reviewed: %w", current.reportId, err)
 		}
 
-		attempt, err := client.ReportAttempt.Create().
-			SetReportID(reportEntity.ID).
-			SetStatus(reportattempt.StatusSucceeded).
-			SetStartedAt(startedAt).
-			SetFinishedAt(time.Now().UTC()).
-			Save(ctx)
+		attemptId, err := recordAttempt(ctx, client, current, nil)
 		if err != nil {
-			return fmt.Errorf("recording the attempt of report %s: %w", reportEntity.ID, err)
+			return err
 		}
 
 		create := client.Review.Create().
-			SetReportID(reportEntity.ID).
-			SetAttemptID(attempt.ID).
+			SetReportID(current.reportId).
+			SetAttemptID(attemptId).
 			SetReportSummary(response.ReportSummary).
 			SetReviewSummary(response.ReviewSummary).
 			SetStatus(response.Verdict)
@@ -187,10 +195,123 @@ func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report
 		}
 		_, err = create.Save(ctx)
 		if err != nil {
-			return fmt.Errorf("creating review for report %s: %w", reportEntity.ID, err)
+			return fmt.Errorf("creating review for report %s: %w", current.reportId, err)
 		}
 		return nil
 	})
+}
+
+// recordAttempt records the attempt with its trace, as failed when failure is
+// not nil.
+func recordAttempt(ctx context.Context, client *ent.Client, current *attempt, failure error) (uuid.UUID, error) {
+	create := client.ReportAttempt.Create().
+		SetReportID(current.reportId).
+		SetStatus(reportattempt.StatusSucceeded).
+		SetStartedAt(current.startedAt).
+		SetFinishedAt(time.Now().UTC())
+	if failure != nil {
+		create.SetStatus(reportattempt.StatusFailed).SetError(failure.Error())
+	}
+	attemptEntity, err := create.Save(ctx)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("recording the attempt of report %s: %w", current.reportId, err)
+	}
+
+	toolIds, err := syncTools(ctx, client, current)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if err := recordCalls(ctx, client, current, attemptEntity.ID, toolIds); err != nil {
+		return uuid.Nil, err
+	}
+	return attemptEntity.ID, nil
+}
+
+// toolKey names a tool the way the trace does, by its server's name.
+type toolKey struct {
+	server string
+	tool   string
+}
+
+// syncTools makes each server's tools match what it listed: listed tools are
+// created or refreshed as available, and the ones it no longer lists become
+// unavailable rather than deleted, since recorded calls still point to them.
+func syncTools(ctx context.Context, client *ent.Client, current *attempt) (map[toolKey]uuid.UUID, error) {
+	serverIds := make(map[string]uuid.UUID, len(current.servers))
+	for _, server := range current.servers {
+		serverIds[server.Name] = server.ID
+	}
+
+	toolIds := make(map[toolKey]uuid.UUID)
+	for _, listing := range current.trace.Listings {
+		serverId, found := serverIds[listing.Server]
+		if !found {
+			return nil, fmt.Errorf("listing of unknown MCP server %q", listing.Server)
+		}
+		names := make([]string, len(listing.Tools))
+		for i, tool := range listing.Tools {
+			names[i] = tool.Name
+			create := client.MCPTool.Create().
+				SetMcpServerID(serverId).
+				SetName(tool.Name).
+				SetDescription(tool.Description).
+				SetStatus(mcptool.StatusAvailable)
+			if tool.InputSchema != nil {
+				create.SetInputSchema(tool.InputSchema)
+			}
+			toolId, err := create.
+				OnConflictColumns(mcptool.FieldName, mcptool.FieldMcpServerID).
+				UpdateDescription().
+				UpdateInputSchema().
+				UpdateStatus().
+				UpdateUpdatedAt().
+				ID(ctx)
+			if err != nil {
+				return nil, fmt.Errorf("syncing tool %q of MCP server %q: %w", tool.Name, listing.Server, err)
+			}
+			toolIds[toolKey{listing.Server, tool.Name}] = toolId
+		}
+		err := client.MCPTool.Update().
+			Where(mcptool.McpServerID(serverId), mcptool.NameNotIn(names...), mcptool.StatusEQ(mcptool.StatusAvailable)).
+			SetStatus(mcptool.StatusUnavailable).
+			Exec(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("retiring the unlisted tools of MCP server %q: %w", listing.Server, err)
+		}
+	}
+	return toolIds, nil
+}
+
+func recordCalls(ctx context.Context, client *ent.Client, current *attempt, attemptId uuid.UUID, toolIds map[toolKey]uuid.UUID) error {
+	creates := make([]*ent.MCPToolCallCreate, 0, len(current.trace.Calls))
+	for _, call := range current.trace.Calls {
+		toolId, found := toolIds[toolKey{call.Server, call.Tool}]
+		if !found {
+			return fmt.Errorf("call to tool %q, which MCP server %q did not list", call.Tool, call.Server)
+		}
+		status := mcptoolcall.StatusSucceeded
+		if call.Failed {
+			status = mcptoolcall.StatusFailed
+		}
+		create := client.MCPToolCall.Create().
+			SetAttemptID(attemptId).
+			SetMcpToolID(toolId).
+			SetStatus(status).
+			SetResult(call.Result).
+			SetStartedAt(call.StartedAt).
+			SetFinishedAt(call.FinishedAt)
+		if call.Arguments != nil {
+			create.SetArguments(call.Arguments)
+		}
+		creates = append(creates, create)
+	}
+	if len(creates) == 0 {
+		return nil
+	}
+	if err := client.MCPToolCall.CreateBulk(creates...).Exec(ctx); err != nil {
+		return fmt.Errorf("recording the MCP tool calls of report %s: %w", current.reportId, err)
+	}
+	return nil
 }
 
 // failedAttemptRecordTimeout bounds recording a failed attempt on a context of
@@ -199,7 +320,7 @@ const failedAttemptRecordTimeout = 10 * time.Second
 
 // recordFailedAttempt only logs when it cannot record, so River still gets the
 // moderation's error to decide whether to retry.
-func (w *ModerationWorker) recordFailedAttempt(ctx context.Context, reportId uuid.UUID, startedAt time.Time, failure error) {
+func (w *ModerationWorker) recordFailedAttempt(ctx context.Context, current *attempt, failure error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), failedAttemptRecordTimeout)
 	defer cancel()
 
@@ -208,15 +329,10 @@ func (w *ModerationWorker) recordFailedAttempt(ctx context.Context, reportId uui
 		if err != nil {
 			return err
 		}
-		return client.ReportAttempt.Create().
-			SetReportID(reportId).
-			SetStatus(reportattempt.StatusFailed).
-			SetError(failure.Error()).
-			SetStartedAt(startedAt).
-			SetFinishedAt(time.Now().UTC()).
-			Exec(ctx)
+		_, err = recordAttempt(ctx, client, current, failure)
+		return err
 	})
 	if err != nil {
-		log.Errorf("recording the failed attempt of report %s: %v", reportId, err)
+		log.Errorf("recording the failed attempt of report %s: %v", current.reportId, err)
 	}
 }

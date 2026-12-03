@@ -9,6 +9,7 @@ import (
 	"modlet/ent/mcptool"
 	"modlet/ent/mcptoolcall"
 	"modlet/ent/predicate"
+	"modlet/ent/reportattempt"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
@@ -25,6 +26,7 @@ type MCPToolCallQuery struct {
 	inters      []Interceptor
 	predicates  []predicate.MCPToolCall
 	withMcpTool *MCPToolQuery
+	withAttempt *ReportAttemptQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -76,6 +78,28 @@ func (_q *MCPToolCallQuery) QueryMcpTool() *MCPToolQuery {
 			sqlgraph.From(mcptoolcall.Table, mcptoolcall.FieldID, selector),
 			sqlgraph.To(mcptool.Table, mcptool.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, mcptoolcall.McpToolTable, mcptoolcall.McpToolColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryAttempt chains the current query on the "attempt" edge.
+func (_q *MCPToolCallQuery) QueryAttempt() *ReportAttemptQuery {
+	query := (&ReportAttemptClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(mcptoolcall.Table, mcptoolcall.FieldID, selector),
+			sqlgraph.To(reportattempt.Table, reportattempt.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, mcptoolcall.AttemptTable, mcptoolcall.AttemptColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -276,6 +300,7 @@ func (_q *MCPToolCallQuery) Clone() *MCPToolCallQuery {
 		inters:      append([]Interceptor{}, _q.inters...),
 		predicates:  append([]predicate.MCPToolCall{}, _q.predicates...),
 		withMcpTool: _q.withMcpTool.Clone(),
+		withAttempt: _q.withAttempt.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -290,6 +315,17 @@ func (_q *MCPToolCallQuery) WithMcpTool(opts ...func(*MCPToolQuery)) *MCPToolCal
 		opt(query)
 	}
 	_q.withMcpTool = query
+	return _q
+}
+
+// WithAttempt tells the query-builder to eager-load the nodes that are connected to
+// the "attempt" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *MCPToolCallQuery) WithAttempt(opts ...func(*ReportAttemptQuery)) *MCPToolCallQuery {
+	query := (&ReportAttemptClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withAttempt = query
 	return _q
 }
 
@@ -371,8 +407,9 @@ func (_q *MCPToolCallQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 	var (
 		nodes       = []*MCPToolCall{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
 			_q.withMcpTool != nil,
+			_q.withAttempt != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -396,6 +433,12 @@ func (_q *MCPToolCallQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 	if query := _q.withMcpTool; query != nil {
 		if err := _q.loadMcpTool(ctx, query, nodes, nil,
 			func(n *MCPToolCall, e *MCPTool) { n.Edges.McpTool = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withAttempt; query != nil {
+		if err := _q.loadAttempt(ctx, query, nodes, nil,
+			func(n *MCPToolCall, e *ReportAttempt) { n.Edges.Attempt = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -431,6 +474,35 @@ func (_q *MCPToolCallQuery) loadMcpTool(ctx context.Context, query *MCPToolQuery
 	}
 	return nil
 }
+func (_q *MCPToolCallQuery) loadAttempt(ctx context.Context, query *ReportAttemptQuery, nodes []*MCPToolCall, init func(*MCPToolCall), assign func(*MCPToolCall, *ReportAttempt)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*MCPToolCall)
+	for i := range nodes {
+		fk := nodes[i].AttemptID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(reportattempt.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "attempt_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 
 func (_q *MCPToolCallQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -459,6 +531,9 @@ func (_q *MCPToolCallQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withMcpTool != nil {
 			_spec.Node.AddColumnOnce(mcptoolcall.FieldMcpToolID)
+		}
+		if _q.withAttempt != nil {
+			_spec.Node.AddColumnOnce(mcptoolcall.FieldAttemptID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

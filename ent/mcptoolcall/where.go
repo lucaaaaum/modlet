@@ -66,9 +66,29 @@ func UpdatedAt(v time.Time) predicate.MCPToolCall {
 	return predicate.MCPToolCall(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// Result applies equality check predicate on the "result" field. It's identical to ResultEQ.
+func Result(v string) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldEQ(FieldResult, v))
+}
+
+// StartedAt applies equality check predicate on the "started_at" field. It's identical to StartedAtEQ.
+func StartedAt(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldEQ(FieldStartedAt, v))
+}
+
+// FinishedAt applies equality check predicate on the "finished_at" field. It's identical to FinishedAtEQ.
+func FinishedAt(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldEQ(FieldFinishedAt, v))
+}
+
 // McpToolID applies equality check predicate on the "mcp_tool_id" field. It's identical to McpToolIDEQ.
 func McpToolID(v uuid.UUID) predicate.MCPToolCall {
 	return predicate.MCPToolCall(sql.FieldEQ(FieldMcpToolID, v))
+}
+
+// AttemptID applies equality check predicate on the "attempt_id" field. It's identical to AttemptIDEQ.
+func AttemptID(v uuid.UUID) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldEQ(FieldAttemptID, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -151,6 +171,181 @@ func UpdatedAtLTE(v time.Time) predicate.MCPToolCall {
 	return predicate.MCPToolCall(sql.FieldLTE(FieldUpdatedAt, v))
 }
 
+// ArgumentsIsNil applies the IsNil predicate on the "arguments" field.
+func ArgumentsIsNil() predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldIsNull(FieldArguments))
+}
+
+// ArgumentsNotNil applies the NotNil predicate on the "arguments" field.
+func ArgumentsNotNil() predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNotNull(FieldArguments))
+}
+
+// StatusEQ applies the EQ predicate on the "status" field.
+func StatusEQ(v Status) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldEQ(FieldStatus, v))
+}
+
+// StatusNEQ applies the NEQ predicate on the "status" field.
+func StatusNEQ(v Status) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNEQ(FieldStatus, v))
+}
+
+// StatusIn applies the In predicate on the "status" field.
+func StatusIn(vs ...Status) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldIn(FieldStatus, vs...))
+}
+
+// StatusNotIn applies the NotIn predicate on the "status" field.
+func StatusNotIn(vs ...Status) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNotIn(FieldStatus, vs...))
+}
+
+// ResultEQ applies the EQ predicate on the "result" field.
+func ResultEQ(v string) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldEQ(FieldResult, v))
+}
+
+// ResultNEQ applies the NEQ predicate on the "result" field.
+func ResultNEQ(v string) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNEQ(FieldResult, v))
+}
+
+// ResultIn applies the In predicate on the "result" field.
+func ResultIn(vs ...string) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldIn(FieldResult, vs...))
+}
+
+// ResultNotIn applies the NotIn predicate on the "result" field.
+func ResultNotIn(vs ...string) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNotIn(FieldResult, vs...))
+}
+
+// ResultGT applies the GT predicate on the "result" field.
+func ResultGT(v string) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldGT(FieldResult, v))
+}
+
+// ResultGTE applies the GTE predicate on the "result" field.
+func ResultGTE(v string) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldGTE(FieldResult, v))
+}
+
+// ResultLT applies the LT predicate on the "result" field.
+func ResultLT(v string) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldLT(FieldResult, v))
+}
+
+// ResultLTE applies the LTE predicate on the "result" field.
+func ResultLTE(v string) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldLTE(FieldResult, v))
+}
+
+// ResultContains applies the Contains predicate on the "result" field.
+func ResultContains(v string) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldContains(FieldResult, v))
+}
+
+// ResultHasPrefix applies the HasPrefix predicate on the "result" field.
+func ResultHasPrefix(v string) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldHasPrefix(FieldResult, v))
+}
+
+// ResultHasSuffix applies the HasSuffix predicate on the "result" field.
+func ResultHasSuffix(v string) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldHasSuffix(FieldResult, v))
+}
+
+// ResultEqualFold applies the EqualFold predicate on the "result" field.
+func ResultEqualFold(v string) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldEqualFold(FieldResult, v))
+}
+
+// ResultContainsFold applies the ContainsFold predicate on the "result" field.
+func ResultContainsFold(v string) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldContainsFold(FieldResult, v))
+}
+
+// StartedAtEQ applies the EQ predicate on the "started_at" field.
+func StartedAtEQ(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldEQ(FieldStartedAt, v))
+}
+
+// StartedAtNEQ applies the NEQ predicate on the "started_at" field.
+func StartedAtNEQ(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNEQ(FieldStartedAt, v))
+}
+
+// StartedAtIn applies the In predicate on the "started_at" field.
+func StartedAtIn(vs ...time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldIn(FieldStartedAt, vs...))
+}
+
+// StartedAtNotIn applies the NotIn predicate on the "started_at" field.
+func StartedAtNotIn(vs ...time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNotIn(FieldStartedAt, vs...))
+}
+
+// StartedAtGT applies the GT predicate on the "started_at" field.
+func StartedAtGT(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldGT(FieldStartedAt, v))
+}
+
+// StartedAtGTE applies the GTE predicate on the "started_at" field.
+func StartedAtGTE(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldGTE(FieldStartedAt, v))
+}
+
+// StartedAtLT applies the LT predicate on the "started_at" field.
+func StartedAtLT(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldLT(FieldStartedAt, v))
+}
+
+// StartedAtLTE applies the LTE predicate on the "started_at" field.
+func StartedAtLTE(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldLTE(FieldStartedAt, v))
+}
+
+// FinishedAtEQ applies the EQ predicate on the "finished_at" field.
+func FinishedAtEQ(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldEQ(FieldFinishedAt, v))
+}
+
+// FinishedAtNEQ applies the NEQ predicate on the "finished_at" field.
+func FinishedAtNEQ(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNEQ(FieldFinishedAt, v))
+}
+
+// FinishedAtIn applies the In predicate on the "finished_at" field.
+func FinishedAtIn(vs ...time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldIn(FieldFinishedAt, vs...))
+}
+
+// FinishedAtNotIn applies the NotIn predicate on the "finished_at" field.
+func FinishedAtNotIn(vs ...time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNotIn(FieldFinishedAt, vs...))
+}
+
+// FinishedAtGT applies the GT predicate on the "finished_at" field.
+func FinishedAtGT(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldGT(FieldFinishedAt, v))
+}
+
+// FinishedAtGTE applies the GTE predicate on the "finished_at" field.
+func FinishedAtGTE(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldGTE(FieldFinishedAt, v))
+}
+
+// FinishedAtLT applies the LT predicate on the "finished_at" field.
+func FinishedAtLT(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldLT(FieldFinishedAt, v))
+}
+
+// FinishedAtLTE applies the LTE predicate on the "finished_at" field.
+func FinishedAtLTE(v time.Time) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldLTE(FieldFinishedAt, v))
+}
+
 // McpToolIDEQ applies the EQ predicate on the "mcp_tool_id" field.
 func McpToolIDEQ(v uuid.UUID) predicate.MCPToolCall {
 	return predicate.MCPToolCall(sql.FieldEQ(FieldMcpToolID, v))
@@ -171,6 +366,26 @@ func McpToolIDNotIn(vs ...uuid.UUID) predicate.MCPToolCall {
 	return predicate.MCPToolCall(sql.FieldNotIn(FieldMcpToolID, vs...))
 }
 
+// AttemptIDEQ applies the EQ predicate on the "attempt_id" field.
+func AttemptIDEQ(v uuid.UUID) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldEQ(FieldAttemptID, v))
+}
+
+// AttemptIDNEQ applies the NEQ predicate on the "attempt_id" field.
+func AttemptIDNEQ(v uuid.UUID) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNEQ(FieldAttemptID, v))
+}
+
+// AttemptIDIn applies the In predicate on the "attempt_id" field.
+func AttemptIDIn(vs ...uuid.UUID) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldIn(FieldAttemptID, vs...))
+}
+
+// AttemptIDNotIn applies the NotIn predicate on the "attempt_id" field.
+func AttemptIDNotIn(vs ...uuid.UUID) predicate.MCPToolCall {
+	return predicate.MCPToolCall(sql.FieldNotIn(FieldAttemptID, vs...))
+}
+
 // HasMcpTool applies the HasEdge predicate on the "mcp_tool" edge.
 func HasMcpTool() predicate.MCPToolCall {
 	return predicate.MCPToolCall(func(s *sql.Selector) {
@@ -186,6 +401,29 @@ func HasMcpTool() predicate.MCPToolCall {
 func HasMcpToolWith(preds ...predicate.MCPTool) predicate.MCPToolCall {
 	return predicate.MCPToolCall(func(s *sql.Selector) {
 		step := newMcpToolStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasAttempt applies the HasEdge predicate on the "attempt" edge.
+func HasAttempt() predicate.MCPToolCall {
+	return predicate.MCPToolCall(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, AttemptTable, AttemptColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasAttemptWith applies the HasEdge predicate on the "attempt" edge with a given conditions (other predicates).
+func HasAttemptWith(preds ...predicate.ReportAttempt) predicate.MCPToolCall {
+	return predicate.MCPToolCall(func(s *sql.Selector) {
+		step := newAttemptStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

@@ -596,7 +596,8 @@ func (c *MCPToolClient) QueryMcpToolCall(_m *MCPTool) *MCPToolCallQuery {
 
 // Hooks returns the client hooks.
 func (c *MCPToolClient) Hooks() []Hook {
-	return c.hooks.MCPTool
+	hooks := c.hooks.MCPTool
+	return append(hooks[:len(hooks):len(hooks)], mcptool.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -743,9 +744,26 @@ func (c *MCPToolCallClient) QueryMcpTool(_m *MCPToolCall) *MCPToolQuery {
 	return query
 }
 
+// QueryAttempt queries the attempt edge of a MCPToolCall.
+func (c *MCPToolCallClient) QueryAttempt(_m *MCPToolCall) *ReportAttemptQuery {
+	query := (&ReportAttemptClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(mcptoolcall.Table, mcptoolcall.FieldID, id),
+			sqlgraph.To(reportattempt.Table, reportattempt.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, mcptoolcall.AttemptTable, mcptoolcall.AttemptColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *MCPToolCallClient) Hooks() []Hook {
-	return c.hooks.MCPToolCall
+	hooks := c.hooks.MCPToolCall
+	return append(hooks[:len(hooks):len(hooks)], mcptoolcall.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -1396,6 +1414,22 @@ func (c *ReportAttemptClient) QueryReview(_m *ReportAttempt) *ReviewQuery {
 			sqlgraph.From(reportattempt.Table, reportattempt.FieldID, id),
 			sqlgraph.To(review.Table, review.FieldID),
 			sqlgraph.Edge(sqlgraph.O2O, false, reportattempt.ReviewTable, reportattempt.ReviewColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryMcpToolCalls queries the mcp_tool_calls edge of a ReportAttempt.
+func (c *ReportAttemptClient) QueryMcpToolCalls(_m *ReportAttempt) *MCPToolCallQuery {
+	query := (&MCPToolCallClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(reportattempt.Table, reportattempt.FieldID, id),
+			sqlgraph.To(mcptoolcall.Table, mcptoolcall.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, reportattempt.McpToolCallsTable, reportattempt.McpToolCallsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
