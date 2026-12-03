@@ -53,8 +53,9 @@ func main() {
 
 	humaConfig := huma.DefaultConfig("Modlet API Reference", "0.0.0-alfa")
 	humaConfig.DocsRenderer = huma.DocsRendererScalar
+	handlers.DeclareTokenSecurity(&humaConfig)
 	api := humago.New(mux, humaConfig)
-	api.UseMiddleware(logRequest)
+	api.UseMiddleware(logRequest, handlers.RequireToken(api, handlers.TokenAuthenticator(unitOfWorkManager)))
 
 	mapEndpoints(api, unitOfWorkManager, jobInserter, cfg)
 
