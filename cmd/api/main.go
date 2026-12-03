@@ -15,6 +15,9 @@ import (
 	fantasymoderator "modlet/internal/infrastructure/fantasy"
 	"net/http"
 	"os"
+	"os/signal"
+	"sync"
+	"syscall"
 	"time"
 
 	"charm.land/log/v2"
@@ -53,7 +56,6 @@ func main() {
 	seedOpenAIProvider(unitOfWorkManager, cfg)
 
 	riverClient := buildRiverClient(unitOfWorkManager, cfg)
-	defer riverClient.Stop(context.Background())
 	jobInserter := buildJobInserter(db)
 
 	mux := http.NewServeMux()
@@ -67,8 +69,50 @@ func main() {
 
 	mapEndpoints(api, unitOfWorkManager, jobInserter, cfg)
 
-	log.Info("starting the server", "addr", ":8080")
-	log.Fatal("failed to serve", "error", http.ListenAndServe(":8080", mux))
+	server := &http.Server{Addr: ":8080", Handler: mux}
+	serverErr := make(chan error, 1)
+	go func() {
+		log.Info("starting the server", "addr", server.Addr)
+		serverErr <- server.ListenAndServe()
+	}()
+
+	signals, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stopSignals()
+	select {
+	case err := <-serverErr:
+		log.Fatal("failed to serve", "error", err)
+	case <-signals.Done():
+	}
+	// A second signal kills the process at once, for when waiting isn't wanted.
+	stopSignals()
+	shutdown(server, riverClient)
+}
+
+// jobGracePeriod is how long running moderations get to finish when the API
+// stops, before River cancels them and retries them later. It stays well under
+// the 90 seconds systemd waits before killing the service.
+const jobGracePeriod = 60 * time.Second
+
+// shutdown lets in-flight requests and moderations finish, so a restart doesn't
+// cut a moderation short and pay for its LLM calls again when River retries it.
+func shutdown(server *http.Server, riverClient *river.Client[pgx.Tx]) {
+	log.Info("shutting down", "grace_period", jobGracePeriod)
+	ctx, cancel := context.WithTimeout(context.Background(), jobGracePeriod+15*time.Second)
+	defer cancel()
+
+	var stopping sync.WaitGroup
+	stopping.Go(func() {
+		if err := server.Shutdown(ctx); err != nil {
+			log.Error("failed to shut the server down", "error", err)
+		}
+	})
+	stopping.Go(func() {
+		if err := riverClient.Stop(ctx); err != nil {
+			log.Error("failed to stop river", "error", err)
+		}
+	})
+	stopping.Wait()
+	log.Info("shut down")
 }
 
 // seedOpenAIProvider keeps OPENAI_API_KEY working as a way to configure the
@@ -135,9 +179,10 @@ func buildRiverClient(unitOfWorkManager *uow.Manager, cfg config.Config) *river.
 				return workers.ModerationSweepArgs{}, nil
 			}, &river.PeriodicJobOpts{RunOnStart: true}),
 		},
-		Workers:    riverWorkers,
-		JobTimeout: 10 * time.Minute,
-		Logger:     slog.New(log.Default()),
+		Workers:         riverWorkers,
+		JobTimeout:      10 * time.Minute,
+		SoftStopTimeout: jobGracePeriod,
+		Logger:          slog.New(log.Default()),
 	})
 
 	if err != nil {

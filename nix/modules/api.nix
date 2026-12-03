@@ -53,6 +53,8 @@ in
         ExecStart = getExe api;
         Restart = "always";
         RestartSec = 5;
+        # The API gives running moderations 60 seconds to finish when it stops.
+        TimeoutStopSec = 90;
         DynamicUser = true;
         EnvironmentFile = mkIf (cfg.secretsFile != null) cfg.secretsFile;
       };
