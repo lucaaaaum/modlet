@@ -22,7 +22,7 @@
 
 ### Security
 
-- [ ] Mitigate prompt injection: delimit the report's payload and treat it as data in the system prompt.
+- [x] Mitigate prompt injection: delimit the report's payload and treat it as data in the system prompt.
 
 ### Auditing
 

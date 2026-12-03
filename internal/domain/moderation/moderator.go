@@ -27,15 +27,18 @@ type ModerationRequest struct {
 
 // ModerationConfiguration is how a report is moderated. An empty SystemPrompt
 // falls back to the moderator's default, and a nil ExtraReviewSchema asks for
-// no extra fields.
+// no extra fields. PromptInjectionGuard makes the moderator present the payload
+// as data to judge, so instructions written into the reported content are not
+// followed; it is independent of the system prompt, which the client owns.
 type ModerationConfiguration struct {
-	Provider          Provider
-	Model             string
-	Effort            *ai.Effort
-	SystemPrompt      string
-	MaxSteps          int
-	MCPServers        []MCPServer
-	ExtraReviewSchema *ai.OutputSchema
+	Provider             Provider
+	Model                string
+	Effort               *ai.Effort
+	SystemPrompt         string
+	PromptInjectionGuard bool
+	MaxSteps             int
+	MCPServers           []MCPServer
+	ExtraReviewSchema    *ai.OutputSchema
 }
 
 // Provider is the LLM API account a report is moderated through. An empty

@@ -32,6 +32,8 @@ const (
 	FieldEffort = "effort"
 	// FieldSystemPrompt holds the string denoting the system_prompt field in the database.
 	FieldSystemPrompt = "system_prompt"
+	// FieldPromptInjectionGuard holds the string denoting the prompt_injection_guard field in the database.
+	FieldPromptInjectionGuard = "prompt_injection_guard"
 	// FieldMaxSteps holds the string denoting the max_steps field in the database.
 	FieldMaxSteps = "max_steps"
 	// FieldExtraReviewSchema holds the string denoting the extra_review_schema field in the database.
@@ -75,6 +77,7 @@ var Columns = []string{
 	FieldModel,
 	FieldEffort,
 	FieldSystemPrompt,
+	FieldPromptInjectionGuard,
 	FieldMaxSteps,
 	FieldExtraReviewSchema,
 }
@@ -169,6 +172,11 @@ func ByEffort(opts ...sql.OrderTermOption) OrderOption {
 // BySystemPrompt orders the results by the system_prompt field.
 func BySystemPrompt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSystemPrompt, opts...).ToFunc()
+}
+
+// ByPromptInjectionGuard orders the results by the prompt_injection_guard field.
+func ByPromptInjectionGuard(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPromptInjectionGuard, opts...).ToFunc()
 }
 
 // ByMaxSteps orders the results by the max_steps field.

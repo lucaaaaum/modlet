@@ -55,7 +55,11 @@ func hash() error {
 }
 
 func generate(ctx context.Context, name string) (err error) {
-	serverConfig, err := pq.NewConfig(config.Load().DatabaseURL)
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	serverConfig, err := pq.NewConfig(cfg.DatabaseURL)
 	if err != nil {
 		return err
 	}

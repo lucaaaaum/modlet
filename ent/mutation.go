@@ -6366,28 +6366,29 @@ func (m *ReportAttemptMutation) ResetEdge(name string) error {
 // ReportConfigurationMutation represents an operation that mutates the ReportConfiguration nodes in the graph.
 type ReportConfigurationMutation struct {
 	config
-	op                  Op
-	typ                 string
-	id                  *uuid.UUID
-	created_at          *time.Time
-	updated_at          *time.Time
-	model               *string
-	effort              *ai.Effort
-	system_prompt       *string
-	max_steps           *int
-	addmax_steps        *int
-	extra_review_schema **ai.OutputSchema
-	clearedFields       map[string]struct{}
-	report              *uuid.UUID
-	clearedreport       bool
-	provider            *uuid.UUID
-	clearedprovider     bool
-	mcp_servers         map[uuid.UUID]struct{}
-	removedmcp_servers  map[uuid.UUID]struct{}
-	clearedmcp_servers  bool
-	done                bool
-	oldValue            func(context.Context) (*ReportConfiguration, error)
-	predicates          []predicate.ReportConfiguration
+	op                     Op
+	typ                    string
+	id                     *uuid.UUID
+	created_at             *time.Time
+	updated_at             *time.Time
+	model                  *string
+	effort                 *ai.Effort
+	system_prompt          *string
+	prompt_injection_guard *bool
+	max_steps              *int
+	addmax_steps           *int
+	extra_review_schema    **ai.OutputSchema
+	clearedFields          map[string]struct{}
+	report                 *uuid.UUID
+	clearedreport          bool
+	provider               *uuid.UUID
+	clearedprovider        bool
+	mcp_servers            map[uuid.UUID]struct{}
+	removedmcp_servers     map[uuid.UUID]struct{}
+	clearedmcp_servers     bool
+	done                   bool
+	oldValue               func(context.Context) (*ReportConfiguration, error)
+	predicates             []predicate.ReportConfiguration
 }
 
 var _ ent.Mutation = (*ReportConfigurationMutation)(nil)
@@ -6772,6 +6773,42 @@ func (m *ReportConfigurationMutation) ResetSystemPrompt() {
 	delete(m.clearedFields, reportconfiguration.FieldSystemPrompt)
 }
 
+// SetPromptInjectionGuard sets the "prompt_injection_guard" field.
+func (m *ReportConfigurationMutation) SetPromptInjectionGuard(b bool) {
+	m.prompt_injection_guard = &b
+}
+
+// PromptInjectionGuard returns the value of the "prompt_injection_guard" field in the mutation.
+func (m *ReportConfigurationMutation) PromptInjectionGuard() (r bool, exists bool) {
+	v := m.prompt_injection_guard
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPromptInjectionGuard returns the old "prompt_injection_guard" field's value of the ReportConfiguration entity.
+// If the ReportConfiguration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportConfigurationMutation) OldPromptInjectionGuard(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPromptInjectionGuard is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPromptInjectionGuard requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPromptInjectionGuard: %w", err)
+	}
+	return oldValue.PromptInjectionGuard, nil
+}
+
+// ResetPromptInjectionGuard resets all changes to the "prompt_injection_guard" field.
+func (m *ReportConfigurationMutation) ResetPromptInjectionGuard() {
+	m.prompt_injection_guard = nil
+}
+
 // SetMaxSteps sets the "max_steps" field.
 func (m *ReportConfigurationMutation) SetMaxSteps(i int) {
 	m.max_steps = &i
@@ -7019,7 +7056,7 @@ func (m *ReportConfigurationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReportConfigurationMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, reportconfiguration.FieldCreatedAt)
 	}
@@ -7040,6 +7077,9 @@ func (m *ReportConfigurationMutation) Fields() []string {
 	}
 	if m.system_prompt != nil {
 		fields = append(fields, reportconfiguration.FieldSystemPrompt)
+	}
+	if m.prompt_injection_guard != nil {
+		fields = append(fields, reportconfiguration.FieldPromptInjectionGuard)
 	}
 	if m.max_steps != nil {
 		fields = append(fields, reportconfiguration.FieldMaxSteps)
@@ -7069,6 +7109,8 @@ func (m *ReportConfigurationMutation) Field(name string) (ent.Value, bool) {
 		return m.Effort()
 	case reportconfiguration.FieldSystemPrompt:
 		return m.SystemPrompt()
+	case reportconfiguration.FieldPromptInjectionGuard:
+		return m.PromptInjectionGuard()
 	case reportconfiguration.FieldMaxSteps:
 		return m.MaxSteps()
 	case reportconfiguration.FieldExtraReviewSchema:
@@ -7096,6 +7138,8 @@ func (m *ReportConfigurationMutation) OldField(ctx context.Context, name string)
 		return m.OldEffort(ctx)
 	case reportconfiguration.FieldSystemPrompt:
 		return m.OldSystemPrompt(ctx)
+	case reportconfiguration.FieldPromptInjectionGuard:
+		return m.OldPromptInjectionGuard(ctx)
 	case reportconfiguration.FieldMaxSteps:
 		return m.OldMaxSteps(ctx)
 	case reportconfiguration.FieldExtraReviewSchema:
@@ -7157,6 +7201,13 @@ func (m *ReportConfigurationMutation) SetField(name string, value ent.Value) err
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetSystemPrompt(v)
+		return nil
+	case reportconfiguration.FieldPromptInjectionGuard:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPromptInjectionGuard(v)
 		return nil
 	case reportconfiguration.FieldMaxSteps:
 		v, ok := value.(int)
@@ -7277,6 +7328,9 @@ func (m *ReportConfigurationMutation) ResetField(name string) error {
 		return nil
 	case reportconfiguration.FieldSystemPrompt:
 		m.ResetSystemPrompt()
+		return nil
+	case reportconfiguration.FieldPromptInjectionGuard:
+		m.ResetPromptInjectionGuard()
 		return nil
 	case reportconfiguration.FieldMaxSteps:
 		m.ResetMaxSteps()

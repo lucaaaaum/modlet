@@ -25,14 +25,16 @@ import (
 )
 
 type ReportHandler struct {
-	uow         *uow.Manager
-	riverClient *river.Client[*sql.Tx]
+	uow                  *uow.Manager
+	riverClient          *river.Client[*sql.Tx]
+	promptInjectionGuard bool
 }
 
-func NewReportHandler(uow *uow.Manager, riverClient *river.Client[*sql.Tx]) *ReportHandler {
+func NewReportHandler(uow *uow.Manager, riverClient *river.Client[*sql.Tx], promptInjectionGuard bool) *ReportHandler {
 	return &ReportHandler{
-		uow:         uow,
-		riverClient: riverClient,
+		uow:                  uow,
+		riverClient:          riverClient,
+		promptInjectionGuard: promptInjectionGuard,
 	}
 }
 
@@ -114,6 +116,7 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 		SetModel(setup.model).
 		SetNillableEffort(setup.effort).
 		SetSystemPrompt(setup.systemPrompt).
+		SetPromptInjectionGuard(h.promptInjectionGuard).
 		SetNillableMaxSteps(setup.maxSteps).
 		AddMcpServerIDs(setup.mcpServers...)
 	if setup.extraReviewSchema != nil {

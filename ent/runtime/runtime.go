@@ -331,13 +331,13 @@ func init() {
 	// reportconfiguration.SystemPromptValidator is a validator for the "system_prompt" field. It is called by the builders before save.
 	reportconfiguration.SystemPromptValidator = reportconfigurationDescSystemPrompt.Validators[0].(func(string) error)
 	// reportconfigurationDescMaxSteps is the schema descriptor for max_steps field.
-	reportconfigurationDescMaxSteps := reportconfigurationFields[5].Descriptor()
+	reportconfigurationDescMaxSteps := reportconfigurationFields[6].Descriptor()
 	// reportconfiguration.DefaultMaxSteps holds the default value on creation for the max_steps field.
 	reportconfiguration.DefaultMaxSteps = reportconfigurationDescMaxSteps.Default.(int)
 	// reportconfiguration.MaxStepsValidator is a validator for the "max_steps" field. It is called by the builders before save.
 	reportconfiguration.MaxStepsValidator = reportconfigurationDescMaxSteps.Validators[0].(func(int) error)
 	// reportconfigurationDescExtraReviewSchema is the schema descriptor for extra_review_schema field.
-	reportconfigurationDescExtraReviewSchema := reportconfigurationFields[6].Descriptor()
+	reportconfigurationDescExtraReviewSchema := reportconfigurationFields[7].Descriptor()
 	reportconfiguration.ValueScanner.ExtraReviewSchema = reportconfigurationDescExtraReviewSchema.ValueScanner.(field.TypeValueScanner[*ai.OutputSchema])
 	// reportconfigurationDescID is the schema descriptor for id field.
 	reportconfigurationDescID := reportconfigurationMixinFields0[0].Descriptor()

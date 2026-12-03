@@ -194,6 +194,7 @@ var (
 		{Name: "model", Type: field.TypeString, Size: 200, SchemaType: map[string]string{"postgres": "varchar(200)"}},
 		{Name: "effort", Type: field.TypeEnum, Nullable: true, Enums: []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}},
 		{Name: "system_prompt", Type: field.TypeString, Nullable: true, Size: 20000, SchemaType: map[string]string{"postgres": "varchar(20000)"}},
+		{Name: "prompt_injection_guard", Type: field.TypeBool},
 		{Name: "max_steps", Type: field.TypeInt, Default: 10},
 		{Name: "extra_review_schema", Type: field.TypeBytes, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
 		{Name: "report_id", Type: field.TypeUUID, Unique: true},
@@ -207,13 +208,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "report_configurations_reports_configuration",
-				Columns:    []*schema.Column{ReportConfigurationsColumns[8]},
+				Columns:    []*schema.Column{ReportConfigurationsColumns[9]},
 				RefColumns: []*schema.Column{ReportsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "report_configurations_providers_provider",
-				Columns:    []*schema.Column{ReportConfigurationsColumns[9]},
+				Columns:    []*schema.Column{ReportConfigurationsColumns[10]},
 				RefColumns: []*schema.Column{ProvidersColumns[0]},
 				OnDelete:   schema.Restrict,
 			},

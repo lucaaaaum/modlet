@@ -102,6 +102,12 @@ func (_c *ReportConfigurationCreate) SetNillableSystemPrompt(v *string) *ReportC
 	return _c
 }
 
+// SetPromptInjectionGuard sets the "prompt_injection_guard" field.
+func (_c *ReportConfigurationCreate) SetPromptInjectionGuard(v bool) *ReportConfigurationCreate {
+	_c.mutation.SetPromptInjectionGuard(v)
+	return _c
+}
+
 // SetMaxSteps sets the "max_steps" field.
 func (_c *ReportConfigurationCreate) SetMaxSteps(v int) *ReportConfigurationCreate {
 	_c.mutation.SetMaxSteps(v)
@@ -246,6 +252,9 @@ func (_c *ReportConfigurationCreate) check() error {
 			return &ValidationError{Name: "system_prompt", err: fmt.Errorf(`ent: validator failed for field "ReportConfiguration.system_prompt": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.PromptInjectionGuard(); !ok {
+		return &ValidationError{Name: "prompt_injection_guard", err: errors.New(`ent: missing required field "ReportConfiguration.prompt_injection_guard"`)}
+	}
 	if _, ok := _c.mutation.MaxSteps(); !ok {
 		return &ValidationError{Name: "max_steps", err: errors.New(`ent: missing required field "ReportConfiguration.max_steps"`)}
 	}
@@ -323,6 +332,10 @@ func (_c *ReportConfigurationCreate) createSpec() (*ReportConfiguration, *sqlgra
 	if value, ok := _c.mutation.SystemPrompt(); ok {
 		_spec.SetField(reportconfiguration.FieldSystemPrompt, field.TypeString, value)
 		_node.SystemPrompt = value
+	}
+	if value, ok := _c.mutation.PromptInjectionGuard(); ok {
+		_spec.SetField(reportconfiguration.FieldPromptInjectionGuard, field.TypeBool, value)
+		_node.PromptInjectionGuard = value
 	}
 	if value, ok := _c.mutation.MaxSteps(); ok {
 		_spec.SetField(reportconfiguration.FieldMaxSteps, field.TypeInt, value)
@@ -484,6 +497,9 @@ func (u *ReportConfigurationUpsertOne) UpdateNewValues() *ReportConfigurationUps
 		}
 		if _, exists := u.create.mutation.SystemPrompt(); exists {
 			s.SetIgnore(reportconfiguration.FieldSystemPrompt)
+		}
+		if _, exists := u.create.mutation.PromptInjectionGuard(); exists {
+			s.SetIgnore(reportconfiguration.FieldPromptInjectionGuard)
 		}
 		if _, exists := u.create.mutation.MaxSteps(); exists {
 			s.SetIgnore(reportconfiguration.FieldMaxSteps)
@@ -739,6 +755,9 @@ func (u *ReportConfigurationUpsertBulk) UpdateNewValues() *ReportConfigurationUp
 			}
 			if _, exists := b.mutation.SystemPrompt(); exists {
 				s.SetIgnore(reportconfiguration.FieldSystemPrompt)
+			}
+			if _, exists := b.mutation.PromptInjectionGuard(); exists {
+				s.SetIgnore(reportconfiguration.FieldPromptInjectionGuard)
 			}
 			if _, exists := b.mutation.MaxSteps(); exists {
 				s.SetIgnore(reportconfiguration.FieldMaxSteps)
