@@ -52,6 +52,11 @@ type MCPServer struct {
 	URL  string
 }
 
+// SummaryMaxLen bounds each summary of a ModerationResponse. A moderator asks
+// for no more, but a longer one is cut when stored rather than rejected, since
+// asking again would pay for another LLM call.
+const SummaryMaxLen = 500
+
 type ModerationResponse struct {
 	ReportSummary string
 	ReviewSummary string

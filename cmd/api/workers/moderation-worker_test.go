@@ -173,6 +173,28 @@ func TestModerationWorkerStoresNoExtraWithoutASchema(t *testing.T) {
 	}
 }
 
+func TestModerationWorkerCutsSummariesTooLong(t *testing.T) {
+	client, manager := newTestDatabase(t)
+	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
+	reportId := newReport(t, client, providerEntity, nil)
+	long := strings.Repeat("é", moderation.SummaryMaxLen)
+	moderator := &fakeModerator{response: &moderation.ModerationResponse{
+		ReportSummary: long, ReviewSummary: "a" + long, Verdict: moderation.VerdictPositive,
+	}}
+
+	if err := work(t, manager, moderator, reportId); err != nil {
+		t.Fatalf("Work() error = %v", err)
+	}
+
+	review := client.Report.Query().Where(report.ID(reportId)).QueryReviews().OnlyX(t.Context())
+	for name, summary := range map[string]string{"report": review.ReportSummary, "review": review.ReviewSummary} {
+		if len(summary) > moderation.SummaryMaxLen || len(summary) < moderation.SummaryMaxLen-1 || !utf8.ValidString(summary) {
+			t.Errorf("%s summary has %d bytes (valid UTF-8: %t), want it cut to at most %d at a rune boundary",
+				name, len(summary), utf8.ValidString(summary), moderation.SummaryMaxLen)
+		}
+	}
+}
+
 func TestModerationWorkerSkipsAReportNoLongerPending(t *testing.T) {
 	client, manager := newTestDatabase(t)
 	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())

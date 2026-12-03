@@ -24,8 +24,8 @@ func (Review) Mixin() []ent.Mixin {
 // Fields of the Review.
 func (Review) Fields() []ent.Field {
 	return []ent.Field{
-		varchar(field.String("report_summary"), 500).Immutable(),
-		varchar(field.String("review_summary"), 500).Immutable(),
+		varchar(field.String("report_summary"), moderation.SummaryMaxLen).Immutable(),
+		varchar(field.String("review_summary"), moderation.SummaryMaxLen).Immutable(),
 		field.Enum("status").GoType(moderation.Verdict("")).Default(string(moderation.VerdictInconclusive)).Immutable(),
 		field.UUID("report_id", uuid.UUID{}).Immutable(),
 		field.JSON("extra", map[string]any{}).Optional().Immutable(),
@@ -38,5 +38,13 @@ func (Review) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("report", Report.Type).Ref("reviews").Field("report_id").Unique().Required().Immutable(),
 		edge.From("attempt", ReportAttempt.Type).Ref("review").Field("attempt_id").Unique().Required().Immutable(),
+	}
+}
+
+// Hooks of the Review.
+func (Review) Hooks() []ent.Hook {
+	return []ent.Hook{
+		truncateField("report_summary", moderation.SummaryMaxLen),
+		truncateField("review_summary", moderation.SummaryMaxLen),
 	}
 }

@@ -344,6 +344,9 @@ func init() {
 	// reportconfiguration.DefaultID holds the default value on creation for the id field.
 	reportconfiguration.DefaultID = reportconfigurationDescID.Default.(func() uuid.UUID)
 	reviewMixin := schema.Review{}.Mixin()
+	reviewHooks := schema.Review{}.Hooks()
+	review.Hooks[0] = reviewHooks[0]
+	review.Hooks[1] = reviewHooks[1]
 	reviewMixinFields0 := reviewMixin[0].Fields()
 	_ = reviewMixinFields0
 	reviewFields := schema.Review{}.Fields()
