@@ -30,6 +30,8 @@ type Tx struct {
 	ReportConfiguration *ReportConfigurationClient
 	// Review is the client for interacting with the Review builders.
 	Review *ReviewClient
+	// Token is the client for interacting with the Token builders.
+	Token *TokenClient
 
 	// lazily loaded.
 	client     *Client
@@ -170,6 +172,7 @@ func (tx *Tx) init() {
 	tx.ReportAttempt = NewReportAttemptClient(tx.config)
 	tx.ReportConfiguration = NewReportConfigurationClient(tx.config)
 	tx.Review = NewReviewClient(tx.config)
+	tx.Token = NewTokenClient(tx.config)
 }
 
 // txDriver wraps the given dialect.Tx with a nop dialect.Driver implementation.

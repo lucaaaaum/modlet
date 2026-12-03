@@ -15,6 +15,7 @@ import (
 	"modlet/ent/reportattempt"
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
+	"modlet/ent/token"
 	"reflect"
 	"sync"
 
@@ -90,6 +91,7 @@ func checkColumn(t, c string) error {
 			reportattempt.Table:       reportattempt.ValidColumn,
 			reportconfiguration.Table: reportconfiguration.ValidColumn,
 			review.Table:              review.ValidColumn,
+			token.Table:               token.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)
