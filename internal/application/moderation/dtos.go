@@ -105,8 +105,9 @@ type ReviewDto struct {
 }
 
 func FromReviewEntity(r *ent.Review) *ReviewDto {
-	dto := &ReviewDto{
+	return &ReviewDto{
 		Id:            r.ID,
+		ReportId:      r.ReportID,
 		AttemptId:     r.AttemptID,
 		ReportSummary: r.ReportSummary,
 		ReviewSummary: r.ReviewSummary,
@@ -114,12 +115,6 @@ func FromReviewEntity(r *ent.Review) *ReviewDto {
 		Extra:         r.Extra,
 		CreatedAt:     r.CreatedAt,
 	}
-
-	if r.Edges.Report != nil {
-		dto.ReportId = r.Edges.Report.ID
-	}
-
-	return dto
 }
 
 type ReportAttemptDetailsDto struct {
