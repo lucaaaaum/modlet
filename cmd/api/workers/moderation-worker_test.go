@@ -438,7 +438,7 @@ func newReport(t *testing.T, client *ent.Client, providerEntity *ent.Provider, c
 
 func work(t *testing.T, manager *uow.Manager, moderator moderation.Moderator, reportId uuid.UUID) error {
 	t.Helper()
-	worker := NewModerationWorker(manager, moderator)
+	worker := NewModerationWorker(manager, moderator, &recordingInserter{})
 	return worker.Work(t.Context(), &river.Job[ModerationArgs]{
 		JobRow: &rivertype.JobRow{ID: 1},
 		Args:   ModerationArgs{ReportId: reportId},

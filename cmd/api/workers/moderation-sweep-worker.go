@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"modlet/ent/report"
 	"modlet/internal/application/uow"
+	"modlet/internal/domain/notification"
 
 	"charm.land/log/v2"
 	"github.com/google/uuid"
@@ -36,12 +37,13 @@ const sweepPageSize = 1000
 // on: cancelled by the worker for a permanent failure, out of attempts, or
 // discarded by River's rescuer after a crash, which no worker ever sees.
 type ModerationSweepWorker struct {
-	uow *uow.Manager
+	uow      *uow.Manager
+	inserter JobInserter
 	river.WorkerDefaults[ModerationSweepArgs]
 }
 
-func NewModerationSweepWorker(uow *uow.Manager) *ModerationSweepWorker {
-	return &ModerationSweepWorker{uow: uow}
+func NewModerationSweepWorker(uow *uow.Manager, inserter JobInserter) *ModerationSweepWorker {
+	return &ModerationSweepWorker{uow: uow, inserter: inserter}
 }
 
 func (w *ModerationSweepWorker) Work(ctx context.Context, job *river.Job[ModerationSweepArgs]) error {
@@ -107,16 +109,25 @@ func (w *ModerationSweepWorker) fail(ctx context.Context, abandoned []uuid.UUID)
 		if err != nil {
 			return err
 		}
-		failed, err := client.Report.Update().
+		failing, err := client.Report.Query().
 			Where(report.IDIn(abandoned...), report.StatusEQ(report.StatusPending)).
+			IDs(ctx)
+		if err != nil || len(failing) == 0 {
+			return err
+		}
+		err = client.Report.Update().
+			Where(report.IDIn(failing...)).
 			SetStatus(report.StatusFailed).
-			Save(ctx)
+			Exec(ctx)
 		if err != nil {
 			return fmt.Errorf("failing the reports whose moderation was abandoned: %w", err)
 		}
-		if failed > 0 {
-			log.Infof("failed %d reports whose moderation was abandoned", failed)
+		for _, reportId := range failing {
+			if err := notifyWebhooks(ctx, w.inserter, notification.EventReportFailed, reportId, nil); err != nil {
+				return err
+			}
 		}
+		log.Infof("failed %d reports whose moderation was abandoned", len(failing))
 		return nil
 	})
 }
