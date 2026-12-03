@@ -82,8 +82,13 @@ func TestPayloadMessageFencesOnlyAGuardedPayload(t *testing.T) {
 	if open == nil {
 		t.Fatalf("guarded message has no nonce-named opening tag: %q", got)
 	}
-	if want := open[0] + string(payload) + "\n</" + open[1] + ">"; !strings.HasSuffix(got, want) {
-		t.Errorf("guarded message = %q, want it to end with the payload fenced as %q", got, want)
+	fence := open[0] + string(payload) + "\n</" + open[1] + ">"
+	_, reminder, fenced := strings.Cut(got, fence)
+	if !fenced {
+		t.Fatalf("guarded message = %q, want the payload fenced as %q", got, fence)
+	}
+	if !strings.Contains(reminder, "Remember") || !strings.Contains(reminder, "<"+open[1]+">") {
+		t.Errorf("text after the fence = %q, want a reminder of the task naming the fence", reminder)
 	}
 	if other := payloadMessage(payload, true); other == got {
 		t.Errorf("two guarded messages share the nonce %s", open[1])
