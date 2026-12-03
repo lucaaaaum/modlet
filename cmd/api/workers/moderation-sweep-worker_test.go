@@ -2,9 +2,7 @@ package workers
 
 import (
 	"modlet/ent/report"
-	"modlet/ent/reportfailure"
 	"modlet/internal/domain/ai"
-	"slices"
 	"testing"
 	"time"
 
@@ -41,27 +39,16 @@ func TestModerationSweepFailsPendingReportsWhoseJobWasAbandoned(t *testing.T) {
 		}
 	}
 
-	rescued := "moderation gave up after 25 attempts: Stuck job rescued by JobRescuer"
-	want := map[uuid.UUID]struct {
-		status report.Status
-		final  string
-	}{
-		cancelled: {report.StatusFailed, "moderation stopped after a permanent failure"},
-		discarded: {report.StatusFailed, rescued},
-		waiting:   {report.StatusPending, ""},
-		longAgo:   {report.StatusFailed, rescued},
-		reviewed:  {report.StatusReviewed, ""},
+	want := map[uuid.UUID]report.Status{
+		cancelled: report.StatusFailed,
+		discarded: report.StatusFailed,
+		waiting:   report.StatusPending,
+		longAgo:   report.StatusFailed,
+		reviewed:  report.StatusReviewed,
 	}
 	for reportId, want := range want {
-		if got := client.Report.GetX(ctx, reportId).Status; got != want.status {
-			t.Errorf("report %s status = %s, want %s", reportId, got, want.status)
-		}
-		var descriptions []string
-		for _, failure := range client.ReportFailure.Query().Where(reportfailure.ReportID(reportId), reportfailure.KindEQ(reportfailure.KindFinal)).AllX(ctx) {
-			descriptions = append(descriptions, failure.Description)
-		}
-		if want.final == "" && len(descriptions) != 0 || want.final != "" && !slices.Equal(descriptions, []string{want.final}) {
-			t.Errorf("report %s final failures = %q, want %q", reportId, descriptions, want.final)
+		if got := client.Report.GetX(ctx, reportId).Status; got != want {
+			t.Errorf("report %s status = %s, want %s", reportId, got, want)
 		}
 	}
 }

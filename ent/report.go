@@ -43,8 +43,8 @@ type Report struct {
 type ReportEdges struct {
 	// Reviews holds the value of the reviews edge.
 	Reviews []*Review `json:"reviews,omitempty"`
-	// Failures holds the value of the failures edge.
-	Failures []*ReportFailure `json:"failures,omitempty"`
+	// Attempts holds the value of the attempts edge.
+	Attempts []*ReportAttempt `json:"attempts,omitempty"`
 	// Profile holds the value of the profile edge.
 	Profile *Profile `json:"profile,omitempty"`
 	// Configuration holds the value of the configuration edge.
@@ -63,13 +63,13 @@ func (e ReportEdges) ReviewsOrErr() ([]*Review, error) {
 	return nil, &NotLoadedError{edge: "reviews"}
 }
 
-// FailuresOrErr returns the Failures value or an error if the edge
+// AttemptsOrErr returns the Attempts value or an error if the edge
 // was not loaded in eager-loading.
-func (e ReportEdges) FailuresOrErr() ([]*ReportFailure, error) {
+func (e ReportEdges) AttemptsOrErr() ([]*ReportAttempt, error) {
 	if e.loadedTypes[1] {
-		return e.Failures, nil
+		return e.Attempts, nil
 	}
-	return nil, &NotLoadedError{edge: "failures"}
+	return nil, &NotLoadedError{edge: "attempts"}
 }
 
 // ProfileOrErr returns the Profile value or an error if the edge
@@ -188,9 +188,9 @@ func (_m *Report) QueryReviews() *ReviewQuery {
 	return NewReportClient(_m.config).QueryReviews(_m)
 }
 
-// QueryFailures queries the "failures" edge of the Report entity.
-func (_m *Report) QueryFailures() *ReportFailureQuery {
-	return NewReportClient(_m.config).QueryFailures(_m)
+// QueryAttempts queries the "attempts" edge of the Report entity.
+func (_m *Report) QueryAttempts() *ReportAttemptQuery {
+	return NewReportClient(_m.config).QueryAttempts(_m)
 }
 
 // QueryProfile queries the "profile" edge of the Report entity.

@@ -10,13 +10,14 @@ import (
 	"modlet/ent/profile"
 	"modlet/ent/provider"
 	"modlet/ent/report"
-	"modlet/ent/reportfailure"
+	"modlet/ent/reportattempt"
 	appai "modlet/internal/application/ai"
 	"modlet/internal/application/moderation"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/ai"
 	"net/http"
 
+	entsql "entgo.io/ent/dialect/sql"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
@@ -48,6 +49,10 @@ func (h *ReportHandler) MapEndpoints(api huma.API) {
 	get(read, "/{id}", h.GetReportById, func(o *huma.Operation) {
 		o.Summary = "Get a report by ID"
 		o.Description = "Retrieves a report by its unique identifier."
+	})
+	get(read, "/{id}/attempts", h.ListReportAttempts, func(o *huma.Operation) {
+		o.Summary = "List the attempts of a report"
+		o.Description = "Lists the moderation attempts of a report that ran to the end, successful or not, newest first."
 	})
 }
 
@@ -253,9 +258,6 @@ func queryReport(client *ent.Client, id uuid.UUID) *ent.ReportQuery {
 		Where(report.ID(id)).
 		WithConfiguration(func(query *ent.ReportConfigurationQuery) {
 			query.WithProvider().WithMcpServers()
-		}).
-		WithFailures(func(query *ent.ReportFailureQuery) {
-			query.Order(ent.Asc(reportfailure.FieldCreatedAt, reportfailure.FieldID))
 		})
 }
 
@@ -278,4 +280,50 @@ func (h *ReportHandler) GetReportById(ctx context.Context, request *GetReportByI
 	}
 
 	return &ReportResponse{Body: moderation.FromEntity(reportEntity)}, nil
+}
+
+type ListReportAttemptsRequest struct {
+	PageRequest
+	Id uuid.UUID `path:"id" doc:"Unique identifier of the report (UUIDv7)"`
+}
+
+func (h *ReportHandler) ListReportAttempts(ctx context.Context, request *ListReportAttemptsRequest) (*PageResponse[*moderation.ReportAttemptDto], error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	exists, err := client.Report.Query().Where(report.ID(request.Id)).Exist(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, huma.Error404NotFound("Report not found")
+	}
+
+	query := client.ReportAttempt.Query().Where(reportattempt.ReportID(request.Id))
+	totalCount, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	attempts, err := query.
+		Order(reportattempt.ByStartedAt(entsql.OrderDesc()), reportattempt.ByID(entsql.OrderDesc())).
+		Offset(request.Offset).
+		Limit(request.Limit).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	attemptDtos := make([]*moderation.ReportAttemptDto, len(attempts))
+	for i, attempt := range attempts {
+		attemptDtos[i] = moderation.FromAttemptEntity(attempt)
+	}
+	return &PageResponse[*moderation.ReportAttemptDto]{
+		Body: PageBody[*moderation.ReportAttemptDto]{
+			TotalCount: totalCount,
+			Items:      attemptDtos,
+		},
+	}, nil
 }

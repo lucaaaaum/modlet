@@ -3,6 +3,7 @@
 package migrate
 
 import (
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/dialect/sql/schema"
 	"entgo.io/ent/schema/field"
 )
@@ -147,6 +148,31 @@ var (
 			},
 		},
 	}
+	// ReportAttemptsColumns holds the columns for the "report_attempts" table.
+	ReportAttemptsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"succeeded", "failed"}},
+		{Name: "error", Type: field.TypeString, Nullable: true, Size: 2000, SchemaType: map[string]string{"postgres": "varchar(2000)"}},
+		{Name: "started_at", Type: field.TypeTime},
+		{Name: "finished_at", Type: field.TypeTime},
+		{Name: "report_id", Type: field.TypeUUID},
+	}
+	// ReportAttemptsTable holds the schema information for the "report_attempts" table.
+	ReportAttemptsTable = &schema.Table{
+		Name:       "report_attempts",
+		Columns:    ReportAttemptsColumns,
+		PrimaryKey: []*schema.Column{ReportAttemptsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "report_attempts_reports_attempts",
+				Columns:    []*schema.Column{ReportAttemptsColumns[7]},
+				RefColumns: []*schema.Column{ReportsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
 	// ReportConfigurationsColumns holds the columns for the "report_configurations" table.
 	ReportConfigurationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -177,29 +203,6 @@ var (
 				Columns:    []*schema.Column{ReportConfigurationsColumns[9]},
 				RefColumns: []*schema.Column{ProvidersColumns[0]},
 				OnDelete:   schema.Restrict,
-			},
-		},
-	}
-	// ReportFailuresColumns holds the columns for the "report_failures" table.
-	ReportFailuresColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeUUID},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"attempt", "final"}},
-		{Name: "description", Type: field.TypeString, Size: 2000, SchemaType: map[string]string{"postgres": "varchar(2000)"}},
-		{Name: "report_id", Type: field.TypeUUID},
-	}
-	// ReportFailuresTable holds the schema information for the "report_failures" table.
-	ReportFailuresTable = &schema.Table{
-		Name:       "report_failures",
-		Columns:    ReportFailuresColumns,
-		PrimaryKey: []*schema.Column{ReportFailuresColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "report_failures_reports_failures",
-				Columns:    []*schema.Column{ReportFailuresColumns[5]},
-				RefColumns: []*schema.Column{ReportsColumns[0]},
-				OnDelete:   schema.Cascade,
 			},
 		},
 	}
@@ -286,8 +289,8 @@ var (
 		ProfilesTable,
 		ProvidersTable,
 		ReportsTable,
+		ReportAttemptsTable,
 		ReportConfigurationsTable,
-		ReportFailuresTable,
 		ReviewsTable,
 		ProfileMcpServersTable,
 		ReportConfigurationMcpServersTable,
@@ -299,9 +302,13 @@ func init() {
 	McpToolCallsTable.ForeignKeys[0].RefTable = McpToolsTable
 	ProfilesTable.ForeignKeys[0].RefTable = ProvidersTable
 	ReportsTable.ForeignKeys[0].RefTable = ProfilesTable
+	ReportAttemptsTable.ForeignKeys[0].RefTable = ReportsTable
+	ReportAttemptsTable.Annotation = &entsql.Annotation{}
+	ReportAttemptsTable.Annotation.Checks = map[string]string{
+		"report_attempts_error_iff_failed": "(status = 'failed') = (error IS NOT NULL)",
+	}
 	ReportConfigurationsTable.ForeignKeys[0].RefTable = ReportsTable
 	ReportConfigurationsTable.ForeignKeys[1].RefTable = ProvidersTable
-	ReportFailuresTable.ForeignKeys[0].RefTable = ReportsTable
 	ReviewsTable.ForeignKeys[0].RefTable = ReportsTable
 	ProfileMcpServersTable.ForeignKeys[0].RefTable = ProfilesTable
 	ProfileMcpServersTable.ForeignKeys[1].RefTable = McpServersTable

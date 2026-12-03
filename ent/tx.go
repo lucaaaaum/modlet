@@ -24,10 +24,10 @@ type Tx struct {
 	Provider *ProviderClient
 	// Report is the client for interacting with the Report builders.
 	Report *ReportClient
+	// ReportAttempt is the client for interacting with the ReportAttempt builders.
+	ReportAttempt *ReportAttemptClient
 	// ReportConfiguration is the client for interacting with the ReportConfiguration builders.
 	ReportConfiguration *ReportConfigurationClient
-	// ReportFailure is the client for interacting with the ReportFailure builders.
-	ReportFailure *ReportFailureClient
 	// Review is the client for interacting with the Review builders.
 	Review *ReviewClient
 
@@ -167,8 +167,8 @@ func (tx *Tx) init() {
 	tx.Profile = NewProfileClient(tx.config)
 	tx.Provider = NewProviderClient(tx.config)
 	tx.Report = NewReportClient(tx.config)
+	tx.ReportAttempt = NewReportAttemptClient(tx.config)
 	tx.ReportConfiguration = NewReportConfigurationClient(tx.config)
-	tx.ReportFailure = NewReportFailureClient(tx.config)
 	tx.Review = NewReviewClient(tx.config)
 }
 

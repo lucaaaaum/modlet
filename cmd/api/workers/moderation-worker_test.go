@@ -8,7 +8,7 @@ import (
 	"modlet/ent/mcpserver"
 	"modlet/ent/provider"
 	"modlet/ent/report"
-	"modlet/ent/reportfailure"
+	"modlet/ent/reportattempt"
 	_ "modlet/ent/runtime"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/ai"
@@ -143,6 +143,11 @@ func TestModerationWorkerReviewsAPendingReport(t *testing.T) {
 		review.Status != moderation.VerdictNegative || !reflect.DeepEqual(review.Extra, map[string]any{"severity": "high"}) {
 		t.Errorf("review = %+v, want the moderator's verdict", review)
 	}
+
+	attempts := client.ReportAttempt.Query().Where(reportattempt.ReportID(reportId)).AllX(ctx)
+	if len(attempts) != 1 || attempts[0].Status != reportattempt.StatusSucceeded || attempts[0].Error != nil {
+		t.Errorf("attempts = %+v, want one succeeded attempt without an error", attempts)
+	}
 }
 
 func TestModerationWorkerStoresNoExtraWithoutASchema(t *testing.T) {
@@ -201,7 +206,7 @@ func TestModerationWorkerRejectsAnInactiveProvider(t *testing.T) {
 	}
 }
 
-func TestModerationWorkerRecordsFailures(t *testing.T) {
+func TestModerationWorkerRecordsFailedAttempts(t *testing.T) {
 	tests := []struct {
 		name     string
 		err      error
@@ -228,13 +233,16 @@ func TestModerationWorkerRecordsFailures(t *testing.T) {
 			if status := client.Report.GetX(t.Context(), reportId).Status; status != report.StatusPending {
 				t.Errorf("report status = %s, want pending", status)
 			}
-			failures := client.ReportFailure.Query().Where(reportfailure.ReportID(reportId)).AllX(t.Context())
-			if len(failures) != 1 || failures[0].Kind != reportfailure.KindAttempt {
-				t.Fatalf("failures = %+v, want one attempt", failures)
+			attempts := client.ReportAttempt.Query().Where(reportattempt.ReportID(reportId)).AllX(t.Context())
+			if len(attempts) != 1 || attempts[0].Status != reportattempt.StatusFailed || attempts[0].Error == nil {
+				t.Fatalf("attempts = %+v, want one failed attempt with an error", attempts)
 			}
-			description := failures[0].Description
-			if !strings.Contains(description, test.contains) || len(description) > 2000 || !utf8.ValidString(description) {
-				t.Errorf("description = %q, want valid UTF-8 of at most 2000 bytes containing %q", description, test.contains)
+			if attempts[0].FinishedAt.Before(attempts[0].StartedAt) {
+				t.Errorf("attempt finished at %v, before it started at %v", attempts[0].FinishedAt, attempts[0].StartedAt)
+			}
+			message := *attempts[0].Error
+			if !strings.Contains(message, test.contains) || len(message) > 2000 || !utf8.ValidString(message) {
+				t.Errorf("error = %q, want valid UTF-8 of at most 2000 bytes containing %q", message, test.contains)
 			}
 		})
 	}

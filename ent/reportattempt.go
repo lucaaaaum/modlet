@@ -5,7 +5,7 @@ package ent
 import (
 	"fmt"
 	"modlet/ent/report"
-	"modlet/ent/reportfailure"
+	"modlet/ent/reportattempt"
 	"strings"
 	"time"
 
@@ -14,8 +14,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// ReportFailure is the model entity for the ReportFailure schema.
-type ReportFailure struct {
+// ReportAttempt is the model entity for the ReportAttempt schema.
+type ReportAttempt struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
@@ -23,20 +23,24 @@ type ReportFailure struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
-	// Kind holds the value of the "kind" field.
-	Kind reportfailure.Kind `json:"kind,omitempty"`
-	// Description holds the value of the "description" field.
-	Description string `json:"description,omitempty"`
+	// Status holds the value of the "status" field.
+	Status reportattempt.Status `json:"status,omitempty"`
+	// Error holds the value of the "error" field.
+	Error *string `json:"error,omitempty"`
+	// StartedAt holds the value of the "started_at" field.
+	StartedAt time.Time `json:"started_at,omitempty"`
+	// FinishedAt holds the value of the "finished_at" field.
+	FinishedAt time.Time `json:"finished_at,omitempty"`
 	// ReportID holds the value of the "report_id" field.
 	ReportID uuid.UUID `json:"report_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
-	// The values are being populated by the ReportFailureQuery when eager-loading is set.
-	Edges        ReportFailureEdges `json:"edges"`
+	// The values are being populated by the ReportAttemptQuery when eager-loading is set.
+	Edges        ReportAttemptEdges `json:"edges"`
 	selectValues sql.SelectValues
 }
 
-// ReportFailureEdges holds the relations/edges for other nodes in the graph.
-type ReportFailureEdges struct {
+// ReportAttemptEdges holds the relations/edges for other nodes in the graph.
+type ReportAttemptEdges struct {
 	// Report holds the value of the report edge.
 	Report *Report `json:"report,omitempty"`
 	// loadedTypes holds the information for reporting if a
@@ -46,7 +50,7 @@ type ReportFailureEdges struct {
 
 // ReportOrErr returns the Report value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
-func (e ReportFailureEdges) ReportOrErr() (*Report, error) {
+func (e ReportAttemptEdges) ReportOrErr() (*Report, error) {
 	if e.Report != nil {
 		return e.Report, nil
 	} else if e.loadedTypes[0] {
@@ -56,15 +60,15 @@ func (e ReportFailureEdges) ReportOrErr() (*Report, error) {
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
-func (*ReportFailure) scanValues(columns []string) ([]any, error) {
+func (*ReportAttempt) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case reportfailure.FieldKind, reportfailure.FieldDescription:
+		case reportattempt.FieldStatus, reportattempt.FieldError:
 			values[i] = new(sql.NullString)
-		case reportfailure.FieldCreatedAt, reportfailure.FieldUpdatedAt:
+		case reportattempt.FieldCreatedAt, reportattempt.FieldUpdatedAt, reportattempt.FieldStartedAt, reportattempt.FieldFinishedAt:
 			values[i] = new(sql.NullTime)
-		case reportfailure.FieldID, reportfailure.FieldReportID:
+		case reportattempt.FieldID, reportattempt.FieldReportID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -74,44 +78,57 @@ func (*ReportFailure) scanValues(columns []string) ([]any, error) {
 }
 
 // assignValues assigns the values that were returned from sql.Rows (after scanning)
-// to the ReportFailure fields.
-func (_m *ReportFailure) assignValues(columns []string, values []any) error {
+// to the ReportAttempt fields.
+func (_m *ReportAttempt) assignValues(columns []string, values []any) error {
 	if m, n := len(values), len(columns); m < n {
 		return fmt.Errorf("mismatch number of scan values: %d != %d", m, n)
 	}
 	for i := range columns {
 		switch columns[i] {
-		case reportfailure.FieldID:
+		case reportattempt.FieldID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.ID = *value
 			}
-		case reportfailure.FieldCreatedAt:
+		case reportattempt.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
 			} else if value.Valid {
 				_m.CreatedAt = value.Time
 			}
-		case reportfailure.FieldUpdatedAt:
+		case reportattempt.FieldUpdatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
-		case reportfailure.FieldKind:
+		case reportattempt.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field kind", values[i])
+				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
-				_m.Kind = reportfailure.Kind(value.String)
+				_m.Status = reportattempt.Status(value.String)
 			}
-		case reportfailure.FieldDescription:
+		case reportattempt.FieldError:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field description", values[i])
+				return fmt.Errorf("unexpected type %T for field error", values[i])
 			} else if value.Valid {
-				_m.Description = value.String
+				_m.Error = new(string)
+				*_m.Error = value.String
 			}
-		case reportfailure.FieldReportID:
+		case reportattempt.FieldStartedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field started_at", values[i])
+			} else if value.Valid {
+				_m.StartedAt = value.Time
+			}
+		case reportattempt.FieldFinishedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field finished_at", values[i])
+			} else if value.Valid {
+				_m.FinishedAt = value.Time
+			}
+		case reportattempt.FieldReportID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field report_id", values[i])
 			} else if value != nil {
@@ -124,39 +141,39 @@ func (_m *ReportFailure) assignValues(columns []string, values []any) error {
 	return nil
 }
 
-// Value returns the ent.Value that was dynamically selected and assigned to the ReportFailure.
+// Value returns the ent.Value that was dynamically selected and assigned to the ReportAttempt.
 // This includes values selected through modifiers, order, etc.
-func (_m *ReportFailure) Value(name string) (ent.Value, error) {
+func (_m *ReportAttempt) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryReport queries the "report" edge of the ReportFailure entity.
-func (_m *ReportFailure) QueryReport() *ReportQuery {
-	return NewReportFailureClient(_m.config).QueryReport(_m)
+// QueryReport queries the "report" edge of the ReportAttempt entity.
+func (_m *ReportAttempt) QueryReport() *ReportQuery {
+	return NewReportAttemptClient(_m.config).QueryReport(_m)
 }
 
-// Update returns a builder for updating this ReportFailure.
-// Note that you need to call ReportFailure.Unwrap() before calling this method if this ReportFailure
+// Update returns a builder for updating this ReportAttempt.
+// Note that you need to call ReportAttempt.Unwrap() before calling this method if this ReportAttempt
 // was returned from a transaction, and the transaction was committed or rolled back.
-func (_m *ReportFailure) Update() *ReportFailureUpdateOne {
-	return NewReportFailureClient(_m.config).UpdateOne(_m)
+func (_m *ReportAttempt) Update() *ReportAttemptUpdateOne {
+	return NewReportAttemptClient(_m.config).UpdateOne(_m)
 }
 
-// Unwrap unwraps the ReportFailure entity that was returned from a transaction after it was closed,
+// Unwrap unwraps the ReportAttempt entity that was returned from a transaction after it was closed,
 // so that all future queries will be executed through the driver which created the transaction.
-func (_m *ReportFailure) Unwrap() *ReportFailure {
+func (_m *ReportAttempt) Unwrap() *ReportAttempt {
 	_tx, ok := _m.config.driver.(*txDriver)
 	if !ok {
-		panic("ent: ReportFailure is not a transactional entity")
+		panic("ent: ReportAttempt is not a transactional entity")
 	}
 	_m.config.driver = _tx.drv
 	return _m
 }
 
 // String implements the fmt.Stringer.
-func (_m *ReportFailure) String() string {
+func (_m *ReportAttempt) String() string {
 	var builder strings.Builder
-	builder.WriteString("ReportFailure(")
+	builder.WriteString("ReportAttempt(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
@@ -164,11 +181,19 @@ func (_m *ReportFailure) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
-	builder.WriteString("kind=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Kind))
+	builder.WriteString("status=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Status))
 	builder.WriteString(", ")
-	builder.WriteString("description=")
-	builder.WriteString(_m.Description)
+	if v := _m.Error; v != nil {
+		builder.WriteString("error=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	builder.WriteString("started_at=")
+	builder.WriteString(_m.StartedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("finished_at=")
+	builder.WriteString(_m.FinishedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
 	builder.WriteString("report_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ReportID))
@@ -176,5 +201,5 @@ func (_m *ReportFailure) String() string {
 	return builder.String()
 }
 
-// ReportFailures is a parsable slice of ReportFailure.
-type ReportFailures []*ReportFailure
+// ReportAttempts is a parsable slice of ReportAttempt.
+type ReportAttempts []*ReportAttempt

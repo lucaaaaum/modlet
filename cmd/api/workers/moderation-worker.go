@@ -8,7 +8,7 @@ import (
 	"modlet/ent/mcpserver"
 	"modlet/ent/provider"
 	"modlet/ent/report"
-	"modlet/ent/reportfailure"
+	"modlet/ent/reportattempt"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/moderation"
 	"time"
@@ -43,8 +43,9 @@ func NewModerationWorker(uow *uow.Manager, moderator moderation.Moderator) *Mode
 // minutes and would otherwise hold a database connection open the whole time.
 func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationArgs]) error {
 	log.Infof("starting job %v", job.ID)
+	startedAt := time.Now().UTC()
 
-	err := w.moderate(ctx, job.Args)
+	err := w.moderate(ctx, job.Args, startedAt)
 	if errors.Is(err, errReportNotPending) {
 		log.Infof("skipping job %v: report %s is no longer pending", job.ID, job.Args.ReportId)
 		return nil
@@ -54,7 +55,7 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 		return nil
 	}
 
-	w.recordFailure(ctx, job.Args.ReportId, err)
+	w.recordFailedAttempt(ctx, job.Args.ReportId, startedAt, err)
 	if errors.Is(err, moderation.ErrPermanent) {
 		log.Errorf("cancelling job %v: %v", job.ID, err)
 		return river.JobCancel(err)
@@ -67,7 +68,7 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 // itself could be marked as completed.
 var errReportNotPending = errors.New("report is no longer pending")
 
-func (w *ModerationWorker) moderate(ctx context.Context, args ModerationArgs) error {
+func (w *ModerationWorker) moderate(ctx context.Context, args ModerationArgs, startedAt time.Time) error {
 	reportEntity, err := w.load(ctx, args)
 	if err != nil {
 		return err
@@ -78,7 +79,7 @@ func (w *ModerationWorker) moderate(ctx context.Context, args ModerationArgs) er
 		return fmt.Errorf("moderating report %s: %w", reportEntity.ID, err)
 	}
 
-	return w.persist(ctx, reportEntity, response)
+	return w.persist(ctx, reportEntity, startedAt, response)
 }
 
 func (w *ModerationWorker) load(ctx context.Context, args ModerationArgs) (*ent.Report, error) {
@@ -143,7 +144,7 @@ func moderationRequest(reportEntity *ent.Report) moderation.ModerationRequest {
 	}
 }
 
-func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report, response *moderation.ModerationResponse) error {
+func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report, startedAt time.Time, response *moderation.ModerationResponse) error {
 	return w.uow.Write(ctx, func(ctx context.Context) error {
 		client, err := uow.Client(ctx)
 		if err != nil {
@@ -165,6 +166,16 @@ func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report
 			return fmt.Errorf("marking report %s as reviewed: %w", reportEntity.ID, err)
 		}
 
+		err = client.ReportAttempt.Create().
+			SetReportID(reportEntity.ID).
+			SetStatus(reportattempt.StatusSucceeded).
+			SetStartedAt(startedAt).
+			SetFinishedAt(time.Now().UTC()).
+			Exec(ctx)
+		if err != nil {
+			return fmt.Errorf("recording the attempt of report %s: %w", reportEntity.ID, err)
+		}
+
 		create := client.Review.Create().
 			SetReportID(reportEntity.ID).
 			SetReportSummary(response.ReportSummary).
@@ -181,14 +192,14 @@ func (w *ModerationWorker) persist(ctx context.Context, reportEntity *ent.Report
 	})
 }
 
-// failureRecordTimeout bounds recording a failure on a context of its own,
-// since the failure is often the job's own context timing out.
-const failureRecordTimeout = 10 * time.Second
+// failedAttemptRecordTimeout bounds recording a failed attempt on a context of
+// its own, since the failure is often the job's own context timing out.
+const failedAttemptRecordTimeout = 10 * time.Second
 
-// recordFailure only logs when it cannot record, so River still gets the
+// recordFailedAttempt only logs when it cannot record, so River still gets the
 // moderation's error to decide whether to retry.
-func (w *ModerationWorker) recordFailure(ctx context.Context, reportId uuid.UUID, failure error) {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), failureRecordTimeout)
+func (w *ModerationWorker) recordFailedAttempt(ctx context.Context, reportId uuid.UUID, startedAt time.Time, failure error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), failedAttemptRecordTimeout)
 	defer cancel()
 
 	err := w.uow.Write(ctx, func(ctx context.Context) error {
@@ -196,13 +207,15 @@ func (w *ModerationWorker) recordFailure(ctx context.Context, reportId uuid.UUID
 		if err != nil {
 			return err
 		}
-		return client.ReportFailure.Create().
+		return client.ReportAttempt.Create().
 			SetReportID(reportId).
-			SetKind(reportfailure.KindAttempt).
-			SetDescription(failure.Error()).
+			SetStatus(reportattempt.StatusFailed).
+			SetError(failure.Error()).
+			SetStartedAt(startedAt).
+			SetFinishedAt(time.Now().UTC()).
 			Exec(ctx)
 	})
 	if err != nil {
-		log.Errorf("recording the failure of report %s: %v", reportId, err)
+		log.Errorf("recording the failed attempt of report %s: %v", reportId, err)
 	}
 }

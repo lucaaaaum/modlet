@@ -8,7 +8,7 @@ import (
 	"math"
 	"modlet/ent/predicate"
 	"modlet/ent/report"
-	"modlet/ent/reportfailure"
+	"modlet/ent/reportattempt"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
@@ -17,52 +17,52 @@ import (
 	"github.com/google/uuid"
 )
 
-// ReportFailureQuery is the builder for querying ReportFailure entities.
-type ReportFailureQuery struct {
+// ReportAttemptQuery is the builder for querying ReportAttempt entities.
+type ReportAttemptQuery struct {
 	config
 	ctx        *QueryContext
-	order      []reportfailure.OrderOption
+	order      []reportattempt.OrderOption
 	inters     []Interceptor
-	predicates []predicate.ReportFailure
+	predicates []predicate.ReportAttempt
 	withReport *ReportQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
 }
 
-// Where adds a new predicate for the ReportFailureQuery builder.
-func (_q *ReportFailureQuery) Where(ps ...predicate.ReportFailure) *ReportFailureQuery {
+// Where adds a new predicate for the ReportAttemptQuery builder.
+func (_q *ReportAttemptQuery) Where(ps ...predicate.ReportAttempt) *ReportAttemptQuery {
 	_q.predicates = append(_q.predicates, ps...)
 	return _q
 }
 
 // Limit the number of records to be returned by this query.
-func (_q *ReportFailureQuery) Limit(limit int) *ReportFailureQuery {
+func (_q *ReportAttemptQuery) Limit(limit int) *ReportAttemptQuery {
 	_q.ctx.Limit = &limit
 	return _q
 }
 
 // Offset to start from.
-func (_q *ReportFailureQuery) Offset(offset int) *ReportFailureQuery {
+func (_q *ReportAttemptQuery) Offset(offset int) *ReportAttemptQuery {
 	_q.ctx.Offset = &offset
 	return _q
 }
 
 // Unique configures the query builder to filter duplicate records on query.
 // By default, unique is set to true, and can be disabled using this method.
-func (_q *ReportFailureQuery) Unique(unique bool) *ReportFailureQuery {
+func (_q *ReportAttemptQuery) Unique(unique bool) *ReportAttemptQuery {
 	_q.ctx.Unique = &unique
 	return _q
 }
 
 // Order specifies how the records should be ordered.
-func (_q *ReportFailureQuery) Order(o ...reportfailure.OrderOption) *ReportFailureQuery {
+func (_q *ReportAttemptQuery) Order(o ...reportattempt.OrderOption) *ReportAttemptQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
 
 // QueryReport chains the current query on the "report" edge.
-func (_q *ReportFailureQuery) QueryReport() *ReportQuery {
+func (_q *ReportAttemptQuery) QueryReport() *ReportQuery {
 	query := (&ReportClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
@@ -73,9 +73,9 @@ func (_q *ReportFailureQuery) QueryReport() *ReportQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(reportfailure.Table, reportfailure.FieldID, selector),
+			sqlgraph.From(reportattempt.Table, reportattempt.FieldID, selector),
 			sqlgraph.To(report.Table, report.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, reportfailure.ReportTable, reportfailure.ReportColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, reportattempt.ReportTable, reportattempt.ReportColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -83,21 +83,21 @@ func (_q *ReportFailureQuery) QueryReport() *ReportQuery {
 	return query
 }
 
-// First returns the first ReportFailure entity from the query.
-// Returns a *NotFoundError when no ReportFailure was found.
-func (_q *ReportFailureQuery) First(ctx context.Context) (*ReportFailure, error) {
+// First returns the first ReportAttempt entity from the query.
+// Returns a *NotFoundError when no ReportAttempt was found.
+func (_q *ReportAttemptQuery) First(ctx context.Context) (*ReportAttempt, error) {
 	nodes, err := _q.Limit(1).All(setContextOp(ctx, _q.ctx, ent.OpQueryFirst))
 	if err != nil {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{reportfailure.Label}
+		return nil, &NotFoundError{reportattempt.Label}
 	}
 	return nodes[0], nil
 }
 
 // FirstX is like First, but panics if an error occurs.
-func (_q *ReportFailureQuery) FirstX(ctx context.Context) *ReportFailure {
+func (_q *ReportAttemptQuery) FirstX(ctx context.Context) *ReportAttempt {
 	node, err := _q.First(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -105,22 +105,22 @@ func (_q *ReportFailureQuery) FirstX(ctx context.Context) *ReportFailure {
 	return node
 }
 
-// FirstID returns the first ReportFailure ID from the query.
-// Returns a *NotFoundError when no ReportFailure ID was found.
-func (_q *ReportFailureQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) {
+// FirstID returns the first ReportAttempt ID from the query.
+// Returns a *NotFoundError when no ReportAttempt ID was found.
+func (_q *ReportAttemptQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) {
 	var ids []uuid.UUID
 	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{reportfailure.Label}
+		err = &NotFoundError{reportattempt.Label}
 		return
 	}
 	return ids[0], nil
 }
 
 // FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *ReportFailureQuery) FirstIDX(ctx context.Context) uuid.UUID {
+func (_q *ReportAttemptQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -128,10 +128,10 @@ func (_q *ReportFailureQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	return id
 }
 
-// Only returns a single ReportFailure entity found by the query, ensuring it only returns one.
-// Returns a *NotSingularError when more than one ReportFailure entity is found.
-// Returns a *NotFoundError when no ReportFailure entities are found.
-func (_q *ReportFailureQuery) Only(ctx context.Context) (*ReportFailure, error) {
+// Only returns a single ReportAttempt entity found by the query, ensuring it only returns one.
+// Returns a *NotSingularError when more than one ReportAttempt entity is found.
+// Returns a *NotFoundError when no ReportAttempt entities are found.
+func (_q *ReportAttemptQuery) Only(ctx context.Context) (*ReportAttempt, error) {
 	nodes, err := _q.Limit(2).All(setContextOp(ctx, _q.ctx, ent.OpQueryOnly))
 	if err != nil {
 		return nil, err
@@ -140,14 +140,14 @@ func (_q *ReportFailureQuery) Only(ctx context.Context) (*ReportFailure, error) 
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{reportfailure.Label}
+		return nil, &NotFoundError{reportattempt.Label}
 	default:
-		return nil, &NotSingularError{reportfailure.Label}
+		return nil, &NotSingularError{reportattempt.Label}
 	}
 }
 
 // OnlyX is like Only, but panics if an error occurs.
-func (_q *ReportFailureQuery) OnlyX(ctx context.Context) *ReportFailure {
+func (_q *ReportAttemptQuery) OnlyX(ctx context.Context) *ReportAttempt {
 	node, err := _q.Only(ctx)
 	if err != nil {
 		panic(err)
@@ -155,10 +155,10 @@ func (_q *ReportFailureQuery) OnlyX(ctx context.Context) *ReportFailure {
 	return node
 }
 
-// OnlyID is like Only, but returns the only ReportFailure ID in the query.
-// Returns a *NotSingularError when more than one ReportFailure ID is found.
+// OnlyID is like Only, but returns the only ReportAttempt ID in the query.
+// Returns a *NotSingularError when more than one ReportAttempt ID is found.
 // Returns a *NotFoundError when no entities are found.
-func (_q *ReportFailureQuery) OnlyID(ctx context.Context) (id uuid.UUID, err error) {
+func (_q *ReportAttemptQuery) OnlyID(ctx context.Context) (id uuid.UUID, err error) {
 	var ids []uuid.UUID
 	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
 		return
@@ -167,15 +167,15 @@ func (_q *ReportFailureQuery) OnlyID(ctx context.Context) (id uuid.UUID, err err
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{reportfailure.Label}
+		err = &NotFoundError{reportattempt.Label}
 	default:
-		err = &NotSingularError{reportfailure.Label}
+		err = &NotSingularError{reportattempt.Label}
 	}
 	return
 }
 
 // OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *ReportFailureQuery) OnlyIDX(ctx context.Context) uuid.UUID {
+func (_q *ReportAttemptQuery) OnlyIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.OnlyID(ctx)
 	if err != nil {
 		panic(err)
@@ -183,18 +183,18 @@ func (_q *ReportFailureQuery) OnlyIDX(ctx context.Context) uuid.UUID {
 	return id
 }
 
-// All executes the query and returns a list of ReportFailures.
-func (_q *ReportFailureQuery) All(ctx context.Context) ([]*ReportFailure, error) {
+// All executes the query and returns a list of ReportAttempts.
+func (_q *ReportAttemptQuery) All(ctx context.Context) ([]*ReportAttempt, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryAll)
 	if err := _q.prepareQuery(ctx); err != nil {
 		return nil, err
 	}
-	qr := querierAll[[]*ReportFailure, *ReportFailureQuery]()
-	return withInterceptors[[]*ReportFailure](ctx, _q, qr, _q.inters)
+	qr := querierAll[[]*ReportAttempt, *ReportAttemptQuery]()
+	return withInterceptors[[]*ReportAttempt](ctx, _q, qr, _q.inters)
 }
 
 // AllX is like All, but panics if an error occurs.
-func (_q *ReportFailureQuery) AllX(ctx context.Context) []*ReportFailure {
+func (_q *ReportAttemptQuery) AllX(ctx context.Context) []*ReportAttempt {
 	nodes, err := _q.All(ctx)
 	if err != nil {
 		panic(err)
@@ -202,20 +202,20 @@ func (_q *ReportFailureQuery) AllX(ctx context.Context) []*ReportFailure {
 	return nodes
 }
 
-// IDs executes the query and returns a list of ReportFailure IDs.
-func (_q *ReportFailureQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
+// IDs executes the query and returns a list of ReportAttempt IDs.
+func (_q *ReportAttemptQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
-	if err = _q.Select(reportfailure.FieldID).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(reportattempt.FieldID).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
 }
 
 // IDsX is like IDs, but panics if an error occurs.
-func (_q *ReportFailureQuery) IDsX(ctx context.Context) []uuid.UUID {
+func (_q *ReportAttemptQuery) IDsX(ctx context.Context) []uuid.UUID {
 	ids, err := _q.IDs(ctx)
 	if err != nil {
 		panic(err)
@@ -224,16 +224,16 @@ func (_q *ReportFailureQuery) IDsX(ctx context.Context) []uuid.UUID {
 }
 
 // Count returns the count of the given query.
-func (_q *ReportFailureQuery) Count(ctx context.Context) (int, error) {
+func (_q *ReportAttemptQuery) Count(ctx context.Context) (int, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryCount)
 	if err := _q.prepareQuery(ctx); err != nil {
 		return 0, err
 	}
-	return withInterceptors[int](ctx, _q, querierCount[*ReportFailureQuery](), _q.inters)
+	return withInterceptors[int](ctx, _q, querierCount[*ReportAttemptQuery](), _q.inters)
 }
 
 // CountX is like Count, but panics if an error occurs.
-func (_q *ReportFailureQuery) CountX(ctx context.Context) int {
+func (_q *ReportAttemptQuery) CountX(ctx context.Context) int {
 	count, err := _q.Count(ctx)
 	if err != nil {
 		panic(err)
@@ -242,7 +242,7 @@ func (_q *ReportFailureQuery) CountX(ctx context.Context) int {
 }
 
 // Exist returns true if the query has elements in the graph.
-func (_q *ReportFailureQuery) Exist(ctx context.Context) (bool, error) {
+func (_q *ReportAttemptQuery) Exist(ctx context.Context) (bool, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryExist)
 	switch _, err := _q.FirstID(ctx); {
 	case IsNotFound(err):
@@ -255,7 +255,7 @@ func (_q *ReportFailureQuery) Exist(ctx context.Context) (bool, error) {
 }
 
 // ExistX is like Exist, but panics if an error occurs.
-func (_q *ReportFailureQuery) ExistX(ctx context.Context) bool {
+func (_q *ReportAttemptQuery) ExistX(ctx context.Context) bool {
 	exist, err := _q.Exist(ctx)
 	if err != nil {
 		panic(err)
@@ -263,18 +263,18 @@ func (_q *ReportFailureQuery) ExistX(ctx context.Context) bool {
 	return exist
 }
 
-// Clone returns a duplicate of the ReportFailureQuery builder, including all associated steps. It can be
+// Clone returns a duplicate of the ReportAttemptQuery builder, including all associated steps. It can be
 // used to prepare common query builders and use them differently after the clone is made.
-func (_q *ReportFailureQuery) Clone() *ReportFailureQuery {
+func (_q *ReportAttemptQuery) Clone() *ReportAttemptQuery {
 	if _q == nil {
 		return nil
 	}
-	return &ReportFailureQuery{
+	return &ReportAttemptQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]reportfailure.OrderOption{}, _q.order...),
+		order:      append([]reportattempt.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.ReportFailure{}, _q.predicates...),
+		predicates: append([]predicate.ReportAttempt{}, _q.predicates...),
 		withReport: _q.withReport.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
@@ -284,7 +284,7 @@ func (_q *ReportFailureQuery) Clone() *ReportFailureQuery {
 
 // WithReport tells the query-builder to eager-load the nodes that are connected to
 // the "report" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ReportFailureQuery) WithReport(opts ...func(*ReportQuery)) *ReportFailureQuery {
+func (_q *ReportAttemptQuery) WithReport(opts ...func(*ReportQuery)) *ReportAttemptQuery {
 	query := (&ReportClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
@@ -303,15 +303,15 @@ func (_q *ReportFailureQuery) WithReport(opts ...func(*ReportQuery)) *ReportFail
 //		Count int `json:"count,omitempty"`
 //	}
 //
-//	client.ReportFailure.Query().
-//		GroupBy(reportfailure.FieldCreatedAt).
+//	client.ReportAttempt.Query().
+//		GroupBy(reportattempt.FieldCreatedAt).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
-func (_q *ReportFailureQuery) GroupBy(field string, fields ...string) *ReportFailureGroupBy {
+func (_q *ReportAttemptQuery) GroupBy(field string, fields ...string) *ReportAttemptGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
-	grbuild := &ReportFailureGroupBy{build: _q}
+	grbuild := &ReportAttemptGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = reportfailure.Label
+	grbuild.label = reportattempt.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -325,23 +325,23 @@ func (_q *ReportFailureQuery) GroupBy(field string, fields ...string) *ReportFai
 //		CreatedAt time.Time `json:"created_at,omitempty"`
 //	}
 //
-//	client.ReportFailure.Query().
-//		Select(reportfailure.FieldCreatedAt).
+//	client.ReportAttempt.Query().
+//		Select(reportattempt.FieldCreatedAt).
 //		Scan(ctx, &v)
-func (_q *ReportFailureQuery) Select(fields ...string) *ReportFailureSelect {
+func (_q *ReportAttemptQuery) Select(fields ...string) *ReportAttemptSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
-	sbuild := &ReportFailureSelect{ReportFailureQuery: _q}
-	sbuild.label = reportfailure.Label
+	sbuild := &ReportAttemptSelect{ReportAttemptQuery: _q}
+	sbuild.label = reportattempt.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
 
-// Aggregate returns a ReportFailureSelect configured with the given aggregations.
-func (_q *ReportFailureQuery) Aggregate(fns ...AggregateFunc) *ReportFailureSelect {
+// Aggregate returns a ReportAttemptSelect configured with the given aggregations.
+func (_q *ReportAttemptQuery) Aggregate(fns ...AggregateFunc) *ReportAttemptSelect {
 	return _q.Select().Aggregate(fns...)
 }
 
-func (_q *ReportFailureQuery) prepareQuery(ctx context.Context) error {
+func (_q *ReportAttemptQuery) prepareQuery(ctx context.Context) error {
 	for _, inter := range _q.inters {
 		if inter == nil {
 			return fmt.Errorf("ent: uninitialized interceptor (forgotten import ent/runtime?)")
@@ -353,7 +353,7 @@ func (_q *ReportFailureQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !reportfailure.ValidColumn(f) {
+		if !reportattempt.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -367,19 +367,19 @@ func (_q *ReportFailureQuery) prepareQuery(ctx context.Context) error {
 	return nil
 }
 
-func (_q *ReportFailureQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*ReportFailure, error) {
+func (_q *ReportAttemptQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*ReportAttempt, error) {
 	var (
-		nodes       = []*ReportFailure{}
+		nodes       = []*ReportAttempt{}
 		_spec       = _q.querySpec()
 		loadedTypes = [1]bool{
 			_q.withReport != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
-		return (*ReportFailure).scanValues(nil, columns)
+		return (*ReportAttempt).scanValues(nil, columns)
 	}
 	_spec.Assign = func(columns []string, values []any) error {
-		node := &ReportFailure{config: _q.config}
+		node := &ReportAttempt{config: _q.config}
 		nodes = append(nodes, node)
 		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
@@ -395,16 +395,16 @@ func (_q *ReportFailureQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([
 	}
 	if query := _q.withReport; query != nil {
 		if err := _q.loadReport(ctx, query, nodes, nil,
-			func(n *ReportFailure, e *Report) { n.Edges.Report = e }); err != nil {
+			func(n *ReportAttempt, e *Report) { n.Edges.Report = e }); err != nil {
 			return nil, err
 		}
 	}
 	return nodes, nil
 }
 
-func (_q *ReportFailureQuery) loadReport(ctx context.Context, query *ReportQuery, nodes []*ReportFailure, init func(*ReportFailure), assign func(*ReportFailure, *Report)) error {
+func (_q *ReportAttemptQuery) loadReport(ctx context.Context, query *ReportQuery, nodes []*ReportAttempt, init func(*ReportAttempt), assign func(*ReportAttempt, *Report)) error {
 	ids := make([]uuid.UUID, 0, len(nodes))
-	nodeids := make(map[uuid.UUID][]*ReportFailure)
+	nodeids := make(map[uuid.UUID][]*ReportAttempt)
 	for i := range nodes {
 		fk := nodes[i].ReportID
 		if _, ok := nodeids[fk]; !ok {
@@ -432,7 +432,7 @@ func (_q *ReportFailureQuery) loadReport(ctx context.Context, query *ReportQuery
 	return nil
 }
 
-func (_q *ReportFailureQuery) sqlCount(ctx context.Context) (int, error) {
+func (_q *ReportAttemptQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
 	_spec.Node.Columns = _q.ctx.Fields
 	if len(_q.ctx.Fields) > 0 {
@@ -441,8 +441,8 @@ func (_q *ReportFailureQuery) sqlCount(ctx context.Context) (int, error) {
 	return sqlgraph.CountNodes(ctx, _q.driver, _spec)
 }
 
-func (_q *ReportFailureQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(reportfailure.Table, reportfailure.Columns, sqlgraph.NewFieldSpec(reportfailure.FieldID, field.TypeUUID))
+func (_q *ReportAttemptQuery) querySpec() *sqlgraph.QuerySpec {
+	_spec := sqlgraph.NewQuerySpec(reportattempt.Table, reportattempt.Columns, sqlgraph.NewFieldSpec(reportattempt.FieldID, field.TypeUUID))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -451,14 +451,14 @@ func (_q *ReportFailureQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, reportfailure.FieldID)
+		_spec.Node.Columns = append(_spec.Node.Columns, reportattempt.FieldID)
 		for i := range fields {
-			if fields[i] != reportfailure.FieldID {
+			if fields[i] != reportattempt.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withReport != nil {
-			_spec.Node.AddColumnOnce(reportfailure.FieldReportID)
+			_spec.Node.AddColumnOnce(reportattempt.FieldReportID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -484,12 +484,12 @@ func (_q *ReportFailureQuery) querySpec() *sqlgraph.QuerySpec {
 	return _spec
 }
 
-func (_q *ReportFailureQuery) sqlQuery(ctx context.Context) *sql.Selector {
+func (_q *ReportAttemptQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(reportfailure.Table)
+	t1 := builder.Table(reportattempt.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = reportfailure.Columns
+		columns = reportattempt.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {
@@ -516,28 +516,28 @@ func (_q *ReportFailureQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	return selector
 }
 
-// ReportFailureGroupBy is the group-by builder for ReportFailure entities.
-type ReportFailureGroupBy struct {
+// ReportAttemptGroupBy is the group-by builder for ReportAttempt entities.
+type ReportAttemptGroupBy struct {
 	selector
-	build *ReportFailureQuery
+	build *ReportAttemptQuery
 }
 
 // Aggregate adds the given aggregation functions to the group-by query.
-func (_g *ReportFailureGroupBy) Aggregate(fns ...AggregateFunc) *ReportFailureGroupBy {
+func (_g *ReportAttemptGroupBy) Aggregate(fns ...AggregateFunc) *ReportAttemptGroupBy {
 	_g.fns = append(_g.fns, fns...)
 	return _g
 }
 
 // Scan applies the selector query and scans the result into the given value.
-func (_g *ReportFailureGroupBy) Scan(ctx context.Context, v any) error {
+func (_g *ReportAttemptGroupBy) Scan(ctx context.Context, v any) error {
 	ctx = setContextOp(ctx, _g.build.ctx, ent.OpQueryGroupBy)
 	if err := _g.build.prepareQuery(ctx); err != nil {
 		return err
 	}
-	return scanWithInterceptors[*ReportFailureQuery, *ReportFailureGroupBy](ctx, _g.build, _g, _g.build.inters, v)
+	return scanWithInterceptors[*ReportAttemptQuery, *ReportAttemptGroupBy](ctx, _g.build, _g, _g.build.inters, v)
 }
 
-func (_g *ReportFailureGroupBy) sqlScan(ctx context.Context, root *ReportFailureQuery, v any) error {
+func (_g *ReportAttemptGroupBy) sqlScan(ctx context.Context, root *ReportAttemptQuery, v any) error {
 	selector := root.sqlQuery(ctx).Select()
 	aggregation := make([]string, 0, len(_g.fns))
 	for _, fn := range _g.fns {
@@ -564,28 +564,28 @@ func (_g *ReportFailureGroupBy) sqlScan(ctx context.Context, root *ReportFailure
 	return sql.ScanSlice(rows, v)
 }
 
-// ReportFailureSelect is the builder for selecting fields of ReportFailure entities.
-type ReportFailureSelect struct {
-	*ReportFailureQuery
+// ReportAttemptSelect is the builder for selecting fields of ReportAttempt entities.
+type ReportAttemptSelect struct {
+	*ReportAttemptQuery
 	selector
 }
 
 // Aggregate adds the given aggregation functions to the selector query.
-func (_s *ReportFailureSelect) Aggregate(fns ...AggregateFunc) *ReportFailureSelect {
+func (_s *ReportAttemptSelect) Aggregate(fns ...AggregateFunc) *ReportAttemptSelect {
 	_s.fns = append(_s.fns, fns...)
 	return _s
 }
 
 // Scan applies the selector query and scans the result into the given value.
-func (_s *ReportFailureSelect) Scan(ctx context.Context, v any) error {
+func (_s *ReportAttemptSelect) Scan(ctx context.Context, v any) error {
 	ctx = setContextOp(ctx, _s.ctx, ent.OpQuerySelect)
 	if err := _s.prepareQuery(ctx); err != nil {
 		return err
 	}
-	return scanWithInterceptors[*ReportFailureQuery, *ReportFailureSelect](ctx, _s.ReportFailureQuery, _s, _s.inters, v)
+	return scanWithInterceptors[*ReportAttemptQuery, *ReportAttemptSelect](ctx, _s.ReportAttemptQuery, _s, _s.inters, v)
 }
 
-func (_s *ReportFailureSelect) sqlScan(ctx context.Context, root *ReportFailureQuery, v any) error {
+func (_s *ReportAttemptSelect) sqlScan(ctx context.Context, root *ReportAttemptQuery, v any) error {
 	selector := root.sqlQuery(ctx)
 	aggregation := make([]string, 0, len(_s.fns))
 	for _, fn := range _s.fns {

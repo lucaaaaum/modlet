@@ -35,6 +35,9 @@ type Provider func(*sql.Selector)
 // Report is the predicate function for report builders.
 type Report func(*sql.Selector)
 
+// ReportAttempt is the predicate function for reportattempt builders.
+type ReportAttempt func(*sql.Selector)
+
 // ReportConfiguration is the predicate function for reportconfiguration builders.
 type ReportConfiguration func(*sql.Selector)
 
@@ -48,9 +51,6 @@ func ReportConfigurationOrErr(p ReportConfiguration, err error) ReportConfigurat
 		p(s)
 	}
 }
-
-// ReportFailure is the predicate function for reportfailure builders.
-type ReportFailure func(*sql.Selector)
 
 // Review is the predicate function for review builders.
 type Review func(*sql.Selector)

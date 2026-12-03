@@ -7,7 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"modlet/ent/predicate"
-	"modlet/ent/reportfailure"
+	"modlet/ent/reportattempt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -15,32 +15,32 @@ import (
 	"entgo.io/ent/schema/field"
 )
 
-// ReportFailureUpdate is the builder for updating ReportFailure entities.
-type ReportFailureUpdate struct {
+// ReportAttemptUpdate is the builder for updating ReportAttempt entities.
+type ReportAttemptUpdate struct {
 	config
 	hooks    []Hook
-	mutation *ReportFailureMutation
+	mutation *ReportAttemptMutation
 }
 
-// Where appends a list predicates to the ReportFailureUpdate builder.
-func (_u *ReportFailureUpdate) Where(ps ...predicate.ReportFailure) *ReportFailureUpdate {
+// Where appends a list predicates to the ReportAttemptUpdate builder.
+func (_u *ReportAttemptUpdate) Where(ps ...predicate.ReportAttempt) *ReportAttemptUpdate {
 	_u.mutation.Where(ps...)
 	return _u
 }
 
 // SetUpdatedAt sets the "updated_at" field.
-func (_u *ReportFailureUpdate) SetUpdatedAt(v time.Time) *ReportFailureUpdate {
+func (_u *ReportAttemptUpdate) SetUpdatedAt(v time.Time) *ReportAttemptUpdate {
 	_u.mutation.SetUpdatedAt(v)
 	return _u
 }
 
-// Mutation returns the ReportFailureMutation object of the builder.
-func (_u *ReportFailureUpdate) Mutation() *ReportFailureMutation {
+// Mutation returns the ReportAttemptMutation object of the builder.
+func (_u *ReportAttemptUpdate) Mutation() *ReportAttemptMutation {
 	return _u.mutation
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
-func (_u *ReportFailureUpdate) Save(ctx context.Context) (int, error) {
+func (_u *ReportAttemptUpdate) Save(ctx context.Context) (int, error) {
 	if err := _u.defaults(); err != nil {
 		return 0, err
 	}
@@ -48,7 +48,7 @@ func (_u *ReportFailureUpdate) Save(ctx context.Context) (int, error) {
 }
 
 // SaveX is like Save, but panics if an error occurs.
-func (_u *ReportFailureUpdate) SaveX(ctx context.Context) int {
+func (_u *ReportAttemptUpdate) SaveX(ctx context.Context) int {
 	affected, err := _u.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -57,43 +57,43 @@ func (_u *ReportFailureUpdate) SaveX(ctx context.Context) int {
 }
 
 // Exec executes the query.
-func (_u *ReportFailureUpdate) Exec(ctx context.Context) error {
+func (_u *ReportAttemptUpdate) Exec(ctx context.Context) error {
 	_, err := _u.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_u *ReportFailureUpdate) ExecX(ctx context.Context) {
+func (_u *ReportAttemptUpdate) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
 	}
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *ReportFailureUpdate) defaults() error {
+func (_u *ReportAttemptUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
-		if reportfailure.UpdateDefaultUpdatedAt == nil {
-			return fmt.Errorf("ent: uninitialized reportfailure.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		if reportattempt.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized reportattempt.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
 		}
-		v := reportfailure.UpdateDefaultUpdatedAt()
+		v := reportattempt.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
 	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
-func (_u *ReportFailureUpdate) check() error {
+func (_u *ReportAttemptUpdate) check() error {
 	if _u.mutation.ReportCleared() && len(_u.mutation.ReportIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "ReportFailure.report"`)
+		return errors.New(`ent: clearing a required unique edge "ReportAttempt.report"`)
 	}
 	return nil
 }
 
-func (_u *ReportFailureUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+func (_u *ReportAttemptUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(reportfailure.Table, reportfailure.Columns, sqlgraph.NewFieldSpec(reportfailure.FieldID, field.TypeUUID))
+	_spec := sqlgraph.NewUpdateSpec(reportattempt.Table, reportattempt.Columns, sqlgraph.NewFieldSpec(reportattempt.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -102,11 +102,14 @@ func (_u *ReportFailureUpdate) sqlSave(ctx context.Context) (_node int, err erro
 		}
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
-		_spec.SetField(reportfailure.FieldUpdatedAt, field.TypeTime, value)
+		_spec.SetField(reportattempt.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ErrorCleared() {
+		_spec.ClearField(reportattempt.FieldError, field.TypeString)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{reportfailure.Label}
+			err = &NotFoundError{reportattempt.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -116,40 +119,40 @@ func (_u *ReportFailureUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	return _node, nil
 }
 
-// ReportFailureUpdateOne is the builder for updating a single ReportFailure entity.
-type ReportFailureUpdateOne struct {
+// ReportAttemptUpdateOne is the builder for updating a single ReportAttempt entity.
+type ReportAttemptUpdateOne struct {
 	config
 	fields   []string
 	hooks    []Hook
-	mutation *ReportFailureMutation
+	mutation *ReportAttemptMutation
 }
 
 // SetUpdatedAt sets the "updated_at" field.
-func (_u *ReportFailureUpdateOne) SetUpdatedAt(v time.Time) *ReportFailureUpdateOne {
+func (_u *ReportAttemptUpdateOne) SetUpdatedAt(v time.Time) *ReportAttemptUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
 	return _u
 }
 
-// Mutation returns the ReportFailureMutation object of the builder.
-func (_u *ReportFailureUpdateOne) Mutation() *ReportFailureMutation {
+// Mutation returns the ReportAttemptMutation object of the builder.
+func (_u *ReportAttemptUpdateOne) Mutation() *ReportAttemptMutation {
 	return _u.mutation
 }
 
-// Where appends a list predicates to the ReportFailureUpdate builder.
-func (_u *ReportFailureUpdateOne) Where(ps ...predicate.ReportFailure) *ReportFailureUpdateOne {
+// Where appends a list predicates to the ReportAttemptUpdate builder.
+func (_u *ReportAttemptUpdateOne) Where(ps ...predicate.ReportAttempt) *ReportAttemptUpdateOne {
 	_u.mutation.Where(ps...)
 	return _u
 }
 
 // Select allows selecting one or more fields (columns) of the returned entity.
 // The default is selecting all fields defined in the entity schema.
-func (_u *ReportFailureUpdateOne) Select(field string, fields ...string) *ReportFailureUpdateOne {
+func (_u *ReportAttemptUpdateOne) Select(field string, fields ...string) *ReportAttemptUpdateOne {
 	_u.fields = append([]string{field}, fields...)
 	return _u
 }
 
-// Save executes the query and returns the updated ReportFailure entity.
-func (_u *ReportFailureUpdateOne) Save(ctx context.Context) (*ReportFailure, error) {
+// Save executes the query and returns the updated ReportAttempt entity.
+func (_u *ReportAttemptUpdateOne) Save(ctx context.Context) (*ReportAttempt, error) {
 	if err := _u.defaults(); err != nil {
 		return nil, err
 	}
@@ -157,7 +160,7 @@ func (_u *ReportFailureUpdateOne) Save(ctx context.Context) (*ReportFailure, err
 }
 
 // SaveX is like Save, but panics if an error occurs.
-func (_u *ReportFailureUpdateOne) SaveX(ctx context.Context) *ReportFailure {
+func (_u *ReportAttemptUpdateOne) SaveX(ctx context.Context) *ReportAttempt {
 	node, err := _u.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -166,56 +169,56 @@ func (_u *ReportFailureUpdateOne) SaveX(ctx context.Context) *ReportFailure {
 }
 
 // Exec executes the query on the entity.
-func (_u *ReportFailureUpdateOne) Exec(ctx context.Context) error {
+func (_u *ReportAttemptUpdateOne) Exec(ctx context.Context) error {
 	_, err := _u.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_u *ReportFailureUpdateOne) ExecX(ctx context.Context) {
+func (_u *ReportAttemptUpdateOne) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
 	}
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *ReportFailureUpdateOne) defaults() error {
+func (_u *ReportAttemptUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
-		if reportfailure.UpdateDefaultUpdatedAt == nil {
-			return fmt.Errorf("ent: uninitialized reportfailure.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		if reportattempt.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized reportattempt.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
 		}
-		v := reportfailure.UpdateDefaultUpdatedAt()
+		v := reportattempt.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
 	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
-func (_u *ReportFailureUpdateOne) check() error {
+func (_u *ReportAttemptUpdateOne) check() error {
 	if _u.mutation.ReportCleared() && len(_u.mutation.ReportIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "ReportFailure.report"`)
+		return errors.New(`ent: clearing a required unique edge "ReportAttempt.report"`)
 	}
 	return nil
 }
 
-func (_u *ReportFailureUpdateOne) sqlSave(ctx context.Context) (_node *ReportFailure, err error) {
+func (_u *ReportAttemptUpdateOne) sqlSave(ctx context.Context) (_node *ReportAttempt, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(reportfailure.Table, reportfailure.Columns, sqlgraph.NewFieldSpec(reportfailure.FieldID, field.TypeUUID))
+	_spec := sqlgraph.NewUpdateSpec(reportattempt.Table, reportattempt.Columns, sqlgraph.NewFieldSpec(reportattempt.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
-		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "ReportFailure.id" for update`)}
+		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "ReportAttempt.id" for update`)}
 	}
 	_spec.Node.ID.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, reportfailure.FieldID)
+		_spec.Node.Columns = append(_spec.Node.Columns, reportattempt.FieldID)
 		for _, f := range fields {
-			if !reportfailure.ValidColumn(f) {
+			if !reportattempt.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != reportfailure.FieldID {
+			if f != reportattempt.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -228,14 +231,17 @@ func (_u *ReportFailureUpdateOne) sqlSave(ctx context.Context) (_node *ReportFai
 		}
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
-		_spec.SetField(reportfailure.FieldUpdatedAt, field.TypeTime, value)
+		_spec.SetField(reportattempt.FieldUpdatedAt, field.TypeTime, value)
 	}
-	_node = &ReportFailure{config: _u.config}
+	if _u.mutation.ErrorCleared() {
+		_spec.ClearField(reportattempt.FieldError, field.TypeString)
+	}
+	_node = &ReportAttempt{config: _u.config}
 	_spec.Assign = _node.assignValues
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{reportfailure.Label}
+			err = &NotFoundError{reportattempt.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
