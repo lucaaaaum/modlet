@@ -110,11 +110,11 @@ func (f FantasyModerator) moderate(ctx context.Context, request moderation.Moder
 		Properties: map[string]*fantasy.Schema{
 			"report_summary": {
 				Type:        "string",
-				Description: "A concise summary of the report being moderated.",
+				Description: fmt.Sprintf("A concise summary of the report being moderated, in at most %d characters.", moderation.SummaryMaxLen),
 			},
 			"review_summary": {
 				Type:        "string",
-				Description: "A summary of the review and the reasoning behind the status.",
+				Description: fmt.Sprintf("A summary of the review and the reasoning behind the status, in at most %d characters.", moderation.SummaryMaxLen),
 			},
 			"status": {
 				Type:        "string",

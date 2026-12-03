@@ -12,7 +12,7 @@
 
 ### Reliability
 
-- [ ] Verdict summaries within the 500 characters a `Review` accepts, so a longer answer doesn't fail the job and pay for the LLM call again on every retry.
+- [x] Verdict summaries within the 500 characters a `Review` accepts, so a longer answer doesn't fail the job and pay for the LLM call again on every retry.
 - [x] Permanent errors (inactive provider, rejected API key, unknown model) end the job instead of being retried.
 - [x] `failed` status for reports whose job ran out of retries, so they don't stay `pending` forever.
 - [ ] Sweep interval read from the configuration, instead of the fixed minute of the periodic job that fails reports whose moderation River gave up on.
