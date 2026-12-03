@@ -184,13 +184,13 @@ func init() {
 	// profile.SystemPromptValidator is a validator for the "system_prompt" field. It is called by the builders before save.
 	profile.SystemPromptValidator = profileDescSystemPrompt.Validators[0].(func(string) error)
 	// profileDescMaxSteps is the schema descriptor for max_steps field.
-	profileDescMaxSteps := profileFields[5].Descriptor()
+	profileDescMaxSteps := profileFields[6].Descriptor()
 	// profile.DefaultMaxSteps holds the default value on creation for the max_steps field.
 	profile.DefaultMaxSteps = profileDescMaxSteps.Default.(int)
 	// profile.MaxStepsValidator is a validator for the "max_steps" field. It is called by the builders before save.
 	profile.MaxStepsValidator = profileDescMaxSteps.Validators[0].(func(int) error)
 	// profileDescExtraReviewSchema is the schema descriptor for extra_review_schema field.
-	profileDescExtraReviewSchema := profileFields[6].Descriptor()
+	profileDescExtraReviewSchema := profileFields[7].Descriptor()
 	profile.ValueScanner.ExtraReviewSchema = profileDescExtraReviewSchema.ValueScanner.(field.TypeValueScanner[*ai.OutputSchema])
 	// profileDescID is the schema descriptor for id field.
 	profileDescID := profileMixinFields0[0].Descriptor()

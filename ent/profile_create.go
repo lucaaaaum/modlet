@@ -109,6 +109,20 @@ func (_c *ProfileCreate) SetNillableSystemPrompt(v *string) *ProfileCreate {
 	return _c
 }
 
+// SetPromptInjectionGuard sets the "prompt_injection_guard" field.
+func (_c *ProfileCreate) SetPromptInjectionGuard(v bool) *ProfileCreate {
+	_c.mutation.SetPromptInjectionGuard(v)
+	return _c
+}
+
+// SetNillablePromptInjectionGuard sets the "prompt_injection_guard" field if the given value is not nil.
+func (_c *ProfileCreate) SetNillablePromptInjectionGuard(v *bool) *ProfileCreate {
+	if v != nil {
+		_c.SetPromptInjectionGuard(*v)
+	}
+	return _c
+}
+
 // SetMaxSteps sets the "max_steps" field.
 func (_c *ProfileCreate) SetMaxSteps(v int) *ProfileCreate {
 	_c.mutation.SetMaxSteps(v)
@@ -373,6 +387,10 @@ func (_c *ProfileCreate) createSpec() (*Profile, *sqlgraph.CreateSpec, error) {
 		_spec.SetField(profile.FieldSystemPrompt, field.TypeString, value)
 		_node.SystemPrompt = value
 	}
+	if value, ok := _c.mutation.PromptInjectionGuard(); ok {
+		_spec.SetField(profile.FieldPromptInjectionGuard, field.TypeBool, value)
+		_node.PromptInjectionGuard = &value
+	}
 	if value, ok := _c.mutation.MaxSteps(); ok {
 		_spec.SetField(profile.FieldMaxSteps, field.TypeInt, value)
 		_node.MaxSteps = value
@@ -547,6 +565,9 @@ func (u *ProfileUpsertOne) UpdateNewValues() *ProfileUpsertOne {
 		}
 		if _, exists := u.create.mutation.SystemPrompt(); exists {
 			s.SetIgnore(profile.FieldSystemPrompt)
+		}
+		if _, exists := u.create.mutation.PromptInjectionGuard(); exists {
+			s.SetIgnore(profile.FieldPromptInjectionGuard)
 		}
 		if _, exists := u.create.mutation.MaxSteps(); exists {
 			s.SetIgnore(profile.FieldMaxSteps)
@@ -837,6 +858,9 @@ func (u *ProfileUpsertBulk) UpdateNewValues() *ProfileUpsertBulk {
 			}
 			if _, exists := b.mutation.SystemPrompt(); exists {
 				s.SetIgnore(profile.FieldSystemPrompt)
+			}
+			if _, exists := b.mutation.PromptInjectionGuard(); exists {
+				s.SetIgnore(profile.FieldPromptInjectionGuard)
 			}
 			if _, exists := b.mutation.MaxSteps(); exists {
 				s.SetIgnore(profile.FieldMaxSteps)
