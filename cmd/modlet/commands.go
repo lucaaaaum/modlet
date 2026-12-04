@@ -14,15 +14,20 @@ import (
 	"os"
 )
 
-const usage = "usage: modlet token create -name <name> (-expires-in-days <days> | -never-expires)"
+const usage = "usage: modlet token create -name <name> (-expires-in-days <days> | -never-expires) | modlet version"
 
 // runCommand serves the commands that need no running API, such as issuing
 // the first token, which the API itself can't issue without one.
 func runCommand(args []string) error {
-	if len(args) < 2 || args[0] != "token" || args[1] != "create" {
+	switch {
+	case len(args) == 1 && args[0] == "version":
+		_, err := fmt.Fprintln(os.Stdout, buildVersion())
+		return err
+	case len(args) >= 2 && args[0] == "token" && args[1] == "create":
+		return createToken(context.Background(), args[2:], os.Stdout)
+	default:
 		return errors.New(usage)
 	}
-	return createToken(context.Background(), args[2:], os.Stdout)
 }
 
 func createToken(ctx context.Context, args []string, out io.Writer) error {

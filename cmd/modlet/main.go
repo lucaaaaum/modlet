@@ -58,7 +58,7 @@ func main() {
 	mux := http.NewServeMux()
 	mapPingPong(mux)
 
-	humaConfig := huma.DefaultConfig("Modlet API Reference", "0.0.0-alfa")
+	humaConfig := huma.DefaultConfig("Modlet API Reference", buildVersion())
 	humaConfig.DocsRenderer = huma.DocsRendererScalar
 	handlers.DeclareTokenSecurity(&humaConfig)
 	api := humago.New(mux, humaConfig)
@@ -109,7 +109,7 @@ func shutdown(server *http.Server, riverClient *river.Client[pgx.Tx], jobGracePe
 
 func buildRiverClient(unitOfWorkManager *uow.Manager, jobInserter workers.JobInserter, cfg config.Config) *river.Client[pgx.Tx] {
 	riverWorkers := river.NewWorkers()
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager, fantasymoderator.NewFantasyModerator(), jobInserter)); err != nil {
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager, fantasymoderator.NewFantasyModerator(buildVersion()), jobInserter)); err != nil {
 		log.Fatal("failed to add moderation worker", "error", err)
 	}
 	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationSweepWorker(unitOfWorkManager, jobInserter)); err != nil {
