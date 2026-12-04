@@ -9,6 +9,8 @@ buildGo127Module rec {
   inherit src;
   vendorHash = null;
   subPackages = [ "cmd/modlet" ];
+  # Static, so the binary attached to each GitHub release runs outside Nix.
+  env.CGO_ENABLED = 0;
   ldflags = [ "-X main.version=${version}" ];
   meta.mainProgram = "modlet";
 }
