@@ -46,7 +46,7 @@
           ent-go
           postgresql
         ];
-        # Secrets (OPENAI_API_KEY, etc.) live in a gitignored .env at the repo
+        # Local settings (DATABASE_URL, etc.) live in a gitignored .env at the repo
         # root and are loaded into the shell here, so `nix develop` alone is
         # enough to run modlet without hardcoding anything.
         shellHook = ''

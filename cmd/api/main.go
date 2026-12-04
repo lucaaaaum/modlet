@@ -6,10 +6,8 @@ import (
 	"log/slog"
 	"modlet/cmd/api/handlers"
 	"modlet/cmd/api/workers"
-	"modlet/ent/provider"
 	_ "modlet/ent/runtime"
 	"modlet/internal/application/uow"
-	"modlet/internal/domain/ai"
 	"modlet/internal/infrastructure/config"
 	"modlet/internal/infrastructure/database"
 	fantasymoderator "modlet/internal/infrastructure/fantasy"
@@ -53,7 +51,6 @@ func main() {
 	}
 
 	unitOfWorkManager := uow.NewManager(db)
-	seedOpenAIProvider(unitOfWorkManager, cfg)
 
 	jobInserter := buildJobInserter(db)
 	riverClient := buildRiverClient(unitOfWorkManager, jobInserter, cfg)
@@ -108,34 +105,6 @@ func shutdown(server *http.Server, riverClient *river.Client[pgx.Tx], jobGracePe
 	})
 	stopping.Wait()
 	log.Info("shut down")
-}
-
-// seedOpenAIProvider keeps OPENAI_API_KEY working as a way to configure the
-// openai provider, without overriding a key rotated through the API since.
-func seedOpenAIProvider(unitOfWorkManager *uow.Manager, cfg config.Config) {
-	if cfg.OpenAIAPIKey == "" {
-		return
-	}
-	err := unitOfWorkManager.Write(context.Background(), func(ctx context.Context) error {
-		client, err := uow.Client(ctx)
-		if err != nil {
-			return err
-		}
-		exists, err := client.Provider.Query().Where(provider.Name(string(ai.ProviderKindOpenAI))).Exist(ctx)
-		if err != nil || exists {
-			return err
-		}
-		_, err = client.Provider.Create().
-			SetName(string(ai.ProviderKindOpenAI)).
-			SetKind(ai.ProviderKindOpenAI).
-			SetDescription("Seeded from OPENAI_API_KEY").
-			SetAPIKey(cfg.OpenAIAPIKey).
-			Save(ctx)
-		return err
-	})
-	if err != nil {
-		log.Fatal("failed to seed the openai provider", "error", err)
-	}
 }
 
 func buildRiverClient(unitOfWorkManager *uow.Manager, jobInserter workers.JobInserter, cfg config.Config) *river.Client[pgx.Tx] {

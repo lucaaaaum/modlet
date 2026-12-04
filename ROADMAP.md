@@ -88,4 +88,4 @@ Mechanics from earlier ideas that nothing uses or changes. Decide whether each o
 - [x] Remove the `resolved` status and `resolved_at`: modlet only moderates, and what a platform does with the verdict is its own business.
 - [x] `MCPTool` and `MCPToolCall`, which nothing wrote: they now record the tools each server lists and the calls of each attempt (see *Auditing*).
 - [x] Reports with one or more `Review`s: they stay, since reprocessing a reviewed report adds a review.
-- [ ] The `openai` provider seeded from `OPENAI_API_KEY`, a special case for a single provider.
+- [x] Remove the `openai` provider seeded from `OPENAI_API_KEY`: every provider is registered through the API.
