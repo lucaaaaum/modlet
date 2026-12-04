@@ -6,6 +6,10 @@
 
 - [x] Restructure and rewrite the moderation worker.
 
+### Reviews
+
+- [ ] Summaries as optional fields: a review holds only the verdict by default, and `report_summary` / `review_summary` come only when the configuration asks for them, like the `extra` fields, so a client that doesn't use them doesn't pay for them.
+
 ### Prompts
 
 - [ ] Default system prompt configurable in the application, instead of a constant in the moderator.
