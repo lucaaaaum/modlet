@@ -103,6 +103,16 @@ We use nix flakes to provide dependencies across developers. The dev shell bring
 
 Settings for local runs, such as `DATABASE_URL`, go in a `.env` file at the repository root. It is gitignored, and the dev shell loads it.
 
+### Branches and releases
+
+modlet follows [Git Flow](https://www.atlassian.com/git/tutorials/comparing-workflows/gitflow-workflow), without a `develop` branch:
+
+1. Work for the next version gathers in a `release/vX.Y.Z` branch, created from `main`, through regular pull requests.
+2. Urgent fixes go in a `hotfix/vX.Y.Z` branch, also created from `main`, numbered after the last release.
+3. `main` only takes release and hotfix branches, and every merge into it publishes that version: the pipeline tags it and attaches the binaries to a GitHub release.
+
+Every pull request is built with Nix and tested before it can be merged.
+
 ### Using direnv
 
 We **highly** recommend using [direnv](https://direnv.net/) to load the dev shell automatically. You can install it with your package manager of choice, and then enable it in the project root:

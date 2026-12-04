@@ -1,0 +1,90 @@
+name: Release
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    name: Tag
+    if: github.event.pull_request.merged && (startsWith(github.head_ref, 'release/v') || startsWith(github.head_ref, 'hotfix/v'))
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+      - id: version
+        name: Read the version from the branch name
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          version="${HEAD_REF#*/}"
+          if [[ ! "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$HEAD_REF doesn't name a version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      # The tag points to a commit of its own, off main, that writes the version
+      # into the Nix package, so a flake pinned to the tag builds that version.
+      - name: Tag the version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          sed -i -E "s/^  version = \".*\";$/  version = \"${VERSION#v}\";/" nix/packages/modlet/default.nix
+          grep -q "^  version = \"${VERSION#v}\";$" nix/packages/modlet/default.nix
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --all --message "Releasing modlet $VERSION"
+          git tag --annotate "$VERSION" --message "modlet $VERSION"
+          git push origin "refs/tags/$VERSION"
+
+  build:
+    name: Build ${{ matrix.system }}
+    needs: tag
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            system: x86_64-linux
+          - runner: ubuntu-24.04-arm
+            system: aarch64-linux
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.tag.outputs.version }}
+      - uses: cachix/install-nix-action@v31
+      - name: Build
+        run: nix build .#modlet --print-build-logs
+      - name: Name the binary after its version and system
+        run: cp result/bin/modlet "modlet-${{ needs.tag.outputs.version }}-${{ matrix.system }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modlet-${{ matrix.system }}
+          path: modlet-${{ needs.tag.outputs.version }}-${{ matrix.system }}
+
+  release:
+    name: Release
+    needs: [tag, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: binaries
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          gh release create "$VERSION" binaries/* \
+            --repo "${{ github.repository }}" \
+            --verify-tag \
+            --title "modlet $VERSION" \
+            --generate-notes
