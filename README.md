@@ -24,10 +24,9 @@ If you badly want to use another build system, the regular `go build ./cmd/api` 
 
 modlet needs a PostgreSQL database. It creates and migrates its schema by itself at boot.
 
-| Variable         | Description                                                                                                                             |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`   | PostgreSQL connection string. Defaults to `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`.                           |
-| `OPENAI_API_KEY` | Optional. Registers an `openai` provider with this key at boot, if none exists yet. Every other provider is registered through the API. |
+| Variable       | Description                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL` | PostgreSQL connection string. Defaults to `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`. |
 
 The API listens on port `8080`.
 
@@ -89,7 +88,7 @@ The schema is a subset of JSON Schema: `type` (`object`, `array`, `string`, `num
 
 We use nix flakes to provide dependencies across developers. The dev shell brings Go, ent, PostgreSQL, the golang-migrate CLI and Ollama. Use `nix develop .#cuda` or `nix develop .#rocm` for an Ollama with GPU acceleration.
 
-Secrets for local runs, such as `OPENAI_API_KEY`, go in a `.env` file at the repository root. It is gitignored, and the dev shell loads it.
+Settings for local runs, such as `DATABASE_URL`, go in a `.env` file at the repository root. It is gitignored, and the dev shell loads it.
 
 ### Using direnv
 

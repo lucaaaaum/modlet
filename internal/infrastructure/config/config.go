@@ -8,8 +8,7 @@ import (
 )
 
 type Config struct {
-	DatabaseURL  string
-	OpenAIAPIKey string
+	DatabaseURL string
 	// PromptInjectionGuard is the guard reports get when neither their
 	// registration nor their profile chooses.
 	PromptInjectionGuard bool
@@ -29,7 +28,6 @@ func Load() (Config, error) {
 	}
 	return Config{
 		DatabaseURL:          getEnv("DATABASE_URL", "postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable"),
-		OpenAIAPIKey:         os.Getenv("OPENAI_API_KEY"),
 		PromptInjectionGuard: promptInjectionGuard,
 		JobGracePeriod:       jobGracePeriod,
 	}, nil
