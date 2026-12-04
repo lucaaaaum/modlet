@@ -19,8 +19,29 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
         run: .github/scripts/release-version.sh "$BASE_REF" "$HEAD_REF"
 
+  # Skipping builds and tests in the jobs rather than with paths-ignore, since
+  # a workflow that never starts never reports the checks the ruleset requires.
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: diff
+        name: Check whether the pull request changes anything but Markdown at the root
+        run: |
+          if git diff --name-only HEAD^1 HEAD | grep --quiet --invert-match --extended-regexp '^[^/]+\.md$'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: Build ${{ matrix.system }}
+    needs: changes
     strategy:
       matrix:
         include:
@@ -29,14 +50,21 @@ jobs:
           - runner: ubuntu-24.04-arm
             system: aarch64-linux
     runs-on: ${{ matrix.runner }}
+    # The condition sits on the steps: a matrix job skipped as a whole reports
+    # its name unexpanded, which never matches the required check.
     steps:
       - uses: actions/checkout@v7
+        if: needs.changes.outputs.code == 'true'
       - uses: cachix/install-nix-action@v31
+        if: needs.changes.outputs.code == 'true'
       - name: Build
+        if: needs.changes.outputs.code == 'true'
         run: nix build .#modlet --print-build-logs
 
   test:
     name: Test
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
