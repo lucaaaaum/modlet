@@ -9,6 +9,7 @@ import (
 
 type Config struct {
 	DatabaseURL string
+	Port        int
 	// PromptInjectionGuard is the guard reports get when neither their
 	// registration nor their profile chooses.
 	PromptInjectionGuard bool
@@ -18,6 +19,10 @@ type Config struct {
 }
 
 func Load() (Config, error) {
+	port, err := getPortEnv("PORT", 8080)
+	if err != nil {
+		return Config{}, err
+	}
 	promptInjectionGuard, err := getBoolEnv("PROMPT_INJECTION_GUARD", true)
 	if err != nil {
 		return Config{}, err
@@ -28,9 +33,22 @@ func Load() (Config, error) {
 	}
 	return Config{
 		DatabaseURL:          getEnv("DATABASE_URL", "postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable"),
+		Port:                 port,
 		PromptInjectionGuard: promptInjectionGuard,
 		JobGracePeriod:       jobGracePeriod,
 	}, nil
+}
+
+func getPortEnv(key string, fallback int) (int, error) {
+	v := os.Getenv(key)
+	if v == "" {
+		return fallback, nil
+	}
+	parsed, err := strconv.Atoi(v)
+	if err != nil || parsed < 1 || parsed > 65535 {
+		return 0, fmt.Errorf("%s must be a port from 1 to 65535, got %q", key, v)
+	}
+	return parsed, nil
 }
 
 func getBoolEnv(key string, fallback bool) (bool, error) {

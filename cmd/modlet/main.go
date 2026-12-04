@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"log/slog"
 	"modlet/cmd/modlet/handlers"
 	"modlet/cmd/modlet/workers"
@@ -66,7 +67,7 @@ func main() {
 
 	mapEndpoints(api, unitOfWorkManager, jobInserter, cfg)
 
-	server := &http.Server{Addr: ":8080", Handler: mux}
+	server := &http.Server{Addr: fmt.Sprintf(":%d", cfg.Port), Handler: mux}
 	serverErr := make(chan error, 1)
 	go func() {
 		log.Info("starting the server", "addr", server.Addr)

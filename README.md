@@ -27,10 +27,9 @@ modlet needs a PostgreSQL database. It creates and migrates its schema by itself
 | Variable                 | Description                                                                                                                                      |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `DATABASE_URL`           | PostgreSQL connection string. Defaults to `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`.                                    |
+| `PORT`                   | Port the API listens on. Defaults to `8080`.                                                                                                     |
 | `PROMPT_INJECTION_GUARD` | `true` or `false`. Whether reports get the prompt injection guard when neither their registration nor their profile chooses. Defaults to `true`. |
 | `JOB_GRACE_PERIOD`       | How long running moderations get to finish when the API stops, as a Go duration such as `60s` or `2m`. Defaults to `60s`.                        |
-
-The API listens on port `8080`.
 
 ### On NixOS
 
@@ -56,7 +55,7 @@ The flake exposes a NixOS module that runs the API as a systemd service:
 }
 ```
 
-`secretsFile` is an environment file holding `DATABASE_URL`. systemd loads it when the service starts, so it never passes through the Nix store, and it works with secret managers such as sops-nix.
+The module's `port`, `promptInjectionGuard` and `jobGracePeriod` options set the variables of the same names. `secretsFile` is an environment file holding `DATABASE_URL`. systemd loads it when the service starts, so it never passes through the Nix store, and it works with secret managers such as sops-nix.
 
 ## Using it
 

@@ -39,6 +39,12 @@ in
       '';
     };
 
+    port = mkOption {
+      type = types.port;
+      default = 8080;
+      description = "Port the API listens on.";
+    };
+
     jobGracePeriod = mkOption {
       type = types.ints.positive;
       default = 60;
@@ -57,6 +63,7 @@ in
       after = [ "network.target" ];
 
       environment = {
+        PORT = toString cfg.port;
         PROMPT_INJECTION_GUARD = boolToString cfg.promptInjectionGuard;
         JOB_GRACE_PERIOD = "${toString cfg.jobGracePeriod}s";
       };

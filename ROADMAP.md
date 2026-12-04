@@ -70,7 +70,7 @@
 
 - [ ] Validation errors returned without ent's `ent: validator failed for field …` prefix, which leaks an internal detail.
 - [x] Graceful shutdown of the HTTP server and the River client.
-- [ ] Port read from the configuration.
+- [x] Port read from the configuration.
 - [x] Rename the binary from `api` to `modlet` (`cmd/api` → `cmd/modlet`), since it is the only one shipped and now has subcommands (`modlet token create`).
 - [x] The application knows the version it runs (set at build time) and reports it as the MCP client's version, instead of a hardcoded `1.0.0`.
 
