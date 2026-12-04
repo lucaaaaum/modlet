@@ -55,7 +55,7 @@ Removing a schema doesn't remove its generated code: delete `ent/<entity>/` and 
 
 The repository follows Git Flow without a `develop` branch. Work for a version gathers in `release/vX.Y.Z`, branched from `main`, through ordinary PRs; urgent fixes go in `hotfix/vX.Y.Z`, branched from `main`. `main` only takes those two kinds of branch, and every merge into it is a release. Never bump a version by hand: the branch name is the version.
 
-- `.github/workflows/ci.yml` runs on every PR: `nix build .#modlet` and `nix develop .#ci --command go test ./...` (in the `ci` shell, so the PostgreSQL tests run), and, for PRs into `main`, a check that the branch is `release/vX.Y.Z` or `hotfix/vX.Y.Z` of a version not yet tagged.
+- `.github/workflows/ci.yml` runs on every PR: `nix build .#modlet` on `x86_64-linux` and `aarch64-linux` (so a release never builds a system for the first time after its tag is out), `nix develop .#ci --command go test ./...` (in the `ci` shell, so the PostgreSQL tests run), and, for PRs into `main`, a check that the branch is `release/vX.Y.Z` or `hotfix/vX.Y.Z` of a version not yet tagged.
 - `.github/workflows/release.yml` runs when such a PR is merged: it commits the version into `nix/packages/modlet/default.nix` on a commit of its own, off `main`, tags that commit `vX.Y.Z` (so a flake pinned to the tag builds that version, while `main` stays `dev`), builds the static binary for `x86_64-linux` and `aarch64-linux`, and publishes the GitHub release with them and notes generated from the merged PRs.
 
 ### API documentation
