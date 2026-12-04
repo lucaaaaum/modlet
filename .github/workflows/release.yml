@@ -18,7 +18,7 @@ jobs:
       previous: ${{ steps.version.outputs.previous }}
       latest: ${{ steps.version.outputs.latest }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.merge_commit_sha }}
       - id: version
@@ -53,7 +53,7 @@ jobs:
             system: aarch64-linux
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.tag.outputs.version }}
       - uses: cachix/install-nix-action@v31
@@ -61,7 +61,7 @@ jobs:
         run: nix build .#modlet --print-build-logs
       - name: Name the binary after its version and system
         run: cp result/bin/modlet "modlet-${{ needs.tag.outputs.version }}-${{ matrix.system }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: modlet-${{ matrix.system }}
           path: modlet-${{ needs.tag.outputs.version }}-${{ matrix.system }}
@@ -71,7 +71,7 @@ jobs:
     needs: [tag, build]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: binaries
           merge-multiple: true

@@ -12,7 +12,7 @@ jobs:
     if: github.base_ref == 'main' || startsWith(github.base_ref, 'support/')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check that the branch releases a version greater than the last one of its line
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -30,7 +30,7 @@ jobs:
             system: aarch64-linux
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v31
       - name: Build
         run: nix build .#modlet --print-build-logs
@@ -39,7 +39,7 @@ jobs:
     name: Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v31
       - name: Test
         run: nix develop .#ci --command go test ./...
