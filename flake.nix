@@ -58,7 +58,10 @@
         '';
       in
       {
-        packages.api = pkgs.callPackage ./nix/packages/api/default.nix { src = self; };
+        packages = rec {
+          modlet = pkgs.callPackage ./nix/packages/modlet/default.nix { src = self; };
+          default = modlet;
+        };
         devShells = {
           default = pkgs.mkShell {
             buildInputs = shellPackages ++ [ ollama ];
@@ -72,10 +75,20 @@
             buildInputs = shellPackages ++ [ ollama-rocm ];
             inherit shellHook;
           };
+          # Only what `go test` needs, so CI doesn't build or fetch the rest.
+          ci = pkgs.mkShell {
+            buildInputs = with pkgs; [
+              go_1_27
+              postgresql
+            ];
+          };
         };
       }
     )
     // {
-      nixosModules.api = import ./nix/modules/api.nix self;
+      nixosModules = rec {
+        modlet = import ./nix/modules/modlet.nix self;
+        default = modlet;
+      };
     };
 }

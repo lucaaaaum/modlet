@@ -16,10 +16,14 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-type FantasyModerator struct{}
+type FantasyModerator struct {
+	version string
+}
 
-func NewFantasyModerator() *FantasyModerator {
-	return &FantasyModerator{}
+// NewFantasyModerator takes the version of modlet, which it reports to the MCP
+// servers it connects to.
+func NewFantasyModerator(version string) *FantasyModerator {
+	return &FantasyModerator{version: version}
 }
 
 var defaultSystemMessage = "You are a content moderation assistant. You will be given a report and you will provide a summary of the report, a review of the report, and a status of the report. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."
@@ -56,7 +60,7 @@ func (f FantasyModerator) moderate(ctx context.Context, request moderation.Moder
 		return nil, err
 	}
 
-	mcpClient := mcp.NewClient(&mcp.Implementation{Name: "modlet", Version: "1.0.0"}, nil)
+	mcpClient := mcp.NewClient(&mcp.Implementation{Name: "modlet", Version: f.version}, nil)
 
 	tools := make([]fantasy.AgentTool, 0)
 	for _, mcpServer := range configuration.MCPServers {

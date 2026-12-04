@@ -15,10 +15,10 @@ Reports are moderated with a **profile** (a named setup: model, effort, system p
 *Just use nix*:
 
 ```sh
-nix build .#api
+nix build .#modlet
 ```
 
-If you badly want to use another build system, the regular `go build ./cmd/api` works too, as long as you have Go 1.27.
+If you badly want to use another build system, the regular `go build ./cmd/modlet` works too, as long as you have Go 1.27.
 
 ## Running it
 
@@ -27,10 +27,9 @@ modlet needs a PostgreSQL database. It creates and migrates its schema by itself
 | Variable                 | Description                                                                                                                                      |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `DATABASE_URL`           | PostgreSQL connection string. Defaults to `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`.                                    |
+| `PORT`                   | Port the API listens on. Defaults to `8080`.                                                                                                     |
 | `PROMPT_INJECTION_GUARD` | `true` or `false`. Whether reports get the prompt injection guard when neither their registration nor their profile chooses. Defaults to `true`. |
 | `JOB_GRACE_PERIOD`       | How long running moderations get to finish when the API stops, as a Go duration such as `60s` or `2m`. Defaults to `60s`.                        |
-
-The API listens on port `8080`.
 
 ### On NixOS
 
@@ -43,9 +42,9 @@ The flake exposes a NixOS module that runs the API as a systemd service:
   outputs = { nixpkgs, modlet, ... }: {
     nixosConfigurations.host = nixpkgs.lib.nixosSystem {
       modules = [
-        modlet.nixosModules.api
+        modlet.nixosModules.modlet
         {
-          services.modlet.api = {
+          services.modlet = {
             enable = true;
             secretsFile = "/run/secrets/modlet";
           };
@@ -56,19 +55,31 @@ The flake exposes a NixOS module that runs the API as a systemd service:
 }
 ```
 
-`secretsFile` is an environment file holding `DATABASE_URL`. systemd loads it when the service starts, so it never passes through the Nix store, and it works with secret managers such as sops-nix.
+The module's `port`, `promptInjectionGuard` and `jobGracePeriod` options set the variables of the same names. `secretsFile` is an environment file holding `DATABASE_URL`. systemd loads it when the service starts, so it never passes through the Nix store, and it works with secret managers such as sops-nix.
 
 ## Using it
 
 While the API runs, its reference lives at `/docs`, and the OpenAPI spec at `/openapi.json` (or `/openapi.yaml`).
 
-| Resource        | What it holds                     |
-| --------------- | --------------------------------- |
-| `/ai/providers` | LLM API accounts and their keys   |
-| `/ai/profiles`  | Named moderation setups           |
-| `/ai/mcp`       | MCP servers the agent may consult |
-| `/reports`      | Reports to moderate               |
-| `/reviews`      | The verdicts                      |
+| Resource        | What it holds                                     |
+| --------------- | ------------------------------------------------- |
+| `/ai/providers` | LLM API accounts and their keys                   |
+| `/ai/profiles`  | Named moderation setups                           |
+| `/ai/mcp`       | MCP servers the agent may consult                 |
+| `/reports`      | Reports to moderate                               |
+| `/reviews`      | The verdicts                                      |
+| `/webhooks`     | Endpoints told when a report is reviewed or fails |
+| `/tokens`       | API tokens                                        |
+
+### Authenticating
+
+Every request but `/ping`, `/docs` and the OpenAPI spec needs an API token, sent as `Authorization: Bearer <token>`. The first one is issued by the `modlet` binary itself, against the same database as the API:
+
+```sh
+DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
+```
+
+It prints the token once: store it, since modlet keeps only its hash. On NixOS, the module puts `modlet` on the system's `PATH`, and the database URL is the one in your `secretsFile`. Further tokens are issued and revoked through `/tokens`.
 
 ### Extra review fields
 
@@ -92,6 +103,17 @@ We use nix flakes to provide dependencies across developers. The dev shell bring
 
 Settings for local runs, such as `DATABASE_URL`, go in a `.env` file at the repository root. It is gitignored, and the dev shell loads it.
 
+### Branches and releases
+
+modlet follows [Git Flow](https://www.atlassian.com/git/tutorials/comparing-workflows/gitflow-workflow), without a `develop` branch:
+
+1. Work for the next version gathers in a `release/vX.Y.Z` branch, created from `main`, through regular pull requests.
+2. Urgent fixes go in a `hotfix/vX.Y.Z` branch, also created from `main`, numbered after the last release.
+3. `main` only takes release and hotfix branches of a version greater than the last release, and every merge into it publishes that version: the pipeline tags it and attaches the binaries to a GitHub release.
+4. From 1.0 on, a major version that still needs fixes after the next one comes out gets a `support/vN` branch, cut from the parent of its latest release's tag (`git push origin v1.4.2^:refs/heads/support/v1`). It only takes `hotfix/vN.Y.Z` branches, created from it, of a version greater than the major's last release, and publishes them like `main`, without marking them as the latest release. A fix both lines need goes in two hotfixes, one into each. Versions before 1.0 have no support branches.
+
+Every pull request is built with Nix and tested before it can be merged.
+
 ### Using direnv
 
 We **highly** recommend using [direnv](https://direnv.net/) to load the dev shell automatically. You can install it with your package manager of choice, and then enable it in the project root:
@@ -107,7 +129,7 @@ Regular Go builds work just fine and are recommended while developing:
 
 ```sh
 go build ./...
-go run ./cmd/api
+go run ./cmd/modlet
 ```
 
 ### Updating entities

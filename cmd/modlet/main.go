@@ -3,9 +3,10 @@ package main
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"log/slog"
-	"modlet/cmd/api/handlers"
-	"modlet/cmd/api/workers"
+	"modlet/cmd/modlet/handlers"
+	"modlet/cmd/modlet/workers"
 	_ "modlet/ent/runtime"
 	"modlet/internal/application/uow"
 	"modlet/internal/infrastructure/config"
@@ -58,7 +59,7 @@ func main() {
 	mux := http.NewServeMux()
 	mapPingPong(mux)
 
-	humaConfig := huma.DefaultConfig("Modlet API Reference", "0.0.0-alfa")
+	humaConfig := huma.DefaultConfig("Modlet API Reference", buildVersion())
 	humaConfig.DocsRenderer = huma.DocsRendererScalar
 	handlers.DeclareTokenSecurity(&humaConfig)
 	api := humago.New(mux, humaConfig)
@@ -66,7 +67,7 @@ func main() {
 
 	mapEndpoints(api, unitOfWorkManager, jobInserter, cfg)
 
-	server := &http.Server{Addr: ":8080", Handler: mux}
+	server := &http.Server{Addr: fmt.Sprintf(":%d", cfg.Port), Handler: mux}
 	serverErr := make(chan error, 1)
 	go func() {
 		log.Info("starting the server", "addr", server.Addr)
@@ -109,7 +110,7 @@ func shutdown(server *http.Server, riverClient *river.Client[pgx.Tx], jobGracePe
 
 func buildRiverClient(unitOfWorkManager *uow.Manager, jobInserter workers.JobInserter, cfg config.Config) *river.Client[pgx.Tx] {
 	riverWorkers := river.NewWorkers()
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager, fantasymoderator.NewFantasyModerator(), jobInserter)); err != nil {
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager, fantasymoderator.NewFantasyModerator(buildVersion()), jobInserter)); err != nil {
 		log.Fatal("failed to add moderation worker", "error", err)
 	}
 	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationSweepWorker(unitOfWorkManager, jobInserter)); err != nil {

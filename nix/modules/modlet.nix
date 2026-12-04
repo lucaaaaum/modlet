@@ -9,12 +9,12 @@ self:
 with lib;
 
 let
-  cfg = config.services.modlet.api;
-  api = pkgs.callPackage (self + "/nix/packages/api/default.nix") { src = self; };
+  cfg = config.services.modlet;
+  modlet = pkgs.callPackage (self + "/nix/packages/modlet/default.nix") { src = self; };
   description = "modlet, the small moderation agent";
 in
 {
-  options.services.modlet.api = {
+  options.services.modlet = {
     enable = mkEnableOption description;
 
     secretsFile = mkOption {
@@ -39,6 +39,12 @@ in
       '';
     };
 
+    port = mkOption {
+      type = types.port;
+      default = 8080;
+      description = "Port the API listens on.";
+    };
+
     jobGracePeriod = mkOption {
       type = types.ints.positive;
       default = 60;
@@ -50,19 +56,23 @@ in
   };
 
   config = mkIf cfg.enable {
-    systemd.services.modlet-api = {
+    # The first token can only be issued by the modlet binary itself.
+    environment.systemPackages = [ modlet ];
+
+    systemd.services.modlet = {
       inherit description;
 
       wantedBy = [ "multi-user.target" ];
       after = [ "network.target" ];
 
       environment = {
+        PORT = toString cfg.port;
         PROMPT_INJECTION_GUARD = boolToString cfg.promptInjectionGuard;
         JOB_GRACE_PERIOD = "${toString cfg.jobGracePeriod}s";
       };
 
       serviceConfig = {
-        ExecStart = getExe api;
+        ExecStart = getExe modlet;
         Restart = "always";
         RestartSec = 5;
         TimeoutStopSec = cfg.jobGracePeriod + 30;
