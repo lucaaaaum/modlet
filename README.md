@@ -61,13 +61,25 @@ The module's `port`, `promptInjectionGuard` and `jobGracePeriod` options set the
 
 While the API runs, its reference lives at `/docs`, and the OpenAPI spec at `/openapi.json` (or `/openapi.yaml`).
 
-| Resource        | What it holds                     |
-| --------------- | --------------------------------- |
-| `/ai/providers` | LLM API accounts and their keys   |
-| `/ai/profiles`  | Named moderation setups           |
-| `/ai/mcp`       | MCP servers the agent may consult |
-| `/reports`      | Reports to moderate               |
-| `/reviews`      | The verdicts                      |
+| Resource        | What it holds                                     |
+| --------------- | ------------------------------------------------- |
+| `/ai/providers` | LLM API accounts and their keys                   |
+| `/ai/profiles`  | Named moderation setups                           |
+| `/ai/mcp`       | MCP servers the agent may consult                 |
+| `/reports`      | Reports to moderate                               |
+| `/reviews`      | The verdicts                                      |
+| `/webhooks`     | Endpoints told when a report is reviewed or fails |
+| `/tokens`       | API tokens                                        |
+
+### Authenticating
+
+Every request but `/ping`, `/docs` and the OpenAPI spec needs an API token, sent as `Authorization: Bearer <token>`. The first one is issued by the `modlet` binary itself, against the same database as the API:
+
+```sh
+DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
+```
+
+It prints the token once: store it, since modlet keeps only its hash. On NixOS, the module puts `modlet` on the system's `PATH`, and the database URL is the one in your `secretsFile`. Further tokens are issued and revoked through `/tokens`.
 
 ### Extra review fields
 

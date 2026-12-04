@@ -56,6 +56,9 @@ in
   };
 
   config = mkIf cfg.enable {
+    # The first token can only be issued by the modlet binary itself.
+    environment.systemPackages = [ modlet ];
+
     systemd.services.modlet = {
       inherit description;
 
