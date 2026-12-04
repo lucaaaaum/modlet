@@ -6,7 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"modlet/cmd/api/workers"
+	"modlet/cmd/modlet/workers"
 	"modlet/ent"
 	"modlet/ent/mcptoolcall"
 	"modlet/ent/profile"

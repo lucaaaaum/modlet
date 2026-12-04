@@ -14,7 +14,7 @@ import (
 	"os"
 )
 
-const usage = "usage: api token create -name <name> (-expires-in-days <days> | -never-expires)"
+const usage = "usage: modlet token create -name <name> (-expires-in-days <days> | -never-expires)"
 
 // runCommand serves the commands that need no running API, such as issuing
 // the first token, which the API itself can't issue without one.

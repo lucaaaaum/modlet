@@ -15,10 +15,10 @@ Reports are moderated with a **profile** (a named setup: model, effort, system p
 *Just use nix*:
 
 ```sh
-nix build .#api
+nix build .#modlet
 ```
 
-If you badly want to use another build system, the regular `go build ./cmd/api` works too, as long as you have Go 1.27.
+If you badly want to use another build system, the regular `go build ./cmd/modlet` works too, as long as you have Go 1.27.
 
 ## Running it
 
@@ -43,9 +43,9 @@ The flake exposes a NixOS module that runs the API as a systemd service:
   outputs = { nixpkgs, modlet, ... }: {
     nixosConfigurations.host = nixpkgs.lib.nixosSystem {
       modules = [
-        modlet.nixosModules.api
+        modlet.nixosModules.modlet
         {
-          services.modlet.api = {
+          services.modlet = {
             enable = true;
             secretsFile = "/run/secrets/modlet";
           };
@@ -107,7 +107,7 @@ Regular Go builds work just fine and are recommended while developing:
 
 ```sh
 go build ./...
-go run ./cmd/api
+go run ./cmd/modlet
 ```
 
 ### Updating entities

@@ -4,10 +4,10 @@
   ...
 }:
 buildGo127Module {
-  pname = "modlet-api";
+  pname = "modlet";
   version = "0.0.0-alfa";
   inherit src;
   vendorHash = null;
-  subPackages = [ "cmd/api" ];
-  meta.mainProgram = "api";
+  subPackages = [ "cmd/modlet" ];
+  meta.mainProgram = "modlet";
 }

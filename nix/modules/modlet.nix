@@ -9,12 +9,12 @@ self:
 with lib;
 
 let
-  cfg = config.services.modlet.api;
-  api = pkgs.callPackage (self + "/nix/packages/api/default.nix") { src = self; };
+  cfg = config.services.modlet;
+  modlet = pkgs.callPackage (self + "/nix/packages/modlet/default.nix") { src = self; };
   description = "modlet, the small moderation agent";
 in
 {
-  options.services.modlet.api = {
+  options.services.modlet = {
     enable = mkEnableOption description;
 
     secretsFile = mkOption {
@@ -50,7 +50,7 @@ in
   };
 
   config = mkIf cfg.enable {
-    systemd.services.modlet-api = {
+    systemd.services.modlet = {
       inherit description;
 
       wantedBy = [ "multi-user.target" ];
@@ -62,7 +62,7 @@ in
       };
 
       serviceConfig = {
-        ExecStart = getExe api;
+        ExecStart = getExe modlet;
         Restart = "always";
         RestartSec = 5;
         TimeoutStopSec = cfg.jobGracePeriod + 30;

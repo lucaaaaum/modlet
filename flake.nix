@@ -58,7 +58,10 @@
         '';
       in
       {
-        packages.api = pkgs.callPackage ./nix/packages/api/default.nix { src = self; };
+        packages = rec {
+          modlet = pkgs.callPackage ./nix/packages/modlet/default.nix { src = self; };
+          default = modlet;
+        };
         devShells = {
           default = pkgs.mkShell {
             buildInputs = shellPackages ++ [ ollama ];
@@ -76,6 +79,9 @@
       }
     )
     // {
-      nixosModules.api = import ./nix/modules/api.nix self;
+      nixosModules = rec {
+        modlet = import ./nix/modules/modlet.nix self;
+        default = modlet;
+      };
     };
 }
