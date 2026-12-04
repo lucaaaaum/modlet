@@ -3,7 +3,7 @@ name: Release
 on:
   pull_request:
     types: [closed]
-    branches: [main]
+    branches: [main, 'support/v*']
 
 permissions:
   contents: write
@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      previous: ${{ steps.version.outputs.previous }}
+      latest: ${{ steps.version.outputs.latest }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,16 +24,11 @@ jobs:
       - id: version
         name: Read the version from the branch name
         env:
+          BASE_REF: ${{ github.base_ref }}
           HEAD_REF: ${{ github.head_ref }}
-        run: |
-          version="${HEAD_REF#*/}"
-          if [[ ! "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::$HEAD_REF doesn't name a version"
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      # The tag points to a commit of its own, off main, that writes the version
-      # into the Nix package, so a flake pinned to the tag builds that version.
+        run: .github/scripts/release-version.sh "$BASE_REF" "$HEAD_REF" >> "$GITHUB_OUTPUT"
+      # The tag points to a commit of its own, off the merged branch, that writes
+      # the version into the Nix package, so a flake pinned to the tag builds it.
       - name: Tag the version
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -82,9 +79,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.tag.outputs.version }}
+          PREVIOUS: ${{ needs.tag.outputs.previous }}
+          LATEST: ${{ needs.tag.outputs.latest }}
         run: |
           gh release create "$VERSION" binaries/* \
             --repo "${{ github.repository }}" \
             --verify-tag \
             --title "modlet $VERSION" \
-            --generate-notes
+            --latest="$LATEST" \
+            --generate-notes ${PREVIOUS:+--notes-start-tag "$PREVIOUS"}

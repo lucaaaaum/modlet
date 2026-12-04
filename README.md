@@ -109,7 +109,8 @@ modlet follows [Git Flow](https://www.atlassian.com/git/tutorials/comparing-work
 
 1. Work for the next version gathers in a `release/vX.Y.Z` branch, created from `main`, through regular pull requests.
 2. Urgent fixes go in a `hotfix/vX.Y.Z` branch, also created from `main`, numbered after the last release.
-3. `main` only takes release and hotfix branches, and every merge into it publishes that version: the pipeline tags it and attaches the binaries to a GitHub release.
+3. `main` only takes release and hotfix branches of a version greater than the last release, and every merge into it publishes that version: the pipeline tags it and attaches the binaries to a GitHub release.
+4. From 1.0 on, a major version that still needs fixes after the next one comes out gets a `support/vN` branch, cut from the parent of its latest release's tag (`git push origin v1.4.2^:refs/heads/support/v1`). It only takes `hotfix/vN.Y.Z` branches, created from it, of a version greater than the major's last release, and publishes them like `main`, without marking them as the latest release. A fix both lines need goes in two hotfixes, one into each. Versions before 1.0 have no support branches.
 
 Every pull request is built with Nix and tested before it can be merged.
 

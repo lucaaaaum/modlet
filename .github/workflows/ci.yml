@@ -9,23 +9,15 @@ permissions:
 jobs:
   branch:
     name: Release branch
-    if: github.base_ref == 'main'
+    if: github.base_ref == 'main' || startsWith(github.base_ref, 'support/')
     runs-on: ubuntu-latest
     steps:
-      - name: Check that main only takes release and hotfix branches of unreleased versions
+      - uses: actions/checkout@v4
+      - name: Check that the branch releases a version greater than the last one of its line
         env:
+          BASE_REF: ${{ github.base_ref }}
           HEAD_REF: ${{ github.head_ref }}
-          REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
-        run: |
-          if [[ ! "$HEAD_REF" =~ ^(release|hotfix)/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::main only takes release/vX.Y.Z and hotfix/vX.Y.Z branches, not $HEAD_REF"
-            exit 1
-          fi
-          version="${HEAD_REF#*/}"
-          if git ls-remote --exit-code --tags "$REPOSITORY" "refs/tags/$version" > /dev/null; then
-            echo "::error::$version is already released"
-            exit 1
-          fi
+        run: .github/scripts/release-version.sh "$BASE_REF" "$HEAD_REF"
 
   build:
     name: Build ${{ matrix.system }}
