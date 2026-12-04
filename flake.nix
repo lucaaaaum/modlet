@@ -75,6 +75,13 @@
             buildInputs = shellPackages ++ [ ollama-rocm ];
             inherit shellHook;
           };
+          # Only what `go test` needs, so CI doesn't build or fetch the rest.
+          ci = pkgs.mkShell {
+            buildInputs = with pkgs; [
+              go_1_27
+              postgresql
+            ];
+          };
         };
       }
     )
