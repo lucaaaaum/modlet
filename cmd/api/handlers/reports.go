@@ -86,6 +86,7 @@ type ReportConfigurationBody struct {
 	PromptInjectionGuard *bool                  `json:"prompt_injection_guard,omitempty" doc:"Whether the payload reaches the model fenced off as data, so instructions written into the reported content are not followed. Omit for the profile's choice, or else the server's setting (on unless the server turns it off)"`
 	MaxSteps             *int                   `json:"max_steps,omitempty" minimum:"1" maximum:"50" doc:"Most steps the agent may take while moderating (10 unless the profile sets another)"`
 	MCPServers           []uuid.UUID            `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating. Replaces the profile's list, so an empty one leaves the agent with none"`
+	Webhooks             []uuid.UUID            `json:"webhooks,omitempty" doc:"Webhooks told when the report is reviewed or fails. Replaces the profile's list, so an empty one tells none"`
 	ExtraReviewSchema    *appai.OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields the review carries, beyond the summaries and the verdict. All of them are required. Replaces the profile's schema"`
 }
 
@@ -120,7 +121,8 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 		SetSystemPrompt(setup.systemPrompt).
 		SetPromptInjectionGuard(*cmp.Or(setup.promptInjectionGuard, &h.promptInjectionGuard)).
 		SetNillableMaxSteps(setup.maxSteps).
-		AddMcpServerIDs(setup.mcpServers...)
+		AddMcpServerIDs(setup.mcpServers...).
+		AddWebhookIDs(setup.webhooks...)
 	if setup.extraReviewSchema != nil {
 		createConfiguration.SetExtraReviewSchema(setup.extraReviewSchema)
 	}
@@ -150,6 +152,7 @@ type reportSetup struct {
 	promptInjectionGuard *bool
 	maxSteps             *int
 	mcpServers           []uuid.UUID
+	webhooks             []uuid.UUID
 	extraReviewSchema    *ai.OutputSchema
 }
 
@@ -184,6 +187,7 @@ func profileSetup(ctx context.Context, client *ent.Client, id uuid.UUID) (report
 		Where(profile.ID(id)).
 		WithProvider().
 		WithMcpServers().
+		WithWebhooks().
 		Only(ctx)
 	if ent.IsNotFound(err) {
 		return reportSetup{}, huma.Error422UnprocessableEntity(fmt.Sprintf("profile %s does not exist", id))
@@ -199,6 +203,10 @@ func profileSetup(ctx context.Context, client *ent.Client, id uuid.UUID) (report
 	for _, server := range profileEntity.Edges.McpServers {
 		mcpServers = append(mcpServers, server.ID)
 	}
+	webhooks := make([]uuid.UUID, 0, len(profileEntity.Edges.Webhooks))
+	for _, webhook := range profileEntity.Edges.Webhooks {
+		webhooks = append(webhooks, webhook.ID)
+	}
 	return reportSetup{
 		profileId:            &profileEntity.ID,
 		provider:             profileEntity.Edges.Provider,
@@ -208,6 +216,7 @@ func profileSetup(ctx context.Context, client *ent.Client, id uuid.UUID) (report
 		promptInjectionGuard: profileEntity.PromptInjectionGuard,
 		maxSteps:             &profileEntity.MaxSteps,
 		mcpServers:           mcpServers,
+		webhooks:             webhooks,
 		extraReviewSchema:    profileEntity.ExtraReviewSchema,
 	}, nil
 }
@@ -239,6 +248,9 @@ func overrideSetup(ctx context.Context, client *ent.Client, setup *reportSetup, 
 	}
 	if configuration.MCPServers != nil {
 		setup.mcpServers = configuration.MCPServers
+	}
+	if configuration.Webhooks != nil {
+		setup.webhooks = configuration.Webhooks
 	}
 	if configuration.ExtraReviewSchema != nil {
 		setup.extraReviewSchema = configuration.ExtraReviewSchema.ToOutputSchema()
@@ -277,7 +289,7 @@ func queryReport(client *ent.Client, id uuid.UUID) *ent.ReportQuery {
 		Query().
 		Where(report.ID(id)).
 		WithConfiguration(func(query *ent.ReportConfigurationQuery) {
-			query.WithProvider().WithMcpServers()
+			query.WithProvider().WithMcpServers().WithWebhooks()
 		})
 }
 

@@ -46,6 +46,8 @@ const (
 	EdgeProvider = "provider"
 	// EdgeMcpServers holds the string denoting the mcp_servers edge name in mutations.
 	EdgeMcpServers = "mcp_servers"
+	// EdgeWebhooks holds the string denoting the webhooks edge name in mutations.
+	EdgeWebhooks = "webhooks"
 	// Table holds the table name of the profile in the database.
 	Table = "profiles"
 	// ProviderTable is the table that holds the provider relation/edge.
@@ -60,6 +62,11 @@ const (
 	// McpServersInverseTable is the table name for the MCPServer entity.
 	// It exists in this package in order to avoid circular dependency with the "mcpserver" package.
 	McpServersInverseTable = "mcp_servers"
+	// WebhooksTable is the table that holds the webhooks relation/edge. The primary key declared below.
+	WebhooksTable = "profile_webhooks"
+	// WebhooksInverseTable is the table name for the Webhook entity.
+	// It exists in this package in order to avoid circular dependency with the "webhook" package.
+	WebhooksInverseTable = "webhooks"
 )
 
 // Columns holds all SQL columns for profile fields.
@@ -83,6 +90,9 @@ var (
 	// McpServersPrimaryKey and McpServersColumn2 are the table columns denoting the
 	// primary key for the mcp_servers relation (M2M).
 	McpServersPrimaryKey = []string{"profile_id", "mcp_server_id"}
+	// WebhooksPrimaryKey and WebhooksColumn2 are the table columns denoting the
+	// primary key for the webhooks relation (M2M).
+	WebhooksPrimaryKey = []string{"profile_id", "webhook_id"}
 )
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -241,6 +251,20 @@ func ByMcpServers(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newMcpServersStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByWebhooksCount orders the results by webhooks count.
+func ByWebhooksCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newWebhooksStep(), opts...)
+	}
+}
+
+// ByWebhooks orders the results by webhooks terms.
+func ByWebhooks(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newWebhooksStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newProviderStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -253,5 +277,12 @@ func newMcpServersStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(McpServersInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2M, false, McpServersTable, McpServersPrimaryKey...),
+	)
+}
+func newWebhooksStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(WebhooksInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2M, false, WebhooksTable, WebhooksPrimaryKey...),
 	)
 }

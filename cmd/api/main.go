@@ -55,8 +55,8 @@ func main() {
 	unitOfWorkManager := uow.NewManager(db)
 	seedOpenAIProvider(unitOfWorkManager, cfg)
 
-	riverClient := buildRiverClient(unitOfWorkManager, cfg)
 	jobInserter := buildJobInserter(db)
+	riverClient := buildRiverClient(unitOfWorkManager, jobInserter, cfg)
 
 	mux := http.NewServeMux()
 	mapPingPong(mux)
@@ -138,13 +138,16 @@ func seedOpenAIProvider(unitOfWorkManager *uow.Manager, cfg config.Config) {
 	}
 }
 
-func buildRiverClient(unitOfWorkManager *uow.Manager, cfg config.Config) *river.Client[pgx.Tx] {
+func buildRiverClient(unitOfWorkManager *uow.Manager, jobInserter workers.JobInserter, cfg config.Config) *river.Client[pgx.Tx] {
 	riverWorkers := river.NewWorkers()
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager, fantasymoderator.NewFantasyModerator())); err != nil {
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager, fantasymoderator.NewFantasyModerator(), jobInserter)); err != nil {
 		log.Fatal("failed to add moderation worker", "error", err)
 	}
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationSweepWorker(unitOfWorkManager)); err != nil {
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationSweepWorker(unitOfWorkManager, jobInserter)); err != nil {
 		log.Fatal("failed to add moderation sweep worker", "error", err)
+	}
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewWebhookDeliveryWorker(unitOfWorkManager)); err != nil {
+		log.Fatal("failed to add webhook delivery worker", "error", err)
 	}
 
 	dbPool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
@@ -166,8 +169,9 @@ func buildRiverClient(unitOfWorkManager *uow.Manager, cfg config.Config) *river.
 
 	riverClient, err := river.NewClient(riverpgxv5.New(dbPool), &river.Config{
 		Queues: map[string]river.QueueConfig{
-			river.QueueDefault: {MaxWorkers: 10},
-			workers.SweepQueue: {MaxWorkers: 1},
+			river.QueueDefault:   {MaxWorkers: 10},
+			workers.SweepQueue:   {MaxWorkers: 1},
+			workers.WebhookQueue: {MaxWorkers: 10},
 		},
 		PeriodicJobs: []*river.PeriodicJob{
 			river.NewPeriodicJob(river.PeriodicInterval(time.Minute), func() (river.JobArgs, *river.InsertOpts) {
@@ -234,4 +238,5 @@ func mapEndpoints(api huma.API, unitOfWorkManager *uow.Manager, jobInserter *riv
 	handlers.NewProfileHandler(unitOfWorkManager).MapEndpoints(ai)
 
 	handlers.NewTokenHandler(unitOfWorkManager).MapEndpoints(api)
+	handlers.NewWebhookHandler(unitOfWorkManager).MapEndpoints(api)
 }

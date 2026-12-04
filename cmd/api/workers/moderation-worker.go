@@ -13,6 +13,7 @@ import (
 	"modlet/ent/reportattempt"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/moderation"
+	"modlet/internal/domain/notification"
 	"time"
 
 	"charm.land/log/v2"
@@ -31,13 +32,15 @@ func (ModerationArgs) Kind() string {
 type ModerationWorker struct {
 	uow       *uow.Manager
 	moderator moderation.Moderator
+	inserter  JobInserter
 	river.WorkerDefaults[ModerationArgs]
 }
 
-func NewModerationWorker(uow *uow.Manager, moderator moderation.Moderator) *ModerationWorker {
+func NewModerationWorker(uow *uow.Manager, moderator moderation.Moderator, inserter JobInserter) *ModerationWorker {
 	return &ModerationWorker{
 		uow:       uow,
 		moderator: moderator,
+		inserter:  inserter,
 	}
 }
 
@@ -194,11 +197,11 @@ func (w *ModerationWorker) persist(ctx context.Context, current *attempt, respon
 		if response.Extra != nil {
 			create.SetExtra(response.Extra)
 		}
-		_, err = create.Save(ctx)
+		review, err := create.Save(ctx)
 		if err != nil {
 			return fmt.Errorf("creating review for report %s: %w", current.reportId, err)
 		}
-		return nil
+		return notifyWebhooks(ctx, w.inserter, notification.EventReportReviewed, current.reportId, review)
 	})
 }
 

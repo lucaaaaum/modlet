@@ -67,6 +67,7 @@ type ProfileDto struct {
 	PromptInjectionGuard *bool            `json:"prompt_injection_guard,omitempty" doc:"Whether the payload reaches the model fenced off as data; absent means the server's setting"`
 	MaxSteps             int              `json:"max_steps" doc:"Maximum number of agent steps (model calls) per moderation"`
 	McpServers           []uuid.UUID      `json:"mcp_servers" doc:"MCP servers the agent may consult while moderating"`
+	Webhooks             []uuid.UUID      `json:"webhooks" doc:"Webhooks told when reports moderated with the profile are reviewed or fail"`
 	ExtraReviewSchema    *OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields the profile's reviews carry, beyond the summaries and the verdict"`
 	Status               profile.Status   `json:"status" enum:"active,inactive" doc:"Inactive profiles can't be used for new reports"`
 	CreatedAt            time.Time        `json:"created_at" doc:"When the profile was registered (RFC 3339, UTC)"`
@@ -84,6 +85,7 @@ func ToProfileDto(entity *ent.Profile) *ProfileDto {
 		PromptInjectionGuard: entity.PromptInjectionGuard,
 		MaxSteps:             entity.MaxSteps,
 		McpServers:           make([]uuid.UUID, len(entity.Edges.McpServers)),
+		Webhooks:             make([]uuid.UUID, len(entity.Edges.Webhooks)),
 		Status:               entity.Status,
 		CreatedAt:            entity.CreatedAt,
 		UpdatedAt:            entity.UpdatedAt,
@@ -94,6 +96,9 @@ func ToProfileDto(entity *ent.Profile) *ProfileDto {
 	}
 	for i, mcpServer := range entity.Edges.McpServers {
 		dto.McpServers[i] = mcpServer.ID
+	}
+	for i, webhook := range entity.Edges.Webhooks {
+		dto.Webhooks[i] = webhook.ID
 	}
 	return dto
 }

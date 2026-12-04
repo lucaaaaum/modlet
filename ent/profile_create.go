@@ -9,6 +9,7 @@ import (
 	"modlet/ent/mcpserver"
 	"modlet/ent/profile"
 	"modlet/ent/provider"
+	"modlet/ent/webhook"
 	"modlet/internal/domain/ai"
 	"time"
 
@@ -195,6 +196,21 @@ func (_c *ProfileCreate) AddMcpServers(v ...*MCPServer) *ProfileCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddMcpServerIDs(ids...)
+}
+
+// AddWebhookIDs adds the "webhooks" edge to the Webhook entity by IDs.
+func (_c *ProfileCreate) AddWebhookIDs(ids ...uuid.UUID) *ProfileCreate {
+	_c.mutation.AddWebhookIDs(ids...)
+	return _c
+}
+
+// AddWebhooks adds the "webhooks" edges to the Webhook entity.
+func (_c *ProfileCreate) AddWebhooks(v ...*Webhook) *ProfileCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddWebhookIDs(ids...)
 }
 
 // Mutation returns the ProfileMutation object of the builder.
@@ -433,6 +449,22 @@ func (_c *ProfileCreate) createSpec() (*Profile, *sqlgraph.CreateSpec, error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(mcpserver.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.WebhooksIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2M,
+			Inverse: false,
+			Table:   profile.WebhooksTable,
+			Columns: profile.WebhooksPrimaryKey,
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(webhook.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

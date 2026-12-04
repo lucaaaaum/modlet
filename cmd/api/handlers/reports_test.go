@@ -4,6 +4,7 @@ import (
 	appai "modlet/internal/application/ai"
 	"modlet/internal/domain/ai"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
@@ -114,6 +115,30 @@ func TestOverrideSetupReplacesThePromptInjectionGuard(t *testing.T) {
 			}
 			if got := setup.promptInjectionGuard; (got == nil) != (test.want == nil) || got != nil && *got != *test.want {
 				t.Errorf("guard = %v, want %v", got, test.want)
+			}
+		})
+	}
+}
+
+func TestOverrideSetupReplacesTheWebhooks(t *testing.T) {
+	profileWebhooks, requestWebhooks := []uuid.UUID{uuid.New()}, []uuid.UUID{uuid.New(), uuid.New()}
+	tests := []struct {
+		name    string
+		request []uuid.UUID
+		want    []uuid.UUID
+	}{
+		{"none given keeps the profile's", nil, profileWebhooks},
+		{"a list replaces the profile's", requestWebhooks, requestWebhooks},
+		{"an empty list leaves none", []uuid.UUID{}, []uuid.UUID{}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			setup := reportSetup{model: "gpt-5", webhooks: profileWebhooks}
+			if err := overrideSetup(t.Context(), nil, &setup, ReportConfigurationBody{Webhooks: test.request}); err != nil {
+				t.Fatalf("overrideSetup() error = %v", err)
+			}
+			if !slices.Equal(setup.webhooks, test.want) {
+				t.Errorf("webhooks = %v, want %v", setup.webhooks, test.want)
 			}
 		})
 	}

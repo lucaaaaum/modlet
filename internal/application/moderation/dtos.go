@@ -48,6 +48,7 @@ type ReportConfigurationDto struct {
 	PromptInjectionGuard bool                   `json:"prompt_injection_guard" doc:"Whether the payload reached the model fenced off as data, so instructions written into the reported content were not followed"`
 	MaxSteps             int                    `json:"max_steps" doc:"Maximum number of agent steps (model calls) in the moderation"`
 	McpServers           []uuid.UUID            `json:"mcp_servers" doc:"MCP servers the agent may consult while moderating"`
+	Webhooks             []uuid.UUID            `json:"webhooks" doc:"Webhooks told when the report is reviewed or fails"`
 	ExtraReviewSchema    *appai.OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields the review carries, beyond the summaries and the verdict"`
 }
 
@@ -59,6 +60,7 @@ func FromConfigurationEntity(c *ent.ReportConfiguration) *ReportConfigurationDto
 		PromptInjectionGuard: c.PromptInjectionGuard,
 		MaxSteps:             c.MaxSteps,
 		McpServers:           make([]uuid.UUID, len(c.Edges.McpServers)),
+		Webhooks:             make([]uuid.UUID, len(c.Edges.Webhooks)),
 		ExtraReviewSchema:    appai.ToOutputSchemaDto(c.ExtraReviewSchema),
 	}
 	if c.Edges.Provider != nil {
@@ -66,6 +68,9 @@ func FromConfigurationEntity(c *ent.ReportConfiguration) *ReportConfigurationDto
 	}
 	for i, mcpServer := range c.Edges.McpServers {
 		dto.McpServers[i] = mcpServer.ID
+	}
+	for i, webhook := range c.Edges.Webhooks {
+		dto.Webhooks[i] = webhook.ID
 	}
 	return dto
 }
@@ -100,8 +105,9 @@ type ReviewDto struct {
 }
 
 func FromReviewEntity(r *ent.Review) *ReviewDto {
-	dto := &ReviewDto{
+	return &ReviewDto{
 		Id:            r.ID,
+		ReportId:      r.ReportID,
 		AttemptId:     r.AttemptID,
 		ReportSummary: r.ReportSummary,
 		ReviewSummary: r.ReviewSummary,
@@ -109,12 +115,6 @@ func FromReviewEntity(r *ent.Review) *ReviewDto {
 		Extra:         r.Extra,
 		CreatedAt:     r.CreatedAt,
 	}
-
-	if r.Edges.Report != nil {
-		dto.ReportId = r.Edges.Report.ID
-	}
-
-	return dto
 }
 
 type ReportAttemptDetailsDto struct {

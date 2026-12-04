@@ -56,9 +56,11 @@ type ProfileEdges struct {
 	Provider *Provider `json:"provider,omitempty"`
 	// McpServers holds the value of the mcp_servers edge.
 	McpServers []*MCPServer `json:"mcp_servers,omitempty"`
+	// Webhooks holds the value of the webhooks edge.
+	Webhooks []*Webhook `json:"webhooks,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // ProviderOrErr returns the Provider value or an error if the edge
@@ -79,6 +81,15 @@ func (e ProfileEdges) McpServersOrErr() ([]*MCPServer, error) {
 		return e.McpServers, nil
 	}
 	return nil, &NotLoadedError{edge: "mcp_servers"}
+}
+
+// WebhooksOrErr returns the Webhooks value or an error if the edge
+// was not loaded in eager-loading.
+func (e ProfileEdges) WebhooksOrErr() ([]*Webhook, error) {
+	if e.loadedTypes[2] {
+		return e.Webhooks, nil
+	}
+	return nil, &NotLoadedError{edge: "webhooks"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -214,6 +225,11 @@ func (_m *Profile) QueryProvider() *ProviderQuery {
 // QueryMcpServers queries the "mcp_servers" edge of the Profile entity.
 func (_m *Profile) QueryMcpServers() *MCPServerQuery {
 	return NewProfileClient(_m.config).QueryMcpServers(_m)
+}
+
+// QueryWebhooks queries the "webhooks" edge of the Profile entity.
+func (_m *Profile) QueryWebhooks() *WebhookQuery {
+	return NewProfileClient(_m.config).QueryWebhooks(_m)
 }
 
 // Update returns a builder for updating this Profile.
