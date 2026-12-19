@@ -35,3 +35,5 @@ What your platform does with the verdict (removing a post, suspending an account
 | `/tokens`       | API tokens                                          | [Authentication](authentication.md)    |
 
 Start with [Getting started](getting-started.md), which runs modlet and moderates a first report. While the API runs, its full reference lives at `/docs`, and the OpenAPI spec at `/openapi.json` (or `/openapi.yaml`).
+
+Stuck, or found a bug? See [Support and bugs](support.md).
