@@ -27,4 +27,4 @@ Ouvrez une issue décrivant le problème à résoudre, pas seulement la solution
 
 ## Failles de sécurité
 
-Ne décrivez pas une faille dans une issue publique, où n’importe qui peut la lire avant qu’elle soit corrigée. Ouvrez une issue indiquant seulement que vous en avez trouvé une, sans détails, et nous vous contacterons pour les recevoir en privé.
+Ne décrivez pas une faille dans une issue publique, où n’importe qui peut la lire avant qu’elle soit corrigée. [Signalez-la plutôt en privé](https://github.com/lucaaaaum/modlet/security/advisories/new), avec le bouton **Report a vulnerability** de l’[onglet Security](https://github.com/lucaaaaum/modlet/security) du dépôt : seuls les mainteneurs la voient, et vous pouvez y suivre la correction.

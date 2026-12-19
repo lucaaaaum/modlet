@@ -27,4 +27,4 @@ Abre una issue describiendo el problema que quieres resolver, no solo la soluci�
 
 ## Vulnerabilidades de seguridad
 
-No describas una vulnerabilidad en una issue pública, donde cualquiera puede leerla antes de que se corrija. Abre una issue diciendo solo que encontraste una, sin detalles, y te contactaremos para recibirlos en privado.
+No describas una vulnerabilidad en una issue pública, donde cualquiera puede leerla antes de que se corrija. En su lugar, [infórmala en privado](https://github.com/lucaaaaum/modlet/security/advisories/new) desde el botón **Report a vulnerability** de la [pestaña Security](https://github.com/lucaaaaum/modlet/security) del repositorio: solo la ven los mantenedores, y allí puedes seguir la corrección.

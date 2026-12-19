@@ -27,4 +27,4 @@ Open an issue describing the problem you want solved, not only the solution: wha
 
 ## Security vulnerabilities
 
-Don't describe a vulnerability in a public issue, where anyone can read it before it is fixed. Open an issue saying only that you found one, without details, and you will be contacted to share them privately.
+Don't describe a vulnerability in a public issue, where anyone can read it before it is fixed. [Report it privately](https://github.com/lucaaaaum/modlet/security/advisories/new) instead, from the **Report a vulnerability** button in the repository's [Security tab](https://github.com/lucaaaaum/modlet/security): only the maintainers see it, and you can follow the fix there.

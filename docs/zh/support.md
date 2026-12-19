@@ -27,4 +27,4 @@ description: 在哪里寻求帮助、报告 bug 或提出功能建议。
 
 ## 安全漏洞
 
-不要在公开的 issue 中描述漏洞，因为在修复之前任何人都能看到。新建一个 issue，只说明你发现了一个漏洞，不要附带细节，我们会联系你私下获取细节。
+不要在公开的 issue 中描述漏洞，因为在修复之前任何人都能看到。请改为通过仓库 [Security 标签页](https://github.com/lucaaaaum/modlet/security)中的 **Report a vulnerability** 按钮[私下报告](https://github.com/lucaaaaum/modlet/security/advisories/new)：只有维护者能看到它，你也可以在那里跟进修复进度。
