@@ -72,7 +72,7 @@
 
 ### Server
 
-- [ ] Validation errors returned without ent's `ent: validator failed for field …` prefix, which leaks an internal detail.
+- [x] Validation errors returned without ent's `ent: validator failed for field …` prefix, which leaks an internal detail.
 - [x] Graceful shutdown of the HTTP server and the River client.
 - [x] Port read from the configuration.
 - [x] Rename the binary from `api` to `modlet` (`cmd/api` → `cmd/modlet`), since it is the only one shipped and now has subcommands (`modlet token create`).
