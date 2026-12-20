@@ -92,7 +92,7 @@ type ReportConfigurationBody struct {
 	MaxSteps             *int                   `json:"max_steps,omitempty" minimum:"1" maximum:"50" doc:"Most steps the agent may take while moderating (10 unless the profile sets another)"`
 	MCPServers           []uuid.UUID            `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating. Replaces the profile's list, so an empty one leaves the agent with none"`
 	Webhooks             []uuid.UUID            `json:"webhooks,omitempty" doc:"Webhooks told when the report is reviewed or fails. Replaces the profile's list, so an empty one tells none"`
-	ExtraReviewSchema    *appai.OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields the review carries, beyond the summaries and the verdict. All of them are required. Replaces the profile's schema"`
+	ExtraReviewSchema    *appai.OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields the review carries, beyond the verdict. All of them are required. Replaces the profile's schema"`
 }
 
 type ReportResponse struct {
