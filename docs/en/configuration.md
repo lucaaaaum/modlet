@@ -11,6 +11,7 @@ modlet reads its settings from environment variables. A value it can't use stops
 | `PORT`                   | `8080`                                                               | Port the API listens on, from 1 to 65535.                                                                                        |
 | `PROMPT_INJECTION_GUARD` | `true`                                                               | Whether reports get the [prompt injection guard](reports.md#the-prompt-injection-guard) when neither their registration nor their profile chooses. |
 | `JOB_GRACE_PERIOD`       | `60s`                                                                | How long running moderations get to finish when modlet stops, as a Go duration such as `60s` or `2m`.                            |
+| `SWEEP_INTERVAL`         | `1m`                                                                 | How often modlet looks for reports whose moderation was given up on and marks them `failed`, as a Go duration such as `1m`. |
 
 ## Stopping
 
@@ -45,5 +46,6 @@ The flake exposes a NixOS module that runs modlet as a systemd service:
 | `port`                 | `PORT`                   |
 | `promptInjectionGuard` | `PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `JOB_GRACE_PERIOD`       |
+| `sweepInterval`        | `SWEEP_INTERVAL`         |
 
 `secretsFile` is an environment file holding `DATABASE_URL`. systemd loads it when the service starts, so it never passes through the Nix store, and it works with secret managers such as sops-nix. The module also puts `modlet` on the system's `PATH`, for [`modlet token create`](authentication.md).

@@ -11,6 +11,7 @@ modlet اپنی ترتیبات انوائرنمنٹ ویری ایبلز سے پ�
 | `PORT`                   | `8080`                                                               | وہ پورٹ جس پر API سنتا ہے، 1 سے 65535 تک۔                                                                  |
 | `PROMPT_INJECTION_GUARD` | `true`                                                               | جب نہ رپورٹ کا اندراج اور نہ اس کا پروفائل یہ طے کرے، تو رپورٹوں کو [پرامپٹ انجیکشن سے تحفظ](reports.md#پرامپٹ-انجیکشن-سے-تحفظ) ملے یا نہیں۔ |
 | `JOB_GRACE_PERIOD`       | `60s`                                                                | modlet کے رکنے پر جاری نگرانیوں کو مکمل ہونے کے لیے کتنا وقت ملے، Go مدت کی شکل میں، جیسے `60s` یا `2m`۔     |
+| `SWEEP_INTERVAL`         | `1m`                                                                 | modlet کتنی بار ان رپورٹس کو تلاش کر کے `failed` نشان زد کرے جن کی نگرانی چھوڑ دی گئی، Go مدت کی شکل میں، جیسے `1m`۔ |
 
 ## رکنا
 
@@ -45,5 +46,6 @@ flake ایک NixOS ماڈیول دیتا ہے جو modlet کو systemd سروس 
 | `port`                 | `PORT`                   |
 | `promptInjectionGuard` | `PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `JOB_GRACE_PERIOD`       |
+| `sweepInterval`        | `SWEEP_INTERVAL`         |
 
 `secretsFile` ایک انوائرنمنٹ فائل ہے جس میں `DATABASE_URL` ہے۔ سروس شروع ہونے پر systemd اسے لوڈ کرتا ہے، اس لیے وہ کبھی Nix store سے نہیں گزرتی، اور sops-nix جیسے سیکرٹ مینیجرز کے ساتھ کام کرتی ہے۔ ماڈیول `modlet` کو سسٹم کے `PATH` میں بھی رکھتا ہے، [`modlet token create`](authentication.md) کے لیے۔
