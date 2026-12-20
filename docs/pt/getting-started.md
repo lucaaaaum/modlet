@@ -55,14 +55,22 @@ Veja [Provedores](providers.md) para os outros tipos, incluindo o Ollama e qualq
 
 ## 5. Registre um report
 
-Um report leva o conteúdo denunciado em `payload`, em qualquer formato, e a configuração que o modera. Aqui a configuração vai inline; para algo que você registra mais de uma vez, crie um [perfil](profiles.md) e envie o Id dele.
+Um report leva o conteúdo denunciado em `payload`, em qualquer formato, e a configuração que o modera. Aqui a configuração vai inline, e pede ao agente que explique o veredito numa `explanation`; para algo que você registra mais de uma vez, crie um [perfil](profiles.md) e envie o Id dele.
 
 ```sh
 curl http://localhost:8080/reports \
   -H "Authorization: Bearer $MODLET_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{
-    "configuration": { "model": "openai/gpt-5" },
+    "configuration": {
+      "model": "openai/gpt-5",
+      "extra_review_schema": {
+        "type": "object",
+        "properties": {
+          "explanation": { "type": "string", "description": "Por que você chegou ao veredito, em uma ou duas frases" }
+        }
+      }
+    },
     "payload": {
       "type": "comment",
       "reason": "harassment",
@@ -92,12 +100,15 @@ curl "http://localhost:8080/reviews?report_id=019f3b01-f4e2-7c1a-9d4b-2a8e5c7b1e
   "items": [
     {
       "status": "positive",
-      "report_summary": "Um comentário mandando outro usuário sair e nunca mais voltar.",
-      "review_summary": "O comentário ataca um usuário com hostilidade e nada mais, o que é assédio.",
+      "extra": {
+        "explanation": "O comentário ataca um usuário com hostilidade e nada mais, o que é assédio."
+      },
       …
     }
   ]
 }
 ```
+
+O veredito sempre vem; a `explanation` vem porque o report a pediu. Qualquer campo de que a sua plataforma precise pode ser pedido do mesmo jeito; veja [Reviews](reviews.md#campos-extras).
 
 Consultar de tempos em tempos funciona, mas uma plataforma geralmente prefere ser avisada: registre um [webhook](webhooks.md) e adicione-o aos `webhooks` do report.

@@ -7,7 +7,6 @@ import (
 	"modlet/internal/domain/moderation"
 	"time"
 
-	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
@@ -22,10 +21,6 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
-	// FieldReportSummary holds the string denoting the report_summary field in the database.
-	FieldReportSummary = "report_summary"
-	// FieldReviewSummary holds the string denoting the review_summary field in the database.
-	FieldReviewSummary = "review_summary"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// FieldReportID holds the string denoting the report_id field in the database.
@@ -61,8 +56,6 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
-	FieldReportSummary,
-	FieldReviewSummary,
 	FieldStatus,
 	FieldReportID,
 	FieldExtra,
@@ -79,23 +72,13 @@ func ValidColumn(column string) bool {
 	return false
 }
 
-// Note that the variables below are initialized by the runtime
-// package on the initialization of the application. Therefore,
-// it should be imported in the main as follows:
-//
-//	import _ "modlet/ent/runtime"
 var (
-	Hooks [2]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
-	// ReportSummaryValidator is a validator for the "report_summary" field. It is called by the builders before save.
-	ReportSummaryValidator func(string) error
-	// ReviewSummaryValidator is a validator for the "review_summary" field. It is called by the builders before save.
-	ReviewSummaryValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -128,16 +111,6 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdatedAt orders the results by the updated_at field.
 func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
-}
-
-// ByReportSummary orders the results by the report_summary field.
-func ByReportSummary(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldReportSummary, opts...).ToFunc()
-}
-
-// ByReviewSummary orders the results by the review_summary field.
-func ByReviewSummary(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldReviewSummary, opts...).ToFunc()
 }
 
 // ByStatus orders the results by the status field.

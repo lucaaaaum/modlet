@@ -392,9 +392,6 @@ func init() {
 	// reportconfiguration.DefaultID holds the default value on creation for the id field.
 	reportconfiguration.DefaultID = reportconfigurationDescID.Default.(func() uuid.UUID)
 	reviewMixin := schema.Review{}.Mixin()
-	reviewHooks := schema.Review{}.Hooks()
-	review.Hooks[0] = reviewHooks[0]
-	review.Hooks[1] = reviewHooks[1]
 	reviewMixinFields0 := reviewMixin[0].Fields()
 	_ = reviewMixinFields0
 	reviewFields := schema.Review{}.Fields()
@@ -409,14 +406,6 @@ func init() {
 	review.DefaultUpdatedAt = reviewDescUpdatedAt.Default.(func() time.Time)
 	// review.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	review.UpdateDefaultUpdatedAt = reviewDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// reviewDescReportSummary is the schema descriptor for report_summary field.
-	reviewDescReportSummary := reviewFields[0].Descriptor()
-	// review.ReportSummaryValidator is a validator for the "report_summary" field. It is called by the builders before save.
-	review.ReportSummaryValidator = reviewDescReportSummary.Validators[0].(func(string) error)
-	// reviewDescReviewSummary is the schema descriptor for review_summary field.
-	reviewDescReviewSummary := reviewFields[1].Descriptor()
-	// review.ReviewSummaryValidator is a validator for the "review_summary" field. It is called by the builders before save.
-	review.ReviewSummaryValidator = reviewDescReviewSummary.Validators[0].(func(string) error)
 	// reviewDescID is the schema descriptor for id field.
 	reviewDescID := reviewMixinFields0[0].Descriptor()
 	// review.DefaultID holds the default value on creation for the id field.
