@@ -161,6 +161,13 @@ var (
 				OnDelete:   schema.Restrict,
 			},
 		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "report_status",
+				Unique:  false,
+				Columns: []*schema.Column{ReportsColumns[5]},
+			},
+		},
 	}
 	// ReportAttemptsColumns holds the columns for the "report_attempts" table.
 	ReportAttemptsColumns = []*schema.Column{
