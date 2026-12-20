@@ -36,8 +36,8 @@ func TestReportRetentionKeepsEverythingByDefault(t *testing.T) {
 	client.Report.Create().SetPayload([]byte(`{}`)).SetStatus(report.StatusFailed).SetCreatedAt(time.Now().AddDate(-20, 0, 0)).SaveX(ctx)
 	configured := system.Configured{Locked: map[system.Key]bool{}}
 
-	if err := NewReportRetentionWorker(manager, configured).purge(ctx, time.Now()); err != nil {
-		t.Fatalf("purge() error = %v", err)
+	if err := NewReportRetentionWorker(manager, configured).Work(ctx, nil); err != nil {
+		t.Fatalf("Work() error = %v", err)
 	}
 
 	if left := client.Report.Query().CountX(ctx); left != 1 {
