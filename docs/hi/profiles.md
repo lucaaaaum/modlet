@@ -14,7 +14,7 @@ curl http://localhost:8080/ai/profiles \
     "model": "openai/gpt-5",
     "effort": "medium",
     "system_prompt": "तुम एक सेकंड-हैंड मार्केटप्लेस की लिस्टिंग मॉडरेट करते हो। …",
-    "mcp_servers": ["019f3a1c-…"],
+    "mcp_servers": ["forum"],
     "webhooks": ["019f3a2d-…"]
   }'
 ```
@@ -24,10 +24,10 @@ curl http://localhost:8080/ai/profiles \
 | `name`                   | अनोखा; छोटे अक्षर, अंक, `-` और `_`।                                                                  |
 | `model`                  | `provider/model`; [प्रोवाइडर](providers.md) देखें।                                                   |
 | `effort`                 | `none` … `max`; प्रोवाइडर के डिफ़ॉल्ट के लिए छोड़ दें।                                                 |
-| `system_prompt`          | रिपोर्ट से पहले मॉडल को क्या बताया जाता है। modlet के अपने मॉडरेशन प्रॉम्प्ट के लिए छोड़ दें।           |
-| `prompt_injection_guard` | `true` या `false`; सर्वर के `PROMPT_INJECTION_GUARD` के अनुसार चलने के लिए छोड़ दें। [रिपोर्टें](reports.md#प्रॉम्प्ट-इंजेक्शन-से-बचाव) देखें। |
+| `system_prompt`          | रिपोर्ट से पहले मॉडल को क्या कहा जाता है। सर्वर के [डिफ़ॉल्ट सिस्टम प्रॉम्प्ट](configuration.md#api-से-सेटिंग-बदलना) के लिए इसे छोड़ दें। |
+| `prompt_injection_guard` | `true` या `false`; सर्वर की [सेटिंग](configuration.md#api-से-सेटिंग-बदलना) मानने के लिए इसे छोड़ दें। देखें [रिपोर्टें](reports.md#प्रॉम्प्ट-इंजेक्शन-से-बचाव)। |
 | `max_steps`              | एक मॉडरेशन में एजेंट मॉडल को ज़्यादा से ज़्यादा कितनी बार बुलाए, 1 से 50 तक। डिफ़ॉल्ट 10।               |
-| `mcp_servers`            | उन [MCP सर्वरों](mcp-servers.md) के Id जिनसे एजेंट पूछ सकता है।                                       |
+| `mcp_servers`            | वे [MCP सर्वर](mcp-servers.md) जिनसे एजेंट पूछ सकता है, हर एक अपने Id या नाम से।                         |
 | `webhooks` | उन [webhooks](webhooks.md) के Id जिन्हें रिपोर्टों के इवेंट बताए जाते हैं, ग्लोबल webhooks के अलावा, जिन्हें सूची में नहीं डाला जा सकता। |
 | `extra_review_schema`    | हर समीक्षा में आने वाले अतिरिक्त फ़ील्ड; [समीक्षाएँ](reviews.md#अतिरिक्त-फ़ील्ड) देखें।                  |
 | `description`            | खुला टेक्स्ट।                                                                                        |

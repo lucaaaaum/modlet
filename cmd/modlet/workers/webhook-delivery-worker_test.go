@@ -74,7 +74,7 @@ func TestModerationWorkerNotifiesTheActiveWebhooksOfAReviewedReport(t *testing.T
 	inserter := &recordingInserter{}
 	worker := NewModerationWorker(manager, &fakeModerator{response: &moderation.ModerationResponse{
 		Verdict: moderation.VerdictNegative,
-	}}, inserter)
+	}}, inserter, testCipher)
 
 	if err := worker.Work(ctx, &river.Job[ModerationArgs]{JobRow: &rivertype.JobRow{ID: 1}, Args: ModerationArgs{ReportId: reportId}}); err != nil {
 		t.Fatalf("Work() error = %v", err)
@@ -108,7 +108,7 @@ func TestModerationWorkerNotifiesNoneWithoutWebhooks(t *testing.T) {
 	inserter := &recordingInserter{}
 	worker := NewModerationWorker(manager, &fakeModerator{response: &moderation.ModerationResponse{
 		Verdict: moderation.VerdictPositive,
-	}}, inserter)
+	}}, inserter, testCipher)
 
 	if err := worker.Work(t.Context(), &river.Job[ModerationArgs]{JobRow: &rivertype.JobRow{ID: 1}, Args: ModerationArgs{ReportId: reportId}}); err != nil {
 		t.Fatalf("Work() error = %v", err)
@@ -222,7 +222,7 @@ func TestModerationWorkerTellsEachWebhookTheEventsItChose(t *testing.T) {
 			Calls:    []moderation.MCPToolCall{{Server: "search", Tool: "lookup", Result: "found", StartedAt: started, FinishedAt: started.Add(time.Second)}},
 		},
 		response: &moderation.ModerationResponse{Verdict: moderation.VerdictPositive},
-	}, inserter)
+	}, inserter, testCipher)
 
 	if err := worker.Work(ctx, &river.Job[ModerationArgs]{JobRow: &rivertype.JobRow{ID: 1}, Args: ModerationArgs{ReportId: reportId}}); err != nil {
 		t.Fatalf("Work() error = %v", err)
@@ -261,7 +261,7 @@ func TestModerationWorkerTellsOfAFailedAttempt(t *testing.T) {
 		SetGlobal(true).SetEvents([]notification.EventType{notification.EventAttemptFinished}).SaveX(t.Context())
 	reportId := newReport(t, client, providerEntity, nil)
 	inserter := &recordingInserter{}
-	worker := NewModerationWorker(manager, &fakeModerator{err: errors.New("rate limited")}, inserter)
+	worker := NewModerationWorker(manager, &fakeModerator{err: errors.New("rate limited")}, inserter, testCipher)
 
 	if err := worker.Work(t.Context(), &river.Job[ModerationArgs]{JobRow: &rivertype.JobRow{ID: 1}, Args: ModerationArgs{ReportId: reportId}}); err == nil {
 		t.Fatal("Work() error = nil, want the moderator's")

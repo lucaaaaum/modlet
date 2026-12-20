@@ -20,9 +20,12 @@ NixOS پر اس کی جگہ ماڈیول استعمال کریں؛ [کنفیگر
 modlet کو PostgreSQL ڈیٹابیس چاہیے۔ شروع ہوتے وقت وہ اپنا اسکیما خود بناتا اور مائیگریٹ کرتا ہے۔
 
 ```sh
-export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_ENCRYPTION_KEY='…'   # generated once: openssl rand -base64 32
 modlet
 ```
+
+`MODLET_ENCRYPTION_KEY` ڈیٹابیس میں پرووائیڈرز کی API کلیدیں انکرپٹ کرتی ہے۔ اسے ایک بار `openssl rand -base64 32` سے بنائیں اور محفوظ رکھیں: اس سے انکرپٹ کی گئی کلیدیں کسی دوسری سے نہیں پڑھی جا سکتیں۔
 
 API پورٹ `8080` پر سنتا ہے۔ `GET /ping` کو ٹوکن نہیں چاہیے اور یہ بتاتا ہے کہ API چل رہا ہے۔ باقی ترتیبات [کنفیگریشن](configuration.md) میں ہیں۔
 

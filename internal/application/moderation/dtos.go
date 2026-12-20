@@ -44,7 +44,7 @@ func FromEntity(r *ent.Report) *ReportDto {
 type ReportConfigurationDto struct {
 	Model                string                 `json:"model" doc:"Model that moderates the report, as \"provider/model\""`
 	Effort               *ai.Effort             `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Reasoning effort requested for the model; absent means the provider's default"`
-	SystemPrompt         string                 `json:"system_prompt,omitempty" doc:"Instructions given to the model; absent means the built-in moderation prompt"`
+	SystemPrompt         string                 `json:"system_prompt,omitempty" doc:"Instructions given to the model: the registration's, or else the profile's, or else the server's default system prompt when the report was registered"`
 	PromptInjectionGuard bool                   `json:"prompt_injection_guard" doc:"Whether the payload reached the model fenced off as data, so instructions written into the reported content were not followed"`
 	MaxSteps             int                    `json:"max_steps" doc:"Maximum number of agent steps (model calls) in the moderation"`
 	McpServers           []uuid.UUID            `json:"mcp_servers" doc:"MCP servers the agent may consult while moderating"`
@@ -81,6 +81,15 @@ type ReportAttemptDto struct {
 	Error      *string              `json:"error,omitempty" doc:"What went wrong, cut to 2000 bytes; only on failed attempts"`
 	StartedAt  time.Time            `json:"started_at" doc:"When the attempt began (RFC 3339, UTC)"`
 	FinishedAt time.Time            `json:"finished_at" doc:"When the attempt ended (RFC 3339, UTC)"`
+	Usage      TokenUsageDto        `json:"usage" doc:"Tokens the model used in the attempt, counting every call it made, failed attempts included"`
+}
+
+type TokenUsageDto struct {
+	InputTokens         int64 `json:"input_tokens" doc:"Tokens the model read that no prompt cache served; cache_read_tokens counts the others"`
+	OutputTokens        int64 `json:"output_tokens" doc:"Tokens the model wrote, the reasoning ones included"`
+	ReasoningTokens     int64 `json:"reasoning_tokens" doc:"Output tokens the model spent reasoning, when the provider tells them apart"`
+	CacheCreationTokens int64 `json:"cache_creation_tokens" doc:"Input tokens written to the provider's prompt cache, when it reports them"`
+	CacheReadTokens     int64 `json:"cache_read_tokens" doc:"Input tokens read from the provider's prompt cache, when it reports them"`
 }
 
 func FromAttemptEntity(a *ent.ReportAttempt) *ReportAttemptDto {
@@ -90,6 +99,13 @@ func FromAttemptEntity(a *ent.ReportAttempt) *ReportAttemptDto {
 		Error:      a.Error,
 		StartedAt:  a.StartedAt,
 		FinishedAt: a.FinishedAt,
+		Usage: TokenUsageDto{
+			InputTokens:         a.InputTokens,
+			OutputTokens:        a.OutputTokens,
+			ReasoningTokens:     a.ReasoningTokens,
+			CacheCreationTokens: a.CacheCreationTokens,
+			CacheReadTokens:     a.CacheReadTokens,
+		},
 	}
 }
 

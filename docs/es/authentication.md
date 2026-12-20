@@ -16,7 +16,7 @@ Un token ausente, desconocido, caducado o revocado recibe el mismo `401`.
 La API no puede emitir un token a quien no tiene ninguno, así que el primero sale del binario `modlet`, contra la misma base de datos que la API:
 
 ```sh
-DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
+MODLET_DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
 Usa el mismo comando si alguna vez pierdes todos los tokens.

@@ -16,6 +16,7 @@ import (
 	"modlet/ent/reportattempt"
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
+	"modlet/ent/systemsettings"
 	"modlet/ent/token"
 	"modlet/ent/webhook"
 	"modlet/internal/domain/ai"
@@ -47,6 +48,7 @@ const (
 	TypeReportAttempt       = "ReportAttempt"
 	TypeReportConfiguration = "ReportConfiguration"
 	TypeReview              = "Review"
+	TypeSystemSettings      = "SystemSettings"
 	TypeToken               = "Token"
 	TypeWebhook             = "Webhook"
 )
@@ -3941,21 +3943,21 @@ func (m *ProfileMutation) ResetEdge(name string) error {
 // ProviderMutation represents an operation that mutates the Provider nodes in the graph.
 type ProviderMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	created_at    *time.Time
-	updated_at    *time.Time
-	name          *string
-	kind          *ai.ProviderKind
-	description   *string
-	base_url      *string
-	api_key       *string
-	status        *provider.Status
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*Provider, error)
-	predicates    []predicate.Provider
+	op                Op
+	typ               string
+	id                *uuid.UUID
+	created_at        *time.Time
+	updated_at        *time.Time
+	name              *string
+	kind              *ai.ProviderKind
+	description       *string
+	base_url          *string
+	encrypted_api_key *[]byte
+	status            *provider.Status
+	clearedFields     map[string]struct{}
+	done              bool
+	oldValue          func(context.Context) (*Provider, error)
+	predicates        []predicate.Provider
 }
 
 var _ ent.Mutation = (*ProviderMutation)(nil)
@@ -4304,53 +4306,53 @@ func (m *ProviderMutation) ResetBaseURL() {
 	delete(m.clearedFields, provider.FieldBaseURL)
 }
 
-// SetAPIKey sets the "api_key" field.
-func (m *ProviderMutation) SetAPIKey(s string) {
-	m.api_key = &s
+// SetEncryptedAPIKey sets the "encrypted_api_key" field.
+func (m *ProviderMutation) SetEncryptedAPIKey(b []byte) {
+	m.encrypted_api_key = &b
 }
 
-// APIKey returns the value of the "api_key" field in the mutation.
-func (m *ProviderMutation) APIKey() (r string, exists bool) {
-	v := m.api_key
+// EncryptedAPIKey returns the value of the "encrypted_api_key" field in the mutation.
+func (m *ProviderMutation) EncryptedAPIKey() (r []byte, exists bool) {
+	v := m.encrypted_api_key
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldAPIKey returns the old "api_key" field's value of the Provider entity.
+// OldEncryptedAPIKey returns the old "encrypted_api_key" field's value of the Provider entity.
 // If the Provider object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ProviderMutation) OldAPIKey(ctx context.Context) (v string, err error) {
+func (m *ProviderMutation) OldEncryptedAPIKey(ctx context.Context) (v []byte, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldAPIKey is only allowed on UpdateOne operations")
+		return v, errors.New("OldEncryptedAPIKey is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldAPIKey requires an ID field in the mutation")
+		return v, errors.New("OldEncryptedAPIKey requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldAPIKey: %w", err)
+		return v, fmt.Errorf("querying old value for OldEncryptedAPIKey: %w", err)
 	}
-	return oldValue.APIKey, nil
+	return oldValue.EncryptedAPIKey, nil
 }
 
-// ClearAPIKey clears the value of the "api_key" field.
-func (m *ProviderMutation) ClearAPIKey() {
-	m.api_key = nil
-	m.clearedFields[provider.FieldAPIKey] = struct{}{}
+// ClearEncryptedAPIKey clears the value of the "encrypted_api_key" field.
+func (m *ProviderMutation) ClearEncryptedAPIKey() {
+	m.encrypted_api_key = nil
+	m.clearedFields[provider.FieldEncryptedAPIKey] = struct{}{}
 }
 
-// APIKeyCleared returns if the "api_key" field was cleared in this mutation.
-func (m *ProviderMutation) APIKeyCleared() bool {
-	_, ok := m.clearedFields[provider.FieldAPIKey]
+// EncryptedAPIKeyCleared returns if the "encrypted_api_key" field was cleared in this mutation.
+func (m *ProviderMutation) EncryptedAPIKeyCleared() bool {
+	_, ok := m.clearedFields[provider.FieldEncryptedAPIKey]
 	return ok
 }
 
-// ResetAPIKey resets all changes to the "api_key" field.
-func (m *ProviderMutation) ResetAPIKey() {
-	m.api_key = nil
-	delete(m.clearedFields, provider.FieldAPIKey)
+// ResetEncryptedAPIKey resets all changes to the "encrypted_api_key" field.
+func (m *ProviderMutation) ResetEncryptedAPIKey() {
+	m.encrypted_api_key = nil
+	delete(m.clearedFields, provider.FieldEncryptedAPIKey)
 }
 
 // SetStatus sets the "status" field.
@@ -4442,8 +4444,8 @@ func (m *ProviderMutation) Fields() []string {
 	if m.base_url != nil {
 		fields = append(fields, provider.FieldBaseURL)
 	}
-	if m.api_key != nil {
-		fields = append(fields, provider.FieldAPIKey)
+	if m.encrypted_api_key != nil {
+		fields = append(fields, provider.FieldEncryptedAPIKey)
 	}
 	if m.status != nil {
 		fields = append(fields, provider.FieldStatus)
@@ -4468,8 +4470,8 @@ func (m *ProviderMutation) Field(name string) (ent.Value, bool) {
 		return m.Description()
 	case provider.FieldBaseURL:
 		return m.BaseURL()
-	case provider.FieldAPIKey:
-		return m.APIKey()
+	case provider.FieldEncryptedAPIKey:
+		return m.EncryptedAPIKey()
 	case provider.FieldStatus:
 		return m.Status()
 	}
@@ -4493,8 +4495,8 @@ func (m *ProviderMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldDescription(ctx)
 	case provider.FieldBaseURL:
 		return m.OldBaseURL(ctx)
-	case provider.FieldAPIKey:
-		return m.OldAPIKey(ctx)
+	case provider.FieldEncryptedAPIKey:
+		return m.OldEncryptedAPIKey(ctx)
 	case provider.FieldStatus:
 		return m.OldStatus(ctx)
 	}
@@ -4548,12 +4550,12 @@ func (m *ProviderMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetBaseURL(v)
 		return nil
-	case provider.FieldAPIKey:
-		v, ok := value.(string)
+	case provider.FieldEncryptedAPIKey:
+		v, ok := value.([]byte)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetAPIKey(v)
+		m.SetEncryptedAPIKey(v)
 		return nil
 	case provider.FieldStatus:
 		v, ok := value.(provider.Status)
@@ -4598,8 +4600,8 @@ func (m *ProviderMutation) ClearedFields() []string {
 	if m.FieldCleared(provider.FieldBaseURL) {
 		fields = append(fields, provider.FieldBaseURL)
 	}
-	if m.FieldCleared(provider.FieldAPIKey) {
-		fields = append(fields, provider.FieldAPIKey)
+	if m.FieldCleared(provider.FieldEncryptedAPIKey) {
+		fields = append(fields, provider.FieldEncryptedAPIKey)
 	}
 	return fields
 }
@@ -4621,8 +4623,8 @@ func (m *ProviderMutation) ClearField(name string) error {
 	case provider.FieldBaseURL:
 		m.ClearBaseURL()
 		return nil
-	case provider.FieldAPIKey:
-		m.ClearAPIKey()
+	case provider.FieldEncryptedAPIKey:
+		m.ClearEncryptedAPIKey()
 		return nil
 	}
 	return fmt.Errorf("unknown Provider nullable field %s", name)
@@ -4650,8 +4652,8 @@ func (m *ProviderMutation) ResetField(name string) error {
 	case provider.FieldBaseURL:
 		m.ResetBaseURL()
 		return nil
-	case provider.FieldAPIKey:
-		m.ResetAPIKey()
+	case provider.FieldEncryptedAPIKey:
+		m.ResetEncryptedAPIKey()
 		return nil
 	case provider.FieldStatus:
 		m.ResetStatus()
@@ -5651,26 +5653,36 @@ func (m *ReportMutation) ResetEdge(name string) error {
 // ReportAttemptMutation represents an operation that mutates the ReportAttempt nodes in the graph.
 type ReportAttemptMutation struct {
 	config
-	op                    Op
-	typ                   string
-	id                    *uuid.UUID
-	created_at            *time.Time
-	updated_at            *time.Time
-	status                *reportattempt.Status
-	error                 *string
-	started_at            *time.Time
-	finished_at           *time.Time
-	clearedFields         map[string]struct{}
-	report                *uuid.UUID
-	clearedreport         bool
-	review                *uuid.UUID
-	clearedreview         bool
-	mcp_tool_calls        map[uuid.UUID]struct{}
-	removedmcp_tool_calls map[uuid.UUID]struct{}
-	clearedmcp_tool_calls bool
-	done                  bool
-	oldValue              func(context.Context) (*ReportAttempt, error)
-	predicates            []predicate.ReportAttempt
+	op                       Op
+	typ                      string
+	id                       *uuid.UUID
+	created_at               *time.Time
+	updated_at               *time.Time
+	status                   *reportattempt.Status
+	error                    *string
+	started_at               *time.Time
+	finished_at              *time.Time
+	input_tokens             *int64
+	addinput_tokens          *int64
+	output_tokens            *int64
+	addoutput_tokens         *int64
+	reasoning_tokens         *int64
+	addreasoning_tokens      *int64
+	cache_creation_tokens    *int64
+	addcache_creation_tokens *int64
+	cache_read_tokens        *int64
+	addcache_read_tokens     *int64
+	clearedFields            map[string]struct{}
+	report                   *uuid.UUID
+	clearedreport            bool
+	review                   *uuid.UUID
+	clearedreview            bool
+	mcp_tool_calls           map[uuid.UUID]struct{}
+	removedmcp_tool_calls    map[uuid.UUID]struct{}
+	clearedmcp_tool_calls    bool
+	done                     bool
+	oldValue                 func(context.Context) (*ReportAttempt, error)
+	predicates               []predicate.ReportAttempt
 }
 
 var _ ent.Mutation = (*ReportAttemptMutation)(nil)
@@ -6042,6 +6054,286 @@ func (m *ReportAttemptMutation) ResetReportID() {
 	m.report = nil
 }
 
+// SetInputTokens sets the "input_tokens" field.
+func (m *ReportAttemptMutation) SetInputTokens(i int64) {
+	m.input_tokens = &i
+	m.addinput_tokens = nil
+}
+
+// InputTokens returns the value of the "input_tokens" field in the mutation.
+func (m *ReportAttemptMutation) InputTokens() (r int64, exists bool) {
+	v := m.input_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInputTokens returns the old "input_tokens" field's value of the ReportAttempt entity.
+// If the ReportAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportAttemptMutation) OldInputTokens(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInputTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInputTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInputTokens: %w", err)
+	}
+	return oldValue.InputTokens, nil
+}
+
+// AddInputTokens adds i to the "input_tokens" field.
+func (m *ReportAttemptMutation) AddInputTokens(i int64) {
+	if m.addinput_tokens != nil {
+		*m.addinput_tokens += i
+	} else {
+		m.addinput_tokens = &i
+	}
+}
+
+// AddedInputTokens returns the value that was added to the "input_tokens" field in this mutation.
+func (m *ReportAttemptMutation) AddedInputTokens() (r int64, exists bool) {
+	v := m.addinput_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetInputTokens resets all changes to the "input_tokens" field.
+func (m *ReportAttemptMutation) ResetInputTokens() {
+	m.input_tokens = nil
+	m.addinput_tokens = nil
+}
+
+// SetOutputTokens sets the "output_tokens" field.
+func (m *ReportAttemptMutation) SetOutputTokens(i int64) {
+	m.output_tokens = &i
+	m.addoutput_tokens = nil
+}
+
+// OutputTokens returns the value of the "output_tokens" field in the mutation.
+func (m *ReportAttemptMutation) OutputTokens() (r int64, exists bool) {
+	v := m.output_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutputTokens returns the old "output_tokens" field's value of the ReportAttempt entity.
+// If the ReportAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportAttemptMutation) OldOutputTokens(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutputTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutputTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutputTokens: %w", err)
+	}
+	return oldValue.OutputTokens, nil
+}
+
+// AddOutputTokens adds i to the "output_tokens" field.
+func (m *ReportAttemptMutation) AddOutputTokens(i int64) {
+	if m.addoutput_tokens != nil {
+		*m.addoutput_tokens += i
+	} else {
+		m.addoutput_tokens = &i
+	}
+}
+
+// AddedOutputTokens returns the value that was added to the "output_tokens" field in this mutation.
+func (m *ReportAttemptMutation) AddedOutputTokens() (r int64, exists bool) {
+	v := m.addoutput_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOutputTokens resets all changes to the "output_tokens" field.
+func (m *ReportAttemptMutation) ResetOutputTokens() {
+	m.output_tokens = nil
+	m.addoutput_tokens = nil
+}
+
+// SetReasoningTokens sets the "reasoning_tokens" field.
+func (m *ReportAttemptMutation) SetReasoningTokens(i int64) {
+	m.reasoning_tokens = &i
+	m.addreasoning_tokens = nil
+}
+
+// ReasoningTokens returns the value of the "reasoning_tokens" field in the mutation.
+func (m *ReportAttemptMutation) ReasoningTokens() (r int64, exists bool) {
+	v := m.reasoning_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReasoningTokens returns the old "reasoning_tokens" field's value of the ReportAttempt entity.
+// If the ReportAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportAttemptMutation) OldReasoningTokens(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReasoningTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReasoningTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReasoningTokens: %w", err)
+	}
+	return oldValue.ReasoningTokens, nil
+}
+
+// AddReasoningTokens adds i to the "reasoning_tokens" field.
+func (m *ReportAttemptMutation) AddReasoningTokens(i int64) {
+	if m.addreasoning_tokens != nil {
+		*m.addreasoning_tokens += i
+	} else {
+		m.addreasoning_tokens = &i
+	}
+}
+
+// AddedReasoningTokens returns the value that was added to the "reasoning_tokens" field in this mutation.
+func (m *ReportAttemptMutation) AddedReasoningTokens() (r int64, exists bool) {
+	v := m.addreasoning_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetReasoningTokens resets all changes to the "reasoning_tokens" field.
+func (m *ReportAttemptMutation) ResetReasoningTokens() {
+	m.reasoning_tokens = nil
+	m.addreasoning_tokens = nil
+}
+
+// SetCacheCreationTokens sets the "cache_creation_tokens" field.
+func (m *ReportAttemptMutation) SetCacheCreationTokens(i int64) {
+	m.cache_creation_tokens = &i
+	m.addcache_creation_tokens = nil
+}
+
+// CacheCreationTokens returns the value of the "cache_creation_tokens" field in the mutation.
+func (m *ReportAttemptMutation) CacheCreationTokens() (r int64, exists bool) {
+	v := m.cache_creation_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCacheCreationTokens returns the old "cache_creation_tokens" field's value of the ReportAttempt entity.
+// If the ReportAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportAttemptMutation) OldCacheCreationTokens(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCacheCreationTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCacheCreationTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCacheCreationTokens: %w", err)
+	}
+	return oldValue.CacheCreationTokens, nil
+}
+
+// AddCacheCreationTokens adds i to the "cache_creation_tokens" field.
+func (m *ReportAttemptMutation) AddCacheCreationTokens(i int64) {
+	if m.addcache_creation_tokens != nil {
+		*m.addcache_creation_tokens += i
+	} else {
+		m.addcache_creation_tokens = &i
+	}
+}
+
+// AddedCacheCreationTokens returns the value that was added to the "cache_creation_tokens" field in this mutation.
+func (m *ReportAttemptMutation) AddedCacheCreationTokens() (r int64, exists bool) {
+	v := m.addcache_creation_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCacheCreationTokens resets all changes to the "cache_creation_tokens" field.
+func (m *ReportAttemptMutation) ResetCacheCreationTokens() {
+	m.cache_creation_tokens = nil
+	m.addcache_creation_tokens = nil
+}
+
+// SetCacheReadTokens sets the "cache_read_tokens" field.
+func (m *ReportAttemptMutation) SetCacheReadTokens(i int64) {
+	m.cache_read_tokens = &i
+	m.addcache_read_tokens = nil
+}
+
+// CacheReadTokens returns the value of the "cache_read_tokens" field in the mutation.
+func (m *ReportAttemptMutation) CacheReadTokens() (r int64, exists bool) {
+	v := m.cache_read_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCacheReadTokens returns the old "cache_read_tokens" field's value of the ReportAttempt entity.
+// If the ReportAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportAttemptMutation) OldCacheReadTokens(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCacheReadTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCacheReadTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCacheReadTokens: %w", err)
+	}
+	return oldValue.CacheReadTokens, nil
+}
+
+// AddCacheReadTokens adds i to the "cache_read_tokens" field.
+func (m *ReportAttemptMutation) AddCacheReadTokens(i int64) {
+	if m.addcache_read_tokens != nil {
+		*m.addcache_read_tokens += i
+	} else {
+		m.addcache_read_tokens = &i
+	}
+}
+
+// AddedCacheReadTokens returns the value that was added to the "cache_read_tokens" field in this mutation.
+func (m *ReportAttemptMutation) AddedCacheReadTokens() (r int64, exists bool) {
+	v := m.addcache_read_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCacheReadTokens resets all changes to the "cache_read_tokens" field.
+func (m *ReportAttemptMutation) ResetCacheReadTokens() {
+	m.cache_read_tokens = nil
+	m.addcache_read_tokens = nil
+}
+
 // ClearReport clears the "report" edge to the Report entity.
 func (m *ReportAttemptMutation) ClearReport() {
 	m.clearedreport = true
@@ -6196,7 +6488,7 @@ func (m *ReportAttemptMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReportAttemptMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, reportattempt.FieldCreatedAt)
 	}
@@ -6217,6 +6509,21 @@ func (m *ReportAttemptMutation) Fields() []string {
 	}
 	if m.report != nil {
 		fields = append(fields, reportattempt.FieldReportID)
+	}
+	if m.input_tokens != nil {
+		fields = append(fields, reportattempt.FieldInputTokens)
+	}
+	if m.output_tokens != nil {
+		fields = append(fields, reportattempt.FieldOutputTokens)
+	}
+	if m.reasoning_tokens != nil {
+		fields = append(fields, reportattempt.FieldReasoningTokens)
+	}
+	if m.cache_creation_tokens != nil {
+		fields = append(fields, reportattempt.FieldCacheCreationTokens)
+	}
+	if m.cache_read_tokens != nil {
+		fields = append(fields, reportattempt.FieldCacheReadTokens)
 	}
 	return fields
 }
@@ -6240,6 +6547,16 @@ func (m *ReportAttemptMutation) Field(name string) (ent.Value, bool) {
 		return m.FinishedAt()
 	case reportattempt.FieldReportID:
 		return m.ReportID()
+	case reportattempt.FieldInputTokens:
+		return m.InputTokens()
+	case reportattempt.FieldOutputTokens:
+		return m.OutputTokens()
+	case reportattempt.FieldReasoningTokens:
+		return m.ReasoningTokens()
+	case reportattempt.FieldCacheCreationTokens:
+		return m.CacheCreationTokens()
+	case reportattempt.FieldCacheReadTokens:
+		return m.CacheReadTokens()
 	}
 	return nil, false
 }
@@ -6263,6 +6580,16 @@ func (m *ReportAttemptMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldFinishedAt(ctx)
 	case reportattempt.FieldReportID:
 		return m.OldReportID(ctx)
+	case reportattempt.FieldInputTokens:
+		return m.OldInputTokens(ctx)
+	case reportattempt.FieldOutputTokens:
+		return m.OldOutputTokens(ctx)
+	case reportattempt.FieldReasoningTokens:
+		return m.OldReasoningTokens(ctx)
+	case reportattempt.FieldCacheCreationTokens:
+		return m.OldCacheCreationTokens(ctx)
+	case reportattempt.FieldCacheReadTokens:
+		return m.OldCacheReadTokens(ctx)
 	}
 	return nil, fmt.Errorf("unknown ReportAttempt field %s", name)
 }
@@ -6321,6 +6648,41 @@ func (m *ReportAttemptMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetReportID(v)
 		return nil
+	case reportattempt.FieldInputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInputTokens(v)
+		return nil
+	case reportattempt.FieldOutputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutputTokens(v)
+		return nil
+	case reportattempt.FieldReasoningTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReasoningTokens(v)
+		return nil
+	case reportattempt.FieldCacheCreationTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCacheCreationTokens(v)
+		return nil
+	case reportattempt.FieldCacheReadTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCacheReadTokens(v)
+		return nil
 	}
 	return fmt.Errorf("unknown ReportAttempt field %s", name)
 }
@@ -6328,13 +6690,41 @@ func (m *ReportAttemptMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *ReportAttemptMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addinput_tokens != nil {
+		fields = append(fields, reportattempt.FieldInputTokens)
+	}
+	if m.addoutput_tokens != nil {
+		fields = append(fields, reportattempt.FieldOutputTokens)
+	}
+	if m.addreasoning_tokens != nil {
+		fields = append(fields, reportattempt.FieldReasoningTokens)
+	}
+	if m.addcache_creation_tokens != nil {
+		fields = append(fields, reportattempt.FieldCacheCreationTokens)
+	}
+	if m.addcache_read_tokens != nil {
+		fields = append(fields, reportattempt.FieldCacheReadTokens)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *ReportAttemptMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case reportattempt.FieldInputTokens:
+		return m.AddedInputTokens()
+	case reportattempt.FieldOutputTokens:
+		return m.AddedOutputTokens()
+	case reportattempt.FieldReasoningTokens:
+		return m.AddedReasoningTokens()
+	case reportattempt.FieldCacheCreationTokens:
+		return m.AddedCacheCreationTokens()
+	case reportattempt.FieldCacheReadTokens:
+		return m.AddedCacheReadTokens()
+	}
 	return nil, false
 }
 
@@ -6343,6 +6733,41 @@ func (m *ReportAttemptMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *ReportAttemptMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case reportattempt.FieldInputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddInputTokens(v)
+		return nil
+	case reportattempt.FieldOutputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOutputTokens(v)
+		return nil
+	case reportattempt.FieldReasoningTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddReasoningTokens(v)
+		return nil
+	case reportattempt.FieldCacheCreationTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCacheCreationTokens(v)
+		return nil
+	case reportattempt.FieldCacheReadTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCacheReadTokens(v)
+		return nil
 	}
 	return fmt.Errorf("unknown ReportAttempt numeric field %s", name)
 }
@@ -6399,6 +6824,21 @@ func (m *ReportAttemptMutation) ResetField(name string) error {
 		return nil
 	case reportattempt.FieldReportID:
 		m.ResetReportID()
+		return nil
+	case reportattempt.FieldInputTokens:
+		m.ResetInputTokens()
+		return nil
+	case reportattempt.FieldOutputTokens:
+		m.ResetOutputTokens()
+		return nil
+	case reportattempt.FieldReasoningTokens:
+		m.ResetReasoningTokens()
+		return nil
+	case reportattempt.FieldCacheCreationTokens:
+		m.ResetCacheCreationTokens()
+		return nil
+	case reportattempt.FieldCacheReadTokens:
+		m.ResetCacheReadTokens()
 		return nil
 	}
 	return fmt.Errorf("unknown ReportAttempt field %s", name)
@@ -8428,6 +8868,541 @@ func (m *ReviewMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown Review edge %s", name)
+}
+
+// SystemSettingsMutation represents an operation that mutates the SystemSettings nodes in the graph.
+type SystemSettingsMutation struct {
+	config
+	op                     Op
+	typ                    string
+	id                     *uuid.UUID
+	created_at             *time.Time
+	updated_at             *time.Time
+	default_system_prompt  *string
+	prompt_injection_guard *bool
+	clearedFields          map[string]struct{}
+	done                   bool
+	oldValue               func(context.Context) (*SystemSettings, error)
+	predicates             []predicate.SystemSettings
+}
+
+var _ ent.Mutation = (*SystemSettingsMutation)(nil)
+
+// systemsettingsOption allows management of the mutation configuration using functional options.
+type systemsettingsOption func(*SystemSettingsMutation)
+
+// newSystemSettingsMutation creates new mutation for the SystemSettings entity.
+func newSystemSettingsMutation(c config, op Op, opts ...systemsettingsOption) *SystemSettingsMutation {
+	m := &SystemSettingsMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeSystemSettings,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withSystemSettingsID sets the ID field of the mutation.
+func withSystemSettingsID(id uuid.UUID) systemsettingsOption {
+	return func(m *SystemSettingsMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *SystemSettings
+		)
+		m.oldValue = func(ctx context.Context) (*SystemSettings, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().SystemSettings.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withSystemSettings sets the old SystemSettings of the mutation.
+func withSystemSettings(node *SystemSettings) systemsettingsOption {
+	return func(m *SystemSettingsMutation) {
+		m.oldValue = func(context.Context) (*SystemSettings, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m SystemSettingsMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m SystemSettingsMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of SystemSettings entities.
+func (m *SystemSettingsMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *SystemSettingsMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *SystemSettingsMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().SystemSettings.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *SystemSettingsMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *SystemSettingsMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the SystemSettings entity.
+// If the SystemSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SystemSettingsMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *SystemSettingsMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *SystemSettingsMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *SystemSettingsMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the SystemSettings entity.
+// If the SystemSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SystemSettingsMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *SystemSettingsMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDefaultSystemPrompt sets the "default_system_prompt" field.
+func (m *SystemSettingsMutation) SetDefaultSystemPrompt(s string) {
+	m.default_system_prompt = &s
+}
+
+// DefaultSystemPrompt returns the value of the "default_system_prompt" field in the mutation.
+func (m *SystemSettingsMutation) DefaultSystemPrompt() (r string, exists bool) {
+	v := m.default_system_prompt
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDefaultSystemPrompt returns the old "default_system_prompt" field's value of the SystemSettings entity.
+// If the SystemSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SystemSettingsMutation) OldDefaultSystemPrompt(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDefaultSystemPrompt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDefaultSystemPrompt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDefaultSystemPrompt: %w", err)
+	}
+	return oldValue.DefaultSystemPrompt, nil
+}
+
+// ClearDefaultSystemPrompt clears the value of the "default_system_prompt" field.
+func (m *SystemSettingsMutation) ClearDefaultSystemPrompt() {
+	m.default_system_prompt = nil
+	m.clearedFields[systemsettings.FieldDefaultSystemPrompt] = struct{}{}
+}
+
+// DefaultSystemPromptCleared returns if the "default_system_prompt" field was cleared in this mutation.
+func (m *SystemSettingsMutation) DefaultSystemPromptCleared() bool {
+	_, ok := m.clearedFields[systemsettings.FieldDefaultSystemPrompt]
+	return ok
+}
+
+// ResetDefaultSystemPrompt resets all changes to the "default_system_prompt" field.
+func (m *SystemSettingsMutation) ResetDefaultSystemPrompt() {
+	m.default_system_prompt = nil
+	delete(m.clearedFields, systemsettings.FieldDefaultSystemPrompt)
+}
+
+// SetPromptInjectionGuard sets the "prompt_injection_guard" field.
+func (m *SystemSettingsMutation) SetPromptInjectionGuard(b bool) {
+	m.prompt_injection_guard = &b
+}
+
+// PromptInjectionGuard returns the value of the "prompt_injection_guard" field in the mutation.
+func (m *SystemSettingsMutation) PromptInjectionGuard() (r bool, exists bool) {
+	v := m.prompt_injection_guard
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPromptInjectionGuard returns the old "prompt_injection_guard" field's value of the SystemSettings entity.
+// If the SystemSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SystemSettingsMutation) OldPromptInjectionGuard(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPromptInjectionGuard is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPromptInjectionGuard requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPromptInjectionGuard: %w", err)
+	}
+	return oldValue.PromptInjectionGuard, nil
+}
+
+// ClearPromptInjectionGuard clears the value of the "prompt_injection_guard" field.
+func (m *SystemSettingsMutation) ClearPromptInjectionGuard() {
+	m.prompt_injection_guard = nil
+	m.clearedFields[systemsettings.FieldPromptInjectionGuard] = struct{}{}
+}
+
+// PromptInjectionGuardCleared returns if the "prompt_injection_guard" field was cleared in this mutation.
+func (m *SystemSettingsMutation) PromptInjectionGuardCleared() bool {
+	_, ok := m.clearedFields[systemsettings.FieldPromptInjectionGuard]
+	return ok
+}
+
+// ResetPromptInjectionGuard resets all changes to the "prompt_injection_guard" field.
+func (m *SystemSettingsMutation) ResetPromptInjectionGuard() {
+	m.prompt_injection_guard = nil
+	delete(m.clearedFields, systemsettings.FieldPromptInjectionGuard)
+}
+
+// Where appends a list predicates to the SystemSettingsMutation builder.
+func (m *SystemSettingsMutation) Where(ps ...predicate.SystemSettings) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the SystemSettingsMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *SystemSettingsMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.SystemSettings, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *SystemSettingsMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *SystemSettingsMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (SystemSettings).
+func (m *SystemSettingsMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *SystemSettingsMutation) Fields() []string {
+	fields := make([]string, 0, 4)
+	if m.created_at != nil {
+		fields = append(fields, systemsettings.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, systemsettings.FieldUpdatedAt)
+	}
+	if m.default_system_prompt != nil {
+		fields = append(fields, systemsettings.FieldDefaultSystemPrompt)
+	}
+	if m.prompt_injection_guard != nil {
+		fields = append(fields, systemsettings.FieldPromptInjectionGuard)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *SystemSettingsMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case systemsettings.FieldCreatedAt:
+		return m.CreatedAt()
+	case systemsettings.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case systemsettings.FieldDefaultSystemPrompt:
+		return m.DefaultSystemPrompt()
+	case systemsettings.FieldPromptInjectionGuard:
+		return m.PromptInjectionGuard()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *SystemSettingsMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case systemsettings.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case systemsettings.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case systemsettings.FieldDefaultSystemPrompt:
+		return m.OldDefaultSystemPrompt(ctx)
+	case systemsettings.FieldPromptInjectionGuard:
+		return m.OldPromptInjectionGuard(ctx)
+	}
+	return nil, fmt.Errorf("unknown SystemSettings field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SystemSettingsMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case systemsettings.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case systemsettings.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case systemsettings.FieldDefaultSystemPrompt:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDefaultSystemPrompt(v)
+		return nil
+	case systemsettings.FieldPromptInjectionGuard:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPromptInjectionGuard(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SystemSettings field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *SystemSettingsMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *SystemSettingsMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SystemSettingsMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown SystemSettings numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *SystemSettingsMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(systemsettings.FieldDefaultSystemPrompt) {
+		fields = append(fields, systemsettings.FieldDefaultSystemPrompt)
+	}
+	if m.FieldCleared(systemsettings.FieldPromptInjectionGuard) {
+		fields = append(fields, systemsettings.FieldPromptInjectionGuard)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *SystemSettingsMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *SystemSettingsMutation) ClearField(name string) error {
+	switch name {
+	case systemsettings.FieldDefaultSystemPrompt:
+		m.ClearDefaultSystemPrompt()
+		return nil
+	case systemsettings.FieldPromptInjectionGuard:
+		m.ClearPromptInjectionGuard()
+		return nil
+	}
+	return fmt.Errorf("unknown SystemSettings nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *SystemSettingsMutation) ResetField(name string) error {
+	switch name {
+	case systemsettings.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case systemsettings.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case systemsettings.FieldDefaultSystemPrompt:
+		m.ResetDefaultSystemPrompt()
+		return nil
+	case systemsettings.FieldPromptInjectionGuard:
+		m.ResetPromptInjectionGuard()
+		return nil
+	}
+	return fmt.Errorf("unknown SystemSettings field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *SystemSettingsMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *SystemSettingsMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *SystemSettingsMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *SystemSettingsMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *SystemSettingsMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *SystemSettingsMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *SystemSettingsMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown SystemSettings unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *SystemSettingsMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown SystemSettings edge %s", name)
 }
 
 // TokenMutation represents an operation that mutates the Token nodes in the graph.
