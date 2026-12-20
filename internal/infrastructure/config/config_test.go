@@ -1,6 +1,9 @@
 package config
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestGetPortEnv(t *testing.T) {
 	tests := []struct {
@@ -26,6 +29,33 @@ func TestGetPortEnv(t *testing.T) {
 			}
 			if got != tt.want {
 				t.Errorf("getPortEnv() = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestLoadSweepInterval(t *testing.T) {
+	tests := []struct {
+		name    string
+		value   string
+		want    time.Duration
+		wantErr bool
+	}{
+		{name: "unset falls back to a minute", value: "", want: time.Minute},
+		{name: "valid duration", value: "30s", want: 30 * time.Second},
+		{name: "zero", value: "0s", wantErr: true},
+		{name: "negative", value: "-1m", wantErr: true},
+		{name: "not a duration", value: "often", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("SWEEP_INTERVAL", tt.value)
+			got, err := Load()
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("Load() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if got.SweepInterval != tt.want {
+				t.Errorf("Load() sweep interval = %v, want %v", got.SweepInterval, tt.want)
 			}
 		})
 	}

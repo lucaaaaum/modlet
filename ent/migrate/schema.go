@@ -233,8 +233,6 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "report_summary", Type: field.TypeString, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
-		{Name: "review_summary", Type: field.TypeString, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"inconclusive", "positive", "negative"}, Default: "inconclusive"},
 		{Name: "extra", Type: field.TypeJSON, Nullable: true},
 		{Name: "report_id", Type: field.TypeUUID},
@@ -248,13 +246,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "reviews_reports_reviews",
-				Columns:    []*schema.Column{ReviewsColumns[7]},
+				Columns:    []*schema.Column{ReviewsColumns[5]},
 				RefColumns: []*schema.Column{ReportsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "reviews_report_attempts_review",
-				Columns:    []*schema.Column{ReviewsColumns[8]},
+				Columns:    []*schema.Column{ReviewsColumns[6]},
 				RefColumns: []*schema.Column{ReportAttemptsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
