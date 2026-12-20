@@ -58,6 +58,14 @@ Quando um report é revisado ou falha, os webhooks dele recebem um evento `repor
 
 Cada execução da moderação de um report é uma tentativa. `GET /reports/{id}/attempts` as lista, da mais recente para a mais antiga, e `GET /reports/{id}/attempts/{attemptId}` acrescenta as chamadas a ferramentas MCP que a tentativa fez. Uma tentativa que falhou traz o seu `error`.
 
+Cada tentativa também traz o seu `usage`: os tokens de todas as chamadas ao modelo que ela fez, inclusive os de uma tentativa que falhou, já que o provedor cobra por eles também.
+
+```json
+"usage": { "input_tokens": 5120, "output_tokens": 640, "reasoning_tokens": 384, "cache_creation_tokens": 0, "cache_read_tokens": 2048 }
+```
+
+`input_tokens` deixa de fora o que veio de um cache de prompt, que `cache_read_tokens` conta, e `output_tokens` inclui os `reasoning_tokens`. Uma contagem que o provedor não informa fica em 0.
+
 Uma falha que só se repetiria, como um provedor inativo, uma chave de API recusada ou um modelo desconhecido, faz o report falhar na hora. Qualquer outra, como um limite de requisições, um erro do provedor ou um servidor MCP fora do ar, é tentada de novo com um intervalo crescente, e o report só falha quando as tentativas acabam.
 
 ## Reprocessamento

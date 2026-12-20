@@ -20,7 +20,7 @@
 - [x] Permanent errors (inactive provider, rejected API key, unknown model) end the job instead of being retried.
 - [x] `failed` status for reports whose job ran out of retries, so they don't stay `pending` forever.
 - [x] Sweep interval read from the configuration, instead of the fixed minute of the periodic job that fails reports whose moderation River gave up on.
-- [ ] Indexes for the sweep query: `reports.status` and the `report_id` in the moderation jobs' args.
+- [x] Indexes for the sweep query: `reports.status` and the `report_id` in the moderation jobs' args.
 - [x] Way to reprocess a report: a failed one, or a reviewed one whose MCP tools may now answer differently (`POST /reports/{id}/reprocess`).
 - [x] Enqueue the moderation job in the same transaction as its report, so a crash between the commit and the enqueue can't lose it.
 
@@ -30,7 +30,7 @@
 
 ### Auditing
 
-- [ ] Record the token usage of each moderation.
+- [x] Record the token usage of each moderation.
 - [x] Record MCP tool calls (`MCPTool`, `MCPToolCall`).
 
 ## Reports
