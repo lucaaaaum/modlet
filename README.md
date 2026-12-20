@@ -68,7 +68,7 @@ While the API runs, its reference lives at `/docs`, and the OpenAPI spec at `/op
 | `/ai/mcp`       | MCP servers the agent may consult                 |
 | `/reports`      | Reports to moderate                               |
 | `/reviews`      | The verdicts                                      |
-| `/webhooks`     | Endpoints told when a report is reviewed or fails |
+| `/webhooks`     | Endpoints told about reports' events, per report or global |
 | `/tokens`       | API tokens                                        |
 
 ### Authenticating
