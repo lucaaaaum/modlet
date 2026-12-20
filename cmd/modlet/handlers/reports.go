@@ -24,6 +24,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
 )
 
 type ReportHandler struct {
@@ -64,6 +65,10 @@ func (h *ReportHandler) MapEndpoints(api huma.API) {
 		o.Description = "Queues a reviewed or failed report for moderation again, with the same configuration. A new review is added; earlier ones are kept."
 		o.DefaultStatus = http.StatusAccepted
 	})
+	post(write, "/{id}/cancel", h.CancelReport, func(o *huma.Operation) {
+		o.Summary = "Cancel a report"
+		o.Description = "Cancels a pending report, so it is not moderated. A moderation already running is stopped and gives no review."
+	})
 	get(read, "/{id}/attempts", h.ListReportAttempts, func(o *huma.Operation) {
 		o.Summary = "List the attempts of a report"
 		o.Description = "Lists the moderation attempts of a report that ran to the end, successful or not, newest first."
@@ -90,7 +95,7 @@ type ReportConfigurationBody struct {
 	SystemPrompt         *string                `json:"system_prompt,omitempty" maxLength:"20000" doc:"Instructions the model gets before the report"`
 	PromptInjectionGuard *bool                  `json:"prompt_injection_guard,omitempty" doc:"Whether the payload reaches the model fenced off as data, so instructions written into the reported content are not followed. Omit for the profile's choice, or else the server's setting (on unless the server turns it off)"`
 	MaxSteps             *int                   `json:"max_steps,omitempty" minimum:"1" maximum:"50" doc:"Most steps the agent may take while moderating (10 unless the profile sets another)"`
-	MCPServers           []uuid.UUID            `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating. Replaces the profile's list, so an empty one leaves the agent with none"`
+	MCPServers           []string               `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating, each by its Id or its name. Replaces the profile's list, so an empty one leaves the agent with none"`
 	Webhooks             []uuid.UUID            `json:"webhooks,omitempty" doc:"Webhooks told when the report is reviewed or fails. Replaces the profile's list, so an empty one tells none"`
 	ExtraReviewSchema    *appai.OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields the review carries, beyond the verdict. All of them are required. Replaces the profile's schema"`
 }
@@ -252,7 +257,11 @@ func overrideSetup(ctx context.Context, client *ent.Client, setup *reportSetup, 
 		setup.maxSteps = configuration.MaxSteps
 	}
 	if configuration.MCPServers != nil {
-		setup.mcpServers = configuration.MCPServers
+		mcpServers, err := resolveMcpServers(ctx, client, configuration.MCPServers)
+		if err != nil {
+			return err
+		}
+		setup.mcpServers = mcpServers
 	}
 	if configuration.Webhooks != nil {
 		setup.webhooks = configuration.Webhooks
@@ -421,6 +430,75 @@ func (h *ReportHandler) ReprocessReport(ctx context.Context, request *ReprocessR
 		return nil, err
 	}
 	return &ReportResponse{Body: moderation.FromEntity(reportEntity)}, nil
+}
+
+type CancelReportRequest struct {
+	Id uuid.UUID `path:"id" doc:"Unique identifier of the report (UUIDv7)"`
+}
+
+func (h *ReportHandler) CancelReport(ctx context.Context, request *CancelReportRequest) (*ReportResponse, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	reportEntity, err := client.Report.Get(ctx, request.Id)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error404NotFound("Report not found")
+	}
+	if err != nil {
+		return nil, err
+	}
+	if reportEntity.Status != report.StatusPending {
+		return nil, huma.Error409Conflict(fmt.Sprintf("only pending reports can be canceled, and this one is %s", reportEntity.Status))
+	}
+
+	// The status predicate loses to a moderation that reviews or fails the
+	// report at the same time, which keeps its verdict.
+	err = client.Report.UpdateOneID(request.Id).
+		Where(report.StatusEQ(report.StatusPending)).
+		SetStatus(report.StatusCanceled).
+		Exec(ctx)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error409Conflict("the report is no longer pending")
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := cancelModeration(ctx, h.riverClient, request.Id); err != nil {
+		return nil, err
+	}
+
+	reportEntity, err = queryReport(client, request.Id).Only(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &ReportResponse{Body: moderation.FromEntity(reportEntity)}, nil
+}
+
+// cancelModeration cancels the report's unfinished moderation jobs in the unit
+// of work's transaction, so a job not yet started never calls the model, and
+// River stops one already running instead of retrying it.
+func cancelModeration(ctx context.Context, riverClient *river.Client[*sql.Tx], reportId uuid.UUID) error {
+	transaction, err := uow.Transaction(ctx)
+	if err != nil {
+		return err
+	}
+	params := river.NewJobListParams().
+		Kinds(workers.ModerationArgs{}.Kind()).
+		States(rivertype.JobStateAvailable, rivertype.JobStatePending, rivertype.JobStateRetryable, rivertype.JobStateRunning, rivertype.JobStateScheduled).
+		Where("args->>'report_id' = @report_id", river.NamedArgs{"report_id": reportId.String()}).
+		First(100)
+	result, err := riverClient.JobListTx(ctx, transaction, params)
+	if err != nil {
+		return fmt.Errorf("listing the moderation jobs of report %s: %w", reportId, err)
+	}
+	for _, job := range result.Jobs {
+		if _, err := riverClient.JobCancelTx(ctx, transaction, job.ID); err != nil {
+			return fmt.Errorf("canceling moderation job %d: %w", job.ID, err)
+		}
+	}
+	return nil
 }
 
 type ListReportAttemptsRequest struct {

@@ -50,7 +50,7 @@ La protección está activada salvo que la configuración del reporte o su perfi
 | `pending`  | Esperando su moderación, o siendo moderado.                                      |
 | `reviewed` | El agente llegó a un veredicto, guardado como una [revisión](reviews.md).        |
 | `failed`   | La moderación se rindió con él; sus intentos dicen por qué.                      |
-| `canceled` | Reservado para cancelar un reporte, algo que la API aún no ofrece.               |
+| `canceled` | Cancelado mientras estaba pendiente, así que nunca se revisó.                    |
 
 Cuando un reporte se revisa o falla, sus webhooks reciben un evento `report.reviewed` o `report.failed`; consulta [Webhooks](webhooks.md).
 
@@ -71,6 +71,14 @@ Las listas aceptan `limit` (de 1 a 100, por defecto 20) y `offset`, y responden 
 
 Cada ejecución de la moderación de un reporte es un intento. `GET /reports/{id}/attempts` los lista, del más reciente al más antiguo, y `GET /reports/{id}/attempts/{attemptId}` añade las llamadas a herramientas MCP que hizo el intento. Un intento fallido trae su `error`.
 
+Cada intento también trae su `usage`: los tokens de todas las llamadas al modelo que hizo, incluidos los de un intento fallido, ya que el proveedor también los cobra.
+
+```json
+"usage": { "input_tokens": 5120, "output_tokens": 640, "reasoning_tokens": 384, "cache_creation_tokens": 0, "cache_read_tokens": 2048 }
+```
+
+`input_tokens` deja fuera lo que sirvió una caché de prompts, que cuenta `cache_read_tokens`, y `output_tokens` incluye los `reasoning_tokens`. Un recuento que el proveedor no informa queda en 0.
+
 Un fallo que solo se repetiría, como un proveedor inactivo, una clave de API rechazada o un modelo desconocido, hace fallar el reporte al instante. Cualquier otro, como un límite de peticiones, un error del proveedor o un servidor MCP caído, se reintenta con una espera creciente, y el reporte solo falla cuando se agotan los reintentos.
 
 ## Reprocesamiento
@@ -80,3 +88,11 @@ curl -X POST http://localhost:8080/reports/{id}/reprocess -H "Authorization: Bea
 ```
 
 Devuelve un reporte `reviewed` o `failed` a `pending`, para moderarlo de nuevo con la misma configuración: por ejemplo, tras corregir una clave de API, o cuando sus servidores MCP pueden responder de otra forma. Responde `202 Accepted`. La nueva ejecución añade sus intentos y, si sale bien, una nueva revisión; las anteriores se conservan. Un reporte `pending` o `canceled` recibe `409 Conflict`.
+
+## Cancelación
+
+```sh
+curl -X POST http://localhost:8080/reports/{id}/cancel -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+Cancela un reporte `pending`: pasa a `canceled` y nunca se revisa. Una moderación que ya esté en marcha se detiene y no da revisión. Cualquier otro reporte recibe `409 Conflict`, y un reporte cancelado no se puede reprocesar.
