@@ -48,7 +48,7 @@ type ReportConfigurationDto struct {
 	PromptInjectionGuard bool                   `json:"prompt_injection_guard" doc:"Whether the payload reached the model fenced off as data, so instructions written into the reported content were not followed"`
 	MaxSteps             int                    `json:"max_steps" doc:"Maximum number of agent steps (model calls) in the moderation"`
 	McpServers           []uuid.UUID            `json:"mcp_servers" doc:"MCP servers the agent may consult while moderating"`
-	Webhooks             []uuid.UUID            `json:"webhooks" doc:"Webhooks told when the report is reviewed or fails"`
+	Webhooks             []uuid.UUID            `json:"webhooks" doc:"Webhooks told about the report's events, besides the global ones"`
 	ExtraReviewSchema    *appai.OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields the review carries, beyond the summaries and the verdict"`
 }
 

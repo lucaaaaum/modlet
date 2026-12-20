@@ -59,7 +59,7 @@ type AddProfileRequest struct {
 		PromptInjectionGuard *bool                  `json:"prompt_injection_guard,omitempty" doc:"Whether the payload reaches the model fenced off as data, so instructions written into the reported content are not followed. Omit to follow the server's setting (on unless the server turns it off)"`
 		MaxSteps             int                    `json:"max_steps,omitempty" default:"10" minimum:"1" maximum:"50" doc:"Maximum number of agent steps (model calls) per moderation"`
 		McpServers           []uuid.UUID            `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating"`
-		Webhooks             []uuid.UUID            `json:"webhooks,omitempty" doc:"Webhooks told when reports moderated with the profile are reviewed or fail"`
+		Webhooks             []uuid.UUID            `json:"webhooks,omitempty" doc:"Webhooks told about the events of reports moderated with the profile, besides the global ones. A global webhook can't be listed"`
 		ExtraReviewSchema    *appai.OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields every review moderated with the profile carries, beyond the summaries and the verdict. All of them are required"`
 	}
 }

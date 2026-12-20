@@ -128,6 +128,7 @@ func TestOverrideSetupReplacesThePromptInjectionGuard(t *testing.T) {
 }
 
 func TestOverrideSetupReplacesTheWebhooks(t *testing.T) {
+	client := newTestClient(t)
 	profileWebhooks, requestWebhooks := []uuid.UUID{uuid.New()}, []uuid.UUID{uuid.New(), uuid.New()}
 	tests := []struct {
 		name    string
@@ -141,7 +142,7 @@ func TestOverrideSetupReplacesTheWebhooks(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			setup := reportSetup{model: "gpt-5", webhooks: profileWebhooks}
-			if err := overrideSetup(t.Context(), nil, &setup, ReportConfigurationBody{Webhooks: test.request}); err != nil {
+			if err := overrideSetup(t.Context(), client, &setup, ReportConfigurationBody{Webhooks: test.request}); err != nil {
 				t.Fatalf("overrideSetup() error = %v", err)
 			}
 			if !slices.Equal(setup.webhooks, test.want) {
