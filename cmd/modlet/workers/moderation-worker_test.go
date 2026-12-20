@@ -108,10 +108,8 @@ func TestModerationWorkerReviewsAPendingReport(t *testing.T) {
 			AddMcpServers(active, inactive).SetExtraReviewSchema(schema)
 	})
 	moderator := &fakeModerator{response: &moderation.ModerationResponse{
-		ReportSummary: "A rude message.",
-		ReviewSummary: "It breaks the rules.",
-		Verdict:       moderation.VerdictNegative,
-		Extra:         map[string]any{"severity": "high"},
+		Verdict: moderation.VerdictNegative,
+		Extra:   map[string]any{"severity": "high"},
 	}}
 
 	if err := work(t, manager, moderator, reportId); err != nil {
@@ -160,7 +158,7 @@ func TestModerationWorkerStoresNoExtraWithoutASchema(t *testing.T) {
 	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
 	reportId := newReport(t, client, providerEntity, nil)
 	moderator := &fakeModerator{response: &moderation.ModerationResponse{
-		ReportSummary: "r", ReviewSummary: "v", Verdict: moderation.VerdictPositive,
+		Verdict: moderation.VerdictPositive,
 	}}
 
 	if err := work(t, manager, moderator, reportId); err != nil {
@@ -178,7 +176,7 @@ func TestModerationWorkerSkipsAReportNoLongerPending(t *testing.T) {
 	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
 	reportId := newReport(t, client, providerEntity, nil)
 	moderator := &fakeModerator{response: &moderation.ModerationResponse{
-		ReportSummary: "r", ReviewSummary: "v", Verdict: moderation.VerdictPositive,
+		Verdict: moderation.VerdictPositive,
 	}}
 
 	for range 2 {
@@ -278,7 +276,7 @@ func TestModerationWorkerSyncsToolsAndRecordsCalls(t *testing.T) {
 		},
 	}
 	moderator := &fakeModerator{trace: trace, response: &moderation.ModerationResponse{
-		ReportSummary: "r", ReviewSummary: "v", Verdict: moderation.VerdictPositive,
+		Verdict: moderation.VerdictPositive,
 	}}
 
 	if err := work(t, manager, moderator, reportId); err != nil {
