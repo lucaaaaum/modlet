@@ -129,7 +129,7 @@ var (
 		{Name: "kind", Type: field.TypeEnum, Enums: []string{"openai", "anthropic", "google", "openrouter", "openai_compat", "ollama"}},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
 		{Name: "base_url", Type: field.TypeString, Nullable: true, Size: 200, SchemaType: map[string]string{"postgres": "varchar(200)"}},
-		{Name: "api_key", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
+		{Name: "encrypted_api_key", Type: field.TypeBytes, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
 	}
 	// ProvidersTable holds the schema information for the "providers" table.

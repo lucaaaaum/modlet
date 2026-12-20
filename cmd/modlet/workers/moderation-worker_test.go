@@ -1,6 +1,7 @@
 package workers
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -16,6 +17,7 @@ import (
 	"modlet/internal/domain/ai"
 	"modlet/internal/domain/moderation"
 	"modlet/internal/infrastructure/database/databasetest"
+	"modlet/internal/infrastructure/encryption"
 	"reflect"
 	"strings"
 	"testing"
@@ -37,7 +39,7 @@ func TestModerationWorkerReviewsAPendingReport(t *testing.T) {
 	client, manager := newTestDatabase(t)
 	ctx := t.Context()
 	providerEntity := client.Provider.Create().
-		SetName("fake").SetKind(ai.ProviderKindOpenAICompat).SetBaseURL("http://llm.test/v1").SetAPIKey("secret").
+		SetName("fake").SetKind(ai.ProviderKindOpenAICompat).SetBaseURL("http://llm.test/v1").SetEncryptedAPIKey(testCipher.Seal("secret")).
 		SaveX(ctx)
 	active := client.MCPServer.Create().SetName("active").SetDescription("x").SetURL("http://mcp.test/active").SaveX(ctx)
 	inactive := client.MCPServer.Create().SetName("inactive").SetDescription("x").SetURL("http://mcp.test/inactive").
@@ -132,6 +134,27 @@ func TestModerationWorkerSkipsAReportNoLongerPending(t *testing.T) {
 	}
 	if reviews := client.Report.Query().Where(report.ID(reportId)).QueryReviews().CountX(t.Context()); reviews != 1 {
 		t.Errorf("report has %d reviews, want 1", reviews)
+	}
+}
+
+func TestModerationWorkerCancelsWhenTheAPIKeyCantBeOpened(t *testing.T) {
+	client, manager := newTestDatabase(t)
+	otherCipher, err := encryption.NewCipher(bytes.Repeat([]byte{8}, encryption.KeySize))
+	if err != nil {
+		t.Fatal(err)
+	}
+	providerEntity := client.Provider.Create().SetName("sealed-elsewhere").SetKind(ai.ProviderKindOpenAI).
+		SetEncryptedAPIKey(otherCipher.Seal("sk-old")).SaveX(t.Context())
+	reportId := newReport(t, client, providerEntity, nil)
+	moderator := &fakeModerator{}
+
+	err = work(t, manager, moderator, reportId)
+
+	if !errors.Is(err, &river.JobCancelError{}) {
+		t.Fatalf("Work() error = %v, want the job cancelled", err)
+	}
+	if len(moderator.requests) != 0 {
+		t.Errorf("moderator got %d requests, want none", len(moderator.requests))
 	}
 }
 
@@ -369,9 +392,17 @@ func newReport(t *testing.T, client *ent.Client, providerEntity *ent.Provider, c
 	return reportEntity.ID
 }
 
+var testCipher = func() *encryption.Cipher {
+	cipher, err := encryption.NewCipher(bytes.Repeat([]byte{7}, encryption.KeySize))
+	if err != nil {
+		panic(err)
+	}
+	return cipher
+}()
+
 func work(t *testing.T, manager *uow.Manager, moderator moderation.Moderator, reportId uuid.UUID) error {
 	t.Helper()
-	worker := NewModerationWorker(manager, moderator, &recordingInserter{})
+	worker := NewModerationWorker(manager, moderator, &recordingInserter{}, testCipher)
 	return worker.Work(t.Context(), &river.Job[ModerationArgs]{
 		JobRow: &rivertype.JobRow{ID: 1},
 		Args:   ModerationArgs{ReportId: reportId},

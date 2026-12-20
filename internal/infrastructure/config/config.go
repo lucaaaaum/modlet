@@ -1,7 +1,9 @@
 package config
 
 import (
+	"encoding/base64"
 	"fmt"
+	"modlet/internal/infrastructure/encryption"
 	"os"
 	"strconv"
 	"time"
@@ -16,6 +18,10 @@ type Config struct {
 	// JobGracePeriod is how long running moderations get to finish when the
 	// API stops, before River cancels them and retries them later.
 	JobGracePeriod time.Duration
+	// EncryptionKey seals provider API keys in the database. It is nil when
+	// ENCRYPTION_KEY is unset, which only the API refuses, since commands such
+	// as token create never read a sealed value.
+	EncryptionKey []byte
 	// SweepInterval is how often reports whose moderation River gave up on are
 	// looked for and marked failed.
 	SweepInterval time.Duration
@@ -34,6 +40,10 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	encryptionKey, err := getKeyEnv("ENCRYPTION_KEY")
+	if err != nil {
+		return Config{}, err
+	}
 	sweepInterval, err := getPositiveDurationEnv("SWEEP_INTERVAL", time.Minute)
 	if err != nil {
 		return Config{}, err
@@ -43,6 +53,7 @@ func Load() (Config, error) {
 		Port:                 port,
 		PromptInjectionGuard: promptInjectionGuard,
 		JobGracePeriod:       jobGracePeriod,
+		EncryptionKey:        encryptionKey,
 		SweepInterval:        sweepInterval,
 	}, nil
 }
@@ -82,6 +93,18 @@ func getPositiveDurationEnv(key string, fallback time.Duration) (time.Duration, 
 	parsed, err := time.ParseDuration(v)
 	if err != nil || parsed <= 0 {
 		return 0, fmt.Errorf("%s must be a positive duration such as 60s or 2m, got %q", key, v)
+	}
+	return parsed, nil
+}
+
+func getKeyEnv(key string) ([]byte, error) {
+	v := os.Getenv(key)
+	if v == "" {
+		return nil, nil
+	}
+	parsed, err := base64.StdEncoding.DecodeString(v)
+	if err != nil || len(parsed) != encryption.KeySize {
+		return nil, fmt.Errorf("%s must be %d random bytes in base64, such as the output of openssl rand -base64 %d", key, encryption.KeySize, encryption.KeySize)
 	}
 	return parsed, nil
 }

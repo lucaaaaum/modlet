@@ -55,7 +55,7 @@
 
 ### Providers
 
-- [ ] Provider API keys encrypted at rest.
+- [x] Provider API keys encrypted at rest.
 
 ## Access
 

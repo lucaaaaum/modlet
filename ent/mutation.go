@@ -3940,21 +3940,21 @@ func (m *ProfileMutation) ResetEdge(name string) error {
 // ProviderMutation represents an operation that mutates the Provider nodes in the graph.
 type ProviderMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	created_at    *time.Time
-	updated_at    *time.Time
-	name          *string
-	kind          *ai.ProviderKind
-	description   *string
-	base_url      *string
-	api_key       *string
-	status        *provider.Status
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*Provider, error)
-	predicates    []predicate.Provider
+	op                Op
+	typ               string
+	id                *uuid.UUID
+	created_at        *time.Time
+	updated_at        *time.Time
+	name              *string
+	kind              *ai.ProviderKind
+	description       *string
+	base_url          *string
+	encrypted_api_key *[]byte
+	status            *provider.Status
+	clearedFields     map[string]struct{}
+	done              bool
+	oldValue          func(context.Context) (*Provider, error)
+	predicates        []predicate.Provider
 }
 
 var _ ent.Mutation = (*ProviderMutation)(nil)
@@ -4303,53 +4303,53 @@ func (m *ProviderMutation) ResetBaseURL() {
 	delete(m.clearedFields, provider.FieldBaseURL)
 }
 
-// SetAPIKey sets the "api_key" field.
-func (m *ProviderMutation) SetAPIKey(s string) {
-	m.api_key = &s
+// SetEncryptedAPIKey sets the "encrypted_api_key" field.
+func (m *ProviderMutation) SetEncryptedAPIKey(b []byte) {
+	m.encrypted_api_key = &b
 }
 
-// APIKey returns the value of the "api_key" field in the mutation.
-func (m *ProviderMutation) APIKey() (r string, exists bool) {
-	v := m.api_key
+// EncryptedAPIKey returns the value of the "encrypted_api_key" field in the mutation.
+func (m *ProviderMutation) EncryptedAPIKey() (r []byte, exists bool) {
+	v := m.encrypted_api_key
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldAPIKey returns the old "api_key" field's value of the Provider entity.
+// OldEncryptedAPIKey returns the old "encrypted_api_key" field's value of the Provider entity.
 // If the Provider object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ProviderMutation) OldAPIKey(ctx context.Context) (v string, err error) {
+func (m *ProviderMutation) OldEncryptedAPIKey(ctx context.Context) (v []byte, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldAPIKey is only allowed on UpdateOne operations")
+		return v, errors.New("OldEncryptedAPIKey is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldAPIKey requires an ID field in the mutation")
+		return v, errors.New("OldEncryptedAPIKey requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldAPIKey: %w", err)
+		return v, fmt.Errorf("querying old value for OldEncryptedAPIKey: %w", err)
 	}
-	return oldValue.APIKey, nil
+	return oldValue.EncryptedAPIKey, nil
 }
 
-// ClearAPIKey clears the value of the "api_key" field.
-func (m *ProviderMutation) ClearAPIKey() {
-	m.api_key = nil
-	m.clearedFields[provider.FieldAPIKey] = struct{}{}
+// ClearEncryptedAPIKey clears the value of the "encrypted_api_key" field.
+func (m *ProviderMutation) ClearEncryptedAPIKey() {
+	m.encrypted_api_key = nil
+	m.clearedFields[provider.FieldEncryptedAPIKey] = struct{}{}
 }
 
-// APIKeyCleared returns if the "api_key" field was cleared in this mutation.
-func (m *ProviderMutation) APIKeyCleared() bool {
-	_, ok := m.clearedFields[provider.FieldAPIKey]
+// EncryptedAPIKeyCleared returns if the "encrypted_api_key" field was cleared in this mutation.
+func (m *ProviderMutation) EncryptedAPIKeyCleared() bool {
+	_, ok := m.clearedFields[provider.FieldEncryptedAPIKey]
 	return ok
 }
 
-// ResetAPIKey resets all changes to the "api_key" field.
-func (m *ProviderMutation) ResetAPIKey() {
-	m.api_key = nil
-	delete(m.clearedFields, provider.FieldAPIKey)
+// ResetEncryptedAPIKey resets all changes to the "encrypted_api_key" field.
+func (m *ProviderMutation) ResetEncryptedAPIKey() {
+	m.encrypted_api_key = nil
+	delete(m.clearedFields, provider.FieldEncryptedAPIKey)
 }
 
 // SetStatus sets the "status" field.
@@ -4441,8 +4441,8 @@ func (m *ProviderMutation) Fields() []string {
 	if m.base_url != nil {
 		fields = append(fields, provider.FieldBaseURL)
 	}
-	if m.api_key != nil {
-		fields = append(fields, provider.FieldAPIKey)
+	if m.encrypted_api_key != nil {
+		fields = append(fields, provider.FieldEncryptedAPIKey)
 	}
 	if m.status != nil {
 		fields = append(fields, provider.FieldStatus)
@@ -4467,8 +4467,8 @@ func (m *ProviderMutation) Field(name string) (ent.Value, bool) {
 		return m.Description()
 	case provider.FieldBaseURL:
 		return m.BaseURL()
-	case provider.FieldAPIKey:
-		return m.APIKey()
+	case provider.FieldEncryptedAPIKey:
+		return m.EncryptedAPIKey()
 	case provider.FieldStatus:
 		return m.Status()
 	}
@@ -4492,8 +4492,8 @@ func (m *ProviderMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldDescription(ctx)
 	case provider.FieldBaseURL:
 		return m.OldBaseURL(ctx)
-	case provider.FieldAPIKey:
-		return m.OldAPIKey(ctx)
+	case provider.FieldEncryptedAPIKey:
+		return m.OldEncryptedAPIKey(ctx)
 	case provider.FieldStatus:
 		return m.OldStatus(ctx)
 	}
@@ -4547,12 +4547,12 @@ func (m *ProviderMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetBaseURL(v)
 		return nil
-	case provider.FieldAPIKey:
-		v, ok := value.(string)
+	case provider.FieldEncryptedAPIKey:
+		v, ok := value.([]byte)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetAPIKey(v)
+		m.SetEncryptedAPIKey(v)
 		return nil
 	case provider.FieldStatus:
 		v, ok := value.(provider.Status)
@@ -4597,8 +4597,8 @@ func (m *ProviderMutation) ClearedFields() []string {
 	if m.FieldCleared(provider.FieldBaseURL) {
 		fields = append(fields, provider.FieldBaseURL)
 	}
-	if m.FieldCleared(provider.FieldAPIKey) {
-		fields = append(fields, provider.FieldAPIKey)
+	if m.FieldCleared(provider.FieldEncryptedAPIKey) {
+		fields = append(fields, provider.FieldEncryptedAPIKey)
 	}
 	return fields
 }
@@ -4620,8 +4620,8 @@ func (m *ProviderMutation) ClearField(name string) error {
 	case provider.FieldBaseURL:
 		m.ClearBaseURL()
 		return nil
-	case provider.FieldAPIKey:
-		m.ClearAPIKey()
+	case provider.FieldEncryptedAPIKey:
+		m.ClearEncryptedAPIKey()
 		return nil
 	}
 	return fmt.Errorf("unknown Provider nullable field %s", name)
@@ -4649,8 +4649,8 @@ func (m *ProviderMutation) ResetField(name string) error {
 	case provider.FieldBaseURL:
 		m.ResetBaseURL()
 		return nil
-	case provider.FieldAPIKey:
-		m.ResetAPIKey()
+	case provider.FieldEncryptedAPIKey:
+		m.ResetEncryptedAPIKey()
 		return nil
 	case provider.FieldStatus:
 		m.ResetStatus()
