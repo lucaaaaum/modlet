@@ -5,7 +5,7 @@
 }:
 buildGo127Module rec {
   pname = "modlet";
-  version = "dev";
+  version = "0.2.0";
   inherit src;
   vendorHash = null;
   subPackages = [ "cmd/modlet" ];
