@@ -30,8 +30,11 @@ Settings come from a `modlet.toml` (in the working directory, `~/.config/modlet/
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `MODLET_DATABASE_URL`           | PostgreSQL connection string. Defaults to `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`.                                    |
 | `MODLET_PORT`                   | Port the API listens on. Defaults to `8080`.                                                                                                     |
+| `MODLET_DEFAULT_SYSTEM_PROMPT`  | The system prompt of reports whose registration and profile give none. Defaults to a built-in moderation prompt. |
 | `MODLET_PROMPT_INJECTION_GUARD` | `true` or `false`. Whether reports get the prompt injection guard when neither their registration nor their profile chooses. Defaults to `true`. |
 | `MODLET_JOB_GRACE_PERIOD`       | How long running moderations get to finish when the API stops, as a Go duration such as `60s` or `2m`. Defaults to `60s`.                        |
+
+The default system prompt and the prompt injection guard can also change while modlet runs, through `PATCH /system/settings`, unless the file or the environment sets them.
 
 ### On NixOS
 
