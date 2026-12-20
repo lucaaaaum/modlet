@@ -50,7 +50,7 @@ func ToProviderDto(entity *ent.Provider) *ProviderDto {
 		Kind:        entity.Kind,
 		Description: entity.Description,
 		BaseURL:     entity.BaseURL,
-		HasAPIKey:   entity.APIKey != "",
+		HasAPIKey:   len(entity.EncryptedAPIKey) > 0,
 		Status:      entity.Status,
 		CreatedAt:   entity.CreatedAt,
 		UpdatedAt:   entity.UpdatedAt,

@@ -31,8 +31,8 @@ type Provider struct {
 	Description string `json:"description,omitempty"`
 	// BaseURL holds the value of the "base_url" field.
 	BaseURL string `json:"base_url,omitempty"`
-	// APIKey holds the value of the "api_key" field.
-	APIKey string `json:"-"`
+	// The API key sealed with the encryption key: the API needs it back to call the provider, so it can't be hashed like a token.
+	EncryptedAPIKey []byte `json:"-"`
 	// Status holds the value of the "status" field.
 	Status       provider.Status `json:"status,omitempty"`
 	selectValues sql.SelectValues
@@ -43,7 +43,9 @@ func (*Provider) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case provider.FieldName, provider.FieldKind, provider.FieldDescription, provider.FieldBaseURL, provider.FieldAPIKey, provider.FieldStatus:
+		case provider.FieldEncryptedAPIKey:
+			values[i] = new([]byte)
+		case provider.FieldName, provider.FieldKind, provider.FieldDescription, provider.FieldBaseURL, provider.FieldStatus:
 			values[i] = new(sql.NullString)
 		case provider.FieldCreatedAt, provider.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -106,11 +108,11 @@ func (_m *Provider) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.BaseURL = value.String
 			}
-		case provider.FieldAPIKey:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field api_key", values[i])
-			} else if value.Valid {
-				_m.APIKey = value.String
+		case provider.FieldEncryptedAPIKey:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field encrypted_api_key", values[i])
+			} else if value != nil {
+				_m.EncryptedAPIKey = *value
 			}
 		case provider.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -172,7 +174,7 @@ func (_m *Provider) String() string {
 	builder.WriteString("base_url=")
 	builder.WriteString(_m.BaseURL)
 	builder.WriteString(", ")
-	builder.WriteString("api_key=<sensitive>")
+	builder.WriteString("encrypted_api_key=<sensitive>")
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))

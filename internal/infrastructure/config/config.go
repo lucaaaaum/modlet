@@ -1,10 +1,12 @@
 package config
 
 import (
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
+	"modlet/internal/infrastructure/encryption"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -36,6 +38,10 @@ type Config struct {
 	// JobGracePeriod is how long running moderations get to finish when the
 	// API stops, before River cancels them and retries them later.
 	JobGracePeriod time.Duration
+	// EncryptionKey seals provider API keys in the database. It is nil when
+	// unset, which only the API refuses, since commands such as token create
+	// never read a sealed value.
+	EncryptionKey []byte
 	// SweepInterval is how often reports whose moderation River gave up on are
 	// looked for and marked failed.
 	SweepInterval time.Duration
@@ -86,6 +92,10 @@ var settings = []setting{
 	}},
 	{env: "MODLET_JOB_GRACE_PERIOD", key: "jobs.grace_period", apply: func(cfg *Config, source, v string) (err error) {
 		cfg.JobGracePeriod, err = parsePositiveDuration(source, v)
+		return err
+	}},
+	{env: "MODLET_ENCRYPTION_KEY", key: "encryption.key", apply: func(cfg *Config, source, v string) (err error) {
+		cfg.EncryptionKey, err = parseKey(source, v)
 		return err
 	}},
 	{env: "MODLET_SWEEP_INTERVAL", key: "jobs.sweep_interval", apply: func(cfg *Config, source, v string) (err error) {
@@ -278,6 +288,14 @@ func parsePositiveDuration(source, v string) (time.Duration, error) {
 	parsed, err := time.ParseDuration(v)
 	if err != nil || parsed <= 0 {
 		return 0, fmt.Errorf("%s must be a positive duration such as 60s or 2m, got %q", source, v)
+	}
+	return parsed, nil
+}
+
+func parseKey(source, v string) ([]byte, error) {
+	parsed, err := base64.StdEncoding.DecodeString(v)
+	if err != nil || len(parsed) != encryption.KeySize {
+		return nil, fmt.Errorf("%s must be %d random bytes in base64, such as the output of openssl rand -base64 %d", source, encryption.KeySize, encryption.KeySize)
 	}
 	return parsed, nil
 }

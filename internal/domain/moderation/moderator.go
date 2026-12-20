@@ -60,11 +60,22 @@ type ModerationResponse struct {
 	Extra   map[string]any
 }
 
-// ModerationTrace is what the moderation did on the MCP servers: the tools
-// each server it reached offered, and the calls the agent made.
+// ModerationTrace is what the moderation did: the tools each MCP server it
+// reached offered, the calls the agent made, and the tokens the model used.
 type ModerationTrace struct {
 	Listings []MCPToolListing
 	Calls    []MCPToolCall
+	Usage    Usage
+}
+
+// Usage counts the tokens of every model call a moderation made, including
+// the ones before a failure, since the provider bills them all.
+type Usage struct {
+	InputTokens         int64
+	OutputTokens        int64
+	ReasoningTokens     int64
+	CacheCreationTokens int64
+	CacheReadTokens     int64
 }
 
 // MCPToolListing is every tool a server offered, so the tools it no longer

@@ -14,7 +14,7 @@ curl http://localhost:8080/ai/profiles \
     "model": "openai/gpt-5",
     "effort": "medium",
     "system_prompt": "تم پرانی اشیا کی ایک مارکیٹ پلیس کے اشتہارات کی نگرانی کرتے ہو۔ …",
-    "mcp_servers": ["019f3a1c-…"],
+    "mcp_servers": ["forum"],
     "webhooks": ["019f3a2d-…"]
   }'
 ```
@@ -27,7 +27,7 @@ curl http://localhost:8080/ai/profiles \
 | `system_prompt`          | رپورٹ سے پہلے ماڈل کو کیا کہا جاتا ہے۔ سرور کے [ڈیفالٹ سسٹم پرامپٹ](configuration.md#api-سے-ترتیبات-بدلنا) کے لیے اسے چھوڑ دیں۔ |
 | `prompt_injection_guard` | `true` یا `false`؛ سرور کی [ترتیبات](configuration.md#api-سے-ترتیبات-بدلنا) ماننے کے لیے اسے چھوڑ دیں۔ دیکھیں [رپورٹس](reports.md#پرامپٹ-انجیکشن-سے-تحفظ)۔ |
 | `max_steps`              | ایک نگرانی میں ایجنٹ ماڈل کو زیادہ سے زیادہ کتنی بار بلائے، 1 سے 50 تک۔ ڈیفالٹ 10۔                     |
-| `mcp_servers`            | ان [MCP سرورز](mcp-servers.md) کے Id جن سے ایجنٹ پوچھ سکتا ہے۔                                        |
+| `mcp_servers`            | وہ [MCP سرورز](mcp-servers.md) جن سے ایجنٹ پوچھ سکتا ہے، ہر ایک اپنے Id یا نام سے۔                        |
 | `webhooks`               | ان [ویب ہُکس](webhooks.md) کے Id جنہیں رپورٹ کا جائزہ ہونے یا ناکام ہونے پر بتایا جاتا ہے۔             |
 | `extra_review_schema`    | ہر جائزے میں آنے والی اضافی فیلڈز؛ [جائزے](reviews.md#اضافی-فیلڈز) دیکھیں۔                           |
 | `description`            | آزاد متن۔                                                                                           |

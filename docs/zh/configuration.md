@@ -8,6 +8,7 @@ modlet 从配置文件 `modlet.toml` 和环境变量读取设置，环境变量�
 | 变量                     | 键 | 默认值                                                               | 说明                                                                                   |
 | ------------------------ | --- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | PostgreSQL 连接字符串。modlet 在启动时迁移数据库结构。                                 |
+| `MODLET_ENCRYPTION_KEY` | `encryption.key` | | 必填。32 个随机字节的 base64，例如 `openssl rand -base64 32` 的输出，用于在数据库中加密提供方的 API 密钥。请妥善保留：如果它改变，需要重新设置每个提供方的 `api_key`。 |
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | API 监听的端口，范围 1 到 65535。                                                      |
 | `MODLET_DEFAULT_SYSTEM_PROMPT` | `moderation.default_system_prompt` | 内置提示词 | 注册和配置档案都未提供系统提示词时，举报所用的系统提示词。 也可以通过 [API](#通过-api-修改设置) 修改。 |
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | 当举报的提交和配置档案都没有指定时，是否启用[提示词注入防护](reports.md#提示词注入防护)。 也可以通过 [API](#通过-api-修改设置) 修改。 |
@@ -80,4 +81,4 @@ flake 提供了一个 NixOS 模块，将 modlet 作为 systemd 服务运行：
 
 `promptInjectionGuard` 默认为 null，即把防护交给 API 决定；你设置的任何选项或 `settings` 键都会锁定对应的设置。
 
-`secretsFile` 是一个包含 `MODLET_DATABASE_URL` 的环境文件。systemd 在服务启动时加载它，因此它不会经过 Nix store，并且可以配合 sops-nix 等密钥管理工具使用。该模块还会把 `modlet` 加入系统的 `PATH`，以便运行 [`modlet token create`](authentication.md)。
+`secretsFile` 是一个包含 `MODLET_DATABASE_URL` 和 `MODLET_ENCRYPTION_KEY` 的环境文件。systemd 在服务启动时加载它，因此它不会经过 Nix store，并且可以配合 sops-nix 等密钥管理工具使用。该模块还会把 `modlet` 加入系统的 `PATH`，以便运行 [`modlet token create`](authentication.md)。

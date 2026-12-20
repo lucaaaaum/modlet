@@ -74,23 +74,15 @@ func (_u *ProviderUpdate) ClearBaseURL() *ProviderUpdate {
 	return _u
 }
 
-// SetAPIKey sets the "api_key" field.
-func (_u *ProviderUpdate) SetAPIKey(v string) *ProviderUpdate {
-	_u.mutation.SetAPIKey(v)
+// SetEncryptedAPIKey sets the "encrypted_api_key" field.
+func (_u *ProviderUpdate) SetEncryptedAPIKey(v []byte) *ProviderUpdate {
+	_u.mutation.SetEncryptedAPIKey(v)
 	return _u
 }
 
-// SetNillableAPIKey sets the "api_key" field if the given value is not nil.
-func (_u *ProviderUpdate) SetNillableAPIKey(v *string) *ProviderUpdate {
-	if v != nil {
-		_u.SetAPIKey(*v)
-	}
-	return _u
-}
-
-// ClearAPIKey clears the value of the "api_key" field.
-func (_u *ProviderUpdate) ClearAPIKey() *ProviderUpdate {
-	_u.mutation.ClearAPIKey()
+// ClearEncryptedAPIKey clears the value of the "encrypted_api_key" field.
+func (_u *ProviderUpdate) ClearEncryptedAPIKey() *ProviderUpdate {
+	_u.mutation.ClearEncryptedAPIKey()
 	return _u
 }
 
@@ -161,11 +153,6 @@ func (_u *ProviderUpdate) check() error {
 			return &ValidationError{Name: "base_url", err: fmt.Errorf(`ent: validator failed for field "Provider.base_url": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.APIKey(); ok {
-		if err := provider.APIKeyValidator(v); err != nil {
-			return &ValidationError{Name: "api_key", err: fmt.Errorf(`ent: validator failed for field "Provider.api_key": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := provider.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Provider.status": %w`, err)}
@@ -201,11 +188,11 @@ func (_u *ProviderUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.BaseURLCleared() {
 		_spec.ClearField(provider.FieldBaseURL, field.TypeString)
 	}
-	if value, ok := _u.mutation.APIKey(); ok {
-		_spec.SetField(provider.FieldAPIKey, field.TypeString, value)
+	if value, ok := _u.mutation.EncryptedAPIKey(); ok {
+		_spec.SetField(provider.FieldEncryptedAPIKey, field.TypeBytes, value)
 	}
-	if _u.mutation.APIKeyCleared() {
-		_spec.ClearField(provider.FieldAPIKey, field.TypeString)
+	if _u.mutation.EncryptedAPIKeyCleared() {
+		_spec.ClearField(provider.FieldEncryptedAPIKey, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(provider.FieldStatus, field.TypeEnum, value)
@@ -276,23 +263,15 @@ func (_u *ProviderUpdateOne) ClearBaseURL() *ProviderUpdateOne {
 	return _u
 }
 
-// SetAPIKey sets the "api_key" field.
-func (_u *ProviderUpdateOne) SetAPIKey(v string) *ProviderUpdateOne {
-	_u.mutation.SetAPIKey(v)
+// SetEncryptedAPIKey sets the "encrypted_api_key" field.
+func (_u *ProviderUpdateOne) SetEncryptedAPIKey(v []byte) *ProviderUpdateOne {
+	_u.mutation.SetEncryptedAPIKey(v)
 	return _u
 }
 
-// SetNillableAPIKey sets the "api_key" field if the given value is not nil.
-func (_u *ProviderUpdateOne) SetNillableAPIKey(v *string) *ProviderUpdateOne {
-	if v != nil {
-		_u.SetAPIKey(*v)
-	}
-	return _u
-}
-
-// ClearAPIKey clears the value of the "api_key" field.
-func (_u *ProviderUpdateOne) ClearAPIKey() *ProviderUpdateOne {
-	_u.mutation.ClearAPIKey()
+// ClearEncryptedAPIKey clears the value of the "encrypted_api_key" field.
+func (_u *ProviderUpdateOne) ClearEncryptedAPIKey() *ProviderUpdateOne {
+	_u.mutation.ClearEncryptedAPIKey()
 	return _u
 }
 
@@ -376,11 +355,6 @@ func (_u *ProviderUpdateOne) check() error {
 			return &ValidationError{Name: "base_url", err: fmt.Errorf(`ent: validator failed for field "Provider.base_url": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.APIKey(); ok {
-		if err := provider.APIKeyValidator(v); err != nil {
-			return &ValidationError{Name: "api_key", err: fmt.Errorf(`ent: validator failed for field "Provider.api_key": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := provider.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Provider.status": %w`, err)}
@@ -433,11 +407,11 @@ func (_u *ProviderUpdateOne) sqlSave(ctx context.Context) (_node *Provider, err 
 	if _u.mutation.BaseURLCleared() {
 		_spec.ClearField(provider.FieldBaseURL, field.TypeString)
 	}
-	if value, ok := _u.mutation.APIKey(); ok {
-		_spec.SetField(provider.FieldAPIKey, field.TypeString, value)
+	if value, ok := _u.mutation.EncryptedAPIKey(); ok {
+		_spec.SetField(provider.FieldEncryptedAPIKey, field.TypeBytes, value)
 	}
-	if _u.mutation.APIKeyCleared() {
-		_spec.ClearField(provider.FieldAPIKey, field.TypeString)
+	if _u.mutation.EncryptedAPIKeyCleared() {
+		_spec.ClearField(provider.FieldEncryptedAPIKey, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(provider.FieldStatus, field.TypeEnum, value)

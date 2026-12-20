@@ -14,7 +14,7 @@ curl http://localhost:8080/ai/profiles \
     "model": "openai/gpt-5",
     "effort": "medium",
     "system_prompt": "Tu modères les annonces d’un site de vente d’occasion. …",
-    "mcp_servers": ["019f3a1c-…"],
+    "mcp_servers": ["forum"],
     "webhooks": ["019f3a2d-…"]
   }'
 ```
@@ -27,7 +27,7 @@ curl http://localhost:8080/ai/profiles \
 | `system_prompt`          | Ce que le modèle reçoit avant le signalement. Omettez-le pour le [system prompt par défaut](configuration.md#modifier-les-réglages-par-lapi) du serveur. |
 | `prompt_injection_guard` | `true` ou `false` ; omettez-le pour suivre les [réglages](configuration.md#modifier-les-réglages-par-lapi) du serveur. Voir [Signalements](reports.md#la-protection-contre-linjection-de-prompt). |
 | `max_steps`              | Nombre maximal d’appels au modèle par l’agent lors d’une modération, de 1 à 50. 10 par défaut.      |
-| `mcp_servers`            | Ids des [serveurs MCP](mcp-servers.md) que l’agent peut consulter.                                  |
+| `mcp_servers`            | [Serveurs MCP](mcp-servers.md) que l’agent peut consulter, chacun par son Id ou son nom.            |
 | `webhooks`               | Ids des [webhooks](webhooks.md) prévenus quand un signalement est examiné ou échoue.                |
 | `extra_review_schema`    | Champs supplémentaires que porte chaque avis ; voir [Avis](reviews.md#champs-supplémentaires).      |
 | `description`            | Texte libre.                                                                                        |

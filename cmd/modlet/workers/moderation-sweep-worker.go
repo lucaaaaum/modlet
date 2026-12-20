@@ -11,6 +11,7 @@ import (
 	"charm.land/log/v2"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 )
@@ -130,4 +131,16 @@ func (w *ModerationSweepWorker) fail(ctx context.Context, abandoned []uuid.UUID)
 		log.Infof("failed %d reports whose moderation was abandoned", len(failing))
 		return nil
 	})
+}
+
+// IndexModerationJobs indexes the jobs by kind and report, which the sweep
+// compares to tell a report still moderated by a live job. River owns its job
+// table and creates it after modlet's migrations have run, so the index can't
+// be one of them: it is created after River's own, and only once.
+func IndexModerationJobs(ctx context.Context, pool *pgxpool.Pool) error {
+	_, err := pool.Exec(ctx, "CREATE INDEX IF NOT EXISTS river_job_kind_report_id ON river_job (kind, (args->>'report_id'))")
+	if err != nil {
+		return fmt.Errorf("indexing the moderation jobs by report: %w", err)
+	}
+	return nil
 }

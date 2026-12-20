@@ -8,6 +8,7 @@ modlet তার সেটিং একটি কনফিগারেশন ফ
 | ভেরিয়েবল                 | কী | ডিফল্ট                                                               | বিবরণ                                                                                                                  |
 | ------------------------ | --- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | PostgreSQL সংযোগ স্ট্রিং। চালু হওয়ার সময় modlet স্কিমা মাইগ্রেট করে।                                                    |
+| `MODLET_ENCRYPTION_KEY` | `encryption.key` | | আবশ্যক। base64-এ 32টি র‍্যান্ডম বাইট, যেমন `openssl rand -base64 32`-এর আউটপুট, যা ডেটাবেসে প্রোভাইডারদের API কী এনক্রিপ্ট করে। এটি রেখে দিন: এটি বদলালে প্রতিটি প্রোভাইডারের `api_key` আবার সেট করুন। |
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | যে পোর্টে API শোনে, 1 থেকে 65535।                                                                                        |
 | `MODLET_DEFAULT_SYSTEM_PROMPT` | `moderation.default_system_prompt` | বিল্ট-ইন প্রম্পট | যেসব রিপোর্টের জমা ও প্রোফাইল কোনোটিই দেয় না, তাদের সিস্টেম প্রম্পট। [API](#api-দিয়ে-সেটিং-বদলানো) দিয়েও বদলায়। |
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | রিপোর্টের নিবন্ধন বা প্রোফাইল কোনোটিই বেছে না নিলে রিপোর্ট [প্রম্পট ইনজেকশন সুরক্ষা](reports.md#প্রম্পট-ইনজেকশন-সুরক্ষা) পাবে কি না। [API](#api-দিয়ে-সেটিং-বদলানো) দিয়েও বদলায়। |
@@ -80,4 +81,4 @@ flake একটি NixOS মডিউল দেয় যা modlet-কে syste
 
 `promptInjectionGuard` ডিফল্টভাবে null, যা সুরক্ষার সিদ্ধান্ত API-এর হাতে ছাড়ে; আপনি যে বিকল্প বা `settings` কী সেট করেন, তা তার সেটিং লক করে।
 
-`secretsFile` হলো `MODLET_DATABASE_URL` থাকা একটি এনভায়রনমেন্ট ফাইল। সার্ভিস চালু হলে systemd এটি লোড করে, তাই এটি কখনো Nix store দিয়ে যায় না, এবং sops-nix-এর মতো সিক্রেট ম্যানেজারের সঙ্গে কাজ করে। মডিউলটি `modlet`-কে সিস্টেমের `PATH`-এও রাখে, [`modlet token create`](authentication.md)-এর জন্য।
+`secretsFile` হলো `MODLET_DATABASE_URL` ও `MODLET_ENCRYPTION_KEY` থাকা একটি এনভায়রনমেন্ট ফাইল। সার্ভিস চালু হলে systemd এটি লোড করে, তাই এটি কখনো Nix store দিয়ে যায় না, এবং sops-nix-এর মতো সিক্রেট ম্যানেজারের সঙ্গে কাজ করে। মডিউলটি `modlet`-কে সিস্টেমের `PATH`-এও রাখে, [`modlet token create`](authentication.md)-এর জন্য।

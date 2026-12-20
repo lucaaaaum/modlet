@@ -1,11 +1,16 @@
 # Copy to modlet.toml (git-ignored), or to ~/.config/modlet/modlet.toml or
-# /etc/modlet/modlet.toml, or point MODLET_CONFIG_FILE at it. Every key is
-# optional; the commented ones show their defaults. A MODLET_ environment
-# variable overrides the key it matches, such as MODLET_DATABASE_URL for
-# database.url, so secrets can stay out of this file.
+# /etc/modlet/modlet.toml, or point MODLET_CONFIG_FILE at it. Every key but
+# encryption.key is optional; the commented ones show their defaults. A MODLET_
+# environment variable overrides the key it matches, such as
+# MODLET_DATABASE_URL for database.url, so secrets can stay out of this file.
 
 [database]
 # url = "postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable"
+
+[encryption]
+# key, required by the API, has no default: 32 random bytes in base64, such as
+# the output of openssl rand -base64 32, that encrypt the providers' API keys
+# in the database. Better set it as MODLET_ENCRYPTION_KEY, outside this file.
 
 [server]
 # Port the API listens on, from 1 to 65535.

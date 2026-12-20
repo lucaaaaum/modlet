@@ -8,6 +8,7 @@ description: ملف الإعدادات ومتغيرات البيئة التي ي
 | المتغير                  | المفتاح | القيمة الافتراضية                                                    | الوصف                                                                                                         |
 | ------------------------ | --- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | نص الاتصال بـ PostgreSQL. يرحّل modlet المخطط عند الإقلاع.                                                     |
+| `MODLET_ENCRYPTION_KEY` | `encryption.key` | | مطلوب. 32 بايتًا عشوائيًا بترميز base64، مثل ناتج `openssl rand -base64 32`، تشفّر مفاتيح واجهات المزوّدين في قاعدة البيانات. احتفظ به: إن تغيّر، فاضبط `api_key` لكل مزوّد من جديد. |
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | المنفذ الذي تستمع عليه الواجهة، من 1 إلى 65535.                                                               |
 | `MODLET_DEFAULT_SYSTEM_PROMPT` | `moderation.default_system_prompt` | تعليمات مضمّنة | تعليمات النظام للبلاغات التي لا يعطي تسجيلها ولا ملف إعدادها أيًّا منها. تتغيّر أيضًا عبر [الواجهة](#تغيير-الإعدادات-عبر-الواجهة). |
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | هل تحصل البلاغات على [الحماية من حقن التعليمات](reports.md#الحماية-من-حقن-التعليمات) حين لا يحدّد ذلك تسجيلها ولا ملف إعدادها. تتغيّر أيضًا عبر [الواجهة](#تغيير-الإعدادات-عبر-الواجهة). |
@@ -80,4 +81,4 @@ curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $M
 
 قيمة `promptInjectionGuard` الافتراضية null، فتُترك الحماية للواجهة؛ وأي خيار أو مفتاح في `settings` تضبطه يقفل الإعداد المقابل له.
 
-`secretsFile` ملف بيئة يحتوي `MODLET_DATABASE_URL`. يحمّله systemd عند بدء الخدمة، فلا يمرّ أبدًا عبر Nix store، ويعمل مع مديري الأسرار مثل sops-nix. وتضع الوحدة أيضًا `modlet` في `PATH` النظام، من أجل [`modlet token create`](authentication.md).
+`secretsFile` ملف بيئة يحتوي `MODLET_DATABASE_URL` و`MODLET_ENCRYPTION_KEY`. يحمّله systemd عند بدء الخدمة، فلا يمرّ أبدًا عبر Nix store، ويعمل مع مديري الأسرار مثل sops-nix. وتضع الوحدة أيضًا `modlet` في `PATH` النظام، من أجل [`modlet token create`](authentication.md).

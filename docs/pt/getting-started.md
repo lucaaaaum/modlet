@@ -21,8 +21,11 @@ O modlet precisa de um banco PostgreSQL. Ele cria e migra o próprio schema ao i
 
 ```sh
 export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_ENCRYPTION_KEY='…'   # generated once: openssl rand -base64 32
 modlet
 ```
+
+A `MODLET_ENCRYPTION_KEY` criptografa as chaves de API dos providers no banco. Gere-a uma vez, com `openssl rand -base64 32`, e guarde-a: chaves criptografadas com ela não podem ser lidas com outra.
 
 A API escuta na porta `8080`. `GET /ping` não precisa de token e diz se ela está no ar. [Configuração](configuration.md) lista as outras opções.
 
