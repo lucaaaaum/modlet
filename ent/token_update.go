@@ -122,6 +122,9 @@ func (_u *TokenUpdate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Token.status": %w`, err)}
 		}
 	}
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Token.group"`)
+	}
 	return nil
 }
 
@@ -278,6 +281,9 @@ func (_u *TokenUpdateOne) check() error {
 		if err := token.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Token.status": %w`, err)}
 		}
+	}
+	if _u.mutation.GroupCleared() && len(_u.mutation.GroupIDs()) > 0 {
+		return errors.New(`ent: clearing a required unique edge "Token.group"`)
 	}
 	return nil
 }
