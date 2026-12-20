@@ -68,7 +68,7 @@ type ProfileDto struct {
 	MaxSteps             int              `json:"max_steps" doc:"Maximum number of agent steps (model calls) per moderation"`
 	McpServers           []uuid.UUID      `json:"mcp_servers" doc:"MCP servers the agent may consult while moderating"`
 	Webhooks             []uuid.UUID      `json:"webhooks" doc:"Webhooks told about the events of reports moderated with the profile, besides the global ones"`
-	ExtraReviewSchema    *OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields the profile's reviews carry, beyond the summaries and the verdict"`
+	ExtraReviewSchema    *OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields the profile's reviews carry, beyond the verdict"`
 	Status               profile.Status   `json:"status" enum:"active,inactive" doc:"Inactive profiles can't be used for new reports"`
 	CreatedAt            time.Time        `json:"created_at" doc:"When the profile was registered (RFC 3339, UTC)"`
 	UpdatedAt            time.Time        `json:"updated_at" doc:"When the profile was last changed (RFC 3339, UTC)"`

@@ -1834,8 +1834,7 @@ func (c *ReviewClient) QueryAttempt(_m *Review) *ReportAttemptQuery {
 
 // Hooks returns the client hooks.
 func (c *ReviewClient) Hooks() []Hook {
-	hooks := c.hooks.Review
-	return append(hooks[:len(hooks):len(hooks)], review.Hooks[:]...)
+	return c.hooks.Review
 }
 
 // Interceptors returns the client interceptors.

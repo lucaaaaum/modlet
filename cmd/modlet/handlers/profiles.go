@@ -60,7 +60,7 @@ type AddProfileRequest struct {
 		MaxSteps             int                    `json:"max_steps,omitempty" default:"10" minimum:"1" maximum:"50" doc:"Maximum number of agent steps (model calls) per moderation"`
 		McpServers           []uuid.UUID            `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating"`
 		Webhooks             []uuid.UUID            `json:"webhooks,omitempty" doc:"Webhooks told about the events of reports moderated with the profile, besides the global ones. A global webhook can't be listed"`
-		ExtraReviewSchema    *appai.OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields every review moderated with the profile carries, beyond the summaries and the verdict. All of them are required"`
+		ExtraReviewSchema    *appai.OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields every review moderated with the profile carries, beyond the verdict. All of them are required"`
 	}
 }
 
