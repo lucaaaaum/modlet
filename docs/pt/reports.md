@@ -50,13 +50,34 @@ A proteção fica ligada, a menos que a configuração do report ou o perfil a d
 | `pending`  | Esperando a moderação, ou sendo moderado.                                        |
 | `reviewed` | O agente chegou a um veredito, guardado como uma [review](reviews.md).           |
 | `failed`   | A moderação desistiu dele; as tentativas dizem por quê.                          |
-| `canceled` | Reservado para cancelar um report, o que a API ainda não oferece.                |
+| `canceled` | Cancelado enquanto estava pendente, então nunca foi revisado.                    |
 
 Quando um report é revisado ou falha, os webhooks dele recebem um evento `report.reviewed` ou `report.failed`; veja [Webhooks](webhooks.md).
+
+## Listagem
+
+`GET /reports` lista os reports, dos mais novos aos mais antigos, e `GET /reports/{id}` devolve um. Restrinja a lista com:
+
+| Parâmetro | Descrição |
+| --- | --- |
+| `status` | Um ou mais status, separados por vírgula: `?status=pending,failed`. |
+| `profile` | O Id do perfil com que os reports foram registrados. |
+| `created_after` | Reports registrados neste momento ou depois dele (RFC 3339). |
+| `created_before` | Reports registrados antes deste momento (RFC 3339). |
+
+Listas aceitam `limit` (de 1 a 100, padrão 20) e `offset`, e respondem `total_count` e `items`.
 
 ## Tentativas e falhas
 
 Cada execução da moderação de um report é uma tentativa. `GET /reports/{id}/attempts` as lista, da mais recente para a mais antiga, e `GET /reports/{id}/attempts/{attemptId}` acrescenta as chamadas a ferramentas MCP que a tentativa fez. Uma tentativa que falhou traz o seu `error`.
+
+Cada tentativa também traz o seu `usage`: os tokens de todas as chamadas ao modelo que ela fez, inclusive os de uma tentativa que falhou, já que o provedor cobra por eles também.
+
+```json
+"usage": { "input_tokens": 5120, "output_tokens": 640, "reasoning_tokens": 384, "cache_creation_tokens": 0, "cache_read_tokens": 2048 }
+```
+
+`input_tokens` deixa de fora o que veio de um cache de prompt, que `cache_read_tokens` conta, e `output_tokens` inclui os `reasoning_tokens`. Uma contagem que o provedor não informa fica em 0.
 
 Uma falha que só se repetiria, como um provedor inativo, uma chave de API recusada ou um modelo desconhecido, faz o report falhar na hora. Qualquer outra, como um limite de requisições, um erro do provedor ou um servidor MCP fora do ar, é tentada de novo com um intervalo crescente, e o report só falha quando as tentativas acabam.
 
@@ -67,3 +88,32 @@ curl -X POST http://localhost:8080/reports/{id}/reprocess -H "Authorization: Bea
 ```
 
 Volta um report `reviewed` ou `failed` para `pending`, para ser moderado de novo com a mesma configuração: por exemplo, depois de corrigir uma chave de API, ou quando os servidores MCP dele podem responder diferente agora. A resposta é `202 Accepted`. A nova execução acrescenta as suas tentativas e, se der certo, uma nova review; as anteriores são mantidas. Um report `pending` ou `canceled` recebe `409 Conflict`.
+
+## Cancelamento
+
+```sh
+curl -X POST http://localhost:8080/reports/{id}/cancel -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+Cancela um report `pending`: ele fica `canceled` e nunca é revisado. Uma moderação que já esteja rodando é interrompida e não gera review. Qualquer outro report recebe `409 Conflict`, e um report cancelado não pode ser reprocessado.
+
+## Exclusão
+
+```sh
+curl -X DELETE http://localhost:8080/reports/{id} -H "Authorization: Bearer $MODLET_TOKEN"
+curl -X DELETE "http://localhost:8080/reports?created_before=2026-11-01T00:00:00Z" -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+`DELETE /reports/{id}` apaga um report, com a configuração, os reviews e as tentativas dele, e responde `204 No Content`. Uma moderação que ainda esteja esperando ou rodando para ele termina sem review.
+
+`DELETE /reports` apaga todos os reports que atendem a todos os filtros dados, e responde quantos apagou, como `{"deleted": 3}`. Pelo menos um filtro é obrigatório, para que uma requisição não apague todos os reports por engano:
+
+| Parâmetro | Descrição |
+| --- | --- |
+| `ids` | Um ou mais Ids, separados por vírgula. |
+| `from_id` | Reports a partir deste Id, inclusive. Os Ids são UUIDv7, então seguem a ordem em que os reports foram registrados. |
+| `to_id` | Reports até este Id, inclusive. |
+| `created_after` | Reports registrados neste momento ou depois dele (RFC 3339). |
+| `created_before` | Reports registrados antes deste momento (RFC 3339): para manter só os últimos 30 dias, o momento de 30 dias atrás. |
+
+A exclusão não pode ser desfeita.

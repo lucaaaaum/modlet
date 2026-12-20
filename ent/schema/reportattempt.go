@@ -31,6 +31,11 @@ func (ReportAttempt) Fields() []ent.Field {
 		field.Time("started_at").Immutable(),
 		field.Time("finished_at").Immutable(),
 		field.UUID("report_id", uuid.UUID{}).Immutable(),
+		field.Int64("input_tokens").Default(0).Immutable(),
+		field.Int64("output_tokens").Default(0).Immutable(),
+		field.Int64("reasoning_tokens").Default(0).Immutable(),
+		field.Int64("cache_creation_tokens").Default(0).Immutable(),
+		field.Int64("cache_read_tokens").Default(0).Immutable(),
 	}
 }
 

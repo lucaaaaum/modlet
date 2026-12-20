@@ -1,4 +1,4 @@
-h1:cQzcukIZNwU2GsDHZmnEei5lvNHhgbtWpRXo7lc4NH4=
+h1:O4eF41QyA4VVl1G3wNnjws3BDWzYs16aywS9jFDiJW0=
 20261027094356_init.up.sql h1:EPbUVhlozvypxOQzsTV7doTSa8EvlzcROGjv5+3rRHc=
 20261128185715_add_report_configurations.up.sql h1:E0pyOyBA6pjRhUm9FA1nSVUi482ws25+vIe6TD4hC/0=
 20261128190917_rename_foreign_keys.up.sql h1:vMYTgMFCSggPCnhOIGqmDvfM5uZ9wK6P0kdIVjwVWfQ=
@@ -16,4 +16,6 @@ h1:cQzcukIZNwU2GsDHZmnEei5lvNHhgbtWpRXo7lc4NH4=
 20261203225151_add_webhooks.up.sql h1:rd+dTb1q51kUJW85/vDjt51Hz0HwSepVzQduqZbHKBM=
 20261203225313_add_webhooks_to_profiles_and_report_configurations.up.sql h1:gjQZPT+YM5lI/YeLqldNYFIQyzvoV4DTW/7VjUZtYzc=
 20261220152448_remove_review_summaries.up.sql h1:9vDO0FEhmGJLsmALHfkCBCskxwyIt4N9UNHMDXa/WBI=
-20261220155028_encrypt_provider_api_keys.up.sql h1:8P9DjTnBbBNLDHZo/hFpi2Zi8eTeHqN8PGuotEd+f7c=
+20261220153302_add_report_status_index.up.sql h1:qbUPRPPY5YrDv9udgdNRVe1yJpLi5T4sSlE/w5Xbpmo=
+20261220153552_add_attempt_token_usage.up.sql h1:Z2aLkyR4kFZNprKEEy1QCE6bdVUtFqVq20BlxFtu3cw=
+20261220155028_encrypt_provider_api_keys.up.sql h1:8PbLFBvXXf/UIQ7NY8PRUkN0o0ffPvGXK76hS7NMNIE=

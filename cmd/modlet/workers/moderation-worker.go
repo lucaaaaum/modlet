@@ -67,6 +67,10 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 		log.Infof("skipping job %v: report %s is no longer pending", job.ID, job.Args.ReportId)
 		return nil
 	}
+	if errors.Is(err, errReportDeleted) {
+		log.Infof("skipping job %v: report %s was deleted", job.ID, job.Args.ReportId)
+		return nil
+	}
 	if err == nil {
 		log.Infof("finished job %v", job.ID)
 		return nil
@@ -84,6 +88,10 @@ func (w *ModerationWorker) Work(ctx context.Context, job *river.Job[ModerationAr
 // happens when River retries a job whose review was committed before the job
 // itself could be marked as completed.
 var errReportNotPending = errors.New("report is no longer pending")
+
+// errReportDeleted marks a job whose report was deleted while it waited, which
+// leaves nothing to moderate and nowhere to record an attempt.
+var errReportDeleted = errors.New("report was deleted")
 
 func (w *ModerationWorker) moderate(ctx context.Context, current *attempt) error {
 	reportEntity, err := w.load(ctx, current.reportId)
@@ -120,6 +128,9 @@ func (w *ModerationWorker) load(ctx context.Context, reportId uuid.UUID) (*ent.R
 				})
 			}).
 			Only(ctx)
+		if ent.IsNotFound(err) {
+			return errReportDeleted
+		}
 		if err != nil {
 			return fmt.Errorf("loading report %s: %w", reportId, err)
 		}
@@ -235,7 +246,12 @@ func recordAttempt(ctx context.Context, client *ent.Client, current *attempt, fa
 		SetReportID(current.reportId).
 		SetStatus(reportattempt.StatusSucceeded).
 		SetStartedAt(current.startedAt).
-		SetFinishedAt(time.Now().UTC())
+		SetFinishedAt(time.Now().UTC()).
+		SetInputTokens(current.trace.Usage.InputTokens).
+		SetOutputTokens(current.trace.Usage.OutputTokens).
+		SetReasoningTokens(current.trace.Usage.ReasoningTokens).
+		SetCacheCreationTokens(current.trace.Usage.CacheCreationTokens).
+		SetCacheReadTokens(current.trace.Usage.CacheReadTokens)
 	if failure != nil {
 		create.SetStatus(reportattempt.StatusFailed).SetError(failure.Error())
 	}

@@ -5650,26 +5650,36 @@ func (m *ReportMutation) ResetEdge(name string) error {
 // ReportAttemptMutation represents an operation that mutates the ReportAttempt nodes in the graph.
 type ReportAttemptMutation struct {
 	config
-	op                    Op
-	typ                   string
-	id                    *uuid.UUID
-	created_at            *time.Time
-	updated_at            *time.Time
-	status                *reportattempt.Status
-	error                 *string
-	started_at            *time.Time
-	finished_at           *time.Time
-	clearedFields         map[string]struct{}
-	report                *uuid.UUID
-	clearedreport         bool
-	review                *uuid.UUID
-	clearedreview         bool
-	mcp_tool_calls        map[uuid.UUID]struct{}
-	removedmcp_tool_calls map[uuid.UUID]struct{}
-	clearedmcp_tool_calls bool
-	done                  bool
-	oldValue              func(context.Context) (*ReportAttempt, error)
-	predicates            []predicate.ReportAttempt
+	op                       Op
+	typ                      string
+	id                       *uuid.UUID
+	created_at               *time.Time
+	updated_at               *time.Time
+	status                   *reportattempt.Status
+	error                    *string
+	started_at               *time.Time
+	finished_at              *time.Time
+	input_tokens             *int64
+	addinput_tokens          *int64
+	output_tokens            *int64
+	addoutput_tokens         *int64
+	reasoning_tokens         *int64
+	addreasoning_tokens      *int64
+	cache_creation_tokens    *int64
+	addcache_creation_tokens *int64
+	cache_read_tokens        *int64
+	addcache_read_tokens     *int64
+	clearedFields            map[string]struct{}
+	report                   *uuid.UUID
+	clearedreport            bool
+	review                   *uuid.UUID
+	clearedreview            bool
+	mcp_tool_calls           map[uuid.UUID]struct{}
+	removedmcp_tool_calls    map[uuid.UUID]struct{}
+	clearedmcp_tool_calls    bool
+	done                     bool
+	oldValue                 func(context.Context) (*ReportAttempt, error)
+	predicates               []predicate.ReportAttempt
 }
 
 var _ ent.Mutation = (*ReportAttemptMutation)(nil)
@@ -6041,6 +6051,286 @@ func (m *ReportAttemptMutation) ResetReportID() {
 	m.report = nil
 }
 
+// SetInputTokens sets the "input_tokens" field.
+func (m *ReportAttemptMutation) SetInputTokens(i int64) {
+	m.input_tokens = &i
+	m.addinput_tokens = nil
+}
+
+// InputTokens returns the value of the "input_tokens" field in the mutation.
+func (m *ReportAttemptMutation) InputTokens() (r int64, exists bool) {
+	v := m.input_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInputTokens returns the old "input_tokens" field's value of the ReportAttempt entity.
+// If the ReportAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportAttemptMutation) OldInputTokens(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInputTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInputTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInputTokens: %w", err)
+	}
+	return oldValue.InputTokens, nil
+}
+
+// AddInputTokens adds i to the "input_tokens" field.
+func (m *ReportAttemptMutation) AddInputTokens(i int64) {
+	if m.addinput_tokens != nil {
+		*m.addinput_tokens += i
+	} else {
+		m.addinput_tokens = &i
+	}
+}
+
+// AddedInputTokens returns the value that was added to the "input_tokens" field in this mutation.
+func (m *ReportAttemptMutation) AddedInputTokens() (r int64, exists bool) {
+	v := m.addinput_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetInputTokens resets all changes to the "input_tokens" field.
+func (m *ReportAttemptMutation) ResetInputTokens() {
+	m.input_tokens = nil
+	m.addinput_tokens = nil
+}
+
+// SetOutputTokens sets the "output_tokens" field.
+func (m *ReportAttemptMutation) SetOutputTokens(i int64) {
+	m.output_tokens = &i
+	m.addoutput_tokens = nil
+}
+
+// OutputTokens returns the value of the "output_tokens" field in the mutation.
+func (m *ReportAttemptMutation) OutputTokens() (r int64, exists bool) {
+	v := m.output_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutputTokens returns the old "output_tokens" field's value of the ReportAttempt entity.
+// If the ReportAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportAttemptMutation) OldOutputTokens(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutputTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutputTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutputTokens: %w", err)
+	}
+	return oldValue.OutputTokens, nil
+}
+
+// AddOutputTokens adds i to the "output_tokens" field.
+func (m *ReportAttemptMutation) AddOutputTokens(i int64) {
+	if m.addoutput_tokens != nil {
+		*m.addoutput_tokens += i
+	} else {
+		m.addoutput_tokens = &i
+	}
+}
+
+// AddedOutputTokens returns the value that was added to the "output_tokens" field in this mutation.
+func (m *ReportAttemptMutation) AddedOutputTokens() (r int64, exists bool) {
+	v := m.addoutput_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOutputTokens resets all changes to the "output_tokens" field.
+func (m *ReportAttemptMutation) ResetOutputTokens() {
+	m.output_tokens = nil
+	m.addoutput_tokens = nil
+}
+
+// SetReasoningTokens sets the "reasoning_tokens" field.
+func (m *ReportAttemptMutation) SetReasoningTokens(i int64) {
+	m.reasoning_tokens = &i
+	m.addreasoning_tokens = nil
+}
+
+// ReasoningTokens returns the value of the "reasoning_tokens" field in the mutation.
+func (m *ReportAttemptMutation) ReasoningTokens() (r int64, exists bool) {
+	v := m.reasoning_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReasoningTokens returns the old "reasoning_tokens" field's value of the ReportAttempt entity.
+// If the ReportAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportAttemptMutation) OldReasoningTokens(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReasoningTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReasoningTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReasoningTokens: %w", err)
+	}
+	return oldValue.ReasoningTokens, nil
+}
+
+// AddReasoningTokens adds i to the "reasoning_tokens" field.
+func (m *ReportAttemptMutation) AddReasoningTokens(i int64) {
+	if m.addreasoning_tokens != nil {
+		*m.addreasoning_tokens += i
+	} else {
+		m.addreasoning_tokens = &i
+	}
+}
+
+// AddedReasoningTokens returns the value that was added to the "reasoning_tokens" field in this mutation.
+func (m *ReportAttemptMutation) AddedReasoningTokens() (r int64, exists bool) {
+	v := m.addreasoning_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetReasoningTokens resets all changes to the "reasoning_tokens" field.
+func (m *ReportAttemptMutation) ResetReasoningTokens() {
+	m.reasoning_tokens = nil
+	m.addreasoning_tokens = nil
+}
+
+// SetCacheCreationTokens sets the "cache_creation_tokens" field.
+func (m *ReportAttemptMutation) SetCacheCreationTokens(i int64) {
+	m.cache_creation_tokens = &i
+	m.addcache_creation_tokens = nil
+}
+
+// CacheCreationTokens returns the value of the "cache_creation_tokens" field in the mutation.
+func (m *ReportAttemptMutation) CacheCreationTokens() (r int64, exists bool) {
+	v := m.cache_creation_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCacheCreationTokens returns the old "cache_creation_tokens" field's value of the ReportAttempt entity.
+// If the ReportAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportAttemptMutation) OldCacheCreationTokens(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCacheCreationTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCacheCreationTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCacheCreationTokens: %w", err)
+	}
+	return oldValue.CacheCreationTokens, nil
+}
+
+// AddCacheCreationTokens adds i to the "cache_creation_tokens" field.
+func (m *ReportAttemptMutation) AddCacheCreationTokens(i int64) {
+	if m.addcache_creation_tokens != nil {
+		*m.addcache_creation_tokens += i
+	} else {
+		m.addcache_creation_tokens = &i
+	}
+}
+
+// AddedCacheCreationTokens returns the value that was added to the "cache_creation_tokens" field in this mutation.
+func (m *ReportAttemptMutation) AddedCacheCreationTokens() (r int64, exists bool) {
+	v := m.addcache_creation_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCacheCreationTokens resets all changes to the "cache_creation_tokens" field.
+func (m *ReportAttemptMutation) ResetCacheCreationTokens() {
+	m.cache_creation_tokens = nil
+	m.addcache_creation_tokens = nil
+}
+
+// SetCacheReadTokens sets the "cache_read_tokens" field.
+func (m *ReportAttemptMutation) SetCacheReadTokens(i int64) {
+	m.cache_read_tokens = &i
+	m.addcache_read_tokens = nil
+}
+
+// CacheReadTokens returns the value of the "cache_read_tokens" field in the mutation.
+func (m *ReportAttemptMutation) CacheReadTokens() (r int64, exists bool) {
+	v := m.cache_read_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCacheReadTokens returns the old "cache_read_tokens" field's value of the ReportAttempt entity.
+// If the ReportAttempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReportAttemptMutation) OldCacheReadTokens(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCacheReadTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCacheReadTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCacheReadTokens: %w", err)
+	}
+	return oldValue.CacheReadTokens, nil
+}
+
+// AddCacheReadTokens adds i to the "cache_read_tokens" field.
+func (m *ReportAttemptMutation) AddCacheReadTokens(i int64) {
+	if m.addcache_read_tokens != nil {
+		*m.addcache_read_tokens += i
+	} else {
+		m.addcache_read_tokens = &i
+	}
+}
+
+// AddedCacheReadTokens returns the value that was added to the "cache_read_tokens" field in this mutation.
+func (m *ReportAttemptMutation) AddedCacheReadTokens() (r int64, exists bool) {
+	v := m.addcache_read_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCacheReadTokens resets all changes to the "cache_read_tokens" field.
+func (m *ReportAttemptMutation) ResetCacheReadTokens() {
+	m.cache_read_tokens = nil
+	m.addcache_read_tokens = nil
+}
+
 // ClearReport clears the "report" edge to the Report entity.
 func (m *ReportAttemptMutation) ClearReport() {
 	m.clearedreport = true
@@ -6195,7 +6485,7 @@ func (m *ReportAttemptMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReportAttemptMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, reportattempt.FieldCreatedAt)
 	}
@@ -6216,6 +6506,21 @@ func (m *ReportAttemptMutation) Fields() []string {
 	}
 	if m.report != nil {
 		fields = append(fields, reportattempt.FieldReportID)
+	}
+	if m.input_tokens != nil {
+		fields = append(fields, reportattempt.FieldInputTokens)
+	}
+	if m.output_tokens != nil {
+		fields = append(fields, reportattempt.FieldOutputTokens)
+	}
+	if m.reasoning_tokens != nil {
+		fields = append(fields, reportattempt.FieldReasoningTokens)
+	}
+	if m.cache_creation_tokens != nil {
+		fields = append(fields, reportattempt.FieldCacheCreationTokens)
+	}
+	if m.cache_read_tokens != nil {
+		fields = append(fields, reportattempt.FieldCacheReadTokens)
 	}
 	return fields
 }
@@ -6239,6 +6544,16 @@ func (m *ReportAttemptMutation) Field(name string) (ent.Value, bool) {
 		return m.FinishedAt()
 	case reportattempt.FieldReportID:
 		return m.ReportID()
+	case reportattempt.FieldInputTokens:
+		return m.InputTokens()
+	case reportattempt.FieldOutputTokens:
+		return m.OutputTokens()
+	case reportattempt.FieldReasoningTokens:
+		return m.ReasoningTokens()
+	case reportattempt.FieldCacheCreationTokens:
+		return m.CacheCreationTokens()
+	case reportattempt.FieldCacheReadTokens:
+		return m.CacheReadTokens()
 	}
 	return nil, false
 }
@@ -6262,6 +6577,16 @@ func (m *ReportAttemptMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldFinishedAt(ctx)
 	case reportattempt.FieldReportID:
 		return m.OldReportID(ctx)
+	case reportattempt.FieldInputTokens:
+		return m.OldInputTokens(ctx)
+	case reportattempt.FieldOutputTokens:
+		return m.OldOutputTokens(ctx)
+	case reportattempt.FieldReasoningTokens:
+		return m.OldReasoningTokens(ctx)
+	case reportattempt.FieldCacheCreationTokens:
+		return m.OldCacheCreationTokens(ctx)
+	case reportattempt.FieldCacheReadTokens:
+		return m.OldCacheReadTokens(ctx)
 	}
 	return nil, fmt.Errorf("unknown ReportAttempt field %s", name)
 }
@@ -6320,6 +6645,41 @@ func (m *ReportAttemptMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetReportID(v)
 		return nil
+	case reportattempt.FieldInputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInputTokens(v)
+		return nil
+	case reportattempt.FieldOutputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutputTokens(v)
+		return nil
+	case reportattempt.FieldReasoningTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReasoningTokens(v)
+		return nil
+	case reportattempt.FieldCacheCreationTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCacheCreationTokens(v)
+		return nil
+	case reportattempt.FieldCacheReadTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCacheReadTokens(v)
+		return nil
 	}
 	return fmt.Errorf("unknown ReportAttempt field %s", name)
 }
@@ -6327,13 +6687,41 @@ func (m *ReportAttemptMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *ReportAttemptMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addinput_tokens != nil {
+		fields = append(fields, reportattempt.FieldInputTokens)
+	}
+	if m.addoutput_tokens != nil {
+		fields = append(fields, reportattempt.FieldOutputTokens)
+	}
+	if m.addreasoning_tokens != nil {
+		fields = append(fields, reportattempt.FieldReasoningTokens)
+	}
+	if m.addcache_creation_tokens != nil {
+		fields = append(fields, reportattempt.FieldCacheCreationTokens)
+	}
+	if m.addcache_read_tokens != nil {
+		fields = append(fields, reportattempt.FieldCacheReadTokens)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *ReportAttemptMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case reportattempt.FieldInputTokens:
+		return m.AddedInputTokens()
+	case reportattempt.FieldOutputTokens:
+		return m.AddedOutputTokens()
+	case reportattempt.FieldReasoningTokens:
+		return m.AddedReasoningTokens()
+	case reportattempt.FieldCacheCreationTokens:
+		return m.AddedCacheCreationTokens()
+	case reportattempt.FieldCacheReadTokens:
+		return m.AddedCacheReadTokens()
+	}
 	return nil, false
 }
 
@@ -6342,6 +6730,41 @@ func (m *ReportAttemptMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *ReportAttemptMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case reportattempt.FieldInputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddInputTokens(v)
+		return nil
+	case reportattempt.FieldOutputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOutputTokens(v)
+		return nil
+	case reportattempt.FieldReasoningTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddReasoningTokens(v)
+		return nil
+	case reportattempt.FieldCacheCreationTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCacheCreationTokens(v)
+		return nil
+	case reportattempt.FieldCacheReadTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCacheReadTokens(v)
+		return nil
 	}
 	return fmt.Errorf("unknown ReportAttempt numeric field %s", name)
 }
@@ -6398,6 +6821,21 @@ func (m *ReportAttemptMutation) ResetField(name string) error {
 		return nil
 	case reportattempt.FieldReportID:
 		m.ResetReportID()
+		return nil
+	case reportattempt.FieldInputTokens:
+		m.ResetInputTokens()
+		return nil
+	case reportattempt.FieldOutputTokens:
+		m.ResetOutputTokens()
+		return nil
+	case reportattempt.FieldReasoningTokens:
+		m.ResetReasoningTokens()
+		return nil
+	case reportattempt.FieldCacheCreationTokens:
+		m.ResetCacheCreationTokens()
+		return nil
+	case reportattempt.FieldCacheReadTokens:
+		m.ResetCacheReadTokens()
 		return nil
 	}
 	return fmt.Errorf("unknown ReportAttempt field %s", name)

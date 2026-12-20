@@ -14,7 +14,7 @@ curl http://localhost:8080/ai/profiles \
     "model": "openai/gpt-5",
     "effort": "medium",
     "system_prompt": "তুমি একটি পুরোনো জিনিস কেনাবেচার মার্কেটপ্লেসের লিস্টিং মডারেট করো। …",
-    "mcp_servers": ["019f3a1c-…"],
+    "mcp_servers": ["forum"],
     "webhooks": ["019f3a2d-…"]
   }'
 ```
@@ -27,7 +27,7 @@ curl http://localhost:8080/ai/profiles \
 | `system_prompt`          | রিপোর্টের আগে মডেলকে যা বলা হয়। modlet-এর নিজস্ব মডারেশন প্রম্পটের জন্য বাদ দিন।                         |
 | `prompt_injection_guard` | `true` বা `false`; সার্ভারের `PROMPT_INJECTION_GUARD` মানতে বাদ দিন। [রিপোর্ট](reports.md#প্রম্পট-ইনজেকশন-সুরক্ষা) দেখুন। |
 | `max_steps`              | একটি মডারেশনে এজেন্ট সর্বোচ্চ কতবার মডেলকে ডাকবে, 1 থেকে 50। ডিফল্ট 10।                               |
-| `mcp_servers`            | যে [MCP সার্ভারগুলো](mcp-servers.md) এজেন্ট দেখতে পারে, তাদের Id।                                     |
+| `mcp_servers`            | যে [MCP সার্ভারগুলো](mcp-servers.md) এজেন্ট দেখতে পারে, প্রতিটি তার Id বা নাম দিয়ে।                      |
 | `webhooks`               | রিপোর্টের পর্যালোচনা হলে বা ব্যর্থ হলে যে [ওয়েবহুকগুলো](webhooks.md) খবর পায়, তাদের Id।                 |
 | `extra_review_schema`    | প্রতিটি পর্যালোচনায় থাকা অতিরিক্ত ফিল্ড; [পর্যালোচনা](reviews.md#অতিরিক্ত-ফিল্ড) দেখুন।                   |
 | `description`            | মুক্ত লেখা।                                                                                          |

@@ -14,7 +14,7 @@ curl http://localhost:8080/ai/profiles \
     "model": "openai/gpt-5",
     "effort": "medium",
     "system_prompt": "Ты модерируешь объявления на площадке подержанных вещей. …",
-    "mcp_servers": ["019f3a1c-…"],
+    "mcp_servers": ["forum"],
     "webhooks": ["019f3a2d-…"]
   }'
 ```
@@ -27,7 +27,7 @@ curl http://localhost:8080/ai/profiles \
 | `system_prompt`          | Что модель получает перед жалобой. Не указывайте, чтобы использовать встроенный промпт модерации modlet. |
 | `prompt_injection_guard` | `true` или `false`; не указывайте, чтобы следовать `PROMPT_INJECTION_GUARD` сервера. См. [Жалобы](reports.md#защита-от-prompt-injection). |
 | `max_steps`              | Максимум обращений агента к модели за одну модерацию, от 1 до 50. По умолчанию 10.                  |
-| `mcp_servers`            | Id [серверов MCP](mcp-servers.md), к которым может обращаться агент.                                |
+| `mcp_servers`            | [Серверы MCP](mcp-servers.md), к которым может обращаться агент, каждый по Id или по имени.         |
 | `webhooks`               | Id [вебхуков](webhooks.md), которые узнают, что жалоба рассмотрена или не удалась.                  |
 | `extra_review_schema`    | Дополнительные поля в каждом вердикте; см. [Вердикты](reviews.md#дополнительные-поля).              |
 | `description`            | Произвольный текст.                                                                                 |

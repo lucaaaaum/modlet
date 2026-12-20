@@ -50,13 +50,34 @@ La protection est activée, sauf si la configuration du signalement ou son profi
 | `pending`  | En attente de modération, ou en cours de modération.                             |
 | `reviewed` | L’agent a rendu un verdict, enregistré comme [avis](reviews.md).                 |
 | `failed`   | La modération a abandonné ; ses tentatives disent pourquoi.                      |
-| `canceled` | Réservé à l’annulation d’un signalement, que l’API ne propose pas encore.        |
+| `canceled` | Annulé alors qu’il était en attente : il n’a jamais été examiné.                 |
 
 Quand un signalement est examiné ou échoue, ses webhooks reçoivent un événement `report.reviewed` ou `report.failed` ; voir [Webhooks](webhooks.md).
+
+## Liste
+
+`GET /reports` liste les signalements, du plus récent au plus ancien, et `GET /reports/{id}` en renvoie un. Affinez la liste avec :
+
+| Paramètre | Description |
+| --- | --- |
+| `status` | Un ou plusieurs statuts, séparés par des virgules : `?status=pending,failed`. |
+| `profile` | L’Id du profil avec lequel les signalements ont été enregistrés. |
+| `created_after` | Signalements enregistrés à cet instant ou après (RFC 3339). |
+| `created_before` | Signalements enregistrés avant cet instant (RFC 3339). |
+
+Les listes acceptent `limit` (de 1 à 100, 20 par défaut) et `offset`, et répondent `total_count` et `items`.
 
 ## Tentatives et échecs
 
 Chaque exécution de la modération d’un signalement est une tentative. `GET /reports/{id}/attempts` les liste, de la plus récente à la plus ancienne, et `GET /reports/{id}/attempts/{attemptId}` y ajoute les appels d’outils MCP de la tentative. Une tentative échouée porte son `error`.
+
+Chaque tentative porte aussi son `usage` : les jetons de tous les appels au modèle qu’elle a faits, y compris ceux d’une tentative échouée, puisque le fournisseur les facture aussi.
+
+```json
+"usage": { "input_tokens": 5120, "output_tokens": 640, "reasoning_tokens": 384, "cache_creation_tokens": 0, "cache_read_tokens": 2048 }
+```
+
+`input_tokens` laisse de côté ce qu’un cache de prompt a servi, que compte `cache_read_tokens`, et `output_tokens` inclut les `reasoning_tokens`. Un compte que le fournisseur ne donne pas reste à 0.
 
 Un échec qui se reproduirait à l’identique, comme un fournisseur inactif, une clé d’API refusée ou un modèle inconnu, fait échouer le signalement aussitôt. Tout autre échec, comme une limite de débit, une erreur du fournisseur ou un serveur MCP en panne, est relancé avec un délai croissant, et le signalement n’échoue que lorsque les tentatives sont épuisées.
 
@@ -67,3 +88,32 @@ curl -X POST http://localhost:8080/reports/{id}/reprocess -H "Authorization: Bea
 ```
 
 Remet un signalement `reviewed` ou `failed` en `pending`, pour qu’il soit modéré à nouveau avec la même configuration : par exemple après avoir corrigé une clé d’API, ou quand ses serveurs MCP peuvent désormais répondre autrement. La réponse est `202 Accepted`. La nouvelle exécution ajoute ses tentatives et, si elle réussit, un nouvel avis ; les précédents sont conservés. Un signalement `pending` ou `canceled` reçoit `409 Conflict`.
+
+## Annulation
+
+```sh
+curl -X POST http://localhost:8080/reports/{id}/cancel -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+Annule un signalement `pending` : il passe à `canceled` et n’est jamais examiné. Une modération déjà en cours est arrêtée et ne donne pas d’avis. Tout autre signalement reçoit `409 Conflict`, et un signalement annulé ne peut pas être retraité.
+
+## Suppression
+
+```sh
+curl -X DELETE http://localhost:8080/reports/{id} -H "Authorization: Bearer $MODLET_TOKEN"
+curl -X DELETE "http://localhost:8080/reports?created_before=2026-11-01T00:00:00Z" -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+`DELETE /reports/{id}` supprime un signalement, avec sa configuration, ses avis et ses tentatives, et répond `204 No Content`. Une modération encore en attente ou en cours pour lui se termine sans avis.
+
+`DELETE /reports` supprime tous les signalements qui correspondent à tous les filtres donnés, et répond combien il en a supprimé, comme `{"deleted": 3}`. Au moins un filtre est requis, pour qu’une requête ne supprime pas tous les signalements par erreur :
+
+| Paramètre | Description |
+| --- | --- |
+| `ids` | Un ou plusieurs Ids, séparés par des virgules. |
+| `from_id` | Signalements à partir de cet Id, inclus. Les Ids sont des UUIDv7 : ils suivent l’ordre d’enregistrement des signalements. |
+| `to_id` | Signalements jusqu’à cet Id, inclus. |
+| `created_after` | Signalements enregistrés à cet instant ou après (RFC 3339). |
+| `created_before` | Signalements enregistrés avant cet instant (RFC 3339) : pour ne garder que les 30 derniers jours, l’instant d’il y a 30 jours. |
+
+La suppression est irréversible.

@@ -145,6 +145,10 @@ func buildRiverClient(unitOfWorkManager *uow.Manager, jobInserter workers.JobIns
 
 	log.Info("migrated river to versions", "versions", res.Versions)
 
+	if err := workers.IndexModerationJobs(context.Background(), dbPool); err != nil {
+		log.Fatal("failed to index the moderation jobs", "error", err)
+	}
+
 	riverClient, err := river.NewClient(riverpgxv5.New(dbPool), &river.Config{
 		Queues: map[string]river.QueueConfig{
 			river.QueueDefault:   {MaxWorkers: 10},

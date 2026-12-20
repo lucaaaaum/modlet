@@ -45,7 +45,21 @@ func init() {
 	// mcpserverDescName is the schema descriptor for name field.
 	mcpserverDescName := mcpserverFields[0].Descriptor()
 	// mcpserver.NameValidator is a validator for the "name" field. It is called by the builders before save.
-	mcpserver.NameValidator = mcpserverDescName.Validators[0].(func(string) error)
+	mcpserver.NameValidator = func() func(string) error {
+		validators := mcpserverDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// mcpserverDescDescription is the schema descriptor for description field.
 	mcpserverDescDescription := mcpserverFields[1].Descriptor()
 	// mcpserver.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
@@ -287,6 +301,26 @@ func init() {
 	reportattemptDescError := reportattemptFields[1].Descriptor()
 	// reportattempt.ErrorValidator is a validator for the "error" field. It is called by the builders before save.
 	reportattempt.ErrorValidator = reportattemptDescError.Validators[0].(func(string) error)
+	// reportattemptDescInputTokens is the schema descriptor for input_tokens field.
+	reportattemptDescInputTokens := reportattemptFields[5].Descriptor()
+	// reportattempt.DefaultInputTokens holds the default value on creation for the input_tokens field.
+	reportattempt.DefaultInputTokens = reportattemptDescInputTokens.Default.(int64)
+	// reportattemptDescOutputTokens is the schema descriptor for output_tokens field.
+	reportattemptDescOutputTokens := reportattemptFields[6].Descriptor()
+	// reportattempt.DefaultOutputTokens holds the default value on creation for the output_tokens field.
+	reportattempt.DefaultOutputTokens = reportattemptDescOutputTokens.Default.(int64)
+	// reportattemptDescReasoningTokens is the schema descriptor for reasoning_tokens field.
+	reportattemptDescReasoningTokens := reportattemptFields[7].Descriptor()
+	// reportattempt.DefaultReasoningTokens holds the default value on creation for the reasoning_tokens field.
+	reportattempt.DefaultReasoningTokens = reportattemptDescReasoningTokens.Default.(int64)
+	// reportattemptDescCacheCreationTokens is the schema descriptor for cache_creation_tokens field.
+	reportattemptDescCacheCreationTokens := reportattemptFields[8].Descriptor()
+	// reportattempt.DefaultCacheCreationTokens holds the default value on creation for the cache_creation_tokens field.
+	reportattempt.DefaultCacheCreationTokens = reportattemptDescCacheCreationTokens.Default.(int64)
+	// reportattemptDescCacheReadTokens is the schema descriptor for cache_read_tokens field.
+	reportattemptDescCacheReadTokens := reportattemptFields[9].Descriptor()
+	// reportattempt.DefaultCacheReadTokens holds the default value on creation for the cache_read_tokens field.
+	reportattempt.DefaultCacheReadTokens = reportattemptDescCacheReadTokens.Default.(int64)
 	// reportattemptDescID is the schema descriptor for id field.
 	reportattemptDescID := reportattemptMixinFields0[0].Descriptor()
 	// reportattempt.DefaultID holds the default value on creation for the id field.
