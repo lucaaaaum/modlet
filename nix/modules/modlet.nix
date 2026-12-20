@@ -26,6 +26,7 @@ in
 
         Expected variables:
           DATABASE_URL
+          ENCRYPTION_KEY
       '';
     };
 
