@@ -44,6 +44,7 @@
 - [ ] Endpoint to cancel a report.
 - [ ] `GET /reports` with filters.
 - [ ] Deleting reports: specific ones, a range of Ids (UUIDv7, so ordered by creation), or every report older than a date, to keep only the last 30 or 7 days, or to delete all of last year.
+- [ ] Retention of reports, set by an administrator: delete reports older than a week, a month or a year, or after a configurable period, or never; with a period per verdict, so positive reports can be kept longer than negative or inconclusive ones.
 
 ### Notifications
 
