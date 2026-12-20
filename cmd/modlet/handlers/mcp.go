@@ -5,6 +5,7 @@ import (
 	"modlet/ent/mcpserver"
 	"modlet/internal/application/ai"
 	"modlet/internal/application/uow"
+	domainaccess "modlet/internal/domain/access"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -25,7 +26,7 @@ func (h *McpHandler) MapEndpoints(api huma.API) {
 	mcp.UseSimpleModifier(func(o *huma.Operation) {
 		o.Tags = append(o.Tags, "MCP")
 	})
-	read, write := newReadWriteRouters(mcp, h.uow)
+	read, write := newReadWriteRouters(mcp, h.uow, domainaccess.ResourceMcpServers)
 	post(write, "", h.AddMcpServer, func(o *huma.Operation) {
 		o.Summary = "Add a new MCP server"
 		o.Description = "Registers a new MCP server in the system to be used by the agent."

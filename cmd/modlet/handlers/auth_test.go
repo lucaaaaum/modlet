@@ -6,19 +6,21 @@ import (
 	"net/http"
 	"testing"
 
+	domainaccess "modlet/internal/domain/access"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
 )
 
 func TestRequireToken(t *testing.T) {
-	authenticate := func(_ context.Context, secret string) (bool, error) {
+	authenticate := func(_ context.Context, secret string) (domainaccess.Permissions, bool, error) {
 		switch secret {
 		case "modlet_valid":
-			return true, nil
+			return domainaccess.Permissions{"reports:write"}, true, nil
 		case "modlet_broken":
-			return false, errors.New("database down")
+			return nil, false, errors.New("database down")
 		default:
-			return false, nil
+			return nil, false, nil
 		}
 	}
 	_, api := humatest.New(t)
@@ -26,6 +28,8 @@ func TestRequireToken(t *testing.T) {
 	type output struct{ Body string }
 	answer := func(context.Context, *struct{}) (*output, error) { return &output{Body: "ok"}, nil }
 	huma.Get(api, "/private", answer)
+	huma.Get(api, "/reports", answer, requirePermission("reports:read"))
+	huma.Get(api, "/tokens", answer, requirePermission("tokens:read"))
 	huma.Register(api, huma.Operation{Method: http.MethodGet, Path: "/public", Security: []map[string][]string{}}, answer)
 
 	tests := []struct {
@@ -42,6 +46,9 @@ func TestRequireToken(t *testing.T) {
 		{"empty token", "/private", "Authorization: Bearer ", http.StatusUnauthorized},
 		{"failing lookup", "/private", "Authorization: Bearer modlet_broken", http.StatusInternalServerError},
 		{"public operation", "/public", "", http.StatusOK},
+		{"a permission the group has", "/reports", "Authorization: Bearer modlet_valid", http.StatusOK},
+		{"a permission the group lacks", "/tokens", "Authorization: Bearer modlet_valid", http.StatusForbidden},
+		{"a permission without a token", "/tokens", "", http.StatusUnauthorized},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

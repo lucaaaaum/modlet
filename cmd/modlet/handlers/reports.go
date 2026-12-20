@@ -16,6 +16,7 @@ import (
 	appai "modlet/internal/application/ai"
 	"modlet/internal/application/moderation"
 	"modlet/internal/application/uow"
+	domainaccess "modlet/internal/domain/access"
 	"modlet/internal/domain/ai"
 	"net/http"
 
@@ -44,7 +45,7 @@ func (h *ReportHandler) MapEndpoints(api huma.API) {
 	reports.UseSimpleModifier(func(o *huma.Operation) {
 		o.Tags = append(o.Tags, "Reports")
 	})
-	read, write := newReadWriteRouters(reports, h.uow)
+	read, write := newReadWriteRouters(reports, h.uow, domainaccess.ResourceReports)
 	post(write, "", h.RegisterReport, func(o *huma.Operation) {
 		o.Summary = "Register a new report"
 		o.Description = "Registers a new report and queues it for moderation."
