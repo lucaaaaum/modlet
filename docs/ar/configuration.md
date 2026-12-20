@@ -76,4 +76,6 @@ curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $M
 
 يكتب `settings` المفاتيح التي لا تغطيها الخيارات الأخرى في `modlet.toml` الذي تقرؤه الخدمة، مثل `settings.database.url = "…"`. يذهب هذا الملف إلى Nix store، لذا مكان الأسرار هو `secretsFile`.
 
+قيمة `promptInjectionGuard` الافتراضية null، فتُترك الحماية للواجهة؛ وأي خيار أو مفتاح في `settings` تضبطه يقفل الإعداد المقابل له.
+
 `secretsFile` ملف بيئة يحتوي `MODLET_DATABASE_URL`. يحمّله systemd عند بدء الخدمة، فلا يمرّ أبدًا عبر Nix store، ويعمل مع مديري الأسرار مثل sops-nix. وتضع الوحدة أيضًا `modlet` في `PATH` النظام، من أجل [`modlet token create`](authentication.md).

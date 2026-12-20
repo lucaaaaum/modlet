@@ -76,4 +76,6 @@ The flake exposes a NixOS module that runs modlet as a systemd service:
 
 `settings` writes the keys the other options don't cover to the `modlet.toml` the service reads, as in `settings.database.url = "…"`. That file goes to the Nix store, so secrets belong in `secretsFile`.
 
+`promptInjectionGuard` is null by default, which leaves the guard to the API; any option or `settings` key you set locks its setting.
+
 `secretsFile` is an environment file holding `MODLET_DATABASE_URL`. systemd loads it when the service starts, so it never passes through the Nix store, and it works with secret managers such as sops-nix. The module also puts `modlet` on the system's `PATH`, for [`modlet token create`](authentication.md).

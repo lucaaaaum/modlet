@@ -76,4 +76,6 @@ Flake предоставляет модуль NixOS, который запуск
 
 `settings` записывает ключи, которые не покрывают другие опции, в `modlet.toml`, который читает сервис, например `settings.database.url = "…"`. Этот файл попадает в Nix store, поэтому секретам место в `secretsFile`.
 
+`promptInjectionGuard` по умолчанию null, и защита остаётся за API; любая заданная вами опция или ключ `settings` блокирует свою настройку.
+
 `secretsFile` — файл окружения с `MODLET_DATABASE_URL`. systemd загружает его при запуске службы, поэтому он никогда не попадает в Nix store и работает с менеджерами секретов вроде sops-nix. Модуль также добавляет `modlet` в системный `PATH` для [`modlet token create`](authentication.md).

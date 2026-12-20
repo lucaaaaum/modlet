@@ -76,4 +76,6 @@ flake একটি NixOS মডিউল দেয় যা modlet-কে syste
 
 `settings` অন্য বিকল্পগুলো যে কী ঢাকে না সেগুলো সার্ভিস যে `modlet.toml` পড়ে তাতে লেখে, যেমন `settings.database.url = "…"`। ফাইলটি Nix store-এ যায়, তাই গোপন তথ্য `secretsFile`-এ রাখুন।
 
+`promptInjectionGuard` ডিফল্টভাবে null, যা সুরক্ষার সিদ্ধান্ত API-এর হাতে ছাড়ে; আপনি যে বিকল্প বা `settings` কী সেট করেন, তা তার সেটিং লক করে।
+
 `secretsFile` হলো `MODLET_DATABASE_URL` থাকা একটি এনভায়রনমেন্ট ফাইল। সার্ভিস চালু হলে systemd এটি লোড করে, তাই এটি কখনো Nix store দিয়ে যায় না, এবং sops-nix-এর মতো সিক্রেট ম্যানেজারের সঙ্গে কাজ করে। মডিউলটি `modlet`-কে সিস্টেমের `PATH`-এও রাখে, [`modlet token create`](authentication.md)-এর জন্য।

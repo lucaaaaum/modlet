@@ -76,4 +76,6 @@ flake 提供了一个 NixOS 模块，将 modlet 作为 systemd 服务运行：
 
 `settings` 会把其他选项没有涵盖的键写入服务读取的 `modlet.toml`，例如 `settings.database.url = "…"`。该文件会进入 Nix store，因此机密应放在 `secretsFile` 中。
 
+`promptInjectionGuard` 默认为 null，即把防护交给 API 决定；你设置的任何选项或 `settings` 键都会锁定对应的设置。
+
 `secretsFile` 是一个包含 `MODLET_DATABASE_URL` 的环境文件。systemd 在服务启动时加载它，因此它不会经过 Nix store，并且可以配合 sops-nix 等密钥管理工具使用。该模块还会把 `modlet` 加入系统的 `PATH`，以便运行 [`modlet token create`](authentication.md)。
