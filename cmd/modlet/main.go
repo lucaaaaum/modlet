@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"modlet/cmd/modlet/handlers"
@@ -35,37 +36,53 @@ import (
 )
 
 func main() {
+	var err error
 	if len(os.Args) > 1 {
-		if err := runCommand(os.Args[1:]); err != nil {
-			log.Fatal("command failed", "error", err)
-		}
-		return
+		err = runCommand(context.Background(), os.Args[1:], os.Getenv, os.ReadFile, os.Stdout)
+	} else {
+		err = run(context.Background(), os.Getenv, os.ReadFile)
 	}
-
-	cfg, err := config.Load(os.Getenv, os.ReadFile)
 	if err != nil {
-		log.Fatal("failed to load the configuration", "error", err)
+		log.Fatal(err)
+	}
+}
+
+// run serves the API and runs the job queue until ctx ends or the process
+// receives SIGINT or SIGTERM, then lets open requests and running moderations
+// finish.
+func run(ctx context.Context, getenv func(string) string, readFile func(string) ([]byte, error)) error {
+	cfg, err := config.Load(getenv, readFile)
+	if err != nil {
+		return fmt.Errorf("invalid configuration:\n%w", err)
 	}
 	if cfg.EncryptionKey == nil {
-		log.Fatal("MODLET_ENCRYPTION_KEY (or encryption.key in modlet.toml) is required: set it to 32 random bytes in base64, such as the output of openssl rand -base64 32")
+		return errors.New("MODLET_ENCRYPTION_KEY (or encryption.key in modlet.toml) is required: set it to 32 random bytes in base64, such as the output of openssl rand -base64 32")
 	}
 	cipher, err := encryption.NewCipher(cfg.EncryptionKey)
 	if err != nil {
-		log.Fatal("failed to build the cipher", "error", err)
+		return fmt.Errorf("failed to build the cipher: %w", err)
 	}
 
 	db, err := database.Open(cfg.DatabaseURL)
 	if err != nil {
-		log.Fatal("failed to connect to database", "error", err)
+		return fmt.Errorf("failed to connect to the database: %w", err)
 	}
-	if err := database.Migrate(context.Background(), db); err != nil {
-		log.Fatal("failed to migrate the database", "error", err)
+	defer db.Close()
+	if err := database.Migrate(ctx, db); err != nil {
+		return fmt.Errorf("failed to migrate the database: %w", err)
 	}
 
 	unitOfWorkManager := uow.NewManager(db)
 
-	jobInserter := buildJobInserter(db)
-	riverClient := buildRiverClient(unitOfWorkManager, jobInserter, cipher, cfg)
+	jobInserter, err := river.NewClient(riverdatabasesql.New(db), &river.Config{Logger: slog.New(log.Default())})
+	if err != nil {
+		return fmt.Errorf("failed to create the river job inserter: %w", err)
+	}
+	riverClient, dbPool, err := startRiver(ctx, unitOfWorkManager, jobInserter, cipher, cfg)
+	if err != nil {
+		return err
+	}
+	defer dbPool.Close()
 
 	mux := http.NewServeMux()
 	mapPingPong(mux)
@@ -89,11 +106,11 @@ func main() {
 		serverErr <- server.ListenAndServe()
 	}()
 
-	signals, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	signals, stopSignals := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stopSignals()
 	select {
-	case err := <-serverErr:
-		log.Fatal("failed to serve", "error", err)
+	case err = <-serverErr:
+		err = fmt.Errorf("failed to serve: %w", err)
 	case <-signals.Done():
 	}
 	// A second signal kills the process at once, for when waiting isn't wanted.
@@ -101,6 +118,7 @@ func main() {
 	shutdown(server, riverClient, cfg.JobGracePeriod)
 	stopUsage()
 	flushTokenUsage(tokenUsage, unitOfWorkManager)
+	return err
 }
 
 // tokenUsageInterval is how stale a token's last use may be: writing it on
@@ -152,40 +170,40 @@ func shutdown(server *http.Server, riverClient *river.Client[pgx.Tx], jobGracePe
 	log.Info("shut down")
 }
 
-func buildRiverClient(unitOfWorkManager *uow.Manager, jobInserter workers.JobInserter, cipher *encryption.Cipher, cfg config.Config) *river.Client[pgx.Tx] {
+// startRiver migrates River's tables and starts the working client on a pgx
+// pool of its own, which the caller closes once the client has stopped.
+func startRiver(ctx context.Context, unitOfWorkManager *uow.Manager, jobInserter workers.JobInserter, cipher *encryption.Cipher, cfg config.Config) (*river.Client[pgx.Tx], *pgxpool.Pool, error) {
 	riverWorkers := river.NewWorkers()
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager, fantasymoderator.NewFantasyModerator(buildVersion()), jobInserter, cipher)); err != nil {
-		log.Fatal("failed to add moderation worker", "error", err)
-	}
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationSweepWorker(unitOfWorkManager, jobInserter)); err != nil {
-		log.Fatal("failed to add moderation sweep worker", "error", err)
-	}
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewWebhookDeliveryWorker(unitOfWorkManager)); err != nil {
-		log.Fatal("failed to add webhook delivery worker", "error", err)
-	}
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewReportRetentionWorker(unitOfWorkManager, configuredSettings(cfg))); err != nil {
-		log.Fatal("failed to add report retention worker", "error", err)
-	}
+	river.AddWorker(riverWorkers, workers.NewModerationWorker(unitOfWorkManager, fantasymoderator.NewFantasyModerator(buildVersion()), jobInserter, cipher))
+	river.AddWorker(riverWorkers, workers.NewModerationSweepWorker(unitOfWorkManager, jobInserter))
+	river.AddWorker(riverWorkers, workers.NewWebhookDeliveryWorker(unitOfWorkManager))
+	river.AddWorker(riverWorkers, workers.NewReportRetentionWorker(unitOfWorkManager, configuredSettings(cfg)))
 
-	dbPool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
+	dbPool, err := pgxpool.New(ctx, cfg.DatabaseURL)
 	if err != nil {
-		log.Fatal("failed to create database pool", "error", err)
+		return nil, nil, fmt.Errorf("failed to create the database pool: %w", err)
 	}
+	riverClient, err := migrateAndStartRiver(ctx, dbPool, riverWorkers, cfg)
+	if err != nil {
+		dbPool.Close()
+		return nil, nil, err
+	}
+	return riverClient, dbPool, nil
+}
 
+func migrateAndStartRiver(ctx context.Context, dbPool *pgxpool.Pool, riverWorkers *river.Workers, cfg config.Config) (*river.Client[pgx.Tx], error) {
 	migrator, err := rivermigrate.New(riverpgxv5.New(dbPool), nil)
 	if err != nil {
-		log.Fatal("failed to create river migrator", "error", err)
+		return nil, fmt.Errorf("failed to create the river migrator: %w", err)
 	}
-
-	res, err := migrator.Migrate(context.Background(), rivermigrate.DirectionUp, nil)
+	res, err := migrator.Migrate(ctx, rivermigrate.DirectionUp, nil)
 	if err != nil {
-		log.Fatal("failed to migrate river", "error", err)
+		return nil, fmt.Errorf("failed to migrate river: %w", err)
 	}
-
 	log.Info("migrated river to versions", "versions", res.Versions)
 
-	if err := workers.IndexModerationJobs(context.Background(), dbPool); err != nil {
-		log.Fatal("failed to index the moderation jobs", "error", err)
+	if err := workers.IndexModerationJobs(ctx, dbPool); err != nil {
+		return nil, fmt.Errorf("failed to index the moderation jobs: %w", err)
 	}
 
 	riverClient, err := river.NewClient(riverpgxv5.New(dbPool), &river.Config{
@@ -208,28 +226,15 @@ func buildRiverClient(unitOfWorkManager *uow.Manager, jobInserter workers.JobIns
 		SoftStopTimeout: cfg.JobGracePeriod,
 		Logger:          slog.New(log.Default()),
 	})
-
 	if err != nil {
-		log.Fatal("failed to create river client", "error", err)
+		return nil, fmt.Errorf("failed to create the river client: %w", err)
 	}
-
+	// Started on a context of its own, since River stops its work when that
+	// context ends, before shutdown can give moderations their grace period.
 	if err := riverClient.Start(context.Background()); err != nil {
-		log.Fatal("failed to start river client", "error", err)
+		return nil, fmt.Errorf("failed to start the river client: %w", err)
 	}
-	return riverClient
-}
-
-// buildJobInserter returns an insert-only River client on the database/sql
-// pool the unit of work uses, since the working client's pgx transactions
-// can't join the ones ent writes in.
-func buildJobInserter(db *sql.DB) *river.Client[*sql.Tx] {
-	jobInserter, err := river.NewClient(riverdatabasesql.New(db), &river.Config{
-		Logger: slog.New(log.Default()),
-	})
-	if err != nil {
-		log.Fatal("failed to create the river job inserter", "error", err)
-	}
-	return jobInserter
+	return riverClient, nil
 }
 
 func mapPingPong(mux *http.ServeMux) {

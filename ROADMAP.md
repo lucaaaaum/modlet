@@ -89,6 +89,7 @@
 - [x] Unit tests: effort mapping, `ParseModelRef`, request validations.
 - [x] Integration test of the moderation worker, against PostgreSQL and a fake moderator.
 - [x] Integration test of the `FantasyModerator` against a fake LLM server, covering the agent loop and the structured verdict.
+- [x] 90% coverage of the hand-written code, required by CI on every pull request and again before a release.
 
 ## Cleanup
 

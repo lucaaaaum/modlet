@@ -138,3 +138,9 @@ func TestIndexModerationJobsCanRunAgain(t *testing.T) {
 		t.Errorf("found %d river_job_kind_report_id indexes, want 1", count)
 	}
 }
+
+func TestModerationSweepNeedsTheRiverClient(t *testing.T) {
+	if err := NewModerationSweepWorker(nil, nil).Work(t.Context(), nil); err == nil {
+		t.Error("Work() error = nil outside River, want it refused")
+	}
+}
