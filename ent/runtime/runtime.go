@@ -473,6 +473,10 @@ func init() {
 	webhookDescSecret := webhookFields[3].Descriptor()
 	// webhook.SecretValidator is a validator for the "secret" field. It is called by the builders before save.
 	webhook.SecretValidator = webhookDescSecret.Validators[0].(func(string) error)
+	// webhookDescGlobal is the schema descriptor for global field.
+	webhookDescGlobal := webhookFields[5].Descriptor()
+	// webhook.DefaultGlobal holds the default value on creation for the global field.
+	webhook.DefaultGlobal = webhookDescGlobal.Default.(bool)
 	// webhookDescID is the schema descriptor for id field.
 	webhookDescID := webhookMixinFields0[0].Descriptor()
 	// webhook.DefaultID holds the default value on creation for the id field.

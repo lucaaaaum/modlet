@@ -86,6 +86,11 @@ func Secret(v string) predicate.Webhook {
 	return predicate.Webhook(sql.FieldEQ(FieldSecret, v))
 }
 
+// Global applies equality check predicate on the "global" field. It's identical to GlobalEQ.
+func Global(v bool) predicate.Webhook {
+	return predicate.Webhook(sql.FieldEQ(FieldGlobal, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Webhook {
 	return predicate.Webhook(sql.FieldEQ(FieldCreatedAt, v))
@@ -454,6 +459,26 @@ func StatusIn(vs ...Status) predicate.Webhook {
 // StatusNotIn applies the NotIn predicate on the "status" field.
 func StatusNotIn(vs ...Status) predicate.Webhook {
 	return predicate.Webhook(sql.FieldNotIn(FieldStatus, vs...))
+}
+
+// GlobalEQ applies the EQ predicate on the "global" field.
+func GlobalEQ(v bool) predicate.Webhook {
+	return predicate.Webhook(sql.FieldEQ(FieldGlobal, v))
+}
+
+// GlobalNEQ applies the NEQ predicate on the "global" field.
+func GlobalNEQ(v bool) predicate.Webhook {
+	return predicate.Webhook(sql.FieldNEQ(FieldGlobal, v))
+}
+
+// EventsIsNil applies the IsNil predicate on the "events" field.
+func EventsIsNil() predicate.Webhook {
+	return predicate.Webhook(sql.FieldIsNull(FieldEvents))
+}
+
+// EventsNotNil applies the NotNil predicate on the "events" field.
+func EventsNotNil() predicate.Webhook {
+	return predicate.Webhook(sql.FieldNotNull(FieldEvents))
 }
 
 // HasProfiles applies the HasEdge predicate on the "profiles" edge.

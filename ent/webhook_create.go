@@ -9,6 +9,7 @@ import (
 	"modlet/ent/profile"
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/webhook"
+	"modlet/internal/domain/notification"
 	"time"
 
 	"entgo.io/ent/dialect"
@@ -97,6 +98,26 @@ func (_c *WebhookCreate) SetNillableStatus(v *webhook.Status) *WebhookCreate {
 	if v != nil {
 		_c.SetStatus(*v)
 	}
+	return _c
+}
+
+// SetGlobal sets the "global" field.
+func (_c *WebhookCreate) SetGlobal(v bool) *WebhookCreate {
+	_c.mutation.SetGlobal(v)
+	return _c
+}
+
+// SetNillableGlobal sets the "global" field if the given value is not nil.
+func (_c *WebhookCreate) SetNillableGlobal(v *bool) *WebhookCreate {
+	if v != nil {
+		_c.SetGlobal(*v)
+	}
+	return _c
+}
+
+// SetEvents sets the "events" field.
+func (_c *WebhookCreate) SetEvents(v []notification.EventType) *WebhookCreate {
+	_c.mutation.SetEvents(v)
 	return _c
 }
 
@@ -191,6 +212,10 @@ func (_c *WebhookCreate) defaults() {
 		v := webhook.DefaultStatus
 		_c.mutation.SetStatus(v)
 	}
+	if _, ok := _c.mutation.Global(); !ok {
+		v := webhook.DefaultGlobal
+		_c.mutation.SetGlobal(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := webhook.DefaultID()
 		_c.mutation.SetID(v)
@@ -241,6 +266,9 @@ func (_c *WebhookCreate) check() error {
 		if err := webhook.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Webhook.status": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.Global(); !ok {
+		return &ValidationError{Name: "global", err: errors.New(`ent: missing required field "Webhook.global"`)}
 	}
 	return nil
 }
@@ -305,6 +333,14 @@ func (_c *WebhookCreate) createSpec() (*Webhook, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(webhook.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
+	}
+	if value, ok := _c.mutation.Global(); ok {
+		_spec.SetField(webhook.FieldGlobal, field.TypeBool, value)
+		_node.Global = value
+	}
+	if value, ok := _c.mutation.Events(); ok {
+		_spec.SetField(webhook.FieldEvents, field.TypeJSON, value)
+		_node.Events = value
 	}
 	if nodes := _c.mutation.ProfilesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -456,6 +492,36 @@ func (u *WebhookUpsert) UpdateStatus() *WebhookUpsert {
 	return u
 }
 
+// SetGlobal sets the "global" field.
+func (u *WebhookUpsert) SetGlobal(v bool) *WebhookUpsert {
+	u.Set(webhook.FieldGlobal, v)
+	return u
+}
+
+// UpdateGlobal sets the "global" field to the value that was provided on create.
+func (u *WebhookUpsert) UpdateGlobal() *WebhookUpsert {
+	u.SetExcluded(webhook.FieldGlobal)
+	return u
+}
+
+// SetEvents sets the "events" field.
+func (u *WebhookUpsert) SetEvents(v []notification.EventType) *WebhookUpsert {
+	u.Set(webhook.FieldEvents, v)
+	return u
+}
+
+// UpdateEvents sets the "events" field to the value that was provided on create.
+func (u *WebhookUpsert) UpdateEvents() *WebhookUpsert {
+	u.SetExcluded(webhook.FieldEvents)
+	return u
+}
+
+// ClearEvents clears the value of the "events" field.
+func (u *WebhookUpsert) ClearEvents() *WebhookUpsert {
+	u.SetNull(webhook.FieldEvents)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -584,6 +650,41 @@ func (u *WebhookUpsertOne) SetStatus(v webhook.Status) *WebhookUpsertOne {
 func (u *WebhookUpsertOne) UpdateStatus() *WebhookUpsertOne {
 	return u.Update(func(s *WebhookUpsert) {
 		s.UpdateStatus()
+	})
+}
+
+// SetGlobal sets the "global" field.
+func (u *WebhookUpsertOne) SetGlobal(v bool) *WebhookUpsertOne {
+	return u.Update(func(s *WebhookUpsert) {
+		s.SetGlobal(v)
+	})
+}
+
+// UpdateGlobal sets the "global" field to the value that was provided on create.
+func (u *WebhookUpsertOne) UpdateGlobal() *WebhookUpsertOne {
+	return u.Update(func(s *WebhookUpsert) {
+		s.UpdateGlobal()
+	})
+}
+
+// SetEvents sets the "events" field.
+func (u *WebhookUpsertOne) SetEvents(v []notification.EventType) *WebhookUpsertOne {
+	return u.Update(func(s *WebhookUpsert) {
+		s.SetEvents(v)
+	})
+}
+
+// UpdateEvents sets the "events" field to the value that was provided on create.
+func (u *WebhookUpsertOne) UpdateEvents() *WebhookUpsertOne {
+	return u.Update(func(s *WebhookUpsert) {
+		s.UpdateEvents()
+	})
+}
+
+// ClearEvents clears the value of the "events" field.
+func (u *WebhookUpsertOne) ClearEvents() *WebhookUpsertOne {
+	return u.Update(func(s *WebhookUpsert) {
+		s.ClearEvents()
 	})
 }
 
@@ -882,6 +983,41 @@ func (u *WebhookUpsertBulk) SetStatus(v webhook.Status) *WebhookUpsertBulk {
 func (u *WebhookUpsertBulk) UpdateStatus() *WebhookUpsertBulk {
 	return u.Update(func(s *WebhookUpsert) {
 		s.UpdateStatus()
+	})
+}
+
+// SetGlobal sets the "global" field.
+func (u *WebhookUpsertBulk) SetGlobal(v bool) *WebhookUpsertBulk {
+	return u.Update(func(s *WebhookUpsert) {
+		s.SetGlobal(v)
+	})
+}
+
+// UpdateGlobal sets the "global" field to the value that was provided on create.
+func (u *WebhookUpsertBulk) UpdateGlobal() *WebhookUpsertBulk {
+	return u.Update(func(s *WebhookUpsert) {
+		s.UpdateGlobal()
+	})
+}
+
+// SetEvents sets the "events" field.
+func (u *WebhookUpsertBulk) SetEvents(v []notification.EventType) *WebhookUpsertBulk {
+	return u.Update(func(s *WebhookUpsert) {
+		s.SetEvents(v)
+	})
+}
+
+// UpdateEvents sets the "events" field to the value that was provided on create.
+func (u *WebhookUpsertBulk) UpdateEvents() *WebhookUpsertBulk {
+	return u.Update(func(s *WebhookUpsert) {
+		s.UpdateEvents()
+	})
+}
+
+// ClearEvents clears the value of the "events" field.
+func (u *WebhookUpsertBulk) ClearEvents() *WebhookUpsertBulk {
+	return u.Update(func(s *WebhookUpsert) {
+		s.ClearEvents()
 	})
 }
 

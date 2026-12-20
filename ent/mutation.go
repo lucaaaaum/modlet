@@ -20,6 +20,7 @@ import (
 	"modlet/ent/webhook"
 	"modlet/internal/domain/ai"
 	"modlet/internal/domain/moderation"
+	"modlet/internal/domain/notification"
 	"sync"
 	"time"
 
@@ -9247,6 +9248,9 @@ type WebhookMutation struct {
 	description                  *string
 	secret                       *string
 	status                       *webhook.Status
+	global                       *bool
+	events                       *[]notification.EventType
+	appendevents                 []notification.EventType
 	clearedFields                map[string]struct{}
 	profiles                     map[uuid.UUID]struct{}
 	removedprofiles              map[uuid.UUID]struct{}
@@ -9628,6 +9632,107 @@ func (m *WebhookMutation) ResetStatus() {
 	m.status = nil
 }
 
+// SetGlobal sets the "global" field.
+func (m *WebhookMutation) SetGlobal(b bool) {
+	m.global = &b
+}
+
+// Global returns the value of the "global" field in the mutation.
+func (m *WebhookMutation) Global() (r bool, exists bool) {
+	v := m.global
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGlobal returns the old "global" field's value of the Webhook entity.
+// If the Webhook object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookMutation) OldGlobal(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGlobal is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGlobal requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGlobal: %w", err)
+	}
+	return oldValue.Global, nil
+}
+
+// ResetGlobal resets all changes to the "global" field.
+func (m *WebhookMutation) ResetGlobal() {
+	m.global = nil
+}
+
+// SetEvents sets the "events" field.
+func (m *WebhookMutation) SetEvents(nt []notification.EventType) {
+	m.events = &nt
+	m.appendevents = nil
+}
+
+// Events returns the value of the "events" field in the mutation.
+func (m *WebhookMutation) Events() (r []notification.EventType, exists bool) {
+	v := m.events
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEvents returns the old "events" field's value of the Webhook entity.
+// If the Webhook object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WebhookMutation) OldEvents(ctx context.Context) (v []notification.EventType, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEvents is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEvents requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEvents: %w", err)
+	}
+	return oldValue.Events, nil
+}
+
+// AppendEvents adds nt to the "events" field.
+func (m *WebhookMutation) AppendEvents(nt []notification.EventType) {
+	m.appendevents = append(m.appendevents, nt...)
+}
+
+// AppendedEvents returns the list of values that were appended to the "events" field in this mutation.
+func (m *WebhookMutation) AppendedEvents() ([]notification.EventType, bool) {
+	if len(m.appendevents) == 0 {
+		return nil, false
+	}
+	return m.appendevents, true
+}
+
+// ClearEvents clears the value of the "events" field.
+func (m *WebhookMutation) ClearEvents() {
+	m.events = nil
+	m.appendevents = nil
+	m.clearedFields[webhook.FieldEvents] = struct{}{}
+}
+
+// EventsCleared returns if the "events" field was cleared in this mutation.
+func (m *WebhookMutation) EventsCleared() bool {
+	_, ok := m.clearedFields[webhook.FieldEvents]
+	return ok
+}
+
+// ResetEvents resets all changes to the "events" field.
+func (m *WebhookMutation) ResetEvents() {
+	m.events = nil
+	m.appendevents = nil
+	delete(m.clearedFields, webhook.FieldEvents)
+}
+
 // AddProfileIDs adds the "profiles" edge to the Profile entity by ids.
 func (m *WebhookMutation) AddProfileIDs(ids ...uuid.UUID) {
 	if m.profiles == nil {
@@ -9770,7 +9875,7 @@ func (m *WebhookMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *WebhookMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, webhook.FieldCreatedAt)
 	}
@@ -9791,6 +9896,12 @@ func (m *WebhookMutation) Fields() []string {
 	}
 	if m.status != nil {
 		fields = append(fields, webhook.FieldStatus)
+	}
+	if m.global != nil {
+		fields = append(fields, webhook.FieldGlobal)
+	}
+	if m.events != nil {
+		fields = append(fields, webhook.FieldEvents)
 	}
 	return fields
 }
@@ -9814,6 +9925,10 @@ func (m *WebhookMutation) Field(name string) (ent.Value, bool) {
 		return m.Secret()
 	case webhook.FieldStatus:
 		return m.Status()
+	case webhook.FieldGlobal:
+		return m.Global()
+	case webhook.FieldEvents:
+		return m.Events()
 	}
 	return nil, false
 }
@@ -9837,6 +9952,10 @@ func (m *WebhookMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldSecret(ctx)
 	case webhook.FieldStatus:
 		return m.OldStatus(ctx)
+	case webhook.FieldGlobal:
+		return m.OldGlobal(ctx)
+	case webhook.FieldEvents:
+		return m.OldEvents(ctx)
 	}
 	return nil, fmt.Errorf("unknown Webhook field %s", name)
 }
@@ -9895,6 +10014,20 @@ func (m *WebhookMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetStatus(v)
 		return nil
+	case webhook.FieldGlobal:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGlobal(v)
+		return nil
+	case webhook.FieldEvents:
+		v, ok := value.([]notification.EventType)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEvents(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Webhook field %s", name)
 }
@@ -9928,6 +10061,9 @@ func (m *WebhookMutation) ClearedFields() []string {
 	if m.FieldCleared(webhook.FieldDescription) {
 		fields = append(fields, webhook.FieldDescription)
 	}
+	if m.FieldCleared(webhook.FieldEvents) {
+		fields = append(fields, webhook.FieldEvents)
+	}
 	return fields
 }
 
@@ -9944,6 +10080,9 @@ func (m *WebhookMutation) ClearField(name string) error {
 	switch name {
 	case webhook.FieldDescription:
 		m.ClearDescription()
+		return nil
+	case webhook.FieldEvents:
+		m.ClearEvents()
 		return nil
 	}
 	return fmt.Errorf("unknown Webhook nullable field %s", name)
@@ -9973,6 +10112,12 @@ func (m *WebhookMutation) ResetField(name string) error {
 		return nil
 	case webhook.FieldStatus:
 		m.ResetStatus()
+		return nil
+	case webhook.FieldGlobal:
+		m.ResetGlobal()
+		return nil
+	case webhook.FieldEvents:
+		m.ResetEvents()
 		return nil
 	}
 	return fmt.Errorf("unknown Webhook field %s", name)

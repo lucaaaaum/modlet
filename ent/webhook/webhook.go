@@ -30,6 +30,10 @@ const (
 	FieldSecret = "secret"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldGlobal holds the string denoting the global field in the database.
+	FieldGlobal = "global"
+	// FieldEvents holds the string denoting the events field in the database.
+	FieldEvents = "events"
 	// EdgeProfiles holds the string denoting the profiles edge name in mutations.
 	EdgeProfiles = "profiles"
 	// EdgeReportConfigurations holds the string denoting the report_configurations edge name in mutations.
@@ -58,6 +62,8 @@ var Columns = []string{
 	FieldDescription,
 	FieldSecret,
 	FieldStatus,
+	FieldGlobal,
+	FieldEvents,
 }
 
 var (
@@ -94,6 +100,8 @@ var (
 	DescriptionValidator func(string) error
 	// SecretValidator is a validator for the "secret" field. It is called by the builders before save.
 	SecretValidator func(string) error
+	// DefaultGlobal holds the default value on creation for the "global" field.
+	DefaultGlobal bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -165,6 +173,11 @@ func BySecret(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// ByGlobal orders the results by the global field.
+func ByGlobal(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGlobal, opts...).ToFunc()
 }
 
 // ByProfilesCount orders the results by profiles count.
