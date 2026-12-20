@@ -31,6 +31,8 @@ const (
 	FieldStatus = "status"
 	// FieldRevokedAt holds the string denoting the revoked_at field in the database.
 	FieldRevokedAt = "revoked_at"
+	// FieldLastUsedAt holds the string denoting the last_used_at field in the database.
+	FieldLastUsedAt = "last_used_at"
 	// FieldGroupID holds the string denoting the group_id field in the database.
 	FieldGroupID = "group_id"
 	// EdgeGroup holds the string denoting the group edge name in mutations.
@@ -56,6 +58,7 @@ var Columns = []string{
 	FieldExpiresAt,
 	FieldStatus,
 	FieldRevokedAt,
+	FieldLastUsedAt,
 	FieldGroupID,
 }
 
@@ -150,6 +153,11 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 // ByRevokedAt orders the results by the revoked_at field.
 func ByRevokedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRevokedAt, opts...).ToFunc()
+}
+
+// ByLastUsedAt orders the results by the last_used_at field.
+func ByLastUsedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLastUsedAt, opts...).ToFunc()
 }
 
 // ByGroupID orders the results by the group_id field.
