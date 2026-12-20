@@ -6,6 +6,7 @@ import (
 	"modlet/ent"
 	_ "modlet/ent/runtime"
 	"net/http"
+	"reflect"
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -44,5 +45,41 @@ func TestValidationMessageWithoutCause(t *testing.T) {
 	}
 	if got, want := validationMessage(validationErr), `Invalid field "name"`; got != want {
 		t.Errorf("message = %q, want %q", got, want)
+	}
+}
+
+// TestOperationsRunOnlyInAUnitOfWork calls every operation outside one, as no
+// route ever does, to check that none reaches the database on its own.
+func TestOperationsRunOnlyInAUnitOfWork(t *testing.T) {
+	handlers := []any{
+		NewReportHandler(nil, nil, guarded),
+		NewReviewHandler(nil),
+		NewSystemHandler(nil, guarded),
+		NewProviderHandler(nil, nil),
+		NewProfileHandler(nil),
+		NewMcpHandler(nil),
+		NewTokenHandler(nil),
+		NewGroupHandler(nil),
+		NewWebhookHandler(nil),
+	}
+	contextType := reflect.TypeFor[context.Context]()
+	errorType := reflect.TypeFor[error]()
+	for _, handler := range handlers {
+		value := reflect.ValueOf(handler)
+		for i := range value.NumMethod() {
+			method := value.Type().Method(i)
+			signature := method.Type
+			if signature.NumIn() != 3 || signature.In(1) != contextType || signature.In(2).Kind() != reflect.Pointer ||
+				signature.NumOut() != 2 || signature.Out(1) != errorType {
+				continue
+			}
+			t.Run(value.Type().Elem().Name()+"."+method.Name, func(t *testing.T) {
+				request := reflect.New(signature.In(2).Elem())
+				out := value.Method(i).Call([]reflect.Value{reflect.ValueOf(context.Background()), request})
+				if out[1].IsNil() {
+					t.Errorf("%s ran outside a unit of work, want an error", method.Name)
+				}
+			})
+		}
 	}
 }
