@@ -67,3 +67,24 @@ curl -X POST http://localhost:8080/reports/{id}/reprocess -H "Authorization: Bea
 ```
 
 把 `reviewed` 或 `failed` 的举报重新设为 `pending`，用同样的配置再审核一次：例如修正了 API 密钥之后，或者它的 MCP 服务器现在可能给出不同回答时。响应为 `202 Accepted`。新的运行会添加自己的尝试，成功时还会添加一条新的审查；之前的记录都会保留。`pending` 或 `canceled` 的举报会得到 `409 Conflict`。
+
+## 删除
+
+```sh
+curl -X DELETE http://localhost:8080/reports/{id} -H "Authorization: Bearer $MODLET_TOKEN"
+curl -X DELETE "http://localhost:8080/reports?created_before=2026-11-01T00:00:00Z" -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+`DELETE /reports/{id}` 删除一条举报，连同它的配置、审查和尝试，并返回 `204 No Content`。仍在等待或正在为它运行的审核会结束，不产生审查。
+
+`DELETE /reports` 删除满足所有给定过滤条件的举报，并返回删除的数量，如 `{"deleted": 3}`。至少需要一个过滤条件，以免一次请求误删所有举报：
+
+| 参数 | 说明 |
+| --- | --- |
+| `ids` | 一个或多个 Id，用逗号分隔。 |
+| `from_id` | 从此 Id 起的举报（含）。Id 是 UUIDv7，因此按举报注册的顺序排列。 |
+| `to_id` | 到此 Id 为止的举报（含）。 |
+| `created_after` | 在此时间或之后注册的举报（RFC 3339）。 |
+| `created_before` | 在此时间之前注册的举报（RFC 3339）：若只保留最近 30 天，就用 30 天前的时间。 |
+
+删除无法撤销。

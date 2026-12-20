@@ -67,3 +67,24 @@ curl -X POST http://localhost:8080/reports/{id}/reprocess -H "Authorization: Bea
 ```
 
 Volta um report `reviewed` ou `failed` para `pending`, para ser moderado de novo com a mesma configuração: por exemplo, depois de corrigir uma chave de API, ou quando os servidores MCP dele podem responder diferente agora. A resposta é `202 Accepted`. A nova execução acrescenta as suas tentativas e, se der certo, uma nova review; as anteriores são mantidas. Um report `pending` ou `canceled` recebe `409 Conflict`.
+
+## Exclusão
+
+```sh
+curl -X DELETE http://localhost:8080/reports/{id} -H "Authorization: Bearer $MODLET_TOKEN"
+curl -X DELETE "http://localhost:8080/reports?created_before=2026-11-01T00:00:00Z" -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+`DELETE /reports/{id}` apaga um report, com a configuração, os reviews e as tentativas dele, e responde `204 No Content`. Uma moderação que ainda esteja esperando ou rodando para ele termina sem review.
+
+`DELETE /reports` apaga todos os reports que atendem a todos os filtros dados, e responde quantos apagou, como `{"deleted": 3}`. Pelo menos um filtro é obrigatório, para que uma requisição não apague todos os reports por engano:
+
+| Parâmetro | Descrição |
+| --- | --- |
+| `ids` | Um ou mais Ids, separados por vírgula. |
+| `from_id` | Reports a partir deste Id, inclusive. Os Ids são UUIDv7, então seguem a ordem em que os reports foram registrados. |
+| `to_id` | Reports até este Id, inclusive. |
+| `created_after` | Reports registrados neste momento ou depois dele (RFC 3339). |
+| `created_before` | Reports registrados antes deste momento (RFC 3339): para manter só os últimos 30 dias, o momento de 30 dias atrás. |
+
+A exclusão não pode ser desfeita.
