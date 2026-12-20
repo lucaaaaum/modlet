@@ -50,7 +50,7 @@ curl http://localhost:8080/reports \
 | `pending`  | ينتظر الإشراف، أو يجري الإشراف عليه.                                    |
 | `reviewed` | توصّل الوكيل إلى حكم، حُفظ في [مراجعة](reviews.md).                      |
 | `failed`   | تخلّى الإشراف عنه؛ ومحاولاته تقول السبب.                                |
-| `canceled` | محجوزة لإلغاء البلاغ، وهو ما لا توفّره الواجهة بعد.                     |
+| `canceled` | أُلغي وهو قيد الانتظار، فلم يُراجَع قط.                     |
 
 حين يُراجَع البلاغ أو يفشل، تتلقى الـ webhooks الخاصة به حدث `report.reviewed` أو `report.failed`؛ راجع [Webhooks](webhooks.md).
 
@@ -67,3 +67,11 @@ curl -X POST http://localhost:8080/reports/{id}/reprocess -H "Authorization: Bea
 ```
 
 تعيد بلاغًا في حالة `reviewed` أو `failed` إلى `pending`، ليُشرف عليه مجددًا بالإعداد نفسه: بعد إصلاح مفتاح واجهة مثلًا، أو حين قد تجيب خوادم MCP الخاصة به بشكل مختلف الآن. الرد هو `202 Accepted`. يضيف التشغيل الجديد محاولاته، ومراجعة جديدة إن نجح؛ وتبقى السابقة. البلاغ في حالة `pending` أو `canceled` يتلقى `409 Conflict`.
+
+## الإلغاء
+
+```sh
+curl -X POST http://localhost:8080/reports/{id}/cancel -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+يلغي بلاغًا في حالة `pending`: يصبح `canceled` ولا يُراجَع أبدًا. وإن كان إشراف قيد التشغيل بالفعل فإنه يُوقَف ولا يعطي مراجعة. يتلقى أي بلاغ آخر `409 Conflict`، ولا يمكن إعادة معالجة بلاغ ملغى.
