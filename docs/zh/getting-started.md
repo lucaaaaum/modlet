@@ -21,8 +21,11 @@ modlet 需要一个 PostgreSQL 数据库。它会在启动时自行创建并迁�
 
 ```sh
 export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_ENCRYPTION_KEY='…'   # generated once: openssl rand -base64 32
 modlet
 ```
+
+`MODLET_ENCRYPTION_KEY` 用于在数据库中加密提供方的 API 密钥。用 `openssl rand -base64 32` 生成一次并妥善保留：用它加密的密钥无法用另一个解读。
 
 API 监听 `8080` 端口。`GET /ping` 不需要令牌，可以用来确认服务已启动。其他设置见[配置](configuration.md)。
 

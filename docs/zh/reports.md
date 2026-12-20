@@ -50,13 +50,34 @@ modlet 返回 `201 Created`，举报状态为 `pending`，并在后台审核它�
 | `pending`  | 等待审核，或正在审核。                                     |
 | `reviewed` | 智能体已作出裁决，保存为一条[审查](reviews.md)。           |
 | `failed`   | 审核已放弃；它的尝试记录说明了原因。                       |
-| `canceled` | 预留给取消举报，API 目前还不支持。                         |
+| `canceled` | 在等待期间被取消，因此从未被审查。                         |
 
 举报被审查或失败时，它的 Webhook 会收到 `report.reviewed` 或 `report.failed` 事件；见 [Webhook](webhooks.md)。
+
+## 列出举报
+
+`GET /reports` 按从新到旧列出举报，`GET /reports/{id}` 返回一条举报。可以用以下参数缩小范围：
+
+| 参数 | 说明 |
+| --- | --- |
+| `status` | 一个或多个状态，用逗号分隔：`?status=pending,failed`。 |
+| `profile` | 举报注册时所用配置档案的 Id。 |
+| `created_after` | 在此时间或之后注册的举报（RFC 3339）。 |
+| `created_before` | 在此时间之前注册的举报（RFC 3339）。 |
+
+列表接受 `limit`（1 到 100，默认 20）和 `offset`，返回 `total_count` 和 `items`。
 
 ## 尝试与失败
 
 举报的每一次审核运行都是一次尝试。`GET /reports/{id}/attempts` 按从新到旧列出它们，`GET /reports/{id}/attempts/{attemptId}` 还会包含该次尝试的 MCP 工具调用。失败的尝试带有 `error`。
+
+每次尝试还带有它的 `usage`：它对模型的每次调用所用的令牌，失败的尝试也包括在内，因为服务商同样会为这些收费。
+
+```json
+"usage": { "input_tokens": 5120, "output_tokens": 640, "reasoning_tokens": 384, "cache_creation_tokens": 0, "cache_read_tokens": 2048 }
+```
+
+`input_tokens` 不包括由提示缓存提供的部分，那部分由 `cache_read_tokens` 计数；`output_tokens` 包含 `reasoning_tokens`。服务商未报告的计数保持为 0。
 
 只会重复发生的失败（例如服务商已停用、API 密钥被拒绝或模型不存在）会让举报立即失败。其他失败（例如触发速率限制、服务商出错或 MCP 服务器宕机）会以逐渐增加的间隔重试，只有在重试次数用尽后举报才会失败。
 
@@ -67,3 +88,32 @@ curl -X POST http://localhost:8080/reports/{id}/reprocess -H "Authorization: Bea
 ```
 
 把 `reviewed` 或 `failed` 的举报重新设为 `pending`，用同样的配置再审核一次：例如修正了 API 密钥之后，或者它的 MCP 服务器现在可能给出不同回答时。响应为 `202 Accepted`。新的运行会添加自己的尝试，成功时还会添加一条新的审查；之前的记录都会保留。`pending` 或 `canceled` 的举报会得到 `409 Conflict`。
+
+## 取消
+
+```sh
+curl -X POST http://localhost:8080/reports/{id}/cancel -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+取消一条 `pending` 的举报：它变为 `canceled`，不会再被审查。已经在运行的审核会被停止，不会产生审查。其他状态的举报会得到 `409 Conflict`，已取消的举报也不能重新处理。
+
+## 删除
+
+```sh
+curl -X DELETE http://localhost:8080/reports/{id} -H "Authorization: Bearer $MODLET_TOKEN"
+curl -X DELETE "http://localhost:8080/reports?created_before=2026-11-01T00:00:00Z" -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+`DELETE /reports/{id}` 删除一条举报，连同它的配置、审查和尝试，并返回 `204 No Content`。仍在等待或正在为它运行的审核会结束，不产生审查。
+
+`DELETE /reports` 删除满足所有给定过滤条件的举报，并返回删除的数量，如 `{"deleted": 3}`。至少需要一个过滤条件，以免一次请求误删所有举报：
+
+| 参数 | 说明 |
+| --- | --- |
+| `ids` | 一个或多个 Id，用逗号分隔。 |
+| `from_id` | 从此 Id 起的举报（含）。Id 是 UUIDv7，因此按举报注册的顺序排列。 |
+| `to_id` | 到此 Id 为止的举报（含）。 |
+| `created_after` | 在此时间或之后注册的举报（RFC 3339）。 |
+| `created_before` | 在此时间之前注册的举报（RFC 3339）：若只保留最近 30 天，就用 30 天前的时间。 |
+
+删除无法撤销。

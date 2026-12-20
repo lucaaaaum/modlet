@@ -28,7 +28,7 @@ func (Provider) Fields() []ent.Field {
 		field.Enum("kind").GoType(ai.ProviderKind("")).Immutable(),
 		varchar(field.String("description"), 500).Optional(),
 		varchar(field.String("base_url"), 200).Optional(),
-		varchar(field.String("api_key"), 500).Optional().Sensitive(),
+		field.Bytes("encrypted_api_key").Optional().Sensitive().Comment("The API key sealed with the encryption key: the API needs it back to call the provider, so it can't be hashed like a token."),
 		field.Enum("status").Values("active", "inactive").Default("active"),
 	}
 }

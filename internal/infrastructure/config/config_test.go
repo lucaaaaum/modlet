@@ -3,6 +3,7 @@ package config
 import (
 	"io/fs"
 	"os"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
@@ -21,7 +22,7 @@ func TestLoadDefaults(t *testing.T) {
 		JobGracePeriod:       60 * time.Second,
 		SweepInterval:        time.Minute,
 	}
-	if cfg != want {
+	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("Load() = %+v, want %+v", cfg, want)
 	}
 }
@@ -40,6 +41,9 @@ prompt_injection_guard = false
 [jobs]
 grace_period = "2m"
 sweep_interval = "30s"
+
+[encryption]
+key = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
 `
 	cfg, err := Load(
 		environment(map[string]string{"MODLET_PORT": "9100"}),
@@ -55,8 +59,9 @@ sweep_interval = "30s"
 		PromptInjectionGuard: false,
 		JobGracePeriod:       2 * time.Minute,
 		SweepInterval:        30 * time.Second,
+		EncryptionKey:        []byte{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31},
 	}
-	if cfg != want {
+	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("Load() = %+v, want %+v", cfg, want)
 	}
 }
@@ -119,6 +124,8 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 		{"guard not a boolean", map[string]string{"MODLET_PROMPT_INJECTION_GUARD": "maybe"}, "", []string{"MODLET_PROMPT_INJECTION_GUARD must be true or false"}},
 		{"grace period zero", map[string]string{"MODLET_JOB_GRACE_PERIOD": "0s"}, "", []string{"MODLET_JOB_GRACE_PERIOD must be a positive duration"}},
 		{"sweep interval zero", map[string]string{"MODLET_SWEEP_INTERVAL": "0s"}, "", []string{"MODLET_SWEEP_INTERVAL must be a positive duration"}},
+		{"encryption key too short", map[string]string{"MODLET_ENCRYPTION_KEY": "AAECAwQFBgcICQoLDA0ODw=="}, "", []string{"MODLET_ENCRYPTION_KEY must be 32 random bytes in base64"}},
+		{"encryption key not base64", map[string]string{"MODLET_ENCRYPTION_KEY": "not a key!"}, "", []string{"MODLET_ENCRYPTION_KEY must be 32 random bytes"}},
 		{"file value named by its key", nil, "[server]\nport = 70000", []string{"modlet.toml: server.port must be a port"}},
 		{"unknown key", nil, "[server]\naddr = \":80\"", []string{`unknown setting "server.addr"`}},
 		{"wrong type", nil, "[server]\nport = \"80\"", []string{"server.port: want an integer"}},
@@ -178,7 +185,7 @@ func TestTheExampleFileShowsTheDefaults(t *testing.T) {
 	}
 	defaults, _ := Load(environment(nil), files(nil))
 	defaults.File = "modlet.toml"
-	if cfg != defaults {
+	if !reflect.DeepEqual(cfg, defaults) {
 		t.Errorf("the example's keys give %+v, want the defaults %+v", cfg, defaults)
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"modlet/internal/application/uow"
 	"modlet/internal/infrastructure/config"
 	"modlet/internal/infrastructure/database"
+	"modlet/internal/infrastructure/encryption"
 	fantasymoderator "modlet/internal/infrastructure/fantasy"
 	"net/http"
 	"os"
@@ -42,6 +43,13 @@ func main() {
 	if err != nil {
 		log.Fatal("failed to load the configuration", "error", err)
 	}
+	if cfg.EncryptionKey == nil {
+		log.Fatal("MODLET_ENCRYPTION_KEY (or encryption.key in modlet.toml) is required: set it to 32 random bytes in base64, such as the output of openssl rand -base64 32")
+	}
+	cipher, err := encryption.NewCipher(cfg.EncryptionKey)
+	if err != nil {
+		log.Fatal("failed to build the cipher", "error", err)
+	}
 
 	db, err := database.Open(cfg.DatabaseURL)
 	if err != nil {
@@ -54,7 +62,7 @@ func main() {
 	unitOfWorkManager := uow.NewManager(db)
 
 	jobInserter := buildJobInserter(db)
-	riverClient := buildRiverClient(unitOfWorkManager, jobInserter, cfg)
+	riverClient := buildRiverClient(unitOfWorkManager, jobInserter, cipher, cfg)
 
 	mux := http.NewServeMux()
 	mapPingPong(mux)
@@ -65,7 +73,7 @@ func main() {
 	api := humago.New(mux, humaConfig)
 	api.UseMiddleware(logRequest, handlers.RequireToken(api, handlers.TokenAuthenticator(unitOfWorkManager)))
 
-	mapEndpoints(api, unitOfWorkManager, jobInserter, cfg)
+	mapEndpoints(api, unitOfWorkManager, jobInserter, cipher, cfg)
 
 	server := &http.Server{Addr: fmt.Sprintf(":%d", cfg.Port), Handler: mux}
 	serverErr := make(chan error, 1)
@@ -108,9 +116,9 @@ func shutdown(server *http.Server, riverClient *river.Client[pgx.Tx], jobGracePe
 	log.Info("shut down")
 }
 
-func buildRiverClient(unitOfWorkManager *uow.Manager, jobInserter workers.JobInserter, cfg config.Config) *river.Client[pgx.Tx] {
+func buildRiverClient(unitOfWorkManager *uow.Manager, jobInserter workers.JobInserter, cipher *encryption.Cipher, cfg config.Config) *river.Client[pgx.Tx] {
 	riverWorkers := river.NewWorkers()
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager, fantasymoderator.NewFantasyModerator(buildVersion()), jobInserter)); err != nil {
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager, fantasymoderator.NewFantasyModerator(buildVersion()), jobInserter, cipher)); err != nil {
 		log.Fatal("failed to add moderation worker", "error", err)
 	}
 	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationSweepWorker(unitOfWorkManager, jobInserter)); err != nil {
@@ -136,6 +144,10 @@ func buildRiverClient(unitOfWorkManager *uow.Manager, jobInserter workers.JobIns
 	}
 
 	log.Info("migrated river to versions", "versions", res.Versions)
+
+	if err := workers.IndexModerationJobs(context.Background(), dbPool); err != nil {
+		log.Fatal("failed to index the moderation jobs", "error", err)
+	}
 
 	riverClient, err := river.NewClient(riverpgxv5.New(dbPool), &river.Config{
 		Queues: map[string]river.QueueConfig{
@@ -198,13 +210,13 @@ func logRequest(ctx huma.Context, next func(huma.Context)) {
 	)
 }
 
-func mapEndpoints(api huma.API, unitOfWorkManager *uow.Manager, jobInserter *river.Client[*sql.Tx], cfg config.Config) {
+func mapEndpoints(api huma.API, unitOfWorkManager *uow.Manager, jobInserter *river.Client[*sql.Tx], cipher *encryption.Cipher, cfg config.Config) {
 	handlers.NewReportHandler(unitOfWorkManager, jobInserter, cfg.PromptInjectionGuard).MapEndpoints(api)
 	handlers.NewReviewHandler(unitOfWorkManager).MapEndpoints(api)
 
 	ai := huma.NewGroup(api, "/ai")
 	handlers.NewMcpHandler(unitOfWorkManager).MapEndpoints(ai)
-	handlers.NewProviderHandler(unitOfWorkManager).MapEndpoints(ai)
+	handlers.NewProviderHandler(unitOfWorkManager, cipher).MapEndpoints(ai)
 	handlers.NewProfileHandler(unitOfWorkManager).MapEndpoints(ai)
 
 	handlers.NewTokenHandler(unitOfWorkManager).MapEndpoints(api)

@@ -8,6 +8,7 @@ modlet اپنی ترتیبات ایک کنفیگریشن فائل، `modlet.toml
 | ویری ایبل                | کلید | ڈیفالٹ                                                               | تفصیل                                                                                                     |
 | ------------------------ | --- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | PostgreSQL کنکشن اسٹرنگ۔ شروع ہوتے وقت modlet اسکیما مائیگریٹ کرتا ہے۔                                       |
+| `MODLET_ENCRYPTION_KEY` | `encryption.key` | | لازمی۔ base64 میں 32 رینڈم بائٹس، جیسے `openssl rand -base64 32` کا آؤٹ پٹ، جو ڈیٹابیس میں پرووائیڈرز کی API کلیدیں انکرپٹ کرتے ہیں۔ اسے محفوظ رکھیں: اگر یہ بدلے تو ہر پرووائیڈر کی `api_key` دوبارہ سیٹ کریں۔ |
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | وہ پورٹ جس پر API سنتا ہے، 1 سے 65535 تک۔                                                                  |
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | جب نہ رپورٹ کا اندراج اور نہ اس کا پروفائل یہ طے کرے، تو رپورٹوں کو [پرامپٹ انجیکشن سے تحفظ](reports.md#پرامپٹ-انجیکشن-سے-تحفظ) ملے یا نہیں۔ |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | modlet کے رکنے پر جاری نگرانیوں کو مکمل ہونے کے لیے کتنا وقت ملے، Go مدت کی شکل میں، جیسے `60s` یا `2m`۔     |
@@ -65,4 +66,4 @@ flake ایک NixOS ماڈیول دیتا ہے جو modlet کو systemd سروس 
 
 `settings` ان کلیدوں کو، جنہیں باقی آپشنز نہیں ڈھانپتے، اس `modlet.toml` میں لکھتا ہے جو سروس پڑھتی ہے، جیسے `settings.database.url = "…"`۔ یہ فائل Nix store میں جاتی ہے، اس لیے راز `secretsFile` میں رکھیں۔
 
-`secretsFile` ایک انوائرنمنٹ فائل ہے جس میں `MODLET_DATABASE_URL` ہے۔ سروس شروع ہونے پر systemd اسے لوڈ کرتا ہے، اس لیے وہ کبھی Nix store سے نہیں گزرتی، اور sops-nix جیسے سیکرٹ مینیجرز کے ساتھ کام کرتی ہے۔ ماڈیول `modlet` کو سسٹم کے `PATH` میں بھی رکھتا ہے، [`modlet token create`](authentication.md) کے لیے۔
+`secretsFile` ایک انوائرنمنٹ فائل ہے جس میں `MODLET_DATABASE_URL` اور `MODLET_ENCRYPTION_KEY` ہے۔ سروس شروع ہونے پر systemd اسے لوڈ کرتا ہے، اس لیے وہ کبھی Nix store سے نہیں گزرتی، اور sops-nix جیسے سیکرٹ مینیجرز کے ساتھ کام کرتی ہے۔ ماڈیول `modlet` کو سسٹم کے `PATH` میں بھی رکھتا ہے، [`modlet token create`](authentication.md) کے لیے۔

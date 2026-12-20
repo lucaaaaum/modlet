@@ -27,6 +27,7 @@ in
 
         Expected variables:
           MODLET_DATABASE_URL
+          MODLET_ENCRYPTION_KEY
       '';
     };
 

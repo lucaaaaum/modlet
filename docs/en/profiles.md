@@ -14,7 +14,7 @@ curl http://localhost:8080/ai/profiles \
     "model": "openai/gpt-5",
     "effort": "medium",
     "system_prompt": "You moderate listings on a second-hand marketplace. …",
-    "mcp_servers": ["019f3a1c-…"],
+    "mcp_servers": ["forum"],
     "webhooks": ["019f3a2d-…"]
   }'
 ```
@@ -27,7 +27,7 @@ curl http://localhost:8080/ai/profiles \
 | `system_prompt`          | What the model is told before the report. Leave it out for modlet's built-in moderation prompt.     |
 | `prompt_injection_guard` | `true` or `false`; leave it out to follow the server's `MODLET_PROMPT_INJECTION_GUARD`. See [Reports](reports.md#the-prompt-injection-guard). |
 | `max_steps`              | Most model calls the agent makes in one moderation, from 1 to 50. Defaults to 10.                   |
-| `mcp_servers`            | Ids of the [MCP servers](mcp-servers.md) the agent may consult.                                     |
+| `mcp_servers`            | [MCP servers](mcp-servers.md) the agent may consult, each by its Id or its name.                    |
 | `webhooks`               | Ids of the [webhooks](webhooks.md) told when a report is reviewed or fails.                         |
 | `extra_review_schema`    | Extra fields every review carries; see [Reviews](reviews.md#extra-fields).                          |
 | `description`            | Free text.                                                                                          |

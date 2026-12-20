@@ -8,6 +8,7 @@ modlet берёт параметры из файла конфигурации `m
 | Переменная               | Ключ | По умолчанию                                                         | Описание                                                                                                                         |
 | ------------------------ | --- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | Строка подключения к PostgreSQL. modlet мигрирует схему при запуске.                                                             |
+| `MODLET_ENCRYPTION_KEY` | `encryption.key` | | Обязательна. 32 случайных байта в base64, например вывод `openssl rand -base64 32`, которыми шифруются ключи API провайдеров в базе данных. Сохраните её: если она изменится, задайте `api_key` каждого провайдера заново. |
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | Порт, который слушает API, от 1 до 65535.                                                                                        |
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Включать ли [защиту от prompt injection](reports.md#защита-от-prompt-injection), если ни регистрация жалобы, ни её профиль этого не задают. |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | Сколько времени дать идущим модерациям на завершение при остановке modlet, в формате длительности Go, например `60s` или `2m`.   |
@@ -65,4 +66,4 @@ Flake предоставляет модуль NixOS, который запуск
 
 `settings` записывает ключи, которые не покрывают другие опции, в `modlet.toml`, который читает сервис, например `settings.database.url = "…"`. Этот файл попадает в Nix store, поэтому секретам место в `secretsFile`.
 
-`secretsFile` — файл окружения с `MODLET_DATABASE_URL`. systemd загружает его при запуске службы, поэтому он никогда не попадает в Nix store и работает с менеджерами секретов вроде sops-nix. Модуль также добавляет `modlet` в системный `PATH` для [`modlet token create`](authentication.md).
+`secretsFile` — файл окружения с `MODLET_DATABASE_URL` и `MODLET_ENCRYPTION_KEY`. systemd загружает его при запуске службы, поэтому он никогда не попадает в Nix store и работает с менеджерами секретов вроде sops-nix. Модуль также добавляет `modlet` в системный `PATH` для [`modlet token create`](authentication.md).

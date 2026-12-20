@@ -38,20 +38,6 @@ func (_u *MCPServerUpdate) SetUpdatedAt(v time.Time) *MCPServerUpdate {
 	return _u
 }
 
-// SetName sets the "name" field.
-func (_u *MCPServerUpdate) SetName(v string) *MCPServerUpdate {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *MCPServerUpdate) SetNillableName(v *string) *MCPServerUpdate {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
 // SetDescription sets the "description" field.
 func (_u *MCPServerUpdate) SetDescription(v string) *MCPServerUpdate {
 	_u.mutation.SetDescription(v)
@@ -251,11 +237,6 @@ func (_u *MCPServerUpdate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *MCPServerUpdate) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := mcpserver.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "MCPServer.name": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Description(); ok {
 		if err := mcpserver.DescriptionValidator(v); err != nil {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "MCPServer.description": %w`, err)}
@@ -288,9 +269,6 @@ func (_u *MCPServerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(mcpserver.FieldUpdatedAt, field.TypeTime, value)
-	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(mcpserver.FieldName, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(mcpserver.FieldDescription, field.TypeString, value)
@@ -462,20 +440,6 @@ type MCPServerUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *MCPServerUpdateOne) SetUpdatedAt(v time.Time) *MCPServerUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
-	return _u
-}
-
-// SetName sets the "name" field.
-func (_u *MCPServerUpdateOne) SetName(v string) *MCPServerUpdateOne {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *MCPServerUpdateOne) SetNillableName(v *string) *MCPServerUpdateOne {
-	if v != nil {
-		_u.SetName(*v)
-	}
 	return _u
 }
 
@@ -691,11 +655,6 @@ func (_u *MCPServerUpdateOne) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *MCPServerUpdateOne) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := mcpserver.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "MCPServer.name": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Description(); ok {
 		if err := mcpserver.DescriptionValidator(v); err != nil {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`ent: validator failed for field "MCPServer.description": %w`, err)}
@@ -745,9 +704,6 @@ func (_u *MCPServerUpdateOne) sqlSave(ctx context.Context) (_node *MCPServer, er
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(mcpserver.FieldUpdatedAt, field.TypeTime, value)
-	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(mcpserver.FieldName, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(mcpserver.FieldDescription, field.TypeString, value)

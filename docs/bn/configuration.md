@@ -8,6 +8,7 @@ modlet তার সেটিং একটি কনফিগারেশন ফ
 | ভেরিয়েবল                 | কী | ডিফল্ট                                                               | বিবরণ                                                                                                                  |
 | ------------------------ | --- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | PostgreSQL সংযোগ স্ট্রিং। চালু হওয়ার সময় modlet স্কিমা মাইগ্রেট করে।                                                    |
+| `MODLET_ENCRYPTION_KEY` | `encryption.key` | | আবশ্যক। base64-এ 32টি র‍্যান্ডম বাইট, যেমন `openssl rand -base64 32`-এর আউটপুট, যা ডেটাবেসে প্রোভাইডারদের API কী এনক্রিপ্ট করে। এটি রেখে দিন: এটি বদলালে প্রতিটি প্রোভাইডারের `api_key` আবার সেট করুন। |
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | যে পোর্টে API শোনে, 1 থেকে 65535।                                                                                        |
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | রিপোর্টের নিবন্ধন বা প্রোফাইল কোনোটিই বেছে না নিলে রিপোর্ট [প্রম্পট ইনজেকশন সুরক্ষা](reports.md#প্রম্পট-ইনজেকশন-সুরক্ষা) পাবে কি না। |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | modlet থামার সময় চলমান মডারেশনগুলো শেষ করতে কতক্ষণ পাবে, Go সময়কাল হিসেবে, যেমন `60s` বা `2m`।                           |
@@ -65,4 +66,4 @@ flake একটি NixOS মডিউল দেয় যা modlet-কে syste
 
 `settings` অন্য বিকল্পগুলো যে কী ঢাকে না সেগুলো সার্ভিস যে `modlet.toml` পড়ে তাতে লেখে, যেমন `settings.database.url = "…"`। ফাইলটি Nix store-এ যায়, তাই গোপন তথ্য `secretsFile`-এ রাখুন।
 
-`secretsFile` হলো `MODLET_DATABASE_URL` থাকা একটি এনভায়রনমেন্ট ফাইল। সার্ভিস চালু হলে systemd এটি লোড করে, তাই এটি কখনো Nix store দিয়ে যায় না, এবং sops-nix-এর মতো সিক্রেট ম্যানেজারের সঙ্গে কাজ করে। মডিউলটি `modlet`-কে সিস্টেমের `PATH`-এও রাখে, [`modlet token create`](authentication.md)-এর জন্য।
+`secretsFile` হলো `MODLET_DATABASE_URL` ও `MODLET_ENCRYPTION_KEY` থাকা একটি এনভায়রনমেন্ট ফাইল। সার্ভিস চালু হলে systemd এটি লোড করে, তাই এটি কখনো Nix store দিয়ে যায় না, এবং sops-nix-এর মতো সিক্রেট ম্যানেজারের সঙ্গে কাজ করে। মডিউলটি `modlet`-কে সিস্টেমের `PATH`-এও রাখে, [`modlet token create`](authentication.md)-এর জন্য।

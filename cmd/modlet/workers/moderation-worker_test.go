@@ -1,6 +1,7 @@
 package workers
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -15,11 +16,8 @@ import (
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/ai"
 	"modlet/internal/domain/moderation"
-	"modlet/internal/infrastructure/database"
-	"net"
-	"os"
-	"os/exec"
-	"path/filepath"
+	"modlet/internal/infrastructure/database/databasetest"
+	"modlet/internal/infrastructure/encryption"
 	"reflect"
 	"strings"
 	"testing"
@@ -33,69 +31,15 @@ import (
 	"github.com/riverqueue/river/rivertype"
 )
 
-// postgresPort is the port of the throwaway server TestMain starts, or zero
-// when PostgreSQL's binaries are not on PATH.
-var postgresPort int
-
-// TestMain runs one throwaway PostgreSQL server for the package, from the
-// binaries the dev shell provides, so the tests need no server of their own.
 func TestMain(m *testing.M) {
-	stop, err := startPostgres()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-	code := m.Run()
-	stop()
-	os.Exit(code)
-}
-
-func startPostgres() (func(), error) {
-	if _, err := exec.LookPath("initdb"); err != nil {
-		return func() {}, nil
-	}
-	dir, err := os.MkdirTemp("", "modlet-postgres-")
-	if err != nil {
-		return nil, err
-	}
-	stop := func() {
-		exec.Command("pg_ctl", "-D", dir, "-m", "immediate", "stop").Run()
-		os.RemoveAll(dir)
-	}
-	if output, err := exec.Command("initdb", "-D", dir, "-U", "postgres", "--auth=trust").CombinedOutput(); err != nil {
-		stop()
-		return nil, fmt.Errorf("initdb: %w: %s", err, output)
-	}
-	port, err := freePort()
-	if err != nil {
-		stop()
-		return nil, err
-	}
-	// No Unix socket: a temporary directory's path can be longer than a socket
-	// path may be.
-	options := fmt.Sprintf("-p %d -c listen_addresses=localhost -c unix_socket_directories=''", port)
-	if output, err := exec.Command("pg_ctl", "-D", dir, "-o", options, "-l", filepath.Join(dir, "log"), "-w", "start").CombinedOutput(); err != nil {
-		stop()
-		return nil, fmt.Errorf("pg_ctl: %w: %s", err, output)
-	}
-	postgresPort = port
-	return stop, nil
-}
-
-func freePort() (int, error) {
-	listener, err := net.Listen("tcp", "localhost:0")
-	if err != nil {
-		return 0, err
-	}
-	defer listener.Close()
-	return listener.Addr().(*net.TCPAddr).Port, nil
+	databasetest.Main(m)
 }
 
 func TestModerationWorkerReviewsAPendingReport(t *testing.T) {
 	client, manager := newTestDatabase(t)
 	ctx := t.Context()
 	providerEntity := client.Provider.Create().
-		SetName("fake").SetKind(ai.ProviderKindOpenAICompat).SetBaseURL("http://llm.test/v1").SetAPIKey("secret").
+		SetName("fake").SetKind(ai.ProviderKindOpenAICompat).SetBaseURL("http://llm.test/v1").SetEncryptedAPIKey(testCipher.Seal("secret")).
 		SaveX(ctx)
 	active := client.MCPServer.Create().SetName("active").SetDescription("x").SetURL("http://mcp.test/active").SaveX(ctx)
 	inactive := client.MCPServer.Create().SetName("inactive").SetDescription("x").SetURL("http://mcp.test/inactive").
@@ -190,6 +134,39 @@ func TestModerationWorkerSkipsAReportNoLongerPending(t *testing.T) {
 	}
 	if reviews := client.Report.Query().Where(report.ID(reportId)).QueryReviews().CountX(t.Context()); reviews != 1 {
 		t.Errorf("report has %d reviews, want 1", reviews)
+	}
+}
+
+func TestModerationWorkerCancelsWhenTheAPIKeyCantBeOpened(t *testing.T) {
+	client, manager := newTestDatabase(t)
+	otherCipher, err := encryption.NewCipher(bytes.Repeat([]byte{8}, encryption.KeySize))
+	if err != nil {
+		t.Fatal(err)
+	}
+	providerEntity := client.Provider.Create().SetName("sealed-elsewhere").SetKind(ai.ProviderKindOpenAI).
+		SetEncryptedAPIKey(otherCipher.Seal("sk-old")).SaveX(t.Context())
+	reportId := newReport(t, client, providerEntity, nil)
+	moderator := &fakeModerator{}
+
+	err = work(t, manager, moderator, reportId)
+
+	if !errors.Is(err, &river.JobCancelError{}) {
+		t.Fatalf("Work() error = %v, want the job cancelled", err)
+	}
+	if len(moderator.requests) != 0 {
+		t.Errorf("moderator got %d requests, want none", len(moderator.requests))
+	}
+}
+
+func TestModerationWorkerSkipsADeletedReport(t *testing.T) {
+	_, manager := newTestDatabase(t)
+	moderator := &fakeModerator{}
+
+	if err := work(t, manager, moderator, uuid.New()); err != nil {
+		t.Fatalf("Work() error = %v, want nil for a report that no longer exists", err)
+	}
+	if len(moderator.requests) != 0 {
+		t.Errorf("moderator got %d requests, want none", len(moderator.requests))
 	}
 }
 
@@ -322,6 +299,39 @@ func TestModerationWorkerSyncsToolsAndRecordsCalls(t *testing.T) {
 	}
 }
 
+func TestModerationWorkerRecordsTheTokenUsageOfEveryAttempt(t *testing.T) {
+	usage := moderation.Usage{InputTokens: 1200, OutputTokens: 80, ReasoningTokens: 40, CacheCreationTokens: 3, CacheReadTokens: 900}
+	tests := []struct {
+		name      string
+		moderator *fakeModerator
+		status    reportattempt.Status
+	}{
+		{"succeeded", &fakeModerator{trace: moderation.ModerationTrace{Usage: usage}, response: &moderation.ModerationResponse{Verdict: moderation.VerdictPositive}}, reportattempt.StatusSucceeded},
+		{"failed", &fakeModerator{trace: moderation.ModerationTrace{Usage: usage}, err: errors.New("verdict failed")}, reportattempt.StatusFailed},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			client, manager := newTestDatabase(t)
+			providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
+			reportId := newReport(t, client, providerEntity, nil)
+
+			work(t, manager, test.moderator, reportId)
+
+			attemptEntity := client.ReportAttempt.Query().Where(reportattempt.ReportID(reportId)).OnlyX(t.Context())
+			got := moderation.Usage{
+				InputTokens:         attemptEntity.InputTokens,
+				OutputTokens:        attemptEntity.OutputTokens,
+				ReasoningTokens:     attemptEntity.ReasoningTokens,
+				CacheCreationTokens: attemptEntity.CacheCreationTokens,
+				CacheReadTokens:     attemptEntity.CacheReadTokens,
+			}
+			if attemptEntity.Status != test.status || got != usage {
+				t.Errorf("attempt %s with usage %+v, want %s with %+v", attemptEntity.Status, got, test.status, usage)
+			}
+		})
+	}
+}
+
 func TestModerationWorkerRecordsTheCallsOfAFailedAttempt(t *testing.T) {
 	client, manager := newTestDatabase(t)
 	ctx := t.Context()
@@ -366,37 +376,8 @@ func (f *fakeModerator) Moderate(_ context.Context, request moderation.Moderatio
 }
 
 func newTestDatabase(t *testing.T) (*ent.Client, *uow.Manager) {
-	t.Helper()
-	if postgresPort == 0 {
-		t.Skip("initdb is not on PATH; run the tests from the dev shell")
-	}
-	server, err := database.Open(postgresURL("postgres"))
-	if err != nil {
-		t.Fatalf("connecting to the test server: %v", err)
-	}
-	defer server.Close()
-	name := testDatabaseName(t)
-	if _, err := server.Exec("CREATE DATABASE " + name); err != nil {
-		t.Fatalf("creating the test database: %v", err)
-	}
-
-	db, err := database.Open(postgresURL(name))
-	if err != nil {
-		t.Fatalf("opening the test database: %v", err)
-	}
-	t.Cleanup(func() { db.Close() })
-	if err := database.Migrate(t.Context(), db); err != nil {
-		t.Fatalf("migrating the test database: %v", err)
-	}
+	db := databasetest.Open(t)
 	return ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, db))), uow.NewManager(db)
-}
-
-func testDatabaseName(t *testing.T) string {
-	return strings.ToLower(strings.ReplaceAll(t.Name(), "/", "_"))
-}
-
-func postgresURL(database string) string {
-	return fmt.Sprintf("postgresql://postgres@localhost:%d/%s?sslmode=disable", postgresPort, database)
 }
 
 func newReport(t *testing.T, client *ent.Client, providerEntity *ent.Provider, configure func(*ent.ReportConfigurationCreate)) uuid.UUID {
@@ -411,9 +392,17 @@ func newReport(t *testing.T, client *ent.Client, providerEntity *ent.Provider, c
 	return reportEntity.ID
 }
 
+var testCipher = func() *encryption.Cipher {
+	cipher, err := encryption.NewCipher(bytes.Repeat([]byte{7}, encryption.KeySize))
+	if err != nil {
+		panic(err)
+	}
+	return cipher
+}()
+
 func work(t *testing.T, manager *uow.Manager, moderator moderation.Moderator, reportId uuid.UUID) error {
 	t.Helper()
-	worker := NewModerationWorker(manager, moderator, &recordingInserter{})
+	worker := NewModerationWorker(manager, moderator, &recordingInserter{}, testCipher)
 	return worker.Work(t.Context(), &river.Job[ModerationArgs]{
 		JobRow: &rivertype.JobRow{ID: 1},
 		Args:   ModerationArgs{ReportId: reportId},

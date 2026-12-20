@@ -8,6 +8,7 @@ modlet अपनी सेटिंग एक कॉन्फ़िगरेश�
 | वेरिएबल                  | कुंजी | डिफ़ॉल्ट                                                              | विवरण                                                                                                                  |
 | ------------------------ | --- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | PostgreSQL कनेक्शन स्ट्रिंग। modlet शुरू होते समय स्कीमा माइग्रेट करता है।                                              |
+| `MODLET_ENCRYPTION_KEY` | `encryption.key` | | ज़रूरी। base64 में 32 रैंडम बाइट, जैसे `openssl rand -base64 32` का आउटपुट, जो डेटाबेस में प्रोवाइडरों की API कुंजियाँ एन्क्रिप्ट करते हैं। इसे संभालकर रखें: अगर यह बदले, तो हर प्रोवाइडर की `api_key` फिर से सेट करें। |
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | वह पोर्ट जिस पर API सुनता है, 1 से 65535 तक।                                                                            |
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | जब न रिपोर्ट का दर्ज होना और न उसकी प्रोफ़ाइल यह चुने, तब रिपोर्टों को [प्रॉम्प्ट इंजेक्शन से बचाव](reports.md#प्रॉम्प्ट-इंजेक्शन-से-बचाव) मिले या नहीं। |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | modlet रुकने पर चल रहे मॉडरेशन को पूरा होने के लिए कितना समय मिले, Go अवधि के रूप में, जैसे `60s` या `2m`।               |
@@ -65,4 +66,4 @@ flake एक NixOS मॉड्यूल देता है जो modlet क�
 
 `settings` उन कुंजियों को, जिन्हें बाकी विकल्प नहीं ढकते, सर्विस द्वारा पढ़ी जाने वाली `modlet.toml` में लिखता है, जैसे `settings.database.url = "…"`। वह फ़ाइल Nix store में जाती है, इसलिए सीक्रेट `secretsFile` में रखें।
 
-`secretsFile` एक एनवायरनमेंट फ़ाइल है जिसमें `MODLET_DATABASE_URL` है। सर्विस शुरू होने पर systemd उसे लोड करता है, इसलिए वह कभी Nix store से नहीं गुज़रती, और sops-nix जैसे सीक्रेट मैनेजर के साथ काम करती है। मॉड्यूल `modlet` को सिस्टम के `PATH` में भी डालता है, [`modlet token create`](authentication.md) के लिए।
+`secretsFile` एक एनवायरनमेंट फ़ाइल है जिसमें `MODLET_DATABASE_URL` और `MODLET_ENCRYPTION_KEY` है। सर्विस शुरू होने पर systemd उसे लोड करता है, इसलिए वह कभी Nix store से नहीं गुज़रती, और sops-nix जैसे सीक्रेट मैनेजर के साथ काम करती है। मॉड्यूल `modlet` को सिस्टम के `PATH` में भी डालता है, [`modlet token create`](authentication.md) के लिए।

@@ -29,6 +29,7 @@ Settings come from a `modlet.toml` (in the working directory, `~/.config/modlet/
 | Variable                 | Description                                                                                                                                      |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `MODLET_DATABASE_URL`           | PostgreSQL connection string. Defaults to `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`.                                    |
+| `MODLET_ENCRYPTION_KEY` | Required. 32 random bytes in base64 (`openssl rand -base64 32`) that encrypt the providers' API keys in the database. Keep it: if it changes, set each provider's `api_key` again. |
 | `MODLET_PORT`                   | Port the API listens on. Defaults to `8080`.                                                                                                     |
 | `MODLET_PROMPT_INJECTION_GUARD` | `true` or `false`. Whether reports get the prompt injection guard when neither their registration nor their profile chooses. Defaults to `true`. |
 | `MODLET_JOB_GRACE_PERIOD`       | How long running moderations get to finish when the API stops, as a Go duration such as `60s` or `2m`. Defaults to `60s`.                        |
@@ -58,7 +59,7 @@ The flake exposes a NixOS module that runs the API as a systemd service:
 }
 ```
 
-The module's `port`, `promptInjectionGuard`, `jobGracePeriod` and `sweepInterval` options set the matching `MODLET_` variables, and `settings` writes any other key to the `modlet.toml` the service reads. `secretsFile` is an environment file holding `MODLET_DATABASE_URL`. systemd loads it when the service starts, so it never passes through the Nix store, and it works with secret managers such as sops-nix.
+The module's `port`, `promptInjectionGuard`, `jobGracePeriod` and `sweepInterval` options set the matching `MODLET_` variables, and `settings` writes any other key to the `modlet.toml` the service reads. `secretsFile` is an environment file holding `MODLET_DATABASE_URL` and `MODLET_ENCRYPTION_KEY`. systemd loads it when the service starts, so it never passes through the Nix store, and it works with secret managers such as sops-nix.
 
 ## Using it
 

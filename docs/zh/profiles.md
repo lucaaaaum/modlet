@@ -14,7 +14,7 @@ curl http://localhost:8080/ai/profiles \
     "model": "openai/gpt-5",
     "effort": "medium",
     "system_prompt": "你负责审核一个二手交易平台上的商品。…",
-    "mcp_servers": ["019f3a1c-…"],
+    "mcp_servers": ["forum"],
     "webhooks": ["019f3a2d-…"]
   }'
 ```
@@ -27,7 +27,7 @@ curl http://localhost:8080/ai/profiles \
 | `system_prompt`          | 模型在读到举报之前收到的指令。不填写则使用 modlet 内置的审核提示词。                 |
 | `prompt_injection_guard` | `true` 或 `false`；不填写则遵循服务器的 `MODLET_PROMPT_INJECTION_GUARD`。见[举报](reports.md#提示词注入防护)。 |
 | `max_steps`              | 智能体在一次审核中最多调用模型的次数，范围 1 到 50，默认 10。                        |
-| `mcp_servers`            | 智能体可以查询的 [MCP 服务器](mcp-servers.md)的 Id。                                 |
+| `mcp_servers`            | 智能体可以查询的 [MCP 服务器](mcp-servers.md)，每个用 Id 或名称指定。                 |
 | `webhooks`               | 举报被审查或失败时收到通知的 [Webhook](webhooks.md) 的 Id。                          |
 | `extra_review_schema`    | 每条审查都会带上的额外字段；见[审查](reviews.md#额外字段)。                          |
 | `description`            | 自由文本。                                                                           |
