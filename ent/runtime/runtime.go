@@ -45,7 +45,21 @@ func init() {
 	// mcpserverDescName is the schema descriptor for name field.
 	mcpserverDescName := mcpserverFields[0].Descriptor()
 	// mcpserver.NameValidator is a validator for the "name" field. It is called by the builders before save.
-	mcpserver.NameValidator = mcpserverDescName.Validators[0].(func(string) error)
+	mcpserver.NameValidator = func() func(string) error {
+		validators := mcpserverDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// mcpserverDescDescription is the schema descriptor for description field.
 	mcpserverDescDescription := mcpserverFields[1].Descriptor()
 	// mcpserver.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.

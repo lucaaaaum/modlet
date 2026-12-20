@@ -416,18 +416,6 @@ func (u *MCPServerUpsert) UpdateUpdatedAt() *MCPServerUpsert {
 	return u
 }
 
-// SetName sets the "name" field.
-func (u *MCPServerUpsert) SetName(v string) *MCPServerUpsert {
-	u.Set(mcpserver.FieldName, v)
-	return u
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *MCPServerUpsert) UpdateName() *MCPServerUpsert {
-	u.SetExcluded(mcpserver.FieldName)
-	return u
-}
-
 // SetDescription sets the "description" field.
 func (u *MCPServerUpsert) SetDescription(v string) *MCPServerUpsert {
 	u.Set(mcpserver.FieldDescription, v)
@@ -490,6 +478,9 @@ func (u *MCPServerUpsertOne) UpdateNewValues() *MCPServerUpsertOne {
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(mcpserver.FieldCreatedAt)
 		}
+		if _, exists := u.create.mutation.Name(); exists {
+			s.SetIgnore(mcpserver.FieldName)
+		}
 	}))
 	return u
 }
@@ -532,20 +523,6 @@ func (u *MCPServerUpsertOne) SetUpdatedAt(v time.Time) *MCPServerUpsertOne {
 func (u *MCPServerUpsertOne) UpdateUpdatedAt() *MCPServerUpsertOne {
 	return u.Update(func(s *MCPServerUpsert) {
 		s.UpdateUpdatedAt()
-	})
-}
-
-// SetName sets the "name" field.
-func (u *MCPServerUpsertOne) SetName(v string) *MCPServerUpsertOne {
-	return u.Update(func(s *MCPServerUpsert) {
-		s.SetName(v)
-	})
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *MCPServerUpsertOne) UpdateName() *MCPServerUpsertOne {
-	return u.Update(func(s *MCPServerUpsert) {
-		s.UpdateName()
 	})
 }
 
@@ -784,6 +761,9 @@ func (u *MCPServerUpsertBulk) UpdateNewValues() *MCPServerUpsertBulk {
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(mcpserver.FieldCreatedAt)
 			}
+			if _, exists := b.mutation.Name(); exists {
+				s.SetIgnore(mcpserver.FieldName)
+			}
 		}
 	}))
 	return u
@@ -827,20 +807,6 @@ func (u *MCPServerUpsertBulk) SetUpdatedAt(v time.Time) *MCPServerUpsertBulk {
 func (u *MCPServerUpsertBulk) UpdateUpdatedAt() *MCPServerUpsertBulk {
 	return u.Update(func(s *MCPServerUpsert) {
 		s.UpdateUpdatedAt()
-	})
-}
-
-// SetName sets the "name" field.
-func (u *MCPServerUpsertBulk) SetName(v string) *MCPServerUpsertBulk {
-	return u.Update(func(s *MCPServerUpsert) {
-		s.SetName(v)
-	})
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *MCPServerUpsertBulk) UpdateName() *MCPServerUpsertBulk {
-	return u.Update(func(s *MCPServerUpsert) {
-		s.UpdateName()
 	})
 }
 
