@@ -58,6 +58,14 @@ Quand un signalement est examiné ou échoue, ses webhooks reçoivent un événe
 
 Chaque exécution de la modération d’un signalement est une tentative. `GET /reports/{id}/attempts` les liste, de la plus récente à la plus ancienne, et `GET /reports/{id}/attempts/{attemptId}` y ajoute les appels d’outils MCP de la tentative. Une tentative échouée porte son `error`.
 
+Chaque tentative porte aussi son `usage` : les jetons de tous les appels au modèle qu’elle a faits, y compris ceux d’une tentative échouée, puisque le fournisseur les facture aussi.
+
+```json
+"usage": { "input_tokens": 5120, "output_tokens": 640, "reasoning_tokens": 384, "cache_creation_tokens": 0, "cache_read_tokens": 2048 }
+```
+
+`input_tokens` laisse de côté ce qu’un cache de prompt a servi, que compte `cache_read_tokens`, et `output_tokens` inclut les `reasoning_tokens`. Un compte que le fournisseur ne donne pas reste à 0.
+
 Un échec qui se reproduirait à l’identique, comme un fournisseur inactif, une clé d’API refusée ou un modèle inconnu, fait échouer le signalement aussitôt. Tout autre échec, comme une limite de débit, une erreur du fournisseur ou un serveur MCP en panne, est relancé avec un délai croissant, et le signalement n’échoue que lorsque les tentatives sont épuisées.
 
 ## Retraitement

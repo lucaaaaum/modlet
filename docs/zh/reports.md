@@ -58,6 +58,14 @@ modlet 返回 `201 Created`，举报状态为 `pending`，并在后台审核它�
 
 举报的每一次审核运行都是一次尝试。`GET /reports/{id}/attempts` 按从新到旧列出它们，`GET /reports/{id}/attempts/{attemptId}` 还会包含该次尝试的 MCP 工具调用。失败的尝试带有 `error`。
 
+每次尝试还带有它的 `usage`：它对模型的每次调用所用的令牌，失败的尝试也包括在内，因为服务商同样会为这些收费。
+
+```json
+"usage": { "input_tokens": 5120, "output_tokens": 640, "reasoning_tokens": 384, "cache_creation_tokens": 0, "cache_read_tokens": 2048 }
+```
+
+`input_tokens` 不包括由提示缓存提供的部分，那部分由 `cache_read_tokens` 计数；`output_tokens` 包含 `reasoning_tokens`。服务商未报告的计数保持为 0。
+
 只会重复发生的失败（例如服务商已停用、API 密钥被拒绝或模型不存在）会让举报立即失败。其他失败（例如触发速率限制、服务商出错或 MCP 服务器宕机）会以逐渐增加的间隔重试，只有在重试次数用尽后举报才会失败。
 
 ## 重新处理

@@ -18,7 +18,7 @@ curl http://localhost:8080/ai/mcp \
   }'
 ```
 
-然后把它的 Id 加入配置档案或举报的 `mcp_servers`。`GET /ai/mcp` 列出所有服务器。
+然后通过 Id 或名称把它加入配置档案或举报的 `mcp_servers`。服务器注册后名称不能更改，所以客户端可以依赖它；名称也不能是 UUID，否则会被当作 Id。`GET /ai/mcp` 列出所有服务器。
 
 ## 编写工具
 

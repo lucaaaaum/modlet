@@ -58,6 +58,14 @@ When a report is reviewed or fails, its webhooks get a `report.reviewed` or `rep
 
 Each run of a report's moderation is an attempt. `GET /reports/{id}/attempts` lists them, newest first, and `GET /reports/{id}/attempts/{attemptId}` adds the MCP tool calls the attempt made. A failed attempt carries its `error`.
 
+Each attempt also carries its `usage`: the tokens of every model call it made, a failed attempt's included, since the provider bills those too.
+
+```json
+"usage": { "input_tokens": 5120, "output_tokens": 640, "reasoning_tokens": 384, "cache_creation_tokens": 0, "cache_read_tokens": 2048 }
+```
+
+`input_tokens` leaves out what a prompt cache served, which `cache_read_tokens` counts, and `output_tokens` includes the `reasoning_tokens`. A count the provider doesn't report stays at 0.
+
 A failure that would only happen again, such as an inactive provider, a rejected API key or an unknown model, fails the report at once. Anything else, such as a rate limit, a provider error or an MCP server that is down, is retried with a growing delay, and the report fails only when the retries run out.
 
 ## Reprocessing

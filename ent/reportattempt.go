@@ -34,6 +34,16 @@ type ReportAttempt struct {
 	FinishedAt time.Time `json:"finished_at,omitempty"`
 	// ReportID holds the value of the "report_id" field.
 	ReportID uuid.UUID `json:"report_id,omitempty"`
+	// InputTokens holds the value of the "input_tokens" field.
+	InputTokens int64 `json:"input_tokens,omitempty"`
+	// OutputTokens holds the value of the "output_tokens" field.
+	OutputTokens int64 `json:"output_tokens,omitempty"`
+	// ReasoningTokens holds the value of the "reasoning_tokens" field.
+	ReasoningTokens int64 `json:"reasoning_tokens,omitempty"`
+	// CacheCreationTokens holds the value of the "cache_creation_tokens" field.
+	CacheCreationTokens int64 `json:"cache_creation_tokens,omitempty"`
+	// CacheReadTokens holds the value of the "cache_read_tokens" field.
+	CacheReadTokens int64 `json:"cache_read_tokens,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ReportAttemptQuery when eager-loading is set.
 	Edges        ReportAttemptEdges `json:"edges"`
@@ -89,6 +99,8 @@ func (*ReportAttempt) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case reportattempt.FieldInputTokens, reportattempt.FieldOutputTokens, reportattempt.FieldReasoningTokens, reportattempt.FieldCacheCreationTokens, reportattempt.FieldCacheReadTokens:
+			values[i] = new(sql.NullInt64)
 		case reportattempt.FieldStatus, reportattempt.FieldError:
 			values[i] = new(sql.NullString)
 		case reportattempt.FieldCreatedAt, reportattempt.FieldUpdatedAt, reportattempt.FieldStartedAt, reportattempt.FieldFinishedAt:
@@ -158,6 +170,36 @@ func (_m *ReportAttempt) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field report_id", values[i])
 			} else if value != nil {
 				_m.ReportID = *value
+			}
+		case reportattempt.FieldInputTokens:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field input_tokens", values[i])
+			} else if value.Valid {
+				_m.InputTokens = value.Int64
+			}
+		case reportattempt.FieldOutputTokens:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field output_tokens", values[i])
+			} else if value.Valid {
+				_m.OutputTokens = value.Int64
+			}
+		case reportattempt.FieldReasoningTokens:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field reasoning_tokens", values[i])
+			} else if value.Valid {
+				_m.ReasoningTokens = value.Int64
+			}
+		case reportattempt.FieldCacheCreationTokens:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field cache_creation_tokens", values[i])
+			} else if value.Valid {
+				_m.CacheCreationTokens = value.Int64
+			}
+		case reportattempt.FieldCacheReadTokens:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field cache_read_tokens", values[i])
+			} else if value.Valid {
+				_m.CacheReadTokens = value.Int64
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -232,6 +274,21 @@ func (_m *ReportAttempt) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("report_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ReportID))
+	builder.WriteString(", ")
+	builder.WriteString("input_tokens=")
+	builder.WriteString(fmt.Sprintf("%v", _m.InputTokens))
+	builder.WriteString(", ")
+	builder.WriteString("output_tokens=")
+	builder.WriteString(fmt.Sprintf("%v", _m.OutputTokens))
+	builder.WriteString(", ")
+	builder.WriteString("reasoning_tokens=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ReasoningTokens))
+	builder.WriteString(", ")
+	builder.WriteString("cache_creation_tokens=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CacheCreationTokens))
+	builder.WriteString(", ")
+	builder.WriteString("cache_read_tokens=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CacheReadTokens))
 	builder.WriteByte(')')
 	return builder.String()
 }
