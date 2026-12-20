@@ -93,7 +93,7 @@ func (f FantasyModerator) moderate(ctx context.Context, request moderation.Moder
 
 	result, err := agent.Generate(ctx, fantasy.AgentCall{
 		Messages:        messages,
-		StopWhen:        []fantasy.StopCondition{fantasy.StepCountIs(configuration.MaxSteps)},
+		StopWhen:        []fantasy.StopCondition{recorder.recordStepUsage, fantasy.StepCountIs(configuration.MaxSteps)},
 		ProviderOptions: providerOptions,
 	})
 	if err != nil {
@@ -151,6 +151,7 @@ func (f FantasyModerator) moderate(ctx context.Context, request moderation.Moder
 	if err != nil {
 		return nil, err
 	}
+	recorder.recordUsage(objectResponse.Usage)
 
 	var verdict struct {
 		ReportSummary string         `json:"report_summary"`
