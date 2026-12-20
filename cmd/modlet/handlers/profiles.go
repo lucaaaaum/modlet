@@ -84,6 +84,10 @@ func (h *ProfileHandler) AddProfile(ctx context.Context, request *AddProfileRequ
 		return nil, err
 	}
 
+	if err := rejectGlobalWebhooks(ctx, client, request.Body.Webhooks); err != nil {
+		return nil, err
+	}
+
 	create := client.Profile.Create().
 		SetName(request.Body.Name).
 		SetDescription(request.Body.Description).

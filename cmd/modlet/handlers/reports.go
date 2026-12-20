@@ -210,6 +210,9 @@ func profileSetup(ctx context.Context, client *ent.Client, id uuid.UUID) (report
 	}
 	webhooks := make([]uuid.UUID, 0, len(profileEntity.Edges.Webhooks))
 	for _, webhook := range profileEntity.Edges.Webhooks {
+		if webhook.Global {
+			continue
+		}
 		webhooks = append(webhooks, webhook.ID)
 	}
 	return reportSetup{
@@ -255,6 +258,9 @@ func overrideSetup(ctx context.Context, client *ent.Client, setup *reportSetup, 
 		setup.mcpServers = configuration.MCPServers
 	}
 	if configuration.Webhooks != nil {
+		if err := rejectGlobalWebhooks(ctx, client, configuration.Webhooks); err != nil {
+			return err
+		}
 		setup.webhooks = configuration.Webhooks
 	}
 	if configuration.ExtraReviewSchema != nil {

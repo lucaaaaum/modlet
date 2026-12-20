@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 	"modlet/ent"
 	"modlet/ent/webhook"
 	appnotification "modlet/internal/application/notification"
@@ -9,6 +10,7 @@ import (
 	"modlet/internal/domain/notification"
 	"net/http"
 	"slices"
+	"strings"
 
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/danielgtaylor/huma/v2"
@@ -213,4 +215,24 @@ func (h *WebhookHandler) RotateWebhookSecret(ctx context.Context, request *Webho
 	}
 
 	return &WebhookWithSecretResponse{Body: appnotification.ToWebhookWithSecretDto(updatedWebhook)}, nil
+}
+
+// rejectGlobalWebhooks refuses to attach a global webhook, which receives the
+// events of every report already: attached too, it would look as though only
+// those reports reached it.
+func rejectGlobalWebhooks(ctx context.Context, client *ent.Client, ids []uuid.UUID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	names, err := client.Webhook.Query().
+		Where(webhook.IDIn(ids...), webhook.Global(true)).
+		Select(webhook.FieldName).
+		Strings(ctx)
+	if err != nil {
+		return err
+	}
+	if len(names) > 0 {
+		return huma.Error422UnprocessableEntity(fmt.Sprintf("global webhooks receive every report's events and can't be attached: %s", strings.Join(names, ", ")))
+	}
+	return nil
 }

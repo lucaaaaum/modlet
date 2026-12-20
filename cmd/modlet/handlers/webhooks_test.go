@@ -8,7 +8,9 @@ import (
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 
+	"modlet/internal/application/moderation"
 	appnotification "modlet/internal/application/notification"
+	"modlet/internal/domain/ai"
 	"modlet/internal/domain/notification"
 )
 
@@ -39,5 +41,45 @@ func TestWebhookEventsAndGlobal(t *testing.T) {
 
 	if response := api.Patch("/webhooks/"+created.Id.String(), map[string]any{"events": []string{"report.archived"}}); response.Code != http.StatusUnprocessableEntity {
 		t.Errorf("an unknown event = %d, want 422", response.Code)
+	}
+}
+
+func TestGlobalWebhooksAreNeverAttached(t *testing.T) {
+	client, manager, db := newTestDatabase(t)
+	_, api := humatest.New(t)
+	NewProfileHandler(manager).MapEndpoints(api)
+	NewReportHandler(manager, newTestJobInserter(t, db), true).MapEndpoints(api)
+	client.Provider.Create().SetName("local").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
+	global := client.Webhook.Create().SetName("dashboard").SetURL("https://dashboard.test/hook").SetSecret("whsec_x").SetGlobal(true).SaveX(t.Context())
+	later := client.Webhook.Create().SetName("forum-bot").SetURL("https://forum.test/hook").SetSecret("whsec_y").SaveX(t.Context())
+
+	response := api.Post("/profiles", map[string]any{"name": "with-global", "model": "local/llama", "webhooks": []string{global.ID.String()}})
+	if response.Code != http.StatusUnprocessableEntity {
+		t.Errorf("a profile with a global webhook = %d, want 422", response.Code)
+	}
+	response = api.Post("/reports", map[string]any{"payload": map[string]any{}, "configuration": map[string]any{"model": "local/llama", "webhooks": []string{global.ID.String()}}})
+	if response.Code != http.StatusUnprocessableEntity {
+		t.Errorf("a report with a global webhook = %d, want 422", response.Code)
+	}
+
+	response = api.Post("/profiles", map[string]any{"name": "forum", "model": "local/llama", "webhooks": []string{later.ID.String()}})
+	if response.Code != http.StatusCreated {
+		t.Fatalf("POST /profiles = %d: %s", response.Code, response.Body)
+	}
+	var profileBody struct{ Id string }
+	json.Unmarshal(response.Body.Bytes(), &profileBody)
+	client.Webhook.UpdateOne(later).SetGlobal(true).ExecX(t.Context())
+
+	response = api.Post("/reports", map[string]any{"payload": map[string]any{}, "profile": profileBody.Id})
+	if response.Code != http.StatusCreated {
+		t.Fatalf("POST /reports with the profile = %d: %s", response.Code, response.Body)
+	}
+	var reportBody moderation.ReportDto
+	json.Unmarshal(response.Body.Bytes(), &reportBody)
+	if len(reportBody.Configuration.Webhooks) != 0 {
+		t.Errorf("report webhooks = %v, want the now global one left out", reportBody.Configuration.Webhooks)
+	}
+	if linked := client.Webhook.QueryProfiles(later).CountX(t.Context()); linked != 1 {
+		t.Errorf("the profile's link = %d, want it kept", linked)
 	}
 }
