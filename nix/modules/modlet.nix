@@ -44,12 +44,14 @@ in
     };
 
     promptInjectionGuard = mkOption {
-      type = types.bool;
-      default = true;
+      type = types.nullOr types.bool;
+      default = null;
       description = ''
         Whether the payload of a report reaches the model fenced off as data, so instructions
         written into the reported content are not followed. Profiles and registrations may
         still choose otherwise; this applies to reports where neither does.
+        Null, the default, leaves it to PATCH /system/settings, and modlet keeps it on until
+        then; true or false locks it.
       '';
     };
 
@@ -82,7 +84,7 @@ in
       environment = {
         MODLET_CONFIG_FILE = settingsFormat.generate "modlet.toml" cfg.settings;
         MODLET_PORT = toString cfg.port;
-        MODLET_PROMPT_INJECTION_GUARD = boolToString cfg.promptInjectionGuard;
+        MODLET_PROMPT_INJECTION_GUARD = mkIf (cfg.promptInjectionGuard != null) (boolToString cfg.promptInjectionGuard);
         MODLET_JOB_GRACE_PERIOD = "${toString cfg.jobGracePeriod}s";
       };
 
