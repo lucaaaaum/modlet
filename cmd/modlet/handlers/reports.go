@@ -18,6 +18,7 @@ import (
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/ai"
 	"net/http"
+	"time"
 
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/danielgtaylor/huma/v2"
@@ -45,6 +46,10 @@ func (h *ReportHandler) MapEndpoints(api huma.API) {
 		o.Tags = append(o.Tags, "Reports")
 	})
 	read, write := newReadWriteRouters(reports, h.uow)
+	get(read, "", h.ListReports, func(o *huma.Operation) {
+		o.Summary = "List reports"
+		o.Description = "Lists reports, newest first, optionally filtered by status, profile and when they were registered."
+	})
 	post(write, "", h.RegisterReport, func(o *huma.Operation) {
 		o.Summary = "Register a new report"
 		o.Description = "Registers a new report and queues it for moderation."
@@ -285,12 +290,67 @@ func enqueueModeration(ctx context.Context, riverClient *river.Client[*sql.Tx], 
 }
 
 func queryReport(client *ent.Client, id uuid.UUID) *ent.ReportQuery {
-	return client.Report.
-		Query().
-		Where(report.ID(id)).
-		WithConfiguration(func(query *ent.ReportConfigurationQuery) {
-			query.WithProvider().WithMcpServers().WithWebhooks()
-		})
+	return withConfiguration(client.Report.Query().Where(report.ID(id)))
+}
+
+func withConfiguration(query *ent.ReportQuery) *ent.ReportQuery {
+	return query.WithConfiguration(func(query *ent.ReportConfigurationQuery) {
+		query.WithProvider().WithMcpServers().WithWebhooks()
+	})
+}
+
+type ListReportsRequest struct {
+	PageRequest
+	Status        []report.Status `query:"status" enum:"pending,reviewed,canceled,failed" doc:"Only reports in one of these statuses, separated by commas"`
+	Profile       uuid.UUID       `query:"profile" required:"false" doc:"Only reports registered with this profile"`
+	CreatedAfter  time.Time       `query:"created_after" required:"false" doc:"Only reports registered at or after this time (RFC 3339)"`
+	CreatedBefore time.Time       `query:"created_before" required:"false" doc:"Only reports registered before this time (RFC 3339)"`
+}
+
+func (h *ReportHandler) ListReports(ctx context.Context, request *ListReportsRequest) (*PageResponse[*moderation.ReportDto], error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	query := client.Report.Query()
+	if len(request.Status) > 0 {
+		query = query.Where(report.StatusIn(request.Status...))
+	}
+	if request.Profile != uuid.Nil {
+		query = query.Where(report.ProfileID(request.Profile))
+	}
+	if !request.CreatedAfter.IsZero() {
+		query = query.Where(report.CreatedAtGTE(request.CreatedAfter))
+	}
+	if !request.CreatedBefore.IsZero() {
+		query = query.Where(report.CreatedAtLT(request.CreatedBefore))
+	}
+
+	totalCount, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	reports, err := withConfiguration(query).
+		Order(report.ByID(entsql.OrderDesc())).
+		Offset(request.Offset).
+		Limit(request.Limit).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	reportDtos := make([]*moderation.ReportDto, len(reports))
+	for i, reportEntity := range reports {
+		reportDtos[i] = moderation.FromEntity(reportEntity)
+	}
+	return &PageResponse[*moderation.ReportDto]{
+		Body: PageBody[*moderation.ReportDto]{
+			TotalCount: totalCount,
+			Items:      reportDtos,
+		},
+	}, nil
 }
 
 type GetReportByIdRequest struct {

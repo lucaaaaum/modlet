@@ -1,12 +1,18 @@
 package handlers
 
 import (
+	"encoding/json"
+	"modlet/ent"
+	"modlet/ent/report"
 	appai "modlet/internal/application/ai"
+	"modlet/internal/application/moderation"
 	"modlet/internal/domain/ai"
 	"net/http"
 	"slices"
 	"testing"
+	"time"
 
+	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/google/uuid"
 )
 
@@ -141,5 +147,64 @@ func TestOverrideSetupReplacesTheWebhooks(t *testing.T) {
 				t.Errorf("webhooks = %v, want %v", setup.webhooks, test.want)
 			}
 		})
+	}
+}
+
+func TestListReportsFilters(t *testing.T) {
+	client, manager, _ := newTestDatabase(t)
+	_, api := humatest.New(t)
+	NewReportHandler(manager, nil, true).MapEndpoints(api)
+
+	providerEntity := client.Provider.Create().SetName("local").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
+	profileEntity := client.Profile.Create().SetName("forum").SetProvider(providerEntity).SetModel("llama").SaveX(t.Context())
+	newAt := func(status report.Status, profile *ent.Profile, createdAt time.Time) uuid.UUID {
+		create := client.Report.Create().SetPayload([]byte(`{}`)).SetStatus(status).SetCreatedAt(createdAt)
+		if profile != nil {
+			create.SetProfile(profile)
+		}
+		return create.SaveX(t.Context()).ID
+	}
+	day := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	oldPending := newAt(report.StatusPending, nil, day)
+	reviewed := newAt(report.StatusReviewed, profileEntity, day.Add(24*time.Hour))
+	failed := newAt(report.StatusFailed, nil, day.Add(48*time.Hour))
+	newPending := newAt(report.StatusPending, profileEntity, day.Add(72*time.Hour))
+
+	tests := []struct {
+		name  string
+		query string
+		want  []uuid.UUID
+	}{
+		{"everything, newest first", "", []uuid.UUID{newPending, failed, reviewed, oldPending}},
+		{"one status", "?status=pending", []uuid.UUID{newPending, oldPending}},
+		{"several statuses", "?status=reviewed,failed", []uuid.UUID{failed, reviewed}},
+		{"by profile", "?profile=" + profileEntity.ID.String(), []uuid.UUID{newPending, reviewed}},
+		{"created after, inclusive", "?created_after=2026-12-02T00:00:00Z", []uuid.UUID{newPending, failed, reviewed}},
+		{"created before, exclusive", "?created_before=2026-12-02T00:00:00Z", []uuid.UUID{oldPending}},
+		{"combined", "?status=pending&created_after=2026-12-02T00:00:00Z", []uuid.UUID{newPending}},
+		{"paged", "?limit=2&offset=1", []uuid.UUID{failed, reviewed}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			response := api.Get("/reports" + test.query)
+			if response.Code != http.StatusOK {
+				t.Fatalf("GET /reports%s = %d: %s", test.query, response.Code, response.Body)
+			}
+			var page PageBody[moderation.ReportDto]
+			if err := json.Unmarshal(response.Body.Bytes(), &page); err != nil {
+				t.Fatalf("decoding the page: %v", err)
+			}
+			got := make([]uuid.UUID, len(page.Items))
+			for i, item := range page.Items {
+				got[i] = item.Id
+			}
+			if !slices.Equal(got, test.want) {
+				t.Errorf("GET /reports%s = %v, want %v", test.query, got, test.want)
+			}
+		})
+	}
+
+	if response := api.Get("/reports?status=archived"); response.Code != http.StatusUnprocessableEntity {
+		t.Errorf("GET /reports?status=archived = %d, want 422", response.Code)
 	}
 }
