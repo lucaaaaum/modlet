@@ -26,8 +26,6 @@ func NewFantasyModerator(version string) *FantasyModerator {
 	return &FantasyModerator{version: version}
 }
 
-var defaultSystemMessage = "You are a content moderation assistant. You will be given a report and you will provide a summary of the report, a review of the report, and a status of the report. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."
-
 func (f FantasyModerator) Moderate(ctx context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, moderation.ModerationTrace, error) {
 	recorder := &traceRecorder{}
 	response, err := f.moderate(ctx, request, recorder)
@@ -82,10 +80,9 @@ func (f FantasyModerator) moderate(ctx context.Context, request moderation.Moder
 		}
 	}
 
-	systemPrompt := cmp.Or(configuration.SystemPrompt, defaultSystemMessage)
 	providerOptions := effortOptions(configuration.Provider.Kind, configuration.Effort)
 
-	agent := fantasy.NewAgent(model, fantasy.WithSystemPrompt(systemPrompt), fantasy.WithTools(tools...))
+	agent := fantasy.NewAgent(model, fantasy.WithSystemPrompt(configuration.SystemPrompt), fantasy.WithTools(tools...))
 
 	messages := []fantasy.Message{
 		fantasy.NewUserMessage(payloadMessage(request.Payload, configuration.PromptInjectionGuard)),
@@ -93,35 +90,27 @@ func (f FantasyModerator) moderate(ctx context.Context, request moderation.Moder
 
 	result, err := agent.Generate(ctx, fantasy.AgentCall{
 		Messages:        messages,
-		StopWhen:        []fantasy.StopCondition{fantasy.StepCountIs(configuration.MaxSteps)},
+		StopWhen:        []fantasy.StopCondition{recorder.recordStepUsage, fantasy.StepCountIs(configuration.MaxSteps)},
 		ProviderOptions: providerOptions,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	transcript := []fantasy.Message{fantasy.NewSystemMessage(systemPrompt)}
+	transcript := []fantasy.Message{fantasy.NewSystemMessage(configuration.SystemPrompt)}
 	transcript = append(transcript, messages...)
 	for _, step := range result.Steps {
 		transcript = append(transcript, step.Messages...)
 	}
-	instruction := "Based on the above, provide your final report summary, review summary, and status."
+	instruction := "Based on the above, provide your final status."
 	if configuration.ExtraReviewSchema != nil {
-		instruction = "Based on the above, provide your final report summary, review summary, status, and extra fields."
+		instruction = "Based on the above, provide your final status and extra fields."
 	}
 	transcript = append(transcript, fantasy.NewUserMessage(instruction))
 
 	verdictSchema := fantasy.Schema{
 		Type: "object",
 		Properties: map[string]*fantasy.Schema{
-			"report_summary": {
-				Type:        "string",
-				Description: fmt.Sprintf("A concise summary of the report being moderated, in at most %d characters.", moderation.SummaryMaxLen),
-			},
-			"review_summary": {
-				Type:        "string",
-				Description: fmt.Sprintf("A summary of the review and the reasoning behind the status, in at most %d characters.", moderation.SummaryMaxLen),
-			},
 			"status": {
 				Type:        "string",
 				Description: "The moderation verdict for the report.",
@@ -132,7 +121,7 @@ func (f FantasyModerator) moderate(ctx context.Context, request moderation.Moder
 				},
 			},
 		},
-		Required: []string{"report_summary", "review_summary", "status"},
+		Required: []string{"status"},
 	}
 	if schema := configuration.ExtraReviewSchema; schema != nil {
 		extra := toFantasySchema(schema)
@@ -151,12 +140,11 @@ func (f FantasyModerator) moderate(ctx context.Context, request moderation.Moder
 	if err != nil {
 		return nil, err
 	}
+	recorder.recordUsage(objectResponse.Usage)
 
 	var verdict struct {
-		ReportSummary string         `json:"report_summary"`
-		ReviewSummary string         `json:"review_summary"`
-		Status        string         `json:"status"`
-		Extra         map[string]any `json:"extra"`
+		Status string         `json:"status"`
+		Extra  map[string]any `json:"extra"`
 	}
 	objectBytes, err := json.Marshal(objectResponse.Object)
 	if err != nil {
@@ -176,10 +164,8 @@ func (f FantasyModerator) moderate(ctx context.Context, request moderation.Moder
 	}
 
 	return &moderation.ModerationResponse{
-		ReportSummary: verdict.ReportSummary,
-		ReviewSummary: verdict.ReviewSummary,
-		Verdict:       moderation.Verdict(verdict.Status),
-		Extra:         verdict.Extra,
+		Verdict: moderation.Verdict(verdict.Status),
+		Extra:   verdict.Extra,
 	}, nil
 }
 

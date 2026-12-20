@@ -12,6 +12,8 @@ import (
 // Tx is a transactional client that is created by calling Client.Tx().
 type Tx struct {
 	config
+	// Group is the client for interacting with the Group builders.
+	Group *GroupClient
 	// MCPServer is the client for interacting with the MCPServer builders.
 	MCPServer *MCPServerClient
 	// MCPTool is the client for interacting with the MCPTool builders.
@@ -30,10 +32,16 @@ type Tx struct {
 	ReportConfiguration *ReportConfigurationClient
 	// Review is the client for interacting with the Review builders.
 	Review *ReviewClient
+	// SystemSettings is the client for interacting with the SystemSettings builders.
+	SystemSettings *SystemSettingsClient
 	// Token is the client for interacting with the Token builders.
 	Token *TokenClient
 	// Webhook is the client for interacting with the Webhook builders.
 	Webhook *WebhookClient
+	// WebhookDelivery is the client for interacting with the WebhookDelivery builders.
+	WebhookDelivery *WebhookDeliveryClient
+	// WebhookDeliveryAttempt is the client for interacting with the WebhookDeliveryAttempt builders.
+	WebhookDeliveryAttempt *WebhookDeliveryAttemptClient
 
 	// lazily loaded.
 	client     *Client
@@ -165,6 +173,7 @@ func (tx *Tx) Client() *Client {
 }
 
 func (tx *Tx) init() {
+	tx.Group = NewGroupClient(tx.config)
 	tx.MCPServer = NewMCPServerClient(tx.config)
 	tx.MCPTool = NewMCPToolClient(tx.config)
 	tx.MCPToolCall = NewMCPToolCallClient(tx.config)
@@ -174,8 +183,11 @@ func (tx *Tx) init() {
 	tx.ReportAttempt = NewReportAttemptClient(tx.config)
 	tx.ReportConfiguration = NewReportConfigurationClient(tx.config)
 	tx.Review = NewReviewClient(tx.config)
+	tx.SystemSettings = NewSystemSettingsClient(tx.config)
 	tx.Token = NewTokenClient(tx.config)
 	tx.Webhook = NewWebhookClient(tx.config)
+	tx.WebhookDelivery = NewWebhookDeliveryClient(tx.config)
+	tx.WebhookDeliveryAttempt = NewWebhookDeliveryAttemptClient(tx.config)
 }
 
 // txDriver wraps the given dialect.Tx with a nop dialect.Driver implementation.
@@ -185,7 +197,7 @@ func (tx *Tx) init() {
 // of them in order to commit or rollback the transaction.
 //
 // If a closed transaction is embedded in one of the generated entities, and the entity
-// applies a query, for example: MCPServer.QueryXXX(), the query will be executed
+// applies a query, for example: Group.QueryXXX(), the query will be executed
 // through the driver which created this transaction.
 //
 // Note that txDriver is not goroutine safe.

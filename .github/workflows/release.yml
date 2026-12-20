@@ -9,8 +9,24 @@ permissions:
   contents: write
 
 jobs:
+  # The pull request's own check already requires the coverage; checking the
+  # merged commit again keeps a release from shipping under it even when that
+  # check was bypassed.
+  coverage:
+    name: Coverage
+    if: github.event.pull_request.merged && (startsWith(github.head_ref, 'release/v') || startsWith(github.head_ref, 'hotfix/v'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+      - uses: cachix/install-nix-action@v31
+      - name: Require the release's minimum coverage
+        run: nix develop .#ci --command .github/scripts/coverage.sh --require
+
   tag:
     name: Tag
+    needs: coverage
     if: github.event.pull_request.merged && (startsWith(github.head_ref, 'release/v') || startsWith(github.head_ref, 'hotfix/v'))
     runs-on: ubuntu-latest
     outputs:
@@ -18,7 +34,7 @@ jobs:
       previous: ${{ steps.version.outputs.previous }}
       latest: ${{ steps.version.outputs.latest }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.merge_commit_sha }}
       - id: version
@@ -53,7 +69,7 @@ jobs:
             system: aarch64-linux
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.tag.outputs.version }}
       - uses: cachix/install-nix-action@v31
@@ -61,7 +77,7 @@ jobs:
         run: nix build .#modlet --print-build-logs
       - name: Name the binary after its version and system
         run: cp result/bin/modlet "modlet-${{ needs.tag.outputs.version }}-${{ matrix.system }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: modlet-${{ matrix.system }}
           path: modlet-${{ needs.tag.outputs.version }}-${{ matrix.system }}
@@ -71,7 +87,7 @@ jobs:
     needs: [tag, build]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: binaries
           merge-multiple: true
@@ -88,3 +104,47 @@ jobs:
             --title "modlet $VERSION" \
             --latest="$LATEST" \
             --generate-notes ${PREVIOUS:+--notes-start-tag "$PREVIOUS"}
+
+  # The wiki and the landing page follow the latest release only, so a hotfix
+  # to an older major version doesn't take them back to its documentation.
+  wiki:
+    name: Publish the wiki
+    needs: [tag, release]
+    if: needs.tag.outputs.latest == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.tag.outputs.version }}
+          path: modlet
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}.wiki
+          path: wiki
+      - name: Write the wiki from docs/en
+        run: modlet/.github/scripts/wiki-from-docs.sh modlet/docs/en wiki "${{ needs.tag.outputs.version }}"
+      - name: Push the wiki
+        working-directory: wiki
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          git add --all
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --message "Documentation of modlet $VERSION"
+          git push
+
+  # The landing page shows the latest version and serves its documentation,
+  # read at build time: rebuild it now instead of waiting for its daily build.
+  landing:
+    name: Deploy the landing page
+    needs: [tag, release]
+    if: needs.tag.outputs.latest == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run the landing page's deploy
+        env:
+          # A fine-grained token with Actions: write on lucaaaaum/modlet-page only.
+          GH_TOKEN: ${{ secrets.LANDING_DEPLOY_TOKEN }}
+        run: gh workflow run deploy.yml --repo lucaaaaum/modlet-page --ref main

@@ -2,6 +2,9 @@ package fantasy
 
 import (
 	"modlet/internal/domain/ai"
+	"modlet/internal/domain/moderation"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"charm.land/fantasy"
@@ -137,5 +140,44 @@ func TestEffortOptionsWithoutEffort(t *testing.T) {
 				t.Errorf("effortOptions(%q, nil) = %v, want nil", kind, options)
 			}
 		})
+	}
+}
+
+func TestNewProviderBuildsEveryKind(t *testing.T) {
+	for _, kind := range ai.ProviderKind("").Values() {
+		for _, baseURL := range []string{"", "https://llm.test/v1/"} {
+			t.Run(kind+" "+baseURL, func(t *testing.T) {
+				provider, err := newProvider(moderation.Provider{Kind: ai.ProviderKind(kind), BaseURL: baseURL, APIKey: "key"})
+				if err != nil || provider == nil {
+					t.Errorf("newProvider() = %v, %v, want a provider", provider, err)
+				}
+			})
+		}
+	}
+	if _, err := newProvider(moderation.Provider{Kind: "telepathy"}); err == nil {
+		t.Error("newProvider(telepathy) error = nil, want the kind refused")
+	}
+}
+
+func TestModerateCallsOllamaUnderV1(t *testing.T) {
+	var paths []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		paths = append(paths, r.URL.Path)
+		(&fakeLLM{verdict: `{"status":"positive"}`}).ServeHTTP(w, r)
+	}))
+	defer server.Close()
+
+	_, _, err := NewFantasyModerator("test").Moderate(t.Context(), moderation.ModerationRequest{
+		Payload: []byte(`{}`),
+		Configuration: moderation.ModerationConfiguration{
+			Provider: moderation.Provider{Kind: ai.ProviderKindOllama, BaseURL: server.URL + "/"},
+			Model:    "llama", MaxSteps: 1,
+		},
+	})
+	if err != nil {
+		t.Fatalf("Moderate() error = %v", err)
+	}
+	if len(paths) == 0 || paths[0] != "/v1/chat/completions" {
+		t.Errorf("paths = %v, want the OpenAI-compatible API under /v1", paths)
 	}
 }

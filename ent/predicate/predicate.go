@@ -6,6 +6,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
+// Group is the predicate function for group builders.
+type Group func(*sql.Selector)
+
 // MCPServer is the predicate function for mcpserver builders.
 type MCPServer func(*sql.Selector)
 
@@ -55,8 +58,17 @@ func ReportConfigurationOrErr(p ReportConfiguration, err error) ReportConfigurat
 // Review is the predicate function for review builders.
 type Review func(*sql.Selector)
 
+// SystemSettings is the predicate function for systemsettings builders.
+type SystemSettings func(*sql.Selector)
+
 // Token is the predicate function for token builders.
 type Token func(*sql.Selector)
 
 // Webhook is the predicate function for webhook builders.
 type Webhook func(*sql.Selector)
+
+// WebhookDelivery is the predicate function for webhookdelivery builders.
+type WebhookDelivery func(*sql.Selector)
+
+// WebhookDeliveryAttempt is the predicate function for webhookdeliveryattempt builders.
+type WebhookDeliveryAttempt func(*sql.Selector)

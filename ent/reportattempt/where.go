@@ -86,6 +86,31 @@ func ReportID(v uuid.UUID) predicate.ReportAttempt {
 	return predicate.ReportAttempt(sql.FieldEQ(FieldReportID, v))
 }
 
+// InputTokens applies equality check predicate on the "input_tokens" field. It's identical to InputTokensEQ.
+func InputTokens(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldEQ(FieldInputTokens, v))
+}
+
+// OutputTokens applies equality check predicate on the "output_tokens" field. It's identical to OutputTokensEQ.
+func OutputTokens(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldEQ(FieldOutputTokens, v))
+}
+
+// ReasoningTokens applies equality check predicate on the "reasoning_tokens" field. It's identical to ReasoningTokensEQ.
+func ReasoningTokens(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldEQ(FieldReasoningTokens, v))
+}
+
+// CacheCreationTokens applies equality check predicate on the "cache_creation_tokens" field. It's identical to CacheCreationTokensEQ.
+func CacheCreationTokens(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldEQ(FieldCacheCreationTokens, v))
+}
+
+// CacheReadTokens applies equality check predicate on the "cache_read_tokens" field. It's identical to CacheReadTokensEQ.
+func CacheReadTokens(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldEQ(FieldCacheReadTokens, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.ReportAttempt {
 	return predicate.ReportAttempt(sql.FieldEQ(FieldCreatedAt, v))
@@ -359,6 +384,206 @@ func ReportIDIn(vs ...uuid.UUID) predicate.ReportAttempt {
 // ReportIDNotIn applies the NotIn predicate on the "report_id" field.
 func ReportIDNotIn(vs ...uuid.UUID) predicate.ReportAttempt {
 	return predicate.ReportAttempt(sql.FieldNotIn(FieldReportID, vs...))
+}
+
+// InputTokensEQ applies the EQ predicate on the "input_tokens" field.
+func InputTokensEQ(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldEQ(FieldInputTokens, v))
+}
+
+// InputTokensNEQ applies the NEQ predicate on the "input_tokens" field.
+func InputTokensNEQ(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldNEQ(FieldInputTokens, v))
+}
+
+// InputTokensIn applies the In predicate on the "input_tokens" field.
+func InputTokensIn(vs ...int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldIn(FieldInputTokens, vs...))
+}
+
+// InputTokensNotIn applies the NotIn predicate on the "input_tokens" field.
+func InputTokensNotIn(vs ...int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldNotIn(FieldInputTokens, vs...))
+}
+
+// InputTokensGT applies the GT predicate on the "input_tokens" field.
+func InputTokensGT(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldGT(FieldInputTokens, v))
+}
+
+// InputTokensGTE applies the GTE predicate on the "input_tokens" field.
+func InputTokensGTE(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldGTE(FieldInputTokens, v))
+}
+
+// InputTokensLT applies the LT predicate on the "input_tokens" field.
+func InputTokensLT(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldLT(FieldInputTokens, v))
+}
+
+// InputTokensLTE applies the LTE predicate on the "input_tokens" field.
+func InputTokensLTE(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldLTE(FieldInputTokens, v))
+}
+
+// OutputTokensEQ applies the EQ predicate on the "output_tokens" field.
+func OutputTokensEQ(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldEQ(FieldOutputTokens, v))
+}
+
+// OutputTokensNEQ applies the NEQ predicate on the "output_tokens" field.
+func OutputTokensNEQ(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldNEQ(FieldOutputTokens, v))
+}
+
+// OutputTokensIn applies the In predicate on the "output_tokens" field.
+func OutputTokensIn(vs ...int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldIn(FieldOutputTokens, vs...))
+}
+
+// OutputTokensNotIn applies the NotIn predicate on the "output_tokens" field.
+func OutputTokensNotIn(vs ...int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldNotIn(FieldOutputTokens, vs...))
+}
+
+// OutputTokensGT applies the GT predicate on the "output_tokens" field.
+func OutputTokensGT(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldGT(FieldOutputTokens, v))
+}
+
+// OutputTokensGTE applies the GTE predicate on the "output_tokens" field.
+func OutputTokensGTE(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldGTE(FieldOutputTokens, v))
+}
+
+// OutputTokensLT applies the LT predicate on the "output_tokens" field.
+func OutputTokensLT(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldLT(FieldOutputTokens, v))
+}
+
+// OutputTokensLTE applies the LTE predicate on the "output_tokens" field.
+func OutputTokensLTE(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldLTE(FieldOutputTokens, v))
+}
+
+// ReasoningTokensEQ applies the EQ predicate on the "reasoning_tokens" field.
+func ReasoningTokensEQ(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldEQ(FieldReasoningTokens, v))
+}
+
+// ReasoningTokensNEQ applies the NEQ predicate on the "reasoning_tokens" field.
+func ReasoningTokensNEQ(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldNEQ(FieldReasoningTokens, v))
+}
+
+// ReasoningTokensIn applies the In predicate on the "reasoning_tokens" field.
+func ReasoningTokensIn(vs ...int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldIn(FieldReasoningTokens, vs...))
+}
+
+// ReasoningTokensNotIn applies the NotIn predicate on the "reasoning_tokens" field.
+func ReasoningTokensNotIn(vs ...int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldNotIn(FieldReasoningTokens, vs...))
+}
+
+// ReasoningTokensGT applies the GT predicate on the "reasoning_tokens" field.
+func ReasoningTokensGT(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldGT(FieldReasoningTokens, v))
+}
+
+// ReasoningTokensGTE applies the GTE predicate on the "reasoning_tokens" field.
+func ReasoningTokensGTE(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldGTE(FieldReasoningTokens, v))
+}
+
+// ReasoningTokensLT applies the LT predicate on the "reasoning_tokens" field.
+func ReasoningTokensLT(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldLT(FieldReasoningTokens, v))
+}
+
+// ReasoningTokensLTE applies the LTE predicate on the "reasoning_tokens" field.
+func ReasoningTokensLTE(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldLTE(FieldReasoningTokens, v))
+}
+
+// CacheCreationTokensEQ applies the EQ predicate on the "cache_creation_tokens" field.
+func CacheCreationTokensEQ(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldEQ(FieldCacheCreationTokens, v))
+}
+
+// CacheCreationTokensNEQ applies the NEQ predicate on the "cache_creation_tokens" field.
+func CacheCreationTokensNEQ(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldNEQ(FieldCacheCreationTokens, v))
+}
+
+// CacheCreationTokensIn applies the In predicate on the "cache_creation_tokens" field.
+func CacheCreationTokensIn(vs ...int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldIn(FieldCacheCreationTokens, vs...))
+}
+
+// CacheCreationTokensNotIn applies the NotIn predicate on the "cache_creation_tokens" field.
+func CacheCreationTokensNotIn(vs ...int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldNotIn(FieldCacheCreationTokens, vs...))
+}
+
+// CacheCreationTokensGT applies the GT predicate on the "cache_creation_tokens" field.
+func CacheCreationTokensGT(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldGT(FieldCacheCreationTokens, v))
+}
+
+// CacheCreationTokensGTE applies the GTE predicate on the "cache_creation_tokens" field.
+func CacheCreationTokensGTE(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldGTE(FieldCacheCreationTokens, v))
+}
+
+// CacheCreationTokensLT applies the LT predicate on the "cache_creation_tokens" field.
+func CacheCreationTokensLT(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldLT(FieldCacheCreationTokens, v))
+}
+
+// CacheCreationTokensLTE applies the LTE predicate on the "cache_creation_tokens" field.
+func CacheCreationTokensLTE(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldLTE(FieldCacheCreationTokens, v))
+}
+
+// CacheReadTokensEQ applies the EQ predicate on the "cache_read_tokens" field.
+func CacheReadTokensEQ(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldEQ(FieldCacheReadTokens, v))
+}
+
+// CacheReadTokensNEQ applies the NEQ predicate on the "cache_read_tokens" field.
+func CacheReadTokensNEQ(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldNEQ(FieldCacheReadTokens, v))
+}
+
+// CacheReadTokensIn applies the In predicate on the "cache_read_tokens" field.
+func CacheReadTokensIn(vs ...int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldIn(FieldCacheReadTokens, vs...))
+}
+
+// CacheReadTokensNotIn applies the NotIn predicate on the "cache_read_tokens" field.
+func CacheReadTokensNotIn(vs ...int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldNotIn(FieldCacheReadTokens, vs...))
+}
+
+// CacheReadTokensGT applies the GT predicate on the "cache_read_tokens" field.
+func CacheReadTokensGT(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldGT(FieldCacheReadTokens, v))
+}
+
+// CacheReadTokensGTE applies the GTE predicate on the "cache_read_tokens" field.
+func CacheReadTokensGTE(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldGTE(FieldCacheReadTokens, v))
+}
+
+// CacheReadTokensLT applies the LT predicate on the "cache_read_tokens" field.
+func CacheReadTokensLT(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldLT(FieldCacheReadTokens, v))
+}
+
+// CacheReadTokensLTE applies the LTE predicate on the "cache_read_tokens" field.
+func CacheReadTokensLTE(v int64) predicate.ReportAttempt {
+	return predicate.ReportAttempt(sql.FieldLTE(FieldCacheReadTokens, v))
 }
 
 // HasReport applies the HasEdge predicate on the "report" edge.

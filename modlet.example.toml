@@ -1,0 +1,46 @@
+# Copy to modlet.toml (git-ignored), or to ~/.config/modlet/modlet.toml or
+# /etc/modlet/modlet.toml, or point MODLET_CONFIG_FILE at it. Every key but
+# encryption.key is optional; the commented ones show their defaults. A MODLET_
+# environment variable overrides the key it matches, such as
+# MODLET_DATABASE_URL for database.url, so secrets can stay out of this file.
+
+[database]
+# url = "postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable"
+
+[encryption]
+# key, required by the API, has no default: 32 random bytes in base64, such as
+# the output of openssl rand -base64 32, that encrypt the providers' API keys
+# in the database. Better set it as MODLET_ENCRYPTION_KEY, outside this file.
+
+[server]
+# Port the API listens on, from 1 to 65535.
+# port = 8080
+
+[moderation]
+# Instructions the model gets before each report, when neither its registration
+# nor its profile gives any. Use a """multi-line string""" for a longer one.
+# default_system_prompt = "You are a content moderation assistant. You will be given a report to moderate. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."
+
+# Whether reports get the prompt injection guard when neither their
+# registration nor their profile chooses.
+# prompt_injection_guard = true
+
+[jobs]
+# How long running moderations get to finish when modlet stops, as a Go
+# duration such as "60s" or "2m".
+# grace_period = "60s"
+
+# How often modlet looks for reports whose moderation was given up on and
+# marks them failed, as a Go duration such as "1m".
+# sweep_interval = "1m"
+
+[retention]
+# How many days reports are kept after they are registered before they are
+# deleted, by the verdict of their latest review, from 0 to 3650; 0 keeps them
+# forever. Pending reports are never deleted.
+# positive_days = 0
+# negative_days = 0
+# inconclusive_days = 0
+
+# Days failed and canceled reports, which have no review, are kept.
+# unreviewed_days = 0

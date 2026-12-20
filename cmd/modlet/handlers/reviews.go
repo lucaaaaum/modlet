@@ -7,6 +7,7 @@ import (
 	"modlet/ent/review"
 	"modlet/internal/application/moderation"
 	"modlet/internal/application/uow"
+	domainaccess "modlet/internal/domain/access"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
@@ -27,7 +28,7 @@ func (h *ReviewHandler) MapEndpoints(api huma.API) {
 	reviews.UseSimpleModifier(func(o *huma.Operation) {
 		o.Tags = append(o.Tags, "Reviews")
 	})
-	read, _ := newReadWriteRouters(reviews, h.uow)
+	read, _ := newReadWriteRouters(reviews, h.uow, domainaccess.ResourceReviews)
 	get(read, "", h.ListReviews, func(o *huma.Operation) {
 		o.Summary = "List all reviews"
 		o.Description = "Lists all reviews registered in the system, optionally filtered by report."

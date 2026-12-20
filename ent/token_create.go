@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"modlet/ent/group"
 	"modlet/ent/token"
 	"time"
 
@@ -106,6 +107,26 @@ func (_c *TokenCreate) SetNillableRevokedAt(v *time.Time) *TokenCreate {
 	return _c
 }
 
+// SetLastUsedAt sets the "last_used_at" field.
+func (_c *TokenCreate) SetLastUsedAt(v time.Time) *TokenCreate {
+	_c.mutation.SetLastUsedAt(v)
+	return _c
+}
+
+// SetNillableLastUsedAt sets the "last_used_at" field if the given value is not nil.
+func (_c *TokenCreate) SetNillableLastUsedAt(v *time.Time) *TokenCreate {
+	if v != nil {
+		_c.SetLastUsedAt(*v)
+	}
+	return _c
+}
+
+// SetGroupID sets the "group_id" field.
+func (_c *TokenCreate) SetGroupID(v uuid.UUID) *TokenCreate {
+	_c.mutation.SetGroupID(v)
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *TokenCreate) SetID(v uuid.UUID) *TokenCreate {
 	_c.mutation.SetID(v)
@@ -118,6 +139,11 @@ func (_c *TokenCreate) SetNillableID(v *uuid.UUID) *TokenCreate {
 		_c.SetID(*v)
 	}
 	return _c
+}
+
+// SetGroup sets the "group" edge to the Group entity.
+func (_c *TokenCreate) SetGroup(v *Group) *TokenCreate {
+	return _c.SetGroupID(v.ID)
 }
 
 // Mutation returns the TokenMutation object of the builder.
@@ -212,6 +238,12 @@ func (_c *TokenCreate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Token.status": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.GroupID(); !ok {
+		return &ValidationError{Name: "group_id", err: errors.New(`ent: missing required field "Token.group_id"`)}
+	}
+	if len(_c.mutation.GroupIDs()) == 0 {
+		return &ValidationError{Name: "group", err: errors.New(`ent: missing required edge "Token.group"`)}
+	}
 	return nil
 }
 
@@ -275,6 +307,27 @@ func (_c *TokenCreate) createSpec() (*Token, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.RevokedAt(); ok {
 		_spec.SetField(token.FieldRevokedAt, field.TypeTime, value)
 		_node.RevokedAt = &value
+	}
+	if value, ok := _c.mutation.LastUsedAt(); ok {
+		_spec.SetField(token.FieldLastUsedAt, field.TypeTime, value)
+		_node.LastUsedAt = &value
+	}
+	if nodes := _c.mutation.GroupIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   token.GroupTable,
+			Columns: []string{token.GroupColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(group.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.GroupID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }
@@ -370,6 +423,24 @@ func (u *TokenUpsert) ClearRevokedAt() *TokenUpsert {
 	return u
 }
 
+// SetLastUsedAt sets the "last_used_at" field.
+func (u *TokenUpsert) SetLastUsedAt(v time.Time) *TokenUpsert {
+	u.Set(token.FieldLastUsedAt, v)
+	return u
+}
+
+// UpdateLastUsedAt sets the "last_used_at" field to the value that was provided on create.
+func (u *TokenUpsert) UpdateLastUsedAt() *TokenUpsert {
+	u.SetExcluded(token.FieldLastUsedAt)
+	return u
+}
+
+// ClearLastUsedAt clears the value of the "last_used_at" field.
+func (u *TokenUpsert) ClearLastUsedAt() *TokenUpsert {
+	u.SetNull(token.FieldLastUsedAt)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -398,6 +469,9 @@ func (u *TokenUpsertOne) UpdateNewValues() *TokenUpsertOne {
 		}
 		if _, exists := u.create.mutation.ExpiresAt(); exists {
 			s.SetIgnore(token.FieldExpiresAt)
+		}
+		if _, exists := u.create.mutation.GroupID(); exists {
+			s.SetIgnore(token.FieldGroupID)
 		}
 	}))
 	return u
@@ -476,6 +550,27 @@ func (u *TokenUpsertOne) UpdateRevokedAt() *TokenUpsertOne {
 func (u *TokenUpsertOne) ClearRevokedAt() *TokenUpsertOne {
 	return u.Update(func(s *TokenUpsert) {
 		s.ClearRevokedAt()
+	})
+}
+
+// SetLastUsedAt sets the "last_used_at" field.
+func (u *TokenUpsertOne) SetLastUsedAt(v time.Time) *TokenUpsertOne {
+	return u.Update(func(s *TokenUpsert) {
+		s.SetLastUsedAt(v)
+	})
+}
+
+// UpdateLastUsedAt sets the "last_used_at" field to the value that was provided on create.
+func (u *TokenUpsertOne) UpdateLastUsedAt() *TokenUpsertOne {
+	return u.Update(func(s *TokenUpsert) {
+		s.UpdateLastUsedAt()
+	})
+}
+
+// ClearLastUsedAt clears the value of the "last_used_at" field.
+func (u *TokenUpsertOne) ClearLastUsedAt() *TokenUpsertOne {
+	return u.Update(func(s *TokenUpsert) {
+		s.ClearLastUsedAt()
 	})
 }
 
@@ -674,6 +769,9 @@ func (u *TokenUpsertBulk) UpdateNewValues() *TokenUpsertBulk {
 			if _, exists := b.mutation.ExpiresAt(); exists {
 				s.SetIgnore(token.FieldExpiresAt)
 			}
+			if _, exists := b.mutation.GroupID(); exists {
+				s.SetIgnore(token.FieldGroupID)
+			}
 		}
 	}))
 	return u
@@ -752,6 +850,27 @@ func (u *TokenUpsertBulk) UpdateRevokedAt() *TokenUpsertBulk {
 func (u *TokenUpsertBulk) ClearRevokedAt() *TokenUpsertBulk {
 	return u.Update(func(s *TokenUpsert) {
 		s.ClearRevokedAt()
+	})
+}
+
+// SetLastUsedAt sets the "last_used_at" field.
+func (u *TokenUpsertBulk) SetLastUsedAt(v time.Time) *TokenUpsertBulk {
+	return u.Update(func(s *TokenUpsert) {
+		s.SetLastUsedAt(v)
+	})
+}
+
+// UpdateLastUsedAt sets the "last_used_at" field to the value that was provided on create.
+func (u *TokenUpsertBulk) UpdateLastUsedAt() *TokenUpsertBulk {
+	return u.Update(func(s *TokenUpsert) {
+		s.UpdateLastUsedAt()
+	})
+}
+
+// ClearLastUsedAt clears the value of the "last_used_at" field.
+func (u *TokenUpsertBulk) ClearLastUsedAt() *TokenUpsertBulk {
+	return u.Update(func(s *TokenUpsert) {
+		s.ClearLastUsedAt()
 	})
 }
 

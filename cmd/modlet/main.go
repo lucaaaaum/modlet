@@ -3,14 +3,19 @@ package main
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"modlet/cmd/modlet/handlers"
 	"modlet/cmd/modlet/workers"
 	_ "modlet/ent/runtime"
+	"modlet/internal/application/access"
+	"modlet/internal/application/retention"
+	"modlet/internal/application/system"
 	"modlet/internal/application/uow"
 	"modlet/internal/infrastructure/config"
 	"modlet/internal/infrastructure/database"
+	"modlet/internal/infrastructure/encryption"
 	fantasymoderator "modlet/internal/infrastructure/fantasy"
 	"net/http"
 	"os"
@@ -31,30 +36,53 @@ import (
 )
 
 func main() {
+	var err error
 	if len(os.Args) > 1 {
-		if err := runCommand(os.Args[1:]); err != nil {
-			log.Fatal("command failed", "error", err)
-		}
-		return
+		err = runCommand(context.Background(), os.Args[1:], os.Getenv, os.ReadFile, os.Stdout)
+	} else {
+		err = run(context.Background(), os.Getenv, os.ReadFile)
 	}
-
-	cfg, err := config.Load()
 	if err != nil {
-		log.Fatal("failed to load the configuration", "error", err)
+		log.Fatal(err)
+	}
+}
+
+// run serves the API and runs the job queue until ctx ends or the process
+// receives SIGINT or SIGTERM, then lets open requests and running moderations
+// finish.
+func run(ctx context.Context, getenv func(string) string, readFile func(string) ([]byte, error)) error {
+	cfg, err := config.Load(getenv, readFile)
+	if err != nil {
+		return fmt.Errorf("invalid configuration:\n%w", err)
+	}
+	if cfg.EncryptionKey == nil {
+		return errors.New("MODLET_ENCRYPTION_KEY (or encryption.key in modlet.toml) is required: set it to 32 random bytes in base64, such as the output of openssl rand -base64 32")
+	}
+	cipher, err := encryption.NewCipher(cfg.EncryptionKey)
+	if err != nil {
+		return fmt.Errorf("failed to build the cipher: %w", err)
 	}
 
 	db, err := database.Open(cfg.DatabaseURL)
 	if err != nil {
-		log.Fatal("failed to connect to database", "error", err)
+		return fmt.Errorf("failed to connect to the database: %w", err)
 	}
-	if err := database.Migrate(context.Background(), db); err != nil {
-		log.Fatal("failed to migrate the database", "error", err)
+	defer db.Close()
+	if err := database.Migrate(ctx, db); err != nil {
+		return fmt.Errorf("failed to migrate the database: %w", err)
 	}
 
 	unitOfWorkManager := uow.NewManager(db)
 
-	jobInserter := buildJobInserter(db)
-	riverClient := buildRiverClient(unitOfWorkManager, jobInserter, cfg)
+	jobInserter, err := river.NewClient(riverdatabasesql.New(db), &river.Config{Logger: slog.New(log.Default())})
+	if err != nil {
+		return fmt.Errorf("failed to create the river job inserter: %w", err)
+	}
+	riverClient, dbPool, err := startRiver(ctx, unitOfWorkManager, jobInserter, cipher, cfg)
+	if err != nil {
+		return err
+	}
+	defer dbPool.Close()
 
 	mux := http.NewServeMux()
 	mapPingPong(mux)
@@ -63,9 +91,13 @@ func main() {
 	humaConfig.DocsRenderer = huma.DocsRendererScalar
 	handlers.DeclareTokenSecurity(&humaConfig)
 	api := humago.New(mux, humaConfig)
-	api.UseMiddleware(logRequest, handlers.RequireToken(api, handlers.TokenAuthenticator(unitOfWorkManager)))
+	tokenUsage := access.NewTokenUsage()
+	api.UseMiddleware(logRequest, handlers.RequireToken(api, handlers.TokenAuthenticator(unitOfWorkManager, tokenUsage)))
 
-	mapEndpoints(api, unitOfWorkManager, jobInserter, cfg)
+	mapEndpoints(api, unitOfWorkManager, jobInserter, cipher, cfg)
+
+	usageContext, stopUsage := context.WithCancel(context.Background())
+	go flushTokenUsageRegularly(usageContext, tokenUsage, unitOfWorkManager)
 
 	server := &http.Server{Addr: fmt.Sprintf(":%d", cfg.Port), Handler: mux}
 	serverErr := make(chan error, 1)
@@ -74,16 +106,46 @@ func main() {
 		serverErr <- server.ListenAndServe()
 	}()
 
-	signals, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	signals, stopSignals := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stopSignals()
 	select {
-	case err := <-serverErr:
-		log.Fatal("failed to serve", "error", err)
+	case err = <-serverErr:
+		err = fmt.Errorf("failed to serve: %w", err)
 	case <-signals.Done():
 	}
 	// A second signal kills the process at once, for when waiting isn't wanted.
 	stopSignals()
 	shutdown(server, riverClient, cfg.JobGracePeriod)
+	stopUsage()
+	flushTokenUsage(tokenUsage, unitOfWorkManager)
+	return err
+}
+
+// tokenUsageInterval is how stale a token's last use may be: writing it on
+// every request would turn every read into a write.
+const tokenUsageInterval = time.Minute
+
+func flushTokenUsageRegularly(ctx context.Context, usage *access.TokenUsage, manager *uow.Manager) {
+	ticker := time.NewTicker(tokenUsageInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			flushTokenUsage(usage, manager)
+		}
+	}
+}
+
+// flushTokenUsage only logs a failure: the uses stay gathered for the next
+// flush.
+func flushTokenUsage(usage *access.TokenUsage, manager *uow.Manager) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := usage.Flush(ctx, manager); err != nil {
+		log.Error("failed to record the tokens' last use", "error", err)
+	}
 }
 
 // shutdown lets in-flight requests and moderations finish, so a restart doesn't
@@ -108,44 +170,55 @@ func shutdown(server *http.Server, riverClient *river.Client[pgx.Tx], jobGracePe
 	log.Info("shut down")
 }
 
-func buildRiverClient(unitOfWorkManager *uow.Manager, jobInserter workers.JobInserter, cfg config.Config) *river.Client[pgx.Tx] {
+// startRiver migrates River's tables and starts the working client on a pgx
+// pool of its own, which the caller closes once the client has stopped.
+func startRiver(ctx context.Context, unitOfWorkManager *uow.Manager, jobInserter workers.JobInserter, cipher *encryption.Cipher, cfg config.Config) (*river.Client[pgx.Tx], *pgxpool.Pool, error) {
 	riverWorkers := river.NewWorkers()
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationWorker(unitOfWorkManager, fantasymoderator.NewFantasyModerator(buildVersion()), jobInserter)); err != nil {
-		log.Fatal("failed to add moderation worker", "error", err)
-	}
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewModerationSweepWorker(unitOfWorkManager, jobInserter)); err != nil {
-		log.Fatal("failed to add moderation sweep worker", "error", err)
-	}
-	if err := river.AddWorkerSafely(riverWorkers, workers.NewWebhookDeliveryWorker(unitOfWorkManager)); err != nil {
-		log.Fatal("failed to add webhook delivery worker", "error", err)
-	}
+	river.AddWorker(riverWorkers, workers.NewModerationWorker(unitOfWorkManager, fantasymoderator.NewFantasyModerator(buildVersion()), jobInserter, cipher))
+	river.AddWorker(riverWorkers, workers.NewModerationSweepWorker(unitOfWorkManager, jobInserter))
+	river.AddWorker(riverWorkers, workers.NewWebhookDeliveryWorker(unitOfWorkManager))
+	river.AddWorker(riverWorkers, workers.NewReportRetentionWorker(unitOfWorkManager, configuredSettings(cfg)))
 
-	dbPool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
+	dbPool, err := pgxpool.New(ctx, cfg.DatabaseURL)
 	if err != nil {
-		log.Fatal("failed to create database pool", "error", err)
+		return nil, nil, fmt.Errorf("failed to create the database pool: %w", err)
 	}
+	riverClient, err := migrateAndStartRiver(ctx, dbPool, riverWorkers, cfg)
+	if err != nil {
+		dbPool.Close()
+		return nil, nil, err
+	}
+	return riverClient, dbPool, nil
+}
 
+func migrateAndStartRiver(ctx context.Context, dbPool *pgxpool.Pool, riverWorkers *river.Workers, cfg config.Config) (*river.Client[pgx.Tx], error) {
 	migrator, err := rivermigrate.New(riverpgxv5.New(dbPool), nil)
 	if err != nil {
-		log.Fatal("failed to create river migrator", "error", err)
+		return nil, fmt.Errorf("failed to create the river migrator: %w", err)
 	}
-
-	res, err := migrator.Migrate(context.Background(), rivermigrate.DirectionUp, nil)
+	res, err := migrator.Migrate(ctx, rivermigrate.DirectionUp, nil)
 	if err != nil {
-		log.Fatal("failed to migrate river", "error", err)
+		return nil, fmt.Errorf("failed to migrate river: %w", err)
 	}
-
 	log.Info("migrated river to versions", "versions", res.Versions)
+
+	if err := workers.IndexModerationJobs(ctx, dbPool); err != nil {
+		return nil, fmt.Errorf("failed to index the moderation jobs: %w", err)
+	}
 
 	riverClient, err := river.NewClient(riverpgxv5.New(dbPool), &river.Config{
 		Queues: map[string]river.QueueConfig{
-			river.QueueDefault:   {MaxWorkers: 10},
-			workers.SweepQueue:   {MaxWorkers: 1},
-			workers.WebhookQueue: {MaxWorkers: 10},
+			river.QueueDefault:     {MaxWorkers: 10},
+			workers.SweepQueue:     {MaxWorkers: 1},
+			workers.WebhookQueue:   {MaxWorkers: 10},
+			workers.RetentionQueue: {MaxWorkers: 1},
 		},
 		PeriodicJobs: []*river.PeriodicJob{
-			river.NewPeriodicJob(river.PeriodicInterval(time.Minute), func() (river.JobArgs, *river.InsertOpts) {
+			river.NewPeriodicJob(river.PeriodicInterval(cfg.SweepInterval), func() (river.JobArgs, *river.InsertOpts) {
 				return workers.ModerationSweepArgs{}, nil
+			}, &river.PeriodicJobOpts{RunOnStart: true}),
+			river.NewPeriodicJob(river.PeriodicInterval(workers.RetentionInterval), func() (river.JobArgs, *river.InsertOpts) {
+				return workers.ReportRetentionArgs{}, nil
 			}, &river.PeriodicJobOpts{RunOnStart: true}),
 		},
 		Workers:         riverWorkers,
@@ -153,28 +226,15 @@ func buildRiverClient(unitOfWorkManager *uow.Manager, jobInserter workers.JobIns
 		SoftStopTimeout: cfg.JobGracePeriod,
 		Logger:          slog.New(log.Default()),
 	})
-
 	if err != nil {
-		log.Fatal("failed to create river client", "error", err)
+		return nil, fmt.Errorf("failed to create the river client: %w", err)
 	}
-
+	// Started on a context of its own, since River stops its work when that
+	// context ends, before shutdown can give moderations their grace period.
 	if err := riverClient.Start(context.Background()); err != nil {
-		log.Fatal("failed to start river client", "error", err)
+		return nil, fmt.Errorf("failed to start the river client: %w", err)
 	}
-	return riverClient
-}
-
-// buildJobInserter returns an insert-only River client on the database/sql
-// pool the unit of work uses, since the working client's pgx transactions
-// can't join the ones ent writes in.
-func buildJobInserter(db *sql.DB) *river.Client[*sql.Tx] {
-	jobInserter, err := river.NewClient(riverdatabasesql.New(db), &river.Config{
-		Logger: slog.New(log.Default()),
-	})
-	if err != nil {
-		log.Fatal("failed to create the river job inserter", "error", err)
-	}
-	return jobInserter
+	return riverClient, nil
 }
 
 func mapPingPong(mux *http.ServeMux) {
@@ -198,15 +258,38 @@ func logRequest(ctx huma.Context, next func(huma.Context)) {
 	)
 }
 
-func mapEndpoints(api huma.API, unitOfWorkManager *uow.Manager, jobInserter *river.Client[*sql.Tx], cfg config.Config) {
-	handlers.NewReportHandler(unitOfWorkManager, jobInserter, cfg.PromptInjectionGuard).MapEndpoints(api)
+func mapEndpoints(api huma.API, unitOfWorkManager *uow.Manager, jobInserter *river.Client[*sql.Tx], cipher *encryption.Cipher, cfg config.Config) {
+	configured := configuredSettings(cfg)
+	handlers.NewReportHandler(unitOfWorkManager, jobInserter, configured).MapEndpoints(api)
+	handlers.NewSystemHandler(unitOfWorkManager, configured).MapEndpoints(api)
 	handlers.NewReviewHandler(unitOfWorkManager).MapEndpoints(api)
 
 	ai := huma.NewGroup(api, "/ai")
 	handlers.NewMcpHandler(unitOfWorkManager).MapEndpoints(ai)
-	handlers.NewProviderHandler(unitOfWorkManager).MapEndpoints(ai)
+	handlers.NewProviderHandler(unitOfWorkManager, cipher).MapEndpoints(ai)
 	handlers.NewProfileHandler(unitOfWorkManager).MapEndpoints(ai)
 
 	handlers.NewTokenHandler(unitOfWorkManager).MapEndpoints(api)
+	handlers.NewGroupHandler(unitOfWorkManager).MapEndpoints(api)
 	handlers.NewWebhookHandler(unitOfWorkManager).MapEndpoints(api)
+}
+
+func configuredSettings(cfg config.Config) system.Configured {
+	locked := map[system.Key]bool{}
+	for _, key := range system.Keys {
+		locked[key] = cfg.Given[string(key)]
+	}
+	return system.Configured{
+		Settings: system.Settings{
+			DefaultSystemPrompt:  cfg.DefaultSystemPrompt,
+			PromptInjectionGuard: cfg.PromptInjectionGuard,
+			Retention: retention.Periods{
+				Positive:     cfg.RetentionPositiveDays,
+				Negative:     cfg.RetentionNegativeDays,
+				Inconclusive: cfg.RetentionInconclusiveDays,
+				Unreviewed:   cfg.RetentionUnreviewedDays,
+			},
+		},
+		Locked: locked,
+	}
 }

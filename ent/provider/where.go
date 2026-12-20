@@ -81,9 +81,9 @@ func BaseURL(v string) predicate.Provider {
 	return predicate.Provider(sql.FieldEQ(FieldBaseURL, v))
 }
 
-// APIKey applies equality check predicate on the "api_key" field. It's identical to APIKeyEQ.
-func APIKey(v string) predicate.Provider {
-	return predicate.Provider(sql.FieldEQ(FieldAPIKey, v))
+// EncryptedAPIKey applies equality check predicate on the "encrypted_api_key" field. It's identical to EncryptedAPIKeyEQ.
+func EncryptedAPIKey(v []byte) predicate.Provider {
+	return predicate.Provider(sql.FieldEQ(FieldEncryptedAPIKey, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -411,79 +411,54 @@ func BaseURLContainsFold(v string) predicate.Provider {
 	return predicate.Provider(sql.FieldContainsFold(FieldBaseURL, v))
 }
 
-// APIKeyEQ applies the EQ predicate on the "api_key" field.
-func APIKeyEQ(v string) predicate.Provider {
-	return predicate.Provider(sql.FieldEQ(FieldAPIKey, v))
+// EncryptedAPIKeyEQ applies the EQ predicate on the "encrypted_api_key" field.
+func EncryptedAPIKeyEQ(v []byte) predicate.Provider {
+	return predicate.Provider(sql.FieldEQ(FieldEncryptedAPIKey, v))
 }
 
-// APIKeyNEQ applies the NEQ predicate on the "api_key" field.
-func APIKeyNEQ(v string) predicate.Provider {
-	return predicate.Provider(sql.FieldNEQ(FieldAPIKey, v))
+// EncryptedAPIKeyNEQ applies the NEQ predicate on the "encrypted_api_key" field.
+func EncryptedAPIKeyNEQ(v []byte) predicate.Provider {
+	return predicate.Provider(sql.FieldNEQ(FieldEncryptedAPIKey, v))
 }
 
-// APIKeyIn applies the In predicate on the "api_key" field.
-func APIKeyIn(vs ...string) predicate.Provider {
-	return predicate.Provider(sql.FieldIn(FieldAPIKey, vs...))
+// EncryptedAPIKeyIn applies the In predicate on the "encrypted_api_key" field.
+func EncryptedAPIKeyIn(vs ...[]byte) predicate.Provider {
+	return predicate.Provider(sql.FieldIn(FieldEncryptedAPIKey, vs...))
 }
 
-// APIKeyNotIn applies the NotIn predicate on the "api_key" field.
-func APIKeyNotIn(vs ...string) predicate.Provider {
-	return predicate.Provider(sql.FieldNotIn(FieldAPIKey, vs...))
+// EncryptedAPIKeyNotIn applies the NotIn predicate on the "encrypted_api_key" field.
+func EncryptedAPIKeyNotIn(vs ...[]byte) predicate.Provider {
+	return predicate.Provider(sql.FieldNotIn(FieldEncryptedAPIKey, vs...))
 }
 
-// APIKeyGT applies the GT predicate on the "api_key" field.
-func APIKeyGT(v string) predicate.Provider {
-	return predicate.Provider(sql.FieldGT(FieldAPIKey, v))
+// EncryptedAPIKeyGT applies the GT predicate on the "encrypted_api_key" field.
+func EncryptedAPIKeyGT(v []byte) predicate.Provider {
+	return predicate.Provider(sql.FieldGT(FieldEncryptedAPIKey, v))
 }
 
-// APIKeyGTE applies the GTE predicate on the "api_key" field.
-func APIKeyGTE(v string) predicate.Provider {
-	return predicate.Provider(sql.FieldGTE(FieldAPIKey, v))
+// EncryptedAPIKeyGTE applies the GTE predicate on the "encrypted_api_key" field.
+func EncryptedAPIKeyGTE(v []byte) predicate.Provider {
+	return predicate.Provider(sql.FieldGTE(FieldEncryptedAPIKey, v))
 }
 
-// APIKeyLT applies the LT predicate on the "api_key" field.
-func APIKeyLT(v string) predicate.Provider {
-	return predicate.Provider(sql.FieldLT(FieldAPIKey, v))
+// EncryptedAPIKeyLT applies the LT predicate on the "encrypted_api_key" field.
+func EncryptedAPIKeyLT(v []byte) predicate.Provider {
+	return predicate.Provider(sql.FieldLT(FieldEncryptedAPIKey, v))
 }
 
-// APIKeyLTE applies the LTE predicate on the "api_key" field.
-func APIKeyLTE(v string) predicate.Provider {
-	return predicate.Provider(sql.FieldLTE(FieldAPIKey, v))
+// EncryptedAPIKeyLTE applies the LTE predicate on the "encrypted_api_key" field.
+func EncryptedAPIKeyLTE(v []byte) predicate.Provider {
+	return predicate.Provider(sql.FieldLTE(FieldEncryptedAPIKey, v))
 }
 
-// APIKeyContains applies the Contains predicate on the "api_key" field.
-func APIKeyContains(v string) predicate.Provider {
-	return predicate.Provider(sql.FieldContains(FieldAPIKey, v))
+// EncryptedAPIKeyIsNil applies the IsNil predicate on the "encrypted_api_key" field.
+func EncryptedAPIKeyIsNil() predicate.Provider {
+	return predicate.Provider(sql.FieldIsNull(FieldEncryptedAPIKey))
 }
 
-// APIKeyHasPrefix applies the HasPrefix predicate on the "api_key" field.
-func APIKeyHasPrefix(v string) predicate.Provider {
-	return predicate.Provider(sql.FieldHasPrefix(FieldAPIKey, v))
-}
-
-// APIKeyHasSuffix applies the HasSuffix predicate on the "api_key" field.
-func APIKeyHasSuffix(v string) predicate.Provider {
-	return predicate.Provider(sql.FieldHasSuffix(FieldAPIKey, v))
-}
-
-// APIKeyIsNil applies the IsNil predicate on the "api_key" field.
-func APIKeyIsNil() predicate.Provider {
-	return predicate.Provider(sql.FieldIsNull(FieldAPIKey))
-}
-
-// APIKeyNotNil applies the NotNil predicate on the "api_key" field.
-func APIKeyNotNil() predicate.Provider {
-	return predicate.Provider(sql.FieldNotNull(FieldAPIKey))
-}
-
-// APIKeyEqualFold applies the EqualFold predicate on the "api_key" field.
-func APIKeyEqualFold(v string) predicate.Provider {
-	return predicate.Provider(sql.FieldEqualFold(FieldAPIKey, v))
-}
-
-// APIKeyContainsFold applies the ContainsFold predicate on the "api_key" field.
-func APIKeyContainsFold(v string) predicate.Provider {
-	return predicate.Provider(sql.FieldContainsFold(FieldAPIKey, v))
+// EncryptedAPIKeyNotNil applies the NotNil predicate on the "encrypted_api_key" field.
+func EncryptedAPIKeyNotNil() predicate.Provider {
+	return predicate.Provider(sql.FieldNotNull(FieldEncryptedAPIKey))
 }
 
 // StatusEQ applies the EQ predicate on the "status" field.

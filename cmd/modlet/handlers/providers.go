@@ -7,7 +7,9 @@ import (
 	"modlet/ent/provider"
 	appai "modlet/internal/application/ai"
 	"modlet/internal/application/uow"
+	domainaccess "modlet/internal/domain/access"
 	"modlet/internal/domain/ai"
+	"modlet/internal/infrastructure/encryption"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -15,12 +17,14 @@ import (
 )
 
 type ProviderHandler struct {
-	uow *uow.Manager
+	uow    *uow.Manager
+	cipher *encryption.Cipher
 }
 
-func NewProviderHandler(uow *uow.Manager) *ProviderHandler {
+func NewProviderHandler(uow *uow.Manager, cipher *encryption.Cipher) *ProviderHandler {
 	return &ProviderHandler{
-		uow: uow,
+		uow:    uow,
+		cipher: cipher,
 	}
 }
 
@@ -29,7 +33,7 @@ func (h *ProviderHandler) MapEndpoints(api huma.API) {
 	providers.UseSimpleModifier(func(o *huma.Operation) {
 		o.Tags = append(o.Tags, "Providers")
 	})
-	read, write := newReadWriteRouters(providers, h.uow)
+	read, write := newReadWriteRouters(providers, h.uow, domainaccess.ResourceProviders)
 	post(write, "", h.AddProvider, func(o *huma.Operation) {
 		o.Summary = "Add a new provider"
 		o.Description = "Registers an account on an LLM API. Its name prefixes the model references that use it, as in `openai/gpt-5`."
@@ -60,7 +64,7 @@ type ProviderResponse struct {
 }
 
 func (h *ProviderHandler) AddProvider(ctx context.Context, request *AddProviderRequest) (*ProviderResponse, error) {
-	if err := validateProviderAccess(request.Body.Kind, request.Body.BaseURL, request.Body.APIKey); err != nil {
+	if err := validateProviderAccess(request.Body.Kind, request.Body.BaseURL, request.Body.APIKey != ""); err != nil {
 		return nil, err
 	}
 
@@ -69,13 +73,15 @@ func (h *ProviderHandler) AddProvider(ctx context.Context, request *AddProviderR
 		return nil, err
 	}
 
-	newProvider, err := client.Provider.Create().
+	create := client.Provider.Create().
 		SetName(request.Body.Name).
 		SetKind(request.Body.Kind).
 		SetDescription(request.Body.Description).
-		SetBaseURL(request.Body.BaseURL).
-		SetAPIKey(request.Body.APIKey).
-		Save(ctx)
+		SetBaseURL(request.Body.BaseURL)
+	if request.Body.APIKey != "" {
+		create.SetEncryptedAPIKey(h.cipher.Seal(request.Body.APIKey))
+	}
+	newProvider, err := create.Save(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -83,11 +89,11 @@ func (h *ProviderHandler) AddProvider(ctx context.Context, request *AddProviderR
 	return &ProviderResponse{Body: appai.ToProviderDto(newProvider)}, nil
 }
 
-func validateProviderAccess(kind ai.ProviderKind, baseURL, apiKey string) error {
+func validateProviderAccess(kind ai.ProviderKind, baseURL string, hasAPIKey bool) error {
 	switch {
 	case kind == ai.ProviderKindOpenAICompat && baseURL == "":
 		return huma.Error422UnprocessableEntity("openai_compat providers need a base_url")
-	case kind != ai.ProviderKindOpenAICompat && kind != ai.ProviderKindOllama && apiKey == "":
+	case kind != ai.ProviderKindOpenAICompat && kind != ai.ProviderKindOllama && !hasAPIKey:
 		return huma.Error422UnprocessableEntity(fmt.Sprintf("%s providers need an api_key", kind))
 	default:
 		return nil
@@ -152,7 +158,7 @@ func (h *ProviderHandler) UpdateProvider(ctx context.Context, request *UpdatePro
 	}
 
 	update := providerEntity.Update()
-	baseURL, apiKey := providerEntity.BaseURL, providerEntity.APIKey
+	baseURL, hasAPIKey := providerEntity.BaseURL, len(providerEntity.EncryptedAPIKey) > 0
 	if request.Body.Description != nil {
 		update.SetDescription(*request.Body.Description)
 	}
@@ -161,13 +167,17 @@ func (h *ProviderHandler) UpdateProvider(ctx context.Context, request *UpdatePro
 		update.SetBaseURL(baseURL)
 	}
 	if request.Body.APIKey != nil {
-		apiKey = *request.Body.APIKey
-		update.SetAPIKey(apiKey)
+		hasAPIKey = *request.Body.APIKey != ""
+		if hasAPIKey {
+			update.SetEncryptedAPIKey(h.cipher.Seal(*request.Body.APIKey))
+		} else {
+			update.ClearEncryptedAPIKey()
+		}
 	}
 	if request.Body.Status != nil {
 		update.SetStatus(*request.Body.Status)
 	}
-	if err := validateProviderAccess(providerEntity.Kind, baseURL, apiKey); err != nil {
+	if err := validateProviderAccess(providerEntity.Kind, baseURL, hasAPIKey); err != nil {
 		return nil, err
 	}
 
