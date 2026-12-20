@@ -8,7 +8,7 @@
 
 ### Reviews
 
-- [ ] Summaries as optional fields: a review holds only the verdict by default, and `report_summary` / `review_summary` come only when the configuration asks for them, like the `extra` fields, so a client that doesn't use them doesn't pay for them.
+- [x] No dedicated summaries: a review holds only the verdict, and a client that wants `report_summary` / `review_summary` asks for them as extra fields, so a client that doesn't use them doesn't pay for them.
 
 ### Prompts
 
