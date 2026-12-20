@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"modlet/ent/report"
+	appnotification "modlet/internal/application/notification"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/notification"
 
@@ -123,7 +124,7 @@ func (w *ModerationSweepWorker) fail(ctx context.Context, abandoned []uuid.UUID)
 			return fmt.Errorf("failing the reports whose moderation was abandoned: %w", err)
 		}
 		for _, reportId := range failing {
-			if err := notifyWebhooks(ctx, w.inserter, notification.EventReportFailed, reportId, nil); err != nil {
+			if err := NotifyWebhooks(ctx, w.inserter, appnotification.Event{Type: notification.EventReportFailed, ReportId: reportId}); err != nil {
 				return err
 			}
 		}
