@@ -63,6 +63,16 @@ The repository follows Git Flow without a `develop` branch. Work for a version g
 
 The OpenAPI spec is generated at runtime by [Huma v2](https://huma.rocks) from the operation types: there is no generation step. While the API runs, the spec is served at `/openapi.json` (and `.yaml`) and the Scalar reference UI at `/docs`. Document the API through struct tags (`doc:`, `enum:`, `minLength:`, `default:`, …) and the `Summary` / `Description` set in each `MapEndpoints`.
 
+### User documentation
+
+`docs/` holds the user documentation, one folder per language with the same files in each: `en` is the source, and `pt`, `es`, `fr`, `zh`, `hi`, `ar`, `bn`, `ru` and `ur` are its translations, using the landing page's language codes. It is the single source of the Starlight site on the landing page and, from `docs/en` only, of the GitHub wiki. Each page has a `title` and a `description` in its front matter and no H1, and links to the others with relative `.md` paths.
+
+**Keep the documentation up to date: it is part of every change, not a follow-up.** When a change alters anything a user can observe (an endpoint, a request or response field, a default, a limit, a status, an error, an environment variable, a NixOS option, a webhook event, retry or failure behaviour), update the pages that describe it in the same commit or pull request, in `docs/en` and in all nine translations. Check the documentation against the code (the Huma input structs, the DTOs, the workers), not against the README. Never leave a page describing behaviour the code no longer has, and never document behaviour that doesn't exist yet: roadmap items stay in `ROADMAP.md`.
+
+- Translate prose and the human text inside examples (summaries, messages, descriptions). JSON keys, enum values, endpoints, headers, event names, environment variables, commands and code comments stay in English.
+- A link to a section (`reports.md#…`) uses the slug of that section's heading in the page's own language, so renaming a heading means fixing the anchors that point to it in that language.
+- Arabic and Urdu are right to left; write them as plain Markdown and let the site set the direction.
+
 ## Conventions
 
 - **This is a Domain-Driven Design codebase, and the domain knows nothing of persistence**: ent depends on the domain to map it into tables, never the other way. See *Domain model* below.

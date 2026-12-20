@@ -114,6 +114,16 @@ modlet follows [Git Flow](https://www.atlassian.com/git/tutorials/comparing-work
 
 Every pull request is built with Nix and tested before it can be merged.
 
+### Keeping the documentation up to date
+
+The user documentation lives in [`docs/`](docs/), one folder per language: `en` (the source), `pt`, `es`, `fr`, `zh`, `hi`, `ar`, `bn`, `ru` and `ur`. It is published to the documentation site and, in English, to the GitHub wiki.
+
+**The documentation is always up to date.** A pull request that changes anything a user can see (an endpoint, a field, a default, a limit, an error, a setting, how something behaves) changes the pages that describe it in the same pull request, in English and in every translation. A pull request that leaves the documentation describing something modlet no longer does is not finished.
+
+- Each language has the same files, with the same names. A new page goes into every folder.
+- Translate the prose, including the human text in examples, such as summaries and messages. Keep in English what is part of the API or of a command: JSON keys, enum values (`positive`, `scam`, …), endpoints, headers, event names, environment variables and code.
+- Pages link to each other with relative paths (`reports.md#lifecycle`). A link to a section uses that section's heading in the same language, so check the anchors when you change a heading.
+
 ### Using direnv
 
 We **highly** recommend using [direnv](https://direnv.net/) to load the dev shell automatically. You can install it with your package manager of choice, and then enable it in the project root:
