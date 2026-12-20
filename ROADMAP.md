@@ -12,7 +12,7 @@
 
 ### Prompts
 
-- [ ] Default system prompt configurable in the application, instead of a constant in the moderator.
+- [x] Default system prompt configurable in the application, instead of a constant in the moderator: through the configuration file, the environment or `PATCH /system/settings`, along with the prompt injection guard, as in lum.
 
 ### Reliability
 
