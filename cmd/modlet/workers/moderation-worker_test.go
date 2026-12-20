@@ -276,6 +276,39 @@ func TestModerationWorkerSyncsToolsAndRecordsCalls(t *testing.T) {
 	}
 }
 
+func TestModerationWorkerRecordsTheTokenUsageOfEveryAttempt(t *testing.T) {
+	usage := moderation.Usage{InputTokens: 1200, OutputTokens: 80, ReasoningTokens: 40, CacheCreationTokens: 3, CacheReadTokens: 900}
+	tests := []struct {
+		name      string
+		moderator *fakeModerator
+		status    reportattempt.Status
+	}{
+		{"succeeded", &fakeModerator{trace: moderation.ModerationTrace{Usage: usage}, response: &moderation.ModerationResponse{Verdict: moderation.VerdictPositive}}, reportattempt.StatusSucceeded},
+		{"failed", &fakeModerator{trace: moderation.ModerationTrace{Usage: usage}, err: errors.New("verdict failed")}, reportattempt.StatusFailed},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			client, manager := newTestDatabase(t)
+			providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
+			reportId := newReport(t, client, providerEntity, nil)
+
+			work(t, manager, test.moderator, reportId)
+
+			attemptEntity := client.ReportAttempt.Query().Where(reportattempt.ReportID(reportId)).OnlyX(t.Context())
+			got := moderation.Usage{
+				InputTokens:         attemptEntity.InputTokens,
+				OutputTokens:        attemptEntity.OutputTokens,
+				ReasoningTokens:     attemptEntity.ReasoningTokens,
+				CacheCreationTokens: attemptEntity.CacheCreationTokens,
+				CacheReadTokens:     attemptEntity.CacheReadTokens,
+			}
+			if attemptEntity.Status != test.status || got != usage {
+				t.Errorf("attempt %s with usage %+v, want %s with %+v", attemptEntity.Status, got, test.status, usage)
+			}
+		})
+	}
+}
+
 func TestModerationWorkerRecordsTheCallsOfAFailedAttempt(t *testing.T) {
 	client, manager := newTestDatabase(t)
 	ctx := t.Context()

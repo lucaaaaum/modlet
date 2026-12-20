@@ -50,13 +50,34 @@ The guard is on unless the report's configuration or its profile turns it off, o
 | `pending`  | Waiting for its moderation, or being moderated.                                 |
 | `reviewed` | The agent reached a verdict, stored as a [review](reviews.md).                  |
 | `failed`   | Moderation gave up on it; its attempts say why.                                 |
-| `canceled` | Reserved for canceling a report, which the API doesn't offer yet.               |
+| `canceled` | Canceled while pending, so it was never reviewed.                               |
 
 When a report is reviewed or fails, its webhooks get a `report.reviewed` or `report.failed` event; see [Webhooks](webhooks.md).
+
+## Listing
+
+`GET /reports` lists reports, newest first, and `GET /reports/{id}` returns one. Narrow the list with:
+
+| Parameter | Description |
+| --- | --- |
+| `status` | One or more statuses, separated by commas: `?status=pending,failed`. |
+| `profile` | The Id of the profile the reports were registered with. |
+| `created_after` | Reports registered at or after this time (RFC 3339). |
+| `created_before` | Reports registered before this time (RFC 3339). |
+
+Lists take `limit` (1 to 100, default 20) and `offset`, and answer `total_count` and `items`.
 
 ## Attempts and failures
 
 Each run of a report's moderation is an attempt. `GET /reports/{id}/attempts` lists them, newest first, and `GET /reports/{id}/attempts/{attemptId}` adds the MCP tool calls the attempt made. A failed attempt carries its `error`.
+
+Each attempt also carries its `usage`: the tokens of every model call it made, a failed attempt's included, since the provider bills those too.
+
+```json
+"usage": { "input_tokens": 5120, "output_tokens": 640, "reasoning_tokens": 384, "cache_creation_tokens": 0, "cache_read_tokens": 2048 }
+```
+
+`input_tokens` leaves out what a prompt cache served, which `cache_read_tokens` counts, and `output_tokens` includes the `reasoning_tokens`. A count the provider doesn't report stays at 0.
 
 A failure that would only happen again, such as an inactive provider, a rejected API key or an unknown model, fails the report at once. Anything else, such as a rate limit, a provider error or an MCP server that is down, is retried with a growing delay, and the report fails only when the retries run out.
 
@@ -67,6 +88,14 @@ curl -X POST http://localhost:8080/reports/{id}/reprocess -H "Authorization: Bea
 ```
 
 Puts a `reviewed` or `failed` report back to `pending`, to be moderated again with the same setup: say, after fixing an API key, or when its MCP servers may now answer differently. It answers `202 Accepted`. The new run adds its attempts and, when it succeeds, a new review; earlier ones are kept. A `pending` or `canceled` report gets `409 Conflict`.
+
+## Canceling
+
+```sh
+curl -X POST http://localhost:8080/reports/{id}/cancel -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+Cancels a `pending` report: it becomes `canceled` and is never reviewed. A moderation already running is stopped and gives no review. Any other report gets `409 Conflict`, and a canceled report can't be reprocessed.
 
 ## Deleting
 

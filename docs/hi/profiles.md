@@ -14,7 +14,7 @@ curl http://localhost:8080/ai/profiles \
     "model": "openai/gpt-5",
     "effort": "medium",
     "system_prompt": "तुम एक सेकंड-हैंड मार्केटप्लेस की लिस्टिंग मॉडरेट करते हो। …",
-    "mcp_servers": ["019f3a1c-…"],
+    "mcp_servers": ["forum"],
     "webhooks": ["019f3a2d-…"]
   }'
 ```
@@ -27,7 +27,7 @@ curl http://localhost:8080/ai/profiles \
 | `system_prompt`          | रिपोर्ट से पहले मॉडल को क्या बताया जाता है। modlet के अपने मॉडरेशन प्रॉम्प्ट के लिए छोड़ दें।           |
 | `prompt_injection_guard` | `true` या `false`; सर्वर के `PROMPT_INJECTION_GUARD` के अनुसार चलने के लिए छोड़ दें। [रिपोर्टें](reports.md#प्रॉम्प्ट-इंजेक्शन-से-बचाव) देखें। |
 | `max_steps`              | एक मॉडरेशन में एजेंट मॉडल को ज़्यादा से ज़्यादा कितनी बार बुलाए, 1 से 50 तक। डिफ़ॉल्ट 10।               |
-| `mcp_servers`            | उन [MCP सर्वरों](mcp-servers.md) के Id जिनसे एजेंट पूछ सकता है।                                       |
+| `mcp_servers`            | वे [MCP सर्वर](mcp-servers.md) जिनसे एजेंट पूछ सकता है, हर एक अपने Id या नाम से।                         |
 | `webhooks`               | उन [वेबहुक](webhooks.md) के Id जिन्हें रिपोर्ट की समीक्षा होने या विफल होने पर बताया जाता है।          |
 | `extra_review_schema`    | हर समीक्षा में आने वाले अतिरिक्त फ़ील्ड; [समीक्षाएँ](reviews.md#अतिरिक्त-फ़ील्ड) देखें।                  |
 | `description`            | खुला टेक्स्ट।                                                                                        |
