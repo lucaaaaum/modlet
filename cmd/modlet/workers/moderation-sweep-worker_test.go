@@ -81,6 +81,9 @@ func newTestRiverClient(t *testing.T) (*pgxpool.Pool, *river.Client[pgx.Tx]) {
 	if _, err := migrator.Migrate(t.Context(), rivermigrate.DirectionUp, nil); err != nil {
 		t.Fatalf("migrating river: %v", err)
 	}
+	if err := IndexModerationJobs(t.Context(), pool); err != nil {
+		t.Fatalf("indexing the moderation jobs: %v", err)
+	}
 	riverClient, err := river.NewClient(riverpgxv5.New(pool), &river.Config{})
 	if err != nil {
 		t.Fatalf("creating the river client: %v", err)
@@ -114,5 +117,23 @@ func cancel(t *testing.T, riverClient *river.Client[pgx.Tx], jobId int64) {
 	t.Helper()
 	if _, err := riverClient.JobCancel(t.Context(), jobId); err != nil {
 		t.Fatalf("cancelling job %d: %v", jobId, err)
+	}
+}
+
+func TestIndexModerationJobsCanRunAgain(t *testing.T) {
+	newTestDatabase(t)
+	pool, _ := newTestRiverClient(t)
+
+	if err := IndexModerationJobs(t.Context(), pool); err != nil {
+		t.Fatalf("IndexModerationJobs() a second time error = %v", err)
+	}
+	var count int
+	err := pool.QueryRow(t.Context(),
+		"SELECT count(*) FROM pg_indexes WHERE tablename = 'river_job' AND indexname = 'river_job_kind_report_id'").Scan(&count)
+	if err != nil {
+		t.Fatalf("looking for the index: %v", err)
+	}
+	if count != 1 {
+		t.Errorf("found %d river_job_kind_report_id indexes, want 1", count)
 	}
 }
