@@ -9,7 +9,8 @@ modlet তার সেটিং একটি কনফিগারেশন ফ
 | ------------------------ | --- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | PostgreSQL সংযোগ স্ট্রিং। চালু হওয়ার সময় modlet স্কিমা মাইগ্রেট করে।                                                    |
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | যে পোর্টে API শোনে, 1 থেকে 65535।                                                                                        |
-| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | রিপোর্টের নিবন্ধন বা প্রোফাইল কোনোটিই বেছে না নিলে রিপোর্ট [প্রম্পট ইনজেকশন সুরক্ষা](reports.md#প্রম্পট-ইনজেকশন-সুরক্ষা) পাবে কি না। |
+| `MODLET_DEFAULT_SYSTEM_PROMPT` | `moderation.default_system_prompt` | বিল্ট-ইন প্রম্পট | যেসব রিপোর্টের জমা ও প্রোফাইল কোনোটিই দেয় না, তাদের সিস্টেম প্রম্পট। [API](#api-দিয়ে-সেটিং-বদলানো) দিয়েও বদলায়। |
+| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | রিপোর্টের নিবন্ধন বা প্রোফাইল কোনোটিই বেছে না নিলে রিপোর্ট [প্রম্পট ইনজেকশন সুরক্ষা](reports.md#প্রম্পট-ইনজেকশন-সুরক্ষা) পাবে কি না। [API](#api-দিয়ে-সেটিং-বদলানো) দিয়েও বদলায়। |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | modlet থামার সময় চলমান মডারেশনগুলো শেষ করতে কতক্ষণ পাবে, Go সময়কাল হিসেবে, যেমন `60s` বা `2m`।                           |
 
 ## কনফিগারেশন ফাইল
@@ -25,6 +26,18 @@ grace_period = "2m"
 ```
 
 রিপোজিটরির `modlet.example.toml` প্রতিটি কী তার ডিফল্টসহ তালিকা করে। ডেটাবেস URL-এর মতো গোপন তথ্য ফাইলে নয়, এনভায়রনমেন্টে রাখুন।
+
+## API দিয়ে সেটিং বদলানো
+
+`moderation.default_system_prompt` ও `moderation.prompt_injection_guard` modlet চলাকালীনও `GET` ও `PATCH /system/settings` দিয়ে বদলানো যায়:
+
+```sh
+curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $MODLET_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "moderation": { "default_system_prompt": "আপনি একটি রান্নার ফোরাম মডারেট করেন। …" } }'
+```
+
+`GET` প্রতিটি সেটিং তার `value` সহ দেখায়, আর সেটি `locked` কি না। কনফিগারেশন ফাইল বা এনভায়রনমেন্ট যে সেটিং ঠিক করে তা লক থাকে: সেটি বদলালে `409 Conflict` আসে এবং কিছুই বদলায় না, যাতে ডিক্লারেটিভ ডিপ্লয়মেন্টই সত্যের উৎস থাকে। জমা হওয়ার সময় রিপোর্ট এই সেটিং নেয়, যদি তার জমা বা প্রোফাইল কোনোটিই নিজেরটা না দেয়; আগে জমা হওয়া রিপোর্ট নিজেদেরটা রাখে।
 
 ## থামা
 

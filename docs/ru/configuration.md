@@ -9,7 +9,8 @@ modlet берёт параметры из файла конфигурации `m
 | ------------------------ | --- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | Строка подключения к PostgreSQL. modlet мигрирует схему при запуске.                                                             |
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | Порт, который слушает API, от 1 до 65535.                                                                                        |
-| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Включать ли [защиту от prompt injection](reports.md#защита-от-prompt-injection), если ни регистрация жалобы, ни её профиль этого не задают. |
+| `MODLET_DEFAULT_SYSTEM_PROMPT` | `moderation.default_system_prompt` | встроенный промпт | Системный промпт жалоб, для которых ни регистрация, ни профиль его не задают. Меняется также через [API](#изменение-настроек-через-api). |
+| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Включать ли [защиту от prompt injection](reports.md#защита-от-prompt-injection), если ни регистрация жалобы, ни её профиль этого не задают. Меняется также через [API](#изменение-настроек-через-api). |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | Сколько времени дать идущим модерациям на завершение при остановке modlet, в формате длительности Go, например `60s` или `2m`.   |
 
 ## Файл конфигурации
@@ -25,6 +26,18 @@ grace_period = "2m"
 ```
 
 В `modlet.example.toml` в репозитории перечислены все ключи со значениями по умолчанию. Секреты, например URL базы данных, держите в окружении, а не в файле.
+
+## Изменение настроек через API
+
+`moderation.default_system_prompt` и `moderation.prompt_injection_guard` можно менять и во время работы modlet, через `GET` и `PATCH /system/settings`:
+
+```sh
+curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $MODLET_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "moderation": { "default_system_prompt": "Вы модерируете кулинарный форум. …" } }'
+```
+
+`GET` показывает каждую настройку с её `value` и тем, `locked` ли она. Настройка, заданная файлом конфигурации или окружением, заблокирована: попытка её изменить возвращает `409 Conflict` и ничего не меняет, чтобы декларативное развёртывание оставалось источником истины. Жалоба берёт эти настройки при регистрации, если ни регистрация, ни профиль не задают свои; уже зарегистрированные жалобы сохраняют свои.
 
 ## Остановка
 

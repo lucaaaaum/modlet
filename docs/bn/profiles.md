@@ -24,8 +24,8 @@ curl http://localhost:8080/ai/profiles \
 | `name`                   | অনন্য; ছোট হাতের অক্ষর, অঙ্ক, `-` ও `_`।                                                             |
 | `model`                  | `provider/model`; [প্রোভাইডার](providers.md) দেখুন।                                                  |
 | `effort`                 | `none` … `max`; প্রোভাইডারের ডিফল্টের জন্য বাদ দিন।                                                  |
-| `system_prompt`          | রিপোর্টের আগে মডেলকে যা বলা হয়। modlet-এর নিজস্ব মডারেশন প্রম্পটের জন্য বাদ দিন।                         |
-| `prompt_injection_guard` | `true` বা `false`; সার্ভারের `MODLET_PROMPT_INJECTION_GUARD` মানতে বাদ দিন। [রিপোর্ট](reports.md#প্রম্পট-ইনজেকশন-সুরক্ষা) দেখুন। |
+| `system_prompt`          | রিপোর্টের আগে মডেলকে যা বলা হয়। সার্ভারের [ডিফল্ট সিস্টেম প্রম্পট](configuration.md#api-দিয়ে-সেটিং-বদলানো)-এর জন্য এটি বাদ দিন। |
+| `prompt_injection_guard` | `true` বা `false`; সার্ভারের [সেটিং](configuration.md#api-দিয়ে-সেটিং-বদলানো) মানতে এটি বাদ দিন। দেখুন [রিপোর্ট](reports.md#প্রম্পট-ইনজেকশন-সুরক্ষা)। |
 | `max_steps`              | একটি মডারেশনে এজেন্ট সর্বোচ্চ কতবার মডেলকে ডাকবে, 1 থেকে 50। ডিফল্ট 10।                               |
 | `mcp_servers`            | যে [MCP সার্ভারগুলো](mcp-servers.md) এজেন্ট দেখতে পারে, তাদের Id।                                     |
 | `webhooks`               | রিপোর্টের পর্যালোচনা হলে বা ব্যর্থ হলে যে [ওয়েবহুকগুলো](webhooks.md) খবর পায়, তাদের Id।                 |

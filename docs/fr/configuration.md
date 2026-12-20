@@ -9,7 +9,8 @@ modlet lit ses réglages dans un fichier de configuration, `modlet.toml`, et dan
 | ------------------------ | --- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | Chaîne de connexion PostgreSQL. modlet migre le schéma au démarrage.                                                             |
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | Port sur lequel l’API écoute, de 1 à 65535.                                                                                      |
-| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Si les signalements reçoivent la [protection contre l’injection de prompt](reports.md#la-protection-contre-linjection-de-prompt) quand ni leur enregistrement ni leur profil ne choisissent. |
+| `MODLET_DEFAULT_SYSTEM_PROMPT` | `moderation.default_system_prompt` | prompt intégré | Le system prompt des signalements dont l’enregistrement et le profil n’en donnent aucun. Modifiable aussi par l’[API](#modifier-les-réglages-par-lapi). |
+| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Si les signalements reçoivent la [protection contre l’injection de prompt](reports.md#la-protection-contre-linjection-de-prompt) quand ni leur enregistrement ni leur profil ne choisissent. Modifiable aussi par l’[API](#modifier-les-réglages-par-lapi). |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | Le temps laissé aux modérations en cours pour finir quand modlet s’arrête, en durée Go comme `60s` ou `2m`.                      |
 
 ## Le fichier de configuration
@@ -25,6 +26,18 @@ grace_period = "2m"
 ```
 
 Le `modlet.example.toml` du dépôt liste toutes les clés avec leur valeur par défaut. Gardez les secrets, comme l’URL de la base de données, dans l’environnement plutôt que dans le fichier.
+
+## Modifier les réglages par l’API
+
+`moderation.default_system_prompt` et `moderation.prompt_injection_guard` peuvent aussi changer pendant que modlet tourne, via `GET` et `PATCH /system/settings` :
+
+```sh
+curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $MODLET_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "moderation": { "default_system_prompt": "Vous modérez un forum de cuisine. …" } }'
+```
+
+`GET` montre chaque réglage avec sa `value` et s’il est `locked`. Un réglage fixé par le fichier de configuration ou l’environnement est verrouillé : le modifier répond `409 Conflict` et ne change rien, pour qu’un déploiement déclaratif reste la source de vérité. Un signalement prend ces réglages lors de son enregistrement, si ni son enregistrement ni son profil ne donnent les siens ; les signalements déjà enregistrés gardent les leurs.
 
 ## À l’arrêt
 

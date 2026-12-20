@@ -9,7 +9,8 @@ modlet اپنی ترتیبات ایک کنفیگریشن فائل، `modlet.toml
 | ------------------------ | --- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | PostgreSQL کنکشن اسٹرنگ۔ شروع ہوتے وقت modlet اسکیما مائیگریٹ کرتا ہے۔                                       |
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | وہ پورٹ جس پر API سنتا ہے، 1 سے 65535 تک۔                                                                  |
-| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | جب نہ رپورٹ کا اندراج اور نہ اس کا پروفائل یہ طے کرے، تو رپورٹوں کو [پرامپٹ انجیکشن سے تحفظ](reports.md#پرامپٹ-انجیکشن-سے-تحفظ) ملے یا نہیں۔ |
+| `MODLET_DEFAULT_SYSTEM_PROMPT` | `moderation.default_system_prompt` | بلٹ اِن پرامپٹ | ان رپورٹس کا سسٹم پرامپٹ جن کی رجسٹریشن اور پروفائل کوئی نہیں دیتے۔ [API](#api-سے-ترتیبات-بدلنا) سے بھی بدلتا ہے۔ |
+| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | جب نہ رپورٹ کا اندراج اور نہ اس کا پروفائل یہ طے کرے، تو رپورٹوں کو [پرامپٹ انجیکشن سے تحفظ](reports.md#پرامپٹ-انجیکشن-سے-تحفظ) ملے یا نہیں۔ [API](#api-سے-ترتیبات-بدلنا) سے بھی بدلتا ہے۔ |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | modlet کے رکنے پر جاری نگرانیوں کو مکمل ہونے کے لیے کتنا وقت ملے، Go مدت کی شکل میں، جیسے `60s` یا `2m`۔     |
 
 ## کنفیگریشن فائل
@@ -25,6 +26,18 @@ grace_period = "2m"
 ```
 
 ریپوزٹری کی `modlet.example.toml` ہر کلید کو اس کے ڈیفالٹ کے ساتھ درج کرتی ہے۔ ڈیٹابیس URL جیسے راز فائل کے بجائے انوائرنمنٹ میں رکھیں۔
+
+## API سے ترتیبات بدلنا
+
+`moderation.default_system_prompt` اور `moderation.prompt_injection_guard` modlet کے چلتے ہوئے بھی `GET` اور `PATCH /system/settings` سے بدل سکتے ہیں:
+
+```sh
+curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $MODLET_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "moderation": { "default_system_prompt": "آپ کھانا پکانے کے ایک فورم کی نگرانی کرتے ہیں۔ …" } }'
+```
+
+`GET` ہر ترتیب کو اس کی `value` کے ساتھ دکھاتا ہے، اور یہ کہ وہ `locked` ہے یا نہیں۔ جو ترتیب کنفیگریشن فائل یا انوائرنمنٹ طے کرے وہ لاک رہتی ہے: اسے بدلنے پر `409 Conflict` ملتا ہے اور کچھ نہیں بدلتا، تاکہ ڈیکلیریٹو ڈیپلائمنٹ ہی سچائی کا ماخذ رہے۔ رپورٹ درج ہوتے وقت یہ ترتیبات لیتی ہے، اگر نہ اس کی رجسٹریشن اور نہ اس کا پروفائل اپنی دیں؛ پہلے سے درج رپورٹس اپنی رکھتی ہیں۔
 
 ## رکنا
 

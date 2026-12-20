@@ -9,7 +9,8 @@ description: ملف الإعدادات ومتغيرات البيئة التي ي
 | ------------------------ | --- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | نص الاتصال بـ PostgreSQL. يرحّل modlet المخطط عند الإقلاع.                                                     |
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | المنفذ الذي تستمع عليه الواجهة، من 1 إلى 65535.                                                               |
-| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | هل تحصل البلاغات على [الحماية من حقن التعليمات](reports.md#الحماية-من-حقن-التعليمات) حين لا يحدّد ذلك تسجيلها ولا ملف إعدادها. |
+| `MODLET_DEFAULT_SYSTEM_PROMPT` | `moderation.default_system_prompt` | تعليمات مضمّنة | تعليمات النظام للبلاغات التي لا يعطي تسجيلها ولا ملف إعدادها أيًّا منها. تتغيّر أيضًا عبر [الواجهة](#تغيير-الإعدادات-عبر-الواجهة). |
+| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | هل تحصل البلاغات على [الحماية من حقن التعليمات](reports.md#الحماية-من-حقن-التعليمات) حين لا يحدّد ذلك تسجيلها ولا ملف إعدادها. تتغيّر أيضًا عبر [الواجهة](#تغيير-الإعدادات-عبر-الواجهة). |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | المهلة التي تُمنح لعمليات الإشراف الجارية لتنتهي حين يتوقف modlet، بصيغة مدة Go مثل `60s` أو `2m`.               |
 
 ## ملف الإعدادات
@@ -25,6 +26,18 @@ grace_period = "2m"
 ```
 
 يسرد `modlet.example.toml` في المستودع كل المفاتيح مع قيمها الافتراضية. احفظ الأسرار، مثل عنوان قاعدة البيانات، في البيئة لا في الملف.
+
+## تغيير الإعدادات عبر الواجهة
+
+يمكن أيضًا تغيير `moderation.default_system_prompt` و`moderation.prompt_injection_guard` أثناء عمل modlet، عبر `GET` و`PATCH /system/settings`:
+
+```sh
+curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $MODLET_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "moderation": { "default_system_prompt": "أنت تشرف على منتدى للطبخ. …" } }'
+```
+
+يعرض `GET` كل إعداد مع `value` الخاصة به وما إذا كان `locked`. الإعداد الذي يضبطه ملف الإعدادات أو البيئة يكون مقفلًا: تغييره يعيد `409 Conflict` ولا يغيّر شيئًا، كي يبقى النشر التصريحي مصدر الحقيقة. يأخذ البلاغ هذه الإعدادات عند تسجيله، إن لم يعطِ تسجيله ولا ملف إعداده قيمهما الخاصة؛ وتحتفظ البلاغات المسجّلة سابقًا بقيمها.
 
 ## الإيقاف
 

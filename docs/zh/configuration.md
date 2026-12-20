@@ -9,7 +9,8 @@ modlet 从配置文件 `modlet.toml` 和环境变量读取设置，环境变量�
 | ------------------------ | --- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | PostgreSQL 连接字符串。modlet 在启动时迁移数据库结构。                                 |
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | API 监听的端口，范围 1 到 65535。                                                      |
-| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | 当举报的提交和配置档案都没有指定时，是否启用[提示词注入防护](reports.md#提示词注入防护)。 |
+| `MODLET_DEFAULT_SYSTEM_PROMPT` | `moderation.default_system_prompt` | 内置提示词 | 注册和配置档案都未提供系统提示词时，举报所用的系统提示词。 也可以通过 [API](#通过-api-修改设置) 修改。 |
+| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | 当举报的提交和配置档案都没有指定时，是否启用[提示词注入防护](reports.md#提示词注入防护)。 也可以通过 [API](#通过-api-修改设置) 修改。 |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | modlet 停止时，留给正在进行的审核完成的时间，使用 Go 的时长格式，例如 `60s` 或 `2m`。  |
 
 ## 配置文件
@@ -25,6 +26,18 @@ grace_period = "2m"
 ```
 
 仓库中的 `modlet.example.toml` 列出了所有键及其默认值。数据库 URL 等机密请放在环境变量中，而不是文件里。
+
+## 通过 API 修改设置
+
+`moderation.default_system_prompt` 和 `moderation.prompt_injection_guard` 也可以在 modlet 运行时通过 `GET` 和 `PATCH /system/settings` 修改：
+
+```sh
+curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $MODLET_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "moderation": { "default_system_prompt": "你负责审核一个烹饪论坛。…" } }'
+```
+
+`GET` 会显示每项设置的 `value` 以及是否 `locked`。由配置文件或环境变量设置的项会被锁定：修改它会返回 `409 Conflict` 且不做任何更改，这样声明式部署仍是唯一的事实来源。举报在注册时采用这些设置，前提是注册和配置档案都没有提供自己的值；已注册的举报保留原有设置。
 
 ## 停止
 
