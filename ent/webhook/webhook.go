@@ -30,10 +30,16 @@ const (
 	FieldSecret = "secret"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldGlobal holds the string denoting the global field in the database.
+	FieldGlobal = "global"
+	// FieldEvents holds the string denoting the events field in the database.
+	FieldEvents = "events"
 	// EdgeProfiles holds the string denoting the profiles edge name in mutations.
 	EdgeProfiles = "profiles"
 	// EdgeReportConfigurations holds the string denoting the report_configurations edge name in mutations.
 	EdgeReportConfigurations = "report_configurations"
+	// EdgeDeliveries holds the string denoting the deliveries edge name in mutations.
+	EdgeDeliveries = "deliveries"
 	// Table holds the table name of the webhook in the database.
 	Table = "webhooks"
 	// ProfilesTable is the table that holds the profiles relation/edge. The primary key declared below.
@@ -46,6 +52,13 @@ const (
 	// ReportConfigurationsInverseTable is the table name for the ReportConfiguration entity.
 	// It exists in this package in order to avoid circular dependency with the "reportconfiguration" package.
 	ReportConfigurationsInverseTable = "report_configurations"
+	// DeliveriesTable is the table that holds the deliveries relation/edge.
+	DeliveriesTable = "webhook_deliveries"
+	// DeliveriesInverseTable is the table name for the WebhookDelivery entity.
+	// It exists in this package in order to avoid circular dependency with the "webhookdelivery" package.
+	DeliveriesInverseTable = "webhook_deliveries"
+	// DeliveriesColumn is the table column denoting the deliveries relation/edge.
+	DeliveriesColumn = "webhook_id"
 )
 
 // Columns holds all SQL columns for webhook fields.
@@ -58,6 +71,8 @@ var Columns = []string{
 	FieldDescription,
 	FieldSecret,
 	FieldStatus,
+	FieldGlobal,
+	FieldEvents,
 }
 
 var (
@@ -94,6 +109,8 @@ var (
 	DescriptionValidator func(string) error
 	// SecretValidator is a validator for the "secret" field. It is called by the builders before save.
 	SecretValidator func(string) error
+	// DefaultGlobal holds the default value on creation for the "global" field.
+	DefaultGlobal bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -167,6 +184,11 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
 }
 
+// ByGlobal orders the results by the global field.
+func ByGlobal(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGlobal, opts...).ToFunc()
+}
+
 // ByProfilesCount orders the results by profiles count.
 func ByProfilesCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -194,6 +216,20 @@ func ByReportConfigurations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOpt
 		sqlgraph.OrderByNeighborTerms(s, newReportConfigurationsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByDeliveriesCount orders the results by deliveries count.
+func ByDeliveriesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newDeliveriesStep(), opts...)
+	}
+}
+
+// ByDeliveries orders the results by deliveries terms.
+func ByDeliveries(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newDeliveriesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newProfilesStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -206,5 +242,12 @@ func newReportConfigurationsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ReportConfigurationsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2M, true, ReportConfigurationsTable, ReportConfigurationsPrimaryKey...),
+	)
+}
+func newDeliveriesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(DeliveriesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, DeliveriesTable, DeliveriesColumn),
 	)
 }

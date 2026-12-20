@@ -2,13 +2,18 @@ package handlers
 
 import (
 	"context"
+	"modlet/ent"
 	"modlet/ent/mcpserver"
 	"modlet/internal/application/ai"
 	"modlet/internal/application/uow"
 	domainaccess "modlet/internal/domain/access"
 	"net/http"
+	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
 )
 
 type McpHandler struct {
@@ -99,4 +104,53 @@ func (h *McpHandler) ListMcpServers(ctx context.Context, request *PageRequest) (
 			Items:      mcpServerDtos,
 		},
 	}, nil
+}
+
+// resolveMcpServers turns references to MCP servers, each an Id or a name,
+// into Ids, in the order given and without repeats.
+func resolveMcpServers(ctx context.Context, client *ent.Client, references []string) ([]uuid.UUID, error) {
+	if len(references) == 0 {
+		return []uuid.UUID{}, nil
+	}
+	var ids []uuid.UUID
+	var names []string
+	for _, reference := range references {
+		if id, err := uuid.Parse(reference); err == nil {
+			ids = append(ids, id)
+		} else {
+			names = append(names, reference)
+		}
+	}
+	servers, err := client.MCPServer.Query().
+		Where(mcpserver.Or(mcpserver.IDIn(ids...), mcpserver.NameIn(names...))).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	byReference := make(map[string]uuid.UUID, 2*len(servers))
+	for _, server := range servers {
+		byReference[server.ID.String()] = server.ID
+		byReference[server.Name] = server.ID
+	}
+
+	resolved := make([]uuid.UUID, 0, len(references))
+	var unknown []string
+	for _, reference := range references {
+		key := reference
+		if id, err := uuid.Parse(reference); err == nil {
+			key = id.String()
+		}
+		id, found := byReference[key]
+		if !found {
+			unknown = append(unknown, strconv.Quote(reference))
+			continue
+		}
+		if !slices.Contains(resolved, id) {
+			resolved = append(resolved, id)
+		}
+	}
+	if len(unknown) > 0 {
+		return nil, huma.Error422UnprocessableEntity("unknown MCP servers: " + strings.Join(unknown, ", "))
+	}
+	return resolved, nil
 }

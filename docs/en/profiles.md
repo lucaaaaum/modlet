@@ -14,7 +14,7 @@ curl http://localhost:8080/ai/profiles \
     "model": "openai/gpt-5",
     "effort": "medium",
     "system_prompt": "You moderate listings on a second-hand marketplace. …",
-    "mcp_servers": ["019f3a1c-…"],
+    "mcp_servers": ["forum"],
     "webhooks": ["019f3a2d-…"]
   }'
 ```
@@ -24,11 +24,11 @@ curl http://localhost:8080/ai/profiles \
 | `name`                   | Unique; lowercase letters, digits, `-` and `_`.                                                     |
 | `model`                  | `provider/model`; see [Providers](providers.md).                                                    |
 | `effort`                 | `none` … `max`; leave it out for the provider's default.                                           |
-| `system_prompt`          | What the model is told before the report. Leave it out for modlet's built-in moderation prompt.     |
-| `prompt_injection_guard` | `true` or `false`; leave it out to follow the server's `PROMPT_INJECTION_GUARD`. See [Reports](reports.md#the-prompt-injection-guard). |
+| `system_prompt`          | What the model is told before the report. Leave it out for the server's [default system prompt](configuration.md#changing-settings-through-the-api). |
+| `prompt_injection_guard` | `true` or `false`; leave it out to follow the server's [settings](configuration.md#changing-settings-through-the-api). See [Reports](reports.md#the-prompt-injection-guard). |
 | `max_steps`              | Most model calls the agent makes in one moderation, from 1 to 50. Defaults to 10.                   |
-| `mcp_servers`            | Ids of the [MCP servers](mcp-servers.md) the agent may consult.                                     |
-| `webhooks`               | Ids of the [webhooks](webhooks.md) told when a report is reviewed or fails.                         |
+| `mcp_servers`            | [MCP servers](mcp-servers.md) the agent may consult, each by its Id or its name.                    |
+| `webhooks` | Ids of the [webhooks](webhooks.md) told about the reports' events, besides the global ones, which can't be listed. |
 | `extra_review_schema`    | Extra fields every review carries; see [Reviews](reviews.md#extra-fields).                          |
 | `description`            | Free text.                                                                                          |
 

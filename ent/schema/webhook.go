@@ -5,6 +5,7 @@ import (
 	"regexp"
 
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 )
@@ -30,6 +31,12 @@ func (Webhook) Fields() []ent.Field {
 		varchar(field.String("description"), 500).Optional(),
 		varchar(field.String("secret"), 100).Sensitive(),
 		field.Enum("status").Values("active", "inactive").Default("active"),
+		// A global webhook receives the events of every report, so it is never
+		// attached to a profile or a report; links made before it became
+		// global stay, and add nothing.
+		field.Bool("global").Default(false),
+		// The events the webhook receives; none means notification.DefaultEvents.
+		field.JSON("events", []notification.EventType{}).Optional(),
 	}
 }
 
@@ -38,5 +45,7 @@ func (Webhook) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("profiles", Profile.Type).Ref("webhooks"),
 		edge.From("report_configurations", ReportConfiguration.Type).Ref("webhooks"),
+		edge.To("deliveries", WebhookDelivery.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }

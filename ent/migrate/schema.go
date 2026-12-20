@@ -145,7 +145,7 @@ var (
 		{Name: "kind", Type: field.TypeEnum, Enums: []string{"openai", "anthropic", "google", "openrouter", "openai_compat", "ollama"}},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
 		{Name: "base_url", Type: field.TypeString, Nullable: true, Size: 200, SchemaType: map[string]string{"postgres": "varchar(200)"}},
-		{Name: "api_key", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
+		{Name: "encrypted_api_key", Type: field.TypeBytes, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
 	}
 	// ProvidersTable holds the schema information for the "providers" table.
@@ -177,6 +177,13 @@ var (
 				OnDelete:   schema.Restrict,
 			},
 		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "report_status",
+				Unique:  false,
+				Columns: []*schema.Column{ReportsColumns[5]},
+			},
+		},
 	}
 	// ReportAttemptsColumns holds the columns for the "report_attempts" table.
 	ReportAttemptsColumns = []*schema.Column{
@@ -187,6 +194,11 @@ var (
 		{Name: "error", Type: field.TypeString, Nullable: true, Size: 2000, SchemaType: map[string]string{"postgres": "varchar(2000)"}},
 		{Name: "started_at", Type: field.TypeTime},
 		{Name: "finished_at", Type: field.TypeTime},
+		{Name: "input_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "output_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "reasoning_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "cache_creation_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "cache_read_tokens", Type: field.TypeInt64, Default: 0},
 		{Name: "report_id", Type: field.TypeUUID},
 	}
 	// ReportAttemptsTable holds the schema information for the "report_attempts" table.
@@ -197,7 +209,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "report_attempts_reports_attempts",
-				Columns:    []*schema.Column{ReportAttemptsColumns[7]},
+				Columns:    []*schema.Column{ReportAttemptsColumns[12]},
 				RefColumns: []*schema.Column{ReportsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -267,6 +279,20 @@ var (
 			},
 		},
 	}
+	// SystemSettingsColumns holds the columns for the "system_settings" table.
+	SystemSettingsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "default_system_prompt", Type: field.TypeString, Nullable: true, Size: 20000, SchemaType: map[string]string{"postgres": "varchar(20000)"}},
+		{Name: "prompt_injection_guard", Type: field.TypeBool, Nullable: true},
+	}
+	// SystemSettingsTable holds the schema information for the "system_settings" table.
+	SystemSettingsTable = &schema.Table{
+		Name:       "system_settings",
+		Columns:    SystemSettingsColumns,
+		PrimaryKey: []*schema.Column{SystemSettingsColumns[0]},
+	}
 	// TokensColumns holds the columns for the "tokens" table.
 	TokensColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -304,12 +330,72 @@ var (
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "varchar(500)"}},
 		{Name: "secret", Type: field.TypeString, Size: 100, SchemaType: map[string]string{"postgres": "varchar(100)"}},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "inactive"}, Default: "active"},
+		{Name: "global", Type: field.TypeBool, Default: false},
+		{Name: "events", Type: field.TypeJSON, Nullable: true},
 	}
 	// WebhooksTable holds the schema information for the "webhooks" table.
 	WebhooksTable = &schema.Table{
 		Name:       "webhooks",
 		Columns:    WebhooksColumns,
 		PrimaryKey: []*schema.Column{WebhooksColumns[0]},
+	}
+	// WebhookDeliveriesColumns holds the columns for the "webhook_deliveries" table.
+	WebhookDeliveriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "event_id", Type: field.TypeUUID},
+		{Name: "event_type", Type: field.TypeEnum, Enums: []string{"report.registered", "report.reviewed", "report.failed", "report.canceled", "report.reprocessed", "attempt.finished", "tool_call.finished"}},
+		{Name: "body", Type: field.TypeBytes},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "succeeded", "failed", "skipped"}, Default: "pending"},
+		{Name: "report_id", Type: field.TypeUUID},
+		{Name: "webhook_id", Type: field.TypeUUID},
+	}
+	// WebhookDeliveriesTable holds the schema information for the "webhook_deliveries" table.
+	WebhookDeliveriesTable = &schema.Table{
+		Name:       "webhook_deliveries",
+		Columns:    WebhookDeliveriesColumns,
+		PrimaryKey: []*schema.Column{WebhookDeliveriesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "webhook_deliveries_reports_webhook_deliveries",
+				Columns:    []*schema.Column{WebhookDeliveriesColumns[7]},
+				RefColumns: []*schema.Column{ReportsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "webhook_deliveries_webhooks_deliveries",
+				Columns:    []*schema.Column{WebhookDeliveriesColumns[8]},
+				RefColumns: []*schema.Column{WebhooksColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
+	// WebhookDeliveryAttemptsColumns holds the columns for the "webhook_delivery_attempts" table.
+	WebhookDeliveryAttemptsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"succeeded", "failed"}},
+		{Name: "response_status", Type: field.TypeInt, Nullable: true},
+		{Name: "error", Type: field.TypeString, Nullable: true, Size: 2000, SchemaType: map[string]string{"postgres": "varchar(2000)"}},
+		{Name: "started_at", Type: field.TypeTime},
+		{Name: "finished_at", Type: field.TypeTime},
+		{Name: "delivery_id", Type: field.TypeUUID},
+	}
+	// WebhookDeliveryAttemptsTable holds the schema information for the "webhook_delivery_attempts" table.
+	WebhookDeliveryAttemptsTable = &schema.Table{
+		Name:       "webhook_delivery_attempts",
+		Columns:    WebhookDeliveryAttemptsColumns,
+		PrimaryKey: []*schema.Column{WebhookDeliveryAttemptsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "webhook_delivery_attempts_webhook_deliveries_attempts",
+				Columns:    []*schema.Column{WebhookDeliveryAttemptsColumns[8]},
+				RefColumns: []*schema.Column{WebhookDeliveriesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
 	}
 	// ProfileMcpServersColumns holds the columns for the "profile_mcp_servers" table.
 	ProfileMcpServersColumns = []*schema.Column{
@@ -423,8 +509,11 @@ var (
 		ReportAttemptsTable,
 		ReportConfigurationsTable,
 		ReviewsTable,
+		SystemSettingsTable,
 		TokensTable,
 		WebhooksTable,
+		WebhookDeliveriesTable,
+		WebhookDeliveryAttemptsTable,
 		ProfileMcpServersTable,
 		ProfileWebhooksTable,
 		ReportConfigurationMcpServersTable,
@@ -451,6 +540,13 @@ func init() {
 	TokensTable.Annotation = &entsql.Annotation{}
 	TokensTable.Annotation.Checks = map[string]string{
 		"tokens_revoked_at_iff_revoked": "(status = 'revoked') = (revoked_at IS NOT NULL)",
+	}
+	WebhookDeliveriesTable.ForeignKeys[0].RefTable = ReportsTable
+	WebhookDeliveriesTable.ForeignKeys[1].RefTable = WebhooksTable
+	WebhookDeliveryAttemptsTable.ForeignKeys[0].RefTable = WebhookDeliveriesTable
+	WebhookDeliveryAttemptsTable.Annotation = &entsql.Annotation{}
+	WebhookDeliveryAttemptsTable.Annotation.Checks = map[string]string{
+		"webhook_delivery_attempts_error_iff_failed": "(status = 'failed') = (error IS NOT NULL)",
 	}
 	ProfileMcpServersTable.ForeignKeys[0].RefTable = ProfilesTable
 	ProfileMcpServersTable.ForeignKeys[1].RefTable = McpServersTable
