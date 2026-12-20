@@ -26,10 +26,6 @@ type Review struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
-	// ReportSummary holds the value of the "report_summary" field.
-	ReportSummary string `json:"report_summary,omitempty"`
-	// ReviewSummary holds the value of the "review_summary" field.
-	ReviewSummary string `json:"review_summary,omitempty"`
 	// Status holds the value of the "status" field.
 	Status moderation.Verdict `json:"status,omitempty"`
 	// ReportID holds the value of the "report_id" field.
@@ -84,7 +80,7 @@ func (*Review) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case review.FieldExtra:
 			values[i] = new([]byte)
-		case review.FieldReportSummary, review.FieldReviewSummary, review.FieldStatus:
+		case review.FieldStatus:
 			values[i] = new(sql.NullString)
 		case review.FieldCreatedAt, review.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -122,18 +118,6 @@ func (_m *Review) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
-			}
-		case review.FieldReportSummary:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field report_summary", values[i])
-			} else if value.Valid {
-				_m.ReportSummary = value.String
-			}
-		case review.FieldReviewSummary:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field review_summary", values[i])
-			} else if value.Valid {
-				_m.ReviewSummary = value.String
 			}
 		case review.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -212,12 +196,6 @@ func (_m *Review) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
-	builder.WriteString(", ")
-	builder.WriteString("report_summary=")
-	builder.WriteString(_m.ReportSummary)
-	builder.WriteString(", ")
-	builder.WriteString("review_summary=")
-	builder.WriteString(_m.ReviewSummary)
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
