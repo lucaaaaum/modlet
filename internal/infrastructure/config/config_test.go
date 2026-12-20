@@ -60,7 +60,7 @@ sweep_interval = "30s"
 		File: "modlet.toml",
 		Given: map[string]bool{
 			"database.url": true, "server.port": true, "moderation.default_system_prompt": true,
-			"moderation.prompt_injection_guard": true, "jobs.grace_period": true,
+			"moderation.prompt_injection_guard": true, "jobs.grace_period": true, "jobs.sweep_interval": true,
 		},
 		DefaultSystemPrompt:  "Be strict.\nVery strict.",
 		DatabaseURL:          "postgresql://file/modlet",
