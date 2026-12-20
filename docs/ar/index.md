@@ -33,6 +33,7 @@ description: ما هو modlet، وكيف يتحول البلاغ إلى حكم.
 | `/reviews`      | الأحكام                                              | [المراجعات](reviews.md)                |
 | `/webhooks`     | نقاط النهاية التي تُبلَّغ حين يُراجَع بلاغ أو يفشل      | [Webhooks](webhooks.md)                |
 | `/tokens`       | رموز الواجهة البرمجية                                | [المصادقة](authentication.md)          |
+| `/groups`       | مجموعات صلاحيات الرموز | [المصادقة](authentication.md#مجموعات-الصلاحيات) |
 
 ابدأ بصفحة [البدء](getting-started.md)، التي تشغّل modlet وتشرف على أول بلاغ. أثناء تشغيل الواجهة، يوجد مرجعها الكامل في `/docs`، ومواصفة OpenAPI في `/openapi.json` (أو `/openapi.yaml`).
 

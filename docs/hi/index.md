@@ -33,6 +33,7 @@ description: modlet क्या है, और एक रिपोर्ट फ
 | `/reviews`      | फ़ैसले                                                 | [समीक्षाएँ](reviews.md)              |
 | `/webhooks`     | एंडपॉइंट जिन्हें रिपोर्ट की समीक्षा होने या विफल होने पर बताया जाता है | [वेबहुक](webhooks.md) |
 | `/tokens`       | API टोकन                                              | [प्रमाणीकरण](authentication.md)     |
+| `/groups`       | टोकनों के अनुमति समूह | [प्रमाणीकरण](authentication.md#अनुमति-समूह) |
 
 [शुरुआत करें](getting-started.md) से आरंभ करें, जो modlet चलाता है और पहली रिपोर्ट मॉडरेट करता है। API चलते समय उसका पूरा संदर्भ `/docs` पर है, और OpenAPI स्पेसिफ़िकेशन `/openapi.json` (या `/openapi.yaml`) पर।
 

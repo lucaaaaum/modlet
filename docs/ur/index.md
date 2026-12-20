@@ -33,6 +33,7 @@ description: modlet کیا ہے، اور ایک رپورٹ فیصلے میں ک�
 | `/reviews`      | فیصلے                                                 | [جائزے](reviews.md)                    |
 | `/webhooks`     | اینڈپوائنٹس جنہیں رپورٹ کا جائزہ ہونے یا ناکام ہونے پر بتایا جاتا ہے | [ویب ہُکس](webhooks.md) |
 | `/tokens`       | API ٹوکن                                              | [تصدیق](authentication.md)             |
+| `/groups`       | ٹوکنوں کے اجازتوں کے گروپ | [تصدیق](authentication.md#اجازتوں-کے-گروپ) |
 
 [آغاز](getting-started.md) سے شروع کریں، جو modlet چلاتا ہے اور پہلی رپورٹ کی نگرانی کرتا ہے۔ API چلتے وقت اس کا مکمل حوالہ `/docs` پر ہے، اور OpenAPI تفصیل `/openapi.json` (یا `/openapi.yaml`) پر۔
 

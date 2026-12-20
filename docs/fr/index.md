@@ -33,6 +33,7 @@ Ce que votre plateforme fait du verdict (retirer une publication, suspendre un c
 | `/reviews`      | Les verdicts                                              | [Avis](reviews.md)                      |
 | `/webhooks`     | Endpoints prévenus quand un signalement est examiné ou échoue | [Webhooks](webhooks.md)             |
 | `/tokens`       | Jetons d’API                                              | [Authentification](authentication.md)   |
+| `/groups`       | Groupes de permissions des jetons | [Authentification](authentication.md#groupes-de-permissions) |
 
 Commencez par [Premiers pas](getting-started.md), qui lance modlet et modère un premier signalement. Pendant que l’API tourne, sa référence complète se trouve à `/docs`, et la spécification OpenAPI à `/openapi.json` (ou `/openapi.yaml`).
 

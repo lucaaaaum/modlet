@@ -34,7 +34,7 @@ Todas las demás peticiones necesitan un token de la API. La API no puede emitir
 modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
-Muestra el token una sola vez. Guárdalo: modlet solo conserva su hash.
+Muestra el token una sola vez. Guárdalo: modlet solo conserva su hash. Pertenece al grupo `administrator`, que puede hacerlo todo; da a tus plataformas tokens de [grupos](authentication.md#grupos-de-permisos) más restringidos.
 
 ```sh
 export MODLET_TOKEN='modlet_…'

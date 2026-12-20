@@ -34,7 +34,7 @@ API слушает порт `8080`. `GET /ping` не требует токена
 modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
-Токен выводится один раз. Сохраните его: modlet хранит только его хеш.
+Токен выводится один раз. Сохраните его: modlet хранит только его хеш. Он входит в группу `administrator`, которой разрешено всё; выдавайте своим платформам токены более узких [групп](authentication.md#группы-прав).
 
 ```sh
 export MODLET_TOKEN='modlet_…'

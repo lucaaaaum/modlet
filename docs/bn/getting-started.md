@@ -34,7 +34,7 @@ API `8080` পোর্টে শোনে। `GET /ping`-এ টোকেন �
 modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
-টোকেনটি একবারই দেখানো হয়। সেটি সংরক্ষণ করুন: modlet শুধু তার হ্যাশ রাখে।
+টোকেনটি একবারই দেখানো হয়। সেটি সংরক্ষণ করুন: modlet শুধু তার হ্যাশ রাখে। এটি `administrator` গোষ্ঠীর, যা সবকিছু করতে পারে; আপনার প্ল্যাটফর্মগুলোকে আরও সীমিত [গোষ্ঠীর](authentication.md#অনুমতি-গোষ্ঠী) টোকেন দিন।
 
 ```sh
 export MODLET_TOKEN='modlet_…'

@@ -33,6 +33,7 @@ O que a sua plataforma faz com o veredito (remover um post, suspender uma conta,
 | `/reviews`      | Os vereditos                                          | [Reviews](reviews.md)                  |
 | `/webhooks`     | Endpoints avisados quando um report é revisado ou falha | [Webhooks](webhooks.md)              |
 | `/tokens`       | Tokens da API                                         | [Autenticação](authentication.md)      |
+| `/groups`       | Grupos de permissão dos tokens | [Autenticação](authentication.md#grupos-de-permissão) |
 
 Comece pelos [Primeiros passos](getting-started.md), que rodam o modlet e moderam um primeiro report. Enquanto a API roda, a referência completa fica em `/docs`, e a especificação OpenAPI em `/openapi.json` (ou `/openapi.yaml`).
 

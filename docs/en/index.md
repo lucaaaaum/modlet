@@ -33,6 +33,7 @@ What your platform does with the verdict (removing a post, suspending an account
 | `/reviews`      | The verdicts                                        | [Reviews](reviews.md)                  |
 | `/webhooks`     | Endpoints told when a report is reviewed or fails   | [Webhooks](webhooks.md)                |
 | `/tokens`       | API tokens                                          | [Authentication](authentication.md)    |
+| `/groups`       | Permission groups of the tokens                     | [Authentication](authentication.md#permission-groups) |
 
 Start with [Getting started](getting-started.md), which runs modlet and moderates a first report. While the API runs, its full reference lives at `/docs`, and the OpenAPI spec at `/openapi.json` (or `/openapi.yaml`).
 

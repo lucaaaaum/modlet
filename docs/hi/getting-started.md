@@ -34,7 +34,7 @@ API पोर्ट `8080` पर सुनता है। `GET /ping` को �
 modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
-यह टोकन सिर्फ़ एक बार दिखाता है। इसे सँभालकर रखें: modlet सिर्फ़ इसका हैश रखता है।
+यह टोकन सिर्फ़ एक बार दिखाता है। इसे सँभालकर रखें: modlet सिर्फ़ इसका हैश रखता है। यह `administrator` समूह में होता है, जो सब कुछ कर सकता है; अपने प्लेटफ़ॉर्म को सीमित [समूहों](authentication.md#अनुमति-समूह) के टोकन दें।
 
 ```sh
 export MODLET_TOKEN='modlet_…'

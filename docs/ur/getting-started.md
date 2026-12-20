@@ -34,7 +34,7 @@ API پورٹ `8080` پر سنتا ہے۔ `GET /ping` کو ٹوکن نہیں چا
 modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
-ٹوکن صرف ایک بار دکھایا جاتا ہے۔ اسے محفوظ رکھیں: modlet صرف اس کا ہیش رکھتا ہے۔
+ٹوکن صرف ایک بار دکھایا جاتا ہے۔ اسے محفوظ رکھیں: modlet صرف اس کا ہیش رکھتا ہے۔ یہ `administrator` گروپ میں ہوتا ہے، جو سب کچھ کر سکتا ہے؛ اپنے پلیٹ فارمز کو محدود [گروپوں](authentication.md#اجازتوں-کے-گروپ) کے ٹوکن دیں۔
 
 ```sh
 export MODLET_TOKEN='modlet_…'
