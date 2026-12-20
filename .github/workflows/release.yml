@@ -88,3 +88,47 @@ jobs:
             --title "modlet $VERSION" \
             --latest="$LATEST" \
             --generate-notes ${PREVIOUS:+--notes-start-tag "$PREVIOUS"}
+
+  # The wiki and the landing page follow the latest release only, so a hotfix
+  # to an older major version doesn't take them back to its documentation.
+  wiki:
+    name: Publish the wiki
+    needs: [tag, release]
+    if: needs.tag.outputs.latest == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.tag.outputs.version }}
+          path: modlet
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}.wiki
+          path: wiki
+      - name: Write the wiki from docs/en
+        run: modlet/.github/scripts/wiki-from-docs.sh modlet/docs/en wiki "${{ needs.tag.outputs.version }}"
+      - name: Push the wiki
+        working-directory: wiki
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          git add --all
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --message "Documentation of modlet $VERSION"
+          git push
+
+  # The landing page shows the latest version and serves its documentation,
+  # read at build time: rebuild it now instead of waiting for its daily build.
+  landing:
+    name: Deploy the landing page
+    needs: [tag, release]
+    if: needs.tag.outputs.latest == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run the landing page's deploy
+        env:
+          # A fine-grained token with Actions: write on lucaaaaum/modlet-page only.
+          GH_TOKEN: ${{ secrets.LANDING_DEPLOY_TOKEN }}
+        run: gh workflow run deploy.yml --repo lucaaaaum/modlet-page --ref main
