@@ -66,6 +66,22 @@ Verify the raw body, before parsing it: the signature covers the exact bytes mod
 
 Answer with any `2xx` to accept a delivery. Anything else, a timeout (15 seconds) or a redirect, which modlet doesn't follow, fails it, and it is retried with a growing delay. Each webhook gets its own delivery, so an endpoint that is down delays no other.
 
+## Delivery history
+
+modlet records every delivery and each attempt to post it, so you can check whether an event reached your platform.
+
+- `GET /webhooks/{id}/deliveries` lists a webhook's deliveries, newest first. Filter them with `status` and `report_id`.
+- `GET /webhooks/{id}/deliveries/{deliveryId}` adds the `body` exactly as it was sent and its `attempts`, each with the `response_status` your endpoint answered (absent when nothing came back, such as on a timeout) and, when it failed, the `error`.
+
+A delivery's `status` is one of:
+
+| Status      | Meaning                                                    |
+| ----------- | ---------------------------------------------------------- |
+| `pending`   | Not delivered yet; modlet is still trying.                 |
+| `succeeded` | Your endpoint accepted it.                                 |
+| `failed`    | modlet gave up after its last retry.                       |
+| `skipped`   | The webhook was `inactive` when the delivery's turn came.  |
+
 ## Changing a webhook
 
 - `PATCH /webhooks/{id}` changes the `url`, `description`, `status`, `global` and `events`; an empty `events` brings back the default two. An `inactive` webhook receives nothing, not even events of reports registered while it was active.

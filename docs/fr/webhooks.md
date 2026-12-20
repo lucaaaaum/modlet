@@ -66,6 +66,22 @@ Vérifiez le corps brut, avant de l’analyser : la signature porte sur les octe
 
 Répondez par n’importe quel `2xx` pour accepter une livraison. Toute autre réponse, un délai dépassé (15 secondes) ou une redirection, que modlet ne suit pas, la fait échouer, et elle est relancée avec un délai croissant. Chaque webhook reçoit sa propre livraison : un endpoint en panne ne retarde aucun autre.
 
+## Historique des livraisons
+
+modlet enregistre chaque livraison et chaque tentative de l’envoyer, pour que vous puissiez vérifier qu’un événement a bien atteint votre plateforme.
+
+- `GET /webhooks/{id}/deliveries` liste les livraisons d’un webhook, de la plus récente à la plus ancienne. Filtrez-les avec `status` et `report_id`.
+- `GET /webhooks/{id}/deliveries/{deliveryId}` ajoute le `body` tel qu’il a été envoyé et ses `attempts`, chacune avec le `response_status` renvoyé par votre endpoint (absent quand rien n’est revenu, comme lors d’un délai dépassé) et, en cas d’échec, l’`error`.
+
+Le `status` d’une livraison est l’un de ceux-ci :
+
+| Statut      | Signification                                                  |
+| ----------- | -------------------------------------------------------------- |
+| `pending`   | Pas encore livrée ; modlet continue d’essayer.                 |
+| `succeeded` | Votre endpoint l’a acceptée.                                   |
+| `failed`    | modlet a abandonné après sa dernière tentative.                |
+| `skipped`   | Le webhook était `inactive` quand son tour est venu.           |
+
 ## Modifier un webhook
 
 - `PATCH /webhooks/{id}` modifie l’`url`, la `description`, le `status`, `global` et `events` ; un `events` vide rétablit les deux par défaut. Un webhook `inactive` ne reçoit rien, pas même les événements des signalements enregistrés pendant qu’il était actif.
