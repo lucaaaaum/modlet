@@ -286,6 +286,10 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "default_system_prompt", Type: field.TypeString, Nullable: true, Size: 20000, SchemaType: map[string]string{"postgres": "varchar(20000)"}},
 		{Name: "prompt_injection_guard", Type: field.TypeBool, Nullable: true},
+		{Name: "retention_positive_days", Type: field.TypeInt, Nullable: true},
+		{Name: "retention_negative_days", Type: field.TypeInt, Nullable: true},
+		{Name: "retention_inconclusive_days", Type: field.TypeInt, Nullable: true},
+		{Name: "retention_unreviewed_days", Type: field.TypeInt, Nullable: true},
 	}
 	// SystemSettingsTable holds the schema information for the "system_settings" table.
 	SystemSettingsTable = &schema.Table{

@@ -74,6 +74,114 @@ func (_u *SystemSettingsUpdate) ClearPromptInjectionGuard() *SystemSettingsUpdat
 	return _u
 }
 
+// SetRetentionPositiveDays sets the "retention_positive_days" field.
+func (_u *SystemSettingsUpdate) SetRetentionPositiveDays(v int) *SystemSettingsUpdate {
+	_u.mutation.ResetRetentionPositiveDays()
+	_u.mutation.SetRetentionPositiveDays(v)
+	return _u
+}
+
+// SetNillableRetentionPositiveDays sets the "retention_positive_days" field if the given value is not nil.
+func (_u *SystemSettingsUpdate) SetNillableRetentionPositiveDays(v *int) *SystemSettingsUpdate {
+	if v != nil {
+		_u.SetRetentionPositiveDays(*v)
+	}
+	return _u
+}
+
+// AddRetentionPositiveDays adds value to the "retention_positive_days" field.
+func (_u *SystemSettingsUpdate) AddRetentionPositiveDays(v int) *SystemSettingsUpdate {
+	_u.mutation.AddRetentionPositiveDays(v)
+	return _u
+}
+
+// ClearRetentionPositiveDays clears the value of the "retention_positive_days" field.
+func (_u *SystemSettingsUpdate) ClearRetentionPositiveDays() *SystemSettingsUpdate {
+	_u.mutation.ClearRetentionPositiveDays()
+	return _u
+}
+
+// SetRetentionNegativeDays sets the "retention_negative_days" field.
+func (_u *SystemSettingsUpdate) SetRetentionNegativeDays(v int) *SystemSettingsUpdate {
+	_u.mutation.ResetRetentionNegativeDays()
+	_u.mutation.SetRetentionNegativeDays(v)
+	return _u
+}
+
+// SetNillableRetentionNegativeDays sets the "retention_negative_days" field if the given value is not nil.
+func (_u *SystemSettingsUpdate) SetNillableRetentionNegativeDays(v *int) *SystemSettingsUpdate {
+	if v != nil {
+		_u.SetRetentionNegativeDays(*v)
+	}
+	return _u
+}
+
+// AddRetentionNegativeDays adds value to the "retention_negative_days" field.
+func (_u *SystemSettingsUpdate) AddRetentionNegativeDays(v int) *SystemSettingsUpdate {
+	_u.mutation.AddRetentionNegativeDays(v)
+	return _u
+}
+
+// ClearRetentionNegativeDays clears the value of the "retention_negative_days" field.
+func (_u *SystemSettingsUpdate) ClearRetentionNegativeDays() *SystemSettingsUpdate {
+	_u.mutation.ClearRetentionNegativeDays()
+	return _u
+}
+
+// SetRetentionInconclusiveDays sets the "retention_inconclusive_days" field.
+func (_u *SystemSettingsUpdate) SetRetentionInconclusiveDays(v int) *SystemSettingsUpdate {
+	_u.mutation.ResetRetentionInconclusiveDays()
+	_u.mutation.SetRetentionInconclusiveDays(v)
+	return _u
+}
+
+// SetNillableRetentionInconclusiveDays sets the "retention_inconclusive_days" field if the given value is not nil.
+func (_u *SystemSettingsUpdate) SetNillableRetentionInconclusiveDays(v *int) *SystemSettingsUpdate {
+	if v != nil {
+		_u.SetRetentionInconclusiveDays(*v)
+	}
+	return _u
+}
+
+// AddRetentionInconclusiveDays adds value to the "retention_inconclusive_days" field.
+func (_u *SystemSettingsUpdate) AddRetentionInconclusiveDays(v int) *SystemSettingsUpdate {
+	_u.mutation.AddRetentionInconclusiveDays(v)
+	return _u
+}
+
+// ClearRetentionInconclusiveDays clears the value of the "retention_inconclusive_days" field.
+func (_u *SystemSettingsUpdate) ClearRetentionInconclusiveDays() *SystemSettingsUpdate {
+	_u.mutation.ClearRetentionInconclusiveDays()
+	return _u
+}
+
+// SetRetentionUnreviewedDays sets the "retention_unreviewed_days" field.
+func (_u *SystemSettingsUpdate) SetRetentionUnreviewedDays(v int) *SystemSettingsUpdate {
+	_u.mutation.ResetRetentionUnreviewedDays()
+	_u.mutation.SetRetentionUnreviewedDays(v)
+	return _u
+}
+
+// SetNillableRetentionUnreviewedDays sets the "retention_unreviewed_days" field if the given value is not nil.
+func (_u *SystemSettingsUpdate) SetNillableRetentionUnreviewedDays(v *int) *SystemSettingsUpdate {
+	if v != nil {
+		_u.SetRetentionUnreviewedDays(*v)
+	}
+	return _u
+}
+
+// AddRetentionUnreviewedDays adds value to the "retention_unreviewed_days" field.
+func (_u *SystemSettingsUpdate) AddRetentionUnreviewedDays(v int) *SystemSettingsUpdate {
+	_u.mutation.AddRetentionUnreviewedDays(v)
+	return _u
+}
+
+// ClearRetentionUnreviewedDays clears the value of the "retention_unreviewed_days" field.
+func (_u *SystemSettingsUpdate) ClearRetentionUnreviewedDays() *SystemSettingsUpdate {
+	_u.mutation.ClearRetentionUnreviewedDays()
+	return _u
+}
+
 // Mutation returns the SystemSettingsMutation object of the builder.
 func (_u *SystemSettingsUpdate) Mutation() *SystemSettingsMutation {
 	return _u.mutation
@@ -122,6 +230,26 @@ func (_u *SystemSettingsUpdate) check() error {
 			return &ValidationError{Name: "default_system_prompt", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.default_system_prompt": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.RetentionPositiveDays(); ok {
+		if err := systemsettings.RetentionPositiveDaysValidator(v); err != nil {
+			return &ValidationError{Name: "retention_positive_days", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.retention_positive_days": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.RetentionNegativeDays(); ok {
+		if err := systemsettings.RetentionNegativeDaysValidator(v); err != nil {
+			return &ValidationError{Name: "retention_negative_days", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.retention_negative_days": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.RetentionInconclusiveDays(); ok {
+		if err := systemsettings.RetentionInconclusiveDaysValidator(v); err != nil {
+			return &ValidationError{Name: "retention_inconclusive_days", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.retention_inconclusive_days": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.RetentionUnreviewedDays(); ok {
+		if err := systemsettings.RetentionUnreviewedDaysValidator(v); err != nil {
+			return &ValidationError{Name: "retention_unreviewed_days", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.retention_unreviewed_days": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -151,6 +279,42 @@ func (_u *SystemSettingsUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if _u.mutation.PromptInjectionGuardCleared() {
 		_spec.ClearField(systemsettings.FieldPromptInjectionGuard, field.TypeBool)
+	}
+	if value, ok := _u.mutation.RetentionPositiveDays(); ok {
+		_spec.SetField(systemsettings.FieldRetentionPositiveDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRetentionPositiveDays(); ok {
+		_spec.AddField(systemsettings.FieldRetentionPositiveDays, field.TypeInt, value)
+	}
+	if _u.mutation.RetentionPositiveDaysCleared() {
+		_spec.ClearField(systemsettings.FieldRetentionPositiveDays, field.TypeInt)
+	}
+	if value, ok := _u.mutation.RetentionNegativeDays(); ok {
+		_spec.SetField(systemsettings.FieldRetentionNegativeDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRetentionNegativeDays(); ok {
+		_spec.AddField(systemsettings.FieldRetentionNegativeDays, field.TypeInt, value)
+	}
+	if _u.mutation.RetentionNegativeDaysCleared() {
+		_spec.ClearField(systemsettings.FieldRetentionNegativeDays, field.TypeInt)
+	}
+	if value, ok := _u.mutation.RetentionInconclusiveDays(); ok {
+		_spec.SetField(systemsettings.FieldRetentionInconclusiveDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRetentionInconclusiveDays(); ok {
+		_spec.AddField(systemsettings.FieldRetentionInconclusiveDays, field.TypeInt, value)
+	}
+	if _u.mutation.RetentionInconclusiveDaysCleared() {
+		_spec.ClearField(systemsettings.FieldRetentionInconclusiveDays, field.TypeInt)
+	}
+	if value, ok := _u.mutation.RetentionUnreviewedDays(); ok {
+		_spec.SetField(systemsettings.FieldRetentionUnreviewedDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRetentionUnreviewedDays(); ok {
+		_spec.AddField(systemsettings.FieldRetentionUnreviewedDays, field.TypeInt, value)
+	}
+	if _u.mutation.RetentionUnreviewedDaysCleared() {
+		_spec.ClearField(systemsettings.FieldRetentionUnreviewedDays, field.TypeInt)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -218,6 +382,114 @@ func (_u *SystemSettingsUpdateOne) ClearPromptInjectionGuard() *SystemSettingsUp
 	return _u
 }
 
+// SetRetentionPositiveDays sets the "retention_positive_days" field.
+func (_u *SystemSettingsUpdateOne) SetRetentionPositiveDays(v int) *SystemSettingsUpdateOne {
+	_u.mutation.ResetRetentionPositiveDays()
+	_u.mutation.SetRetentionPositiveDays(v)
+	return _u
+}
+
+// SetNillableRetentionPositiveDays sets the "retention_positive_days" field if the given value is not nil.
+func (_u *SystemSettingsUpdateOne) SetNillableRetentionPositiveDays(v *int) *SystemSettingsUpdateOne {
+	if v != nil {
+		_u.SetRetentionPositiveDays(*v)
+	}
+	return _u
+}
+
+// AddRetentionPositiveDays adds value to the "retention_positive_days" field.
+func (_u *SystemSettingsUpdateOne) AddRetentionPositiveDays(v int) *SystemSettingsUpdateOne {
+	_u.mutation.AddRetentionPositiveDays(v)
+	return _u
+}
+
+// ClearRetentionPositiveDays clears the value of the "retention_positive_days" field.
+func (_u *SystemSettingsUpdateOne) ClearRetentionPositiveDays() *SystemSettingsUpdateOne {
+	_u.mutation.ClearRetentionPositiveDays()
+	return _u
+}
+
+// SetRetentionNegativeDays sets the "retention_negative_days" field.
+func (_u *SystemSettingsUpdateOne) SetRetentionNegativeDays(v int) *SystemSettingsUpdateOne {
+	_u.mutation.ResetRetentionNegativeDays()
+	_u.mutation.SetRetentionNegativeDays(v)
+	return _u
+}
+
+// SetNillableRetentionNegativeDays sets the "retention_negative_days" field if the given value is not nil.
+func (_u *SystemSettingsUpdateOne) SetNillableRetentionNegativeDays(v *int) *SystemSettingsUpdateOne {
+	if v != nil {
+		_u.SetRetentionNegativeDays(*v)
+	}
+	return _u
+}
+
+// AddRetentionNegativeDays adds value to the "retention_negative_days" field.
+func (_u *SystemSettingsUpdateOne) AddRetentionNegativeDays(v int) *SystemSettingsUpdateOne {
+	_u.mutation.AddRetentionNegativeDays(v)
+	return _u
+}
+
+// ClearRetentionNegativeDays clears the value of the "retention_negative_days" field.
+func (_u *SystemSettingsUpdateOne) ClearRetentionNegativeDays() *SystemSettingsUpdateOne {
+	_u.mutation.ClearRetentionNegativeDays()
+	return _u
+}
+
+// SetRetentionInconclusiveDays sets the "retention_inconclusive_days" field.
+func (_u *SystemSettingsUpdateOne) SetRetentionInconclusiveDays(v int) *SystemSettingsUpdateOne {
+	_u.mutation.ResetRetentionInconclusiveDays()
+	_u.mutation.SetRetentionInconclusiveDays(v)
+	return _u
+}
+
+// SetNillableRetentionInconclusiveDays sets the "retention_inconclusive_days" field if the given value is not nil.
+func (_u *SystemSettingsUpdateOne) SetNillableRetentionInconclusiveDays(v *int) *SystemSettingsUpdateOne {
+	if v != nil {
+		_u.SetRetentionInconclusiveDays(*v)
+	}
+	return _u
+}
+
+// AddRetentionInconclusiveDays adds value to the "retention_inconclusive_days" field.
+func (_u *SystemSettingsUpdateOne) AddRetentionInconclusiveDays(v int) *SystemSettingsUpdateOne {
+	_u.mutation.AddRetentionInconclusiveDays(v)
+	return _u
+}
+
+// ClearRetentionInconclusiveDays clears the value of the "retention_inconclusive_days" field.
+func (_u *SystemSettingsUpdateOne) ClearRetentionInconclusiveDays() *SystemSettingsUpdateOne {
+	_u.mutation.ClearRetentionInconclusiveDays()
+	return _u
+}
+
+// SetRetentionUnreviewedDays sets the "retention_unreviewed_days" field.
+func (_u *SystemSettingsUpdateOne) SetRetentionUnreviewedDays(v int) *SystemSettingsUpdateOne {
+	_u.mutation.ResetRetentionUnreviewedDays()
+	_u.mutation.SetRetentionUnreviewedDays(v)
+	return _u
+}
+
+// SetNillableRetentionUnreviewedDays sets the "retention_unreviewed_days" field if the given value is not nil.
+func (_u *SystemSettingsUpdateOne) SetNillableRetentionUnreviewedDays(v *int) *SystemSettingsUpdateOne {
+	if v != nil {
+		_u.SetRetentionUnreviewedDays(*v)
+	}
+	return _u
+}
+
+// AddRetentionUnreviewedDays adds value to the "retention_unreviewed_days" field.
+func (_u *SystemSettingsUpdateOne) AddRetentionUnreviewedDays(v int) *SystemSettingsUpdateOne {
+	_u.mutation.AddRetentionUnreviewedDays(v)
+	return _u
+}
+
+// ClearRetentionUnreviewedDays clears the value of the "retention_unreviewed_days" field.
+func (_u *SystemSettingsUpdateOne) ClearRetentionUnreviewedDays() *SystemSettingsUpdateOne {
+	_u.mutation.ClearRetentionUnreviewedDays()
+	return _u
+}
+
 // Mutation returns the SystemSettingsMutation object of the builder.
 func (_u *SystemSettingsUpdateOne) Mutation() *SystemSettingsMutation {
 	return _u.mutation
@@ -279,6 +551,26 @@ func (_u *SystemSettingsUpdateOne) check() error {
 			return &ValidationError{Name: "default_system_prompt", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.default_system_prompt": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.RetentionPositiveDays(); ok {
+		if err := systemsettings.RetentionPositiveDaysValidator(v); err != nil {
+			return &ValidationError{Name: "retention_positive_days", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.retention_positive_days": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.RetentionNegativeDays(); ok {
+		if err := systemsettings.RetentionNegativeDaysValidator(v); err != nil {
+			return &ValidationError{Name: "retention_negative_days", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.retention_negative_days": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.RetentionInconclusiveDays(); ok {
+		if err := systemsettings.RetentionInconclusiveDaysValidator(v); err != nil {
+			return &ValidationError{Name: "retention_inconclusive_days", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.retention_inconclusive_days": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.RetentionUnreviewedDays(); ok {
+		if err := systemsettings.RetentionUnreviewedDaysValidator(v); err != nil {
+			return &ValidationError{Name: "retention_unreviewed_days", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.retention_unreviewed_days": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -325,6 +617,42 @@ func (_u *SystemSettingsUpdateOne) sqlSave(ctx context.Context) (_node *SystemSe
 	}
 	if _u.mutation.PromptInjectionGuardCleared() {
 		_spec.ClearField(systemsettings.FieldPromptInjectionGuard, field.TypeBool)
+	}
+	if value, ok := _u.mutation.RetentionPositiveDays(); ok {
+		_spec.SetField(systemsettings.FieldRetentionPositiveDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRetentionPositiveDays(); ok {
+		_spec.AddField(systemsettings.FieldRetentionPositiveDays, field.TypeInt, value)
+	}
+	if _u.mutation.RetentionPositiveDaysCleared() {
+		_spec.ClearField(systemsettings.FieldRetentionPositiveDays, field.TypeInt)
+	}
+	if value, ok := _u.mutation.RetentionNegativeDays(); ok {
+		_spec.SetField(systemsettings.FieldRetentionNegativeDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRetentionNegativeDays(); ok {
+		_spec.AddField(systemsettings.FieldRetentionNegativeDays, field.TypeInt, value)
+	}
+	if _u.mutation.RetentionNegativeDaysCleared() {
+		_spec.ClearField(systemsettings.FieldRetentionNegativeDays, field.TypeInt)
+	}
+	if value, ok := _u.mutation.RetentionInconclusiveDays(); ok {
+		_spec.SetField(systemsettings.FieldRetentionInconclusiveDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRetentionInconclusiveDays(); ok {
+		_spec.AddField(systemsettings.FieldRetentionInconclusiveDays, field.TypeInt, value)
+	}
+	if _u.mutation.RetentionInconclusiveDaysCleared() {
+		_spec.ClearField(systemsettings.FieldRetentionInconclusiveDays, field.TypeInt)
+	}
+	if value, ok := _u.mutation.RetentionUnreviewedDays(); ok {
+		_spec.SetField(systemsettings.FieldRetentionUnreviewedDays, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRetentionUnreviewedDays(); ok {
+		_spec.AddField(systemsettings.FieldRetentionUnreviewedDays, field.TypeInt, value)
+	}
+	if _u.mutation.RetentionUnreviewedDaysCleared() {
+		_spec.ClearField(systemsettings.FieldRetentionUnreviewedDays, field.TypeInt)
 	}
 	_node = &SystemSettings{config: _u.config}
 	_spec.Assign = _node.assignValues

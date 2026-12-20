@@ -22,6 +22,14 @@ const (
 	FieldDefaultSystemPrompt = "default_system_prompt"
 	// FieldPromptInjectionGuard holds the string denoting the prompt_injection_guard field in the database.
 	FieldPromptInjectionGuard = "prompt_injection_guard"
+	// FieldRetentionPositiveDays holds the string denoting the retention_positive_days field in the database.
+	FieldRetentionPositiveDays = "retention_positive_days"
+	// FieldRetentionNegativeDays holds the string denoting the retention_negative_days field in the database.
+	FieldRetentionNegativeDays = "retention_negative_days"
+	// FieldRetentionInconclusiveDays holds the string denoting the retention_inconclusive_days field in the database.
+	FieldRetentionInconclusiveDays = "retention_inconclusive_days"
+	// FieldRetentionUnreviewedDays holds the string denoting the retention_unreviewed_days field in the database.
+	FieldRetentionUnreviewedDays = "retention_unreviewed_days"
 	// Table holds the table name of the systemsettings in the database.
 	Table = "system_settings"
 )
@@ -33,6 +41,10 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldDefaultSystemPrompt,
 	FieldPromptInjectionGuard,
+	FieldRetentionPositiveDays,
+	FieldRetentionNegativeDays,
+	FieldRetentionInconclusiveDays,
+	FieldRetentionUnreviewedDays,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -54,6 +66,14 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// DefaultSystemPromptValidator is a validator for the "default_system_prompt" field. It is called by the builders before save.
 	DefaultSystemPromptValidator func(string) error
+	// RetentionPositiveDaysValidator is a validator for the "retention_positive_days" field. It is called by the builders before save.
+	RetentionPositiveDaysValidator func(int) error
+	// RetentionNegativeDaysValidator is a validator for the "retention_negative_days" field. It is called by the builders before save.
+	RetentionNegativeDaysValidator func(int) error
+	// RetentionInconclusiveDaysValidator is a validator for the "retention_inconclusive_days" field. It is called by the builders before save.
+	RetentionInconclusiveDaysValidator func(int) error
+	// RetentionUnreviewedDaysValidator is a validator for the "retention_unreviewed_days" field. It is called by the builders before save.
+	RetentionUnreviewedDaysValidator func(int) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -84,4 +104,24 @@ func ByDefaultSystemPrompt(opts ...sql.OrderTermOption) OrderOption {
 // ByPromptInjectionGuard orders the results by the prompt_injection_guard field.
 func ByPromptInjectionGuard(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPromptInjectionGuard, opts...).ToFunc()
+}
+
+// ByRetentionPositiveDays orders the results by the retention_positive_days field.
+func ByRetentionPositiveDays(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRetentionPositiveDays, opts...).ToFunc()
+}
+
+// ByRetentionNegativeDays orders the results by the retention_negative_days field.
+func ByRetentionNegativeDays(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRetentionNegativeDays, opts...).ToFunc()
+}
+
+// ByRetentionInconclusiveDays orders the results by the retention_inconclusive_days field.
+func ByRetentionInconclusiveDays(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRetentionInconclusiveDays, opts...).ToFunc()
+}
+
+// ByRetentionUnreviewedDays orders the results by the retention_unreviewed_days field.
+func ByRetentionUnreviewedDays(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRetentionUnreviewedDays, opts...).ToFunc()
 }

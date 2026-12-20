@@ -9716,17 +9716,25 @@ func (m *ReviewMutation) ResetEdge(name string) error {
 // SystemSettingsMutation represents an operation that mutates the SystemSettings nodes in the graph.
 type SystemSettingsMutation struct {
 	config
-	op                     Op
-	typ                    string
-	id                     *uuid.UUID
-	created_at             *time.Time
-	updated_at             *time.Time
-	default_system_prompt  *string
-	prompt_injection_guard *bool
-	clearedFields          map[string]struct{}
-	done                   bool
-	oldValue               func(context.Context) (*SystemSettings, error)
-	predicates             []predicate.SystemSettings
+	op                             Op
+	typ                            string
+	id                             *uuid.UUID
+	created_at                     *time.Time
+	updated_at                     *time.Time
+	default_system_prompt          *string
+	prompt_injection_guard         *bool
+	retention_positive_days        *int
+	addretention_positive_days     *int
+	retention_negative_days        *int
+	addretention_negative_days     *int
+	retention_inconclusive_days    *int
+	addretention_inconclusive_days *int
+	retention_unreviewed_days      *int
+	addretention_unreviewed_days   *int
+	clearedFields                  map[string]struct{}
+	done                           bool
+	oldValue                       func(context.Context) (*SystemSettings, error)
+	predicates                     []predicate.SystemSettings
 }
 
 var _ ent.Mutation = (*SystemSettingsMutation)(nil)
@@ -10003,6 +10011,286 @@ func (m *SystemSettingsMutation) ResetPromptInjectionGuard() {
 	delete(m.clearedFields, systemsettings.FieldPromptInjectionGuard)
 }
 
+// SetRetentionPositiveDays sets the "retention_positive_days" field.
+func (m *SystemSettingsMutation) SetRetentionPositiveDays(i int) {
+	m.retention_positive_days = &i
+	m.addretention_positive_days = nil
+}
+
+// RetentionPositiveDays returns the value of the "retention_positive_days" field in the mutation.
+func (m *SystemSettingsMutation) RetentionPositiveDays() (r int, exists bool) {
+	v := m.retention_positive_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRetentionPositiveDays returns the old "retention_positive_days" field's value of the SystemSettings entity.
+// If the SystemSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SystemSettingsMutation) OldRetentionPositiveDays(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRetentionPositiveDays is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRetentionPositiveDays requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRetentionPositiveDays: %w", err)
+	}
+	return oldValue.RetentionPositiveDays, nil
+}
+
+// AddRetentionPositiveDays adds i to the "retention_positive_days" field.
+func (m *SystemSettingsMutation) AddRetentionPositiveDays(i int) {
+	if m.addretention_positive_days != nil {
+		*m.addretention_positive_days += i
+	} else {
+		m.addretention_positive_days = &i
+	}
+}
+
+// AddedRetentionPositiveDays returns the value that was added to the "retention_positive_days" field in this mutation.
+func (m *SystemSettingsMutation) AddedRetentionPositiveDays() (r int, exists bool) {
+	v := m.addretention_positive_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRetentionPositiveDays clears the value of the "retention_positive_days" field.
+func (m *SystemSettingsMutation) ClearRetentionPositiveDays() {
+	m.retention_positive_days = nil
+	m.addretention_positive_days = nil
+	m.clearedFields[systemsettings.FieldRetentionPositiveDays] = struct{}{}
+}
+
+// RetentionPositiveDaysCleared returns if the "retention_positive_days" field was cleared in this mutation.
+func (m *SystemSettingsMutation) RetentionPositiveDaysCleared() bool {
+	_, ok := m.clearedFields[systemsettings.FieldRetentionPositiveDays]
+	return ok
+}
+
+// ResetRetentionPositiveDays resets all changes to the "retention_positive_days" field.
+func (m *SystemSettingsMutation) ResetRetentionPositiveDays() {
+	m.retention_positive_days = nil
+	m.addretention_positive_days = nil
+	delete(m.clearedFields, systemsettings.FieldRetentionPositiveDays)
+}
+
+// SetRetentionNegativeDays sets the "retention_negative_days" field.
+func (m *SystemSettingsMutation) SetRetentionNegativeDays(i int) {
+	m.retention_negative_days = &i
+	m.addretention_negative_days = nil
+}
+
+// RetentionNegativeDays returns the value of the "retention_negative_days" field in the mutation.
+func (m *SystemSettingsMutation) RetentionNegativeDays() (r int, exists bool) {
+	v := m.retention_negative_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRetentionNegativeDays returns the old "retention_negative_days" field's value of the SystemSettings entity.
+// If the SystemSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SystemSettingsMutation) OldRetentionNegativeDays(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRetentionNegativeDays is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRetentionNegativeDays requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRetentionNegativeDays: %w", err)
+	}
+	return oldValue.RetentionNegativeDays, nil
+}
+
+// AddRetentionNegativeDays adds i to the "retention_negative_days" field.
+func (m *SystemSettingsMutation) AddRetentionNegativeDays(i int) {
+	if m.addretention_negative_days != nil {
+		*m.addretention_negative_days += i
+	} else {
+		m.addretention_negative_days = &i
+	}
+}
+
+// AddedRetentionNegativeDays returns the value that was added to the "retention_negative_days" field in this mutation.
+func (m *SystemSettingsMutation) AddedRetentionNegativeDays() (r int, exists bool) {
+	v := m.addretention_negative_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRetentionNegativeDays clears the value of the "retention_negative_days" field.
+func (m *SystemSettingsMutation) ClearRetentionNegativeDays() {
+	m.retention_negative_days = nil
+	m.addretention_negative_days = nil
+	m.clearedFields[systemsettings.FieldRetentionNegativeDays] = struct{}{}
+}
+
+// RetentionNegativeDaysCleared returns if the "retention_negative_days" field was cleared in this mutation.
+func (m *SystemSettingsMutation) RetentionNegativeDaysCleared() bool {
+	_, ok := m.clearedFields[systemsettings.FieldRetentionNegativeDays]
+	return ok
+}
+
+// ResetRetentionNegativeDays resets all changes to the "retention_negative_days" field.
+func (m *SystemSettingsMutation) ResetRetentionNegativeDays() {
+	m.retention_negative_days = nil
+	m.addretention_negative_days = nil
+	delete(m.clearedFields, systemsettings.FieldRetentionNegativeDays)
+}
+
+// SetRetentionInconclusiveDays sets the "retention_inconclusive_days" field.
+func (m *SystemSettingsMutation) SetRetentionInconclusiveDays(i int) {
+	m.retention_inconclusive_days = &i
+	m.addretention_inconclusive_days = nil
+}
+
+// RetentionInconclusiveDays returns the value of the "retention_inconclusive_days" field in the mutation.
+func (m *SystemSettingsMutation) RetentionInconclusiveDays() (r int, exists bool) {
+	v := m.retention_inconclusive_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRetentionInconclusiveDays returns the old "retention_inconclusive_days" field's value of the SystemSettings entity.
+// If the SystemSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SystemSettingsMutation) OldRetentionInconclusiveDays(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRetentionInconclusiveDays is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRetentionInconclusiveDays requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRetentionInconclusiveDays: %w", err)
+	}
+	return oldValue.RetentionInconclusiveDays, nil
+}
+
+// AddRetentionInconclusiveDays adds i to the "retention_inconclusive_days" field.
+func (m *SystemSettingsMutation) AddRetentionInconclusiveDays(i int) {
+	if m.addretention_inconclusive_days != nil {
+		*m.addretention_inconclusive_days += i
+	} else {
+		m.addretention_inconclusive_days = &i
+	}
+}
+
+// AddedRetentionInconclusiveDays returns the value that was added to the "retention_inconclusive_days" field in this mutation.
+func (m *SystemSettingsMutation) AddedRetentionInconclusiveDays() (r int, exists bool) {
+	v := m.addretention_inconclusive_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRetentionInconclusiveDays clears the value of the "retention_inconclusive_days" field.
+func (m *SystemSettingsMutation) ClearRetentionInconclusiveDays() {
+	m.retention_inconclusive_days = nil
+	m.addretention_inconclusive_days = nil
+	m.clearedFields[systemsettings.FieldRetentionInconclusiveDays] = struct{}{}
+}
+
+// RetentionInconclusiveDaysCleared returns if the "retention_inconclusive_days" field was cleared in this mutation.
+func (m *SystemSettingsMutation) RetentionInconclusiveDaysCleared() bool {
+	_, ok := m.clearedFields[systemsettings.FieldRetentionInconclusiveDays]
+	return ok
+}
+
+// ResetRetentionInconclusiveDays resets all changes to the "retention_inconclusive_days" field.
+func (m *SystemSettingsMutation) ResetRetentionInconclusiveDays() {
+	m.retention_inconclusive_days = nil
+	m.addretention_inconclusive_days = nil
+	delete(m.clearedFields, systemsettings.FieldRetentionInconclusiveDays)
+}
+
+// SetRetentionUnreviewedDays sets the "retention_unreviewed_days" field.
+func (m *SystemSettingsMutation) SetRetentionUnreviewedDays(i int) {
+	m.retention_unreviewed_days = &i
+	m.addretention_unreviewed_days = nil
+}
+
+// RetentionUnreviewedDays returns the value of the "retention_unreviewed_days" field in the mutation.
+func (m *SystemSettingsMutation) RetentionUnreviewedDays() (r int, exists bool) {
+	v := m.retention_unreviewed_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRetentionUnreviewedDays returns the old "retention_unreviewed_days" field's value of the SystemSettings entity.
+// If the SystemSettings object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SystemSettingsMutation) OldRetentionUnreviewedDays(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRetentionUnreviewedDays is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRetentionUnreviewedDays requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRetentionUnreviewedDays: %w", err)
+	}
+	return oldValue.RetentionUnreviewedDays, nil
+}
+
+// AddRetentionUnreviewedDays adds i to the "retention_unreviewed_days" field.
+func (m *SystemSettingsMutation) AddRetentionUnreviewedDays(i int) {
+	if m.addretention_unreviewed_days != nil {
+		*m.addretention_unreviewed_days += i
+	} else {
+		m.addretention_unreviewed_days = &i
+	}
+}
+
+// AddedRetentionUnreviewedDays returns the value that was added to the "retention_unreviewed_days" field in this mutation.
+func (m *SystemSettingsMutation) AddedRetentionUnreviewedDays() (r int, exists bool) {
+	v := m.addretention_unreviewed_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRetentionUnreviewedDays clears the value of the "retention_unreviewed_days" field.
+func (m *SystemSettingsMutation) ClearRetentionUnreviewedDays() {
+	m.retention_unreviewed_days = nil
+	m.addretention_unreviewed_days = nil
+	m.clearedFields[systemsettings.FieldRetentionUnreviewedDays] = struct{}{}
+}
+
+// RetentionUnreviewedDaysCleared returns if the "retention_unreviewed_days" field was cleared in this mutation.
+func (m *SystemSettingsMutation) RetentionUnreviewedDaysCleared() bool {
+	_, ok := m.clearedFields[systemsettings.FieldRetentionUnreviewedDays]
+	return ok
+}
+
+// ResetRetentionUnreviewedDays resets all changes to the "retention_unreviewed_days" field.
+func (m *SystemSettingsMutation) ResetRetentionUnreviewedDays() {
+	m.retention_unreviewed_days = nil
+	m.addretention_unreviewed_days = nil
+	delete(m.clearedFields, systemsettings.FieldRetentionUnreviewedDays)
+}
+
 // Where appends a list predicates to the SystemSettingsMutation builder.
 func (m *SystemSettingsMutation) Where(ps ...predicate.SystemSettings) {
 	m.predicates = append(m.predicates, ps...)
@@ -10037,7 +10325,7 @@ func (m *SystemSettingsMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SystemSettingsMutation) Fields() []string {
-	fields := make([]string, 0, 4)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, systemsettings.FieldCreatedAt)
 	}
@@ -10049,6 +10337,18 @@ func (m *SystemSettingsMutation) Fields() []string {
 	}
 	if m.prompt_injection_guard != nil {
 		fields = append(fields, systemsettings.FieldPromptInjectionGuard)
+	}
+	if m.retention_positive_days != nil {
+		fields = append(fields, systemsettings.FieldRetentionPositiveDays)
+	}
+	if m.retention_negative_days != nil {
+		fields = append(fields, systemsettings.FieldRetentionNegativeDays)
+	}
+	if m.retention_inconclusive_days != nil {
+		fields = append(fields, systemsettings.FieldRetentionInconclusiveDays)
+	}
+	if m.retention_unreviewed_days != nil {
+		fields = append(fields, systemsettings.FieldRetentionUnreviewedDays)
 	}
 	return fields
 }
@@ -10066,6 +10366,14 @@ func (m *SystemSettingsMutation) Field(name string) (ent.Value, bool) {
 		return m.DefaultSystemPrompt()
 	case systemsettings.FieldPromptInjectionGuard:
 		return m.PromptInjectionGuard()
+	case systemsettings.FieldRetentionPositiveDays:
+		return m.RetentionPositiveDays()
+	case systemsettings.FieldRetentionNegativeDays:
+		return m.RetentionNegativeDays()
+	case systemsettings.FieldRetentionInconclusiveDays:
+		return m.RetentionInconclusiveDays()
+	case systemsettings.FieldRetentionUnreviewedDays:
+		return m.RetentionUnreviewedDays()
 	}
 	return nil, false
 }
@@ -10083,6 +10391,14 @@ func (m *SystemSettingsMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldDefaultSystemPrompt(ctx)
 	case systemsettings.FieldPromptInjectionGuard:
 		return m.OldPromptInjectionGuard(ctx)
+	case systemsettings.FieldRetentionPositiveDays:
+		return m.OldRetentionPositiveDays(ctx)
+	case systemsettings.FieldRetentionNegativeDays:
+		return m.OldRetentionNegativeDays(ctx)
+	case systemsettings.FieldRetentionInconclusiveDays:
+		return m.OldRetentionInconclusiveDays(ctx)
+	case systemsettings.FieldRetentionUnreviewedDays:
+		return m.OldRetentionUnreviewedDays(ctx)
 	}
 	return nil, fmt.Errorf("unknown SystemSettings field %s", name)
 }
@@ -10120,6 +10436,34 @@ func (m *SystemSettingsMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetPromptInjectionGuard(v)
 		return nil
+	case systemsettings.FieldRetentionPositiveDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRetentionPositiveDays(v)
+		return nil
+	case systemsettings.FieldRetentionNegativeDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRetentionNegativeDays(v)
+		return nil
+	case systemsettings.FieldRetentionInconclusiveDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRetentionInconclusiveDays(v)
+		return nil
+	case systemsettings.FieldRetentionUnreviewedDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRetentionUnreviewedDays(v)
+		return nil
 	}
 	return fmt.Errorf("unknown SystemSettings field %s", name)
 }
@@ -10127,13 +10471,36 @@ func (m *SystemSettingsMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *SystemSettingsMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addretention_positive_days != nil {
+		fields = append(fields, systemsettings.FieldRetentionPositiveDays)
+	}
+	if m.addretention_negative_days != nil {
+		fields = append(fields, systemsettings.FieldRetentionNegativeDays)
+	}
+	if m.addretention_inconclusive_days != nil {
+		fields = append(fields, systemsettings.FieldRetentionInconclusiveDays)
+	}
+	if m.addretention_unreviewed_days != nil {
+		fields = append(fields, systemsettings.FieldRetentionUnreviewedDays)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *SystemSettingsMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case systemsettings.FieldRetentionPositiveDays:
+		return m.AddedRetentionPositiveDays()
+	case systemsettings.FieldRetentionNegativeDays:
+		return m.AddedRetentionNegativeDays()
+	case systemsettings.FieldRetentionInconclusiveDays:
+		return m.AddedRetentionInconclusiveDays()
+	case systemsettings.FieldRetentionUnreviewedDays:
+		return m.AddedRetentionUnreviewedDays()
+	}
 	return nil, false
 }
 
@@ -10142,6 +10509,34 @@ func (m *SystemSettingsMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *SystemSettingsMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case systemsettings.FieldRetentionPositiveDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRetentionPositiveDays(v)
+		return nil
+	case systemsettings.FieldRetentionNegativeDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRetentionNegativeDays(v)
+		return nil
+	case systemsettings.FieldRetentionInconclusiveDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRetentionInconclusiveDays(v)
+		return nil
+	case systemsettings.FieldRetentionUnreviewedDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRetentionUnreviewedDays(v)
+		return nil
 	}
 	return fmt.Errorf("unknown SystemSettings numeric field %s", name)
 }
@@ -10155,6 +10550,18 @@ func (m *SystemSettingsMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(systemsettings.FieldPromptInjectionGuard) {
 		fields = append(fields, systemsettings.FieldPromptInjectionGuard)
+	}
+	if m.FieldCleared(systemsettings.FieldRetentionPositiveDays) {
+		fields = append(fields, systemsettings.FieldRetentionPositiveDays)
+	}
+	if m.FieldCleared(systemsettings.FieldRetentionNegativeDays) {
+		fields = append(fields, systemsettings.FieldRetentionNegativeDays)
+	}
+	if m.FieldCleared(systemsettings.FieldRetentionInconclusiveDays) {
+		fields = append(fields, systemsettings.FieldRetentionInconclusiveDays)
+	}
+	if m.FieldCleared(systemsettings.FieldRetentionUnreviewedDays) {
+		fields = append(fields, systemsettings.FieldRetentionUnreviewedDays)
 	}
 	return fields
 }
@@ -10176,6 +10583,18 @@ func (m *SystemSettingsMutation) ClearField(name string) error {
 	case systemsettings.FieldPromptInjectionGuard:
 		m.ClearPromptInjectionGuard()
 		return nil
+	case systemsettings.FieldRetentionPositiveDays:
+		m.ClearRetentionPositiveDays()
+		return nil
+	case systemsettings.FieldRetentionNegativeDays:
+		m.ClearRetentionNegativeDays()
+		return nil
+	case systemsettings.FieldRetentionInconclusiveDays:
+		m.ClearRetentionInconclusiveDays()
+		return nil
+	case systemsettings.FieldRetentionUnreviewedDays:
+		m.ClearRetentionUnreviewedDays()
+		return nil
 	}
 	return fmt.Errorf("unknown SystemSettings nullable field %s", name)
 }
@@ -10195,6 +10614,18 @@ func (m *SystemSettingsMutation) ResetField(name string) error {
 		return nil
 	case systemsettings.FieldPromptInjectionGuard:
 		m.ResetPromptInjectionGuard()
+		return nil
+	case systemsettings.FieldRetentionPositiveDays:
+		m.ResetRetentionPositiveDays()
+		return nil
+	case systemsettings.FieldRetentionNegativeDays:
+		m.ResetRetentionNegativeDays()
+		return nil
+	case systemsettings.FieldRetentionInconclusiveDays:
+		m.ResetRetentionInconclusiveDays()
+		return nil
+	case systemsettings.FieldRetentionUnreviewedDays:
+		m.ResetRetentionUnreviewedDays()
 		return nil
 	}
 	return fmt.Errorf("unknown SystemSettings field %s", name)

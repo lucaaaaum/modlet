@@ -25,5 +25,9 @@ func (SystemSettings) Fields() []ent.Field {
 	return []ent.Field{
 		varchar(field.String("default_system_prompt"), 20000).Match(regexp.MustCompile(`\S`)).Optional().Nillable(),
 		field.Bool("prompt_injection_guard").Optional().Nillable(),
+		field.Int("retention_positive_days").Range(0, 3650).Optional().Nillable(),
+		field.Int("retention_negative_days").Range(0, 3650).Optional().Nillable(),
+		field.Int("retention_inconclusive_days").Range(0, 3650).Optional().Nillable(),
+		field.Int("retention_unreviewed_days").Range(0, 3650).Optional().Nillable(),
 	}
 }
