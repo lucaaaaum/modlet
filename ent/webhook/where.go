@@ -86,6 +86,11 @@ func Secret(v string) predicate.Webhook {
 	return predicate.Webhook(sql.FieldEQ(FieldSecret, v))
 }
 
+// Global applies equality check predicate on the "global" field. It's identical to GlobalEQ.
+func Global(v bool) predicate.Webhook {
+	return predicate.Webhook(sql.FieldEQ(FieldGlobal, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Webhook {
 	return predicate.Webhook(sql.FieldEQ(FieldCreatedAt, v))
@@ -456,6 +461,26 @@ func StatusNotIn(vs ...Status) predicate.Webhook {
 	return predicate.Webhook(sql.FieldNotIn(FieldStatus, vs...))
 }
 
+// GlobalEQ applies the EQ predicate on the "global" field.
+func GlobalEQ(v bool) predicate.Webhook {
+	return predicate.Webhook(sql.FieldEQ(FieldGlobal, v))
+}
+
+// GlobalNEQ applies the NEQ predicate on the "global" field.
+func GlobalNEQ(v bool) predicate.Webhook {
+	return predicate.Webhook(sql.FieldNEQ(FieldGlobal, v))
+}
+
+// EventsIsNil applies the IsNil predicate on the "events" field.
+func EventsIsNil() predicate.Webhook {
+	return predicate.Webhook(sql.FieldIsNull(FieldEvents))
+}
+
+// EventsNotNil applies the NotNil predicate on the "events" field.
+func EventsNotNil() predicate.Webhook {
+	return predicate.Webhook(sql.FieldNotNull(FieldEvents))
+}
+
 // HasProfiles applies the HasEdge predicate on the "profiles" edge.
 func HasProfiles() predicate.Webhook {
 	return predicate.Webhook(func(s *sql.Selector) {
@@ -494,6 +519,29 @@ func HasReportConfigurations() predicate.Webhook {
 func HasReportConfigurationsWith(preds ...predicate.ReportConfiguration) predicate.Webhook {
 	return predicate.Webhook(func(s *sql.Selector) {
 		step := newReportConfigurationsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasDeliveries applies the HasEdge predicate on the "deliveries" edge.
+func HasDeliveries() predicate.Webhook {
+	return predicate.Webhook(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, DeliveriesTable, DeliveriesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasDeliveriesWith applies the HasEdge predicate on the "deliveries" edge with a given conditions (other predicates).
+func HasDeliveriesWith(preds ...predicate.WebhookDelivery) predicate.Webhook {
+	return predicate.Webhook(func(s *sql.Selector) {
+		step := newDeliveriesStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

@@ -20,9 +20,12 @@ NixOS पर इसकी जगह मॉड्यूल इस्तेमा�
 modlet को PostgreSQL डेटाबेस चाहिए। शुरू होते समय वह अपना स्कीमा ख़ुद बनाता और माइग्रेट करता है।
 
 ```sh
-export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_ENCRYPTION_KEY='…'   # generated once: openssl rand -base64 32
 modlet
 ```
+
+`MODLET_ENCRYPTION_KEY` डेटाबेस में प्रोवाइडरों की API कुंजियाँ एन्क्रिप्ट करती है। इसे एक बार `openssl rand -base64 32` से बनाएँ और संभालकर रखें: इससे एन्क्रिप्ट की गई कुंजियाँ किसी दूसरी से नहीं पढ़ी जा सकतीं।
 
 API पोर्ट `8080` पर सुनता है। `GET /ping` को टोकन नहीं चाहिए और यह बताता है कि API चल रहा है। बाक़ी सेटिंग [कॉन्फ़िगरेशन](configuration.md) में हैं।
 
@@ -55,14 +58,22 @@ curl http://localhost:8080/ai/providers \
 
 ## 5. रिपोर्ट दर्ज करें
 
-रिपोर्ट `payload` में शिकायत वाला कंटेंट ले जाती है, किसी भी रूप में, और वह सेटअप जिससे उसका मॉडरेशन होगा। यहाँ सेटअप इनलाइन दिया गया है; जो चीज़ आप एक से ज़्यादा बार दर्ज करते हैं, उसके लिए एक [प्रोफ़ाइल](profiles.md) बनाएँ और उसका Id भेजें।
+रिपोर्ट `payload` में शिकायत वाला कंटेंट ले जाती है, किसी भी रूप में, और वह सेटअप जिससे उसका मॉडरेशन होगा। यहाँ सेटअप इनलाइन दिया गया है, और एजेंट से `explanation` में अपना फ़ैसला समझाने को कहता है; जो चीज़ आप एक से ज़्यादा बार दर्ज करते हैं, उसके लिए एक [प्रोफ़ाइल](profiles.md) बनाएँ और उसका Id भेजें।
 
 ```sh
 curl http://localhost:8080/reports \
   -H "Authorization: Bearer $MODLET_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{
-    "configuration": { "model": "openai/gpt-5" },
+    "configuration": {
+      "model": "openai/gpt-5",
+      "extra_review_schema": {
+        "type": "object",
+        "properties": {
+          "explanation": { "type": "string", "description": "आप इस फ़ैसले पर क्यों पहुँचे, एक या दो वाक्यों में" }
+        }
+      }
+    },
     "payload": {
       "type": "comment",
       "reason": "harassment",
@@ -92,12 +103,15 @@ curl "http://localhost:8080/reviews?report_id=019f3b01-f4e2-7c1a-9d4b-2a8e5c7b1e
   "items": [
     {
       "status": "positive",
-      "report_summary": "एक टिप्पणी जो दूसरे यूज़र से चले जाने और कभी न लौटने को कहती है।",
-      "review_summary": "टिप्पणी में एक यूज़र के प्रति शत्रुता के सिवा कुछ नहीं है, जो उत्पीड़न है।",
+      "extra": {
+        "explanation": "टिप्पणी में एक यूज़र के प्रति शत्रुता के सिवा कुछ नहीं है, जो उत्पीड़न है।"
+      },
       …
     }
   ]
 }
 ```
+
+फ़ैसला हमेशा रहता है; `explanation` इसलिए है क्योंकि रिपोर्ट ने उसे माँगा। आपके प्लेटफ़ॉर्म को जो भी फ़ील्ड चाहिए, वह इसी तरह माँगा जा सकता है; देखें [समीक्षाएँ](reviews.md#अतिरिक्त-फ़ील्ड)।
 
 बार-बार पूछना भी चलता है, पर प्लेटफ़ॉर्म आमतौर पर सूचना पाना पसंद करता है: एक [वेबहुक](webhooks.md) दर्ज करें और उसे रिपोर्ट के `webhooks` में जोड़ें।

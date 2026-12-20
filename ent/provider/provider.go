@@ -28,8 +28,8 @@ const (
 	FieldDescription = "description"
 	// FieldBaseURL holds the string denoting the base_url field in the database.
 	FieldBaseURL = "base_url"
-	// FieldAPIKey holds the string denoting the api_key field in the database.
-	FieldAPIKey = "api_key"
+	// FieldEncryptedAPIKey holds the string denoting the encrypted_api_key field in the database.
+	FieldEncryptedAPIKey = "encrypted_api_key"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// Table holds the table name of the provider in the database.
@@ -45,7 +45,7 @@ var Columns = []string{
 	FieldKind,
 	FieldDescription,
 	FieldBaseURL,
-	FieldAPIKey,
+	FieldEncryptedAPIKey,
 	FieldStatus,
 }
 
@@ -72,8 +72,6 @@ var (
 	DescriptionValidator func(string) error
 	// BaseURLValidator is a validator for the "base_url" field. It is called by the builders before save.
 	BaseURLValidator func(string) error
-	// APIKeyValidator is a validator for the "api_key" field. It is called by the builders before save.
-	APIKeyValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -150,11 +148,6 @@ func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 // ByBaseURL orders the results by the base_url field.
 func ByBaseURL(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBaseURL, opts...).ToFunc()
-}
-
-// ByAPIKey orders the results by the api_key field.
-func ByAPIKey(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldAPIKey, opts...).ToFunc()
 }
 
 // ByStatus orders the results by the status field.

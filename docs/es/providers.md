@@ -17,7 +17,7 @@ curl http://localhost:8080/ai/providers \
 | `name`        | Único, y no puede cambiar después. Minúsculas, dígitos, `-` y `_`: sin barra, porque es el prefijo de los nombres de modelo. |
 | `kind`        | La API que habla; ver abajo. No puede cambiar después.                                                |
 | `base_url`    | El endpoint, cuando no es el predeterminado.                                                          |
-| `api_key`     | La clave de la cuenta. Solo escritura: modlet nunca la devuelve, solo `has_api_key`.                  |
+| `api_key`     | La clave de la cuenta. Solo escritura: modlet nunca la devuelve, solo `has_api_key`. Se guarda cifrada con `MODLET_ENCRYPTION_KEY`. |
 | `description` | Texto libre.                                                                                          |
 
 ## Tipos

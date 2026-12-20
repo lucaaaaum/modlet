@@ -6,7 +6,7 @@ Did I forget saying it's packed with agentic AI functionality?
 
 ## How it works
 
-A platform submits a report (any JSON payload) to `POST /reports`. modlet queues it, hands it to an LLM agent that may consult the MCP servers you registered, and stores the agent's verdict as a review: `positive`, `negative` or `inconclusive`, with a summary of the report and of the review.
+A platform submits a report (any JSON payload) to `POST /reports`. modlet queues it, hands it to an LLM agent that may consult the MCP servers you registered, and stores the agent's verdict as a review: `positive`, `negative` or `inconclusive`, with whatever extra fields the platform asked for, such as a summary of the report and of the review.
 
 Reports are moderated with a **profile** (a named setup: model, effort, system prompt, step limit and MCP servers, and optionally extra review fields), with a configuration given inline (the same fields, the model as `provider/model`), or with a profile plus inline overrides of any of its fields. Providers are accounts on an LLM API: OpenAI, Anthropic, Google, OpenRouter, Ollama or any OpenAI-compatible server.
 
@@ -24,12 +24,19 @@ If you badly want to use another build system, the regular `go build ./cmd/modle
 
 modlet needs a PostgreSQL database. It creates and migrates its schema by itself at boot.
 
+Settings come from a `modlet.toml` (in the working directory, `~/.config/modlet/` or `/etc/modlet/`, or wherever `MODLET_CONFIG_FILE` points) and from `MODLET_` environment variables, which override the file's keys. `modlet.example.toml` lists every key with its default.
+
 | Variable                 | Description                                                                                                                                      |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DATABASE_URL`           | PostgreSQL connection string. Defaults to `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`.                                    |
-| `PORT`                   | Port the API listens on. Defaults to `8080`.                                                                                                     |
-| `PROMPT_INJECTION_GUARD` | `true` or `false`. Whether reports get the prompt injection guard when neither their registration nor their profile chooses. Defaults to `true`. |
-| `JOB_GRACE_PERIOD`       | How long running moderations get to finish when the API stops, as a Go duration such as `60s` or `2m`. Defaults to `60s`.                        |
+| `MODLET_DATABASE_URL`           | PostgreSQL connection string. Defaults to `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`.                                    |
+| `MODLET_ENCRYPTION_KEY` | Required. 32 random bytes in base64 (`openssl rand -base64 32`) that encrypt the providers' API keys in the database. Keep it: if it changes, set each provider's `api_key` again. |
+| `MODLET_PORT`                   | Port the API listens on. Defaults to `8080`.                                                                                                     |
+| `MODLET_DEFAULT_SYSTEM_PROMPT`  | The system prompt of reports whose registration and profile give none. Defaults to a built-in moderation prompt. |
+| `MODLET_PROMPT_INJECTION_GUARD` | `true` or `false`. Whether reports get the prompt injection guard when neither their registration nor their profile chooses. Defaults to `true`. |
+| `MODLET_JOB_GRACE_PERIOD`       | How long running moderations get to finish when the API stops, as a Go duration such as `60s` or `2m`. Defaults to `60s`.                        |
+| `MODLET_SWEEP_INTERVAL`         | How often reports whose moderation was given up on are marked `failed`, as a Go duration such as `30s` or `5m`. Defaults to `1m`.                |
+
+The default system prompt and the prompt injection guard can also change while modlet runs, through `PATCH /system/settings`, unless the file or the environment sets them.
 
 ### On NixOS
 
@@ -55,7 +62,7 @@ The flake exposes a NixOS module that runs the API as a systemd service:
 }
 ```
 
-The module's `port`, `promptInjectionGuard` and `jobGracePeriod` options set the variables of the same names. `secretsFile` is an environment file holding `DATABASE_URL`. systemd loads it when the service starts, so it never passes through the Nix store, and it works with secret managers such as sops-nix.
+The module's `port`, `promptInjectionGuard`, `jobGracePeriod` and `sweepInterval` options set the matching `MODLET_` variables, and `settings` writes any other key to the `modlet.toml` the service reads. `secretsFile` is an environment file holding `MODLET_DATABASE_URL` and `MODLET_ENCRYPTION_KEY`. systemd loads it when the service starts, so it never passes through the Nix store, and it works with secret managers such as sops-nix.
 
 ## Using it
 
@@ -68,7 +75,7 @@ While the API runs, its reference lives at `/docs`, and the OpenAPI spec at `/op
 | `/ai/mcp`       | MCP servers the agent may consult                 |
 | `/reports`      | Reports to moderate                               |
 | `/reviews`      | The verdicts                                      |
-| `/webhooks`     | Endpoints told when a report is reviewed or fails |
+| `/webhooks`     | Endpoints told about reports' events, per report or global, and their deliveries |
 | `/tokens`       | API tokens                                        |
 
 ### Authenticating
@@ -76,19 +83,20 @@ While the API runs, its reference lives at `/docs`, and the OpenAPI spec at `/op
 Every request but `/ping`, `/docs` and the OpenAPI spec needs an API token, sent as `Authorization: Bearer <token>`. The first one is issued by the `modlet` binary itself, against the same database as the API:
 
 ```sh
-DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
+MODLET_DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
 It prints the token once: store it, since modlet keeps only its hash. On NixOS, the module puts `modlet` on the system's `PATH`, and the database URL is the one in your `secretsFile`. Further tokens are issued and revoked through `/tokens`.
 
 ### Extra review fields
 
-Every review carries a summary of the report, a summary of the review and a verdict. When a platform needs more, such as a severity from its own scale, a category or the words that broke a rule, it describes those fields in an `extra_review_schema`, on a profile or in a report's `configuration`, and the review returns them in `extra`:
+Every review carries the verdict, and only what else the platform asks for: a summary of the report and of the review, a severity from its own scale, a category or the words that broke a rule. It describes those fields in an `extra_review_schema`, on a profile or in a report's `configuration`, and the review returns them in `extra`:
 
 ```json
 "extra_review_schema": {
   "type": "object",
   "properties": {
+    "review_summary": { "type": "string", "description": "Why you reached the verdict, in one or two sentences" },
     "severity": { "type": "string", "enum": ["low", "medium", "high"] },
     "swears": { "type": "array", "items": { "type": "string" } }
   }
@@ -101,7 +109,7 @@ The schema is a subset of JSON Schema: `type` (`object`, `array`, `string`, `num
 
 We use nix flakes to provide dependencies across developers. The dev shell brings Go, ent, PostgreSQL, the golang-migrate CLI and Ollama. Use `nix develop .#cuda` or `nix develop .#rocm` for an Ollama with GPU acceleration.
 
-Settings for local runs, such as `DATABASE_URL`, go in a `.env` file at the repository root. It is gitignored, and the dev shell loads it.
+Settings for local runs, such as `MODLET_DATABASE_URL`, go in a `.env` file at the repository root, which the dev shell loads, or in a `modlet.toml`; both are gitignored.
 
 ### Branches and releases
 
@@ -152,4 +160,4 @@ go mod tidy && go mod vendor
 go run ./cmd/migrations <name>
 ```
 
-The last command compares the schema with the existing migrations and writes the next one to `internal/infrastructure/database/migrations`. It needs the PostgreSQL server in `DATABASE_URL`, where it creates and drops a throwaway database. Migrations only roll forward: to undo a change, write a new one.
+The last command compares the schema with the existing migrations and writes the next one to `internal/infrastructure/database/migrations`. It needs the PostgreSQL server in `MODLET_DATABASE_URL`, where it creates and drops a throwaway database. Migrations only roll forward: to undo a change, write a new one.

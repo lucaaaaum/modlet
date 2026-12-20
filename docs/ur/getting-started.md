@@ -20,9 +20,12 @@ NixOS پر اس کی جگہ ماڈیول استعمال کریں؛ [کنفیگر
 modlet کو PostgreSQL ڈیٹابیس چاہیے۔ شروع ہوتے وقت وہ اپنا اسکیما خود بناتا اور مائیگریٹ کرتا ہے۔
 
 ```sh
-export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_ENCRYPTION_KEY='…'   # generated once: openssl rand -base64 32
 modlet
 ```
+
+`MODLET_ENCRYPTION_KEY` ڈیٹابیس میں پرووائیڈرز کی API کلیدیں انکرپٹ کرتی ہے۔ اسے ایک بار `openssl rand -base64 32` سے بنائیں اور محفوظ رکھیں: اس سے انکرپٹ کی گئی کلیدیں کسی دوسری سے نہیں پڑھی جا سکتیں۔
 
 API پورٹ `8080` پر سنتا ہے۔ `GET /ping` کو ٹوکن نہیں چاہیے اور یہ بتاتا ہے کہ API چل رہا ہے۔ باقی ترتیبات [کنفیگریشن](configuration.md) میں ہیں۔
 
@@ -55,14 +58,22 @@ curl http://localhost:8080/ai/providers \
 
 ## 5. رپورٹ درج کریں
 
-رپورٹ `payload` میں شکایت والا مواد لے جاتی ہے، کسی بھی شکل میں، اور وہ سیٹ اپ جس سے اس کی نگرانی ہوگی۔ یہاں سیٹ اپ اِن لائن دیا گیا ہے؛ جو چیز آپ ایک سے زیادہ بار درج کرتے ہیں، اس کے لیے ایک [پروفائل](profiles.md) بنائیں اور اس کا Id بھیجیں۔
+رپورٹ `payload` میں شکایت والا مواد لے جاتی ہے، کسی بھی شکل میں، اور وہ سیٹ اپ جس سے اس کی نگرانی ہوگی۔ یہاں سیٹ اپ اِن لائن دیا گیا ہے، اور ایجنٹ سے `explanation` میں اپنا فیصلہ سمجھانے کو کہتا ہے؛ جو چیز آپ ایک سے زیادہ بار درج کرتے ہیں، اس کے لیے ایک [پروفائل](profiles.md) بنائیں اور اس کا Id بھیجیں۔
 
 ```sh
 curl http://localhost:8080/reports \
   -H "Authorization: Bearer $MODLET_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{
-    "configuration": { "model": "openai/gpt-5" },
+    "configuration": {
+      "model": "openai/gpt-5",
+      "extra_review_schema": {
+        "type": "object",
+        "properties": {
+          "explanation": { "type": "string", "description": "آپ اس فیصلے تک کیوں پہنچے، ایک یا دو جملوں میں" }
+        }
+      }
+    },
     "payload": {
       "type": "comment",
       "reason": "harassment",
@@ -92,12 +103,15 @@ curl "http://localhost:8080/reviews?report_id=019f3b01-f4e2-7c1a-9d4b-2a8e5c7b1e
   "items": [
     {
       "status": "positive",
-      "report_summary": "ایک تبصرہ جو دوسرے صارف سے چلے جانے اور کبھی واپس نہ آنے کو کہتا ہے۔",
-      "review_summary": "تبصرے میں ایک صارف کے خلاف دشمنی کے سوا کچھ نہیں، جو ہراسانی ہے۔",
+      "extra": {
+        "explanation": "تبصرے میں ایک صارف کے خلاف دشمنی کے سوا کچھ نہیں، جو ہراسانی ہے۔"
+      },
       …
     }
   ]
 }
 ```
+
+فیصلہ ہمیشہ ہوتا ہے؛ `explanation` اس لیے ہے کہ رپورٹ نے اسے مانگا۔ آپ کے پلیٹ فارم کو جو بھی فیلڈ چاہیے، وہ اسی طرح مانگی جا سکتی ہے؛ دیکھیں [جائزے](reviews.md#اضافی-فیلڈز)۔
 
 بار بار پوچھنا بھی چلتا ہے، مگر پلیٹ فارم عموماً اطلاع پانا پسند کرتا ہے: ایک [ویب ہُک](webhooks.md) درج کریں اور اسے رپورٹ کے `webhooks` میں شامل کریں۔

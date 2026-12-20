@@ -20,9 +20,12 @@ NixOS-এ এর বদলে মডিউল ব্যবহার করুন
 modlet-এর একটি PostgreSQL ডেটাবেস লাগে। চালু হওয়ার সময় এটি নিজেই স্কিমা তৈরি ও মাইগ্রেট করে।
 
 ```sh
-export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_ENCRYPTION_KEY='…'   # generated once: openssl rand -base64 32
 modlet
 ```
+
+`MODLET_ENCRYPTION_KEY` ডেটাবেসে প্রোভাইডারদের API কী এনক্রিপ্ট করে। `openssl rand -base64 32` দিয়ে একবার তৈরি করুন এবং রেখে দিন: এটি দিয়ে এনক্রিপ্ট করা কী অন্য কোনোটি দিয়ে পড়া যায় না।
 
 API `8080` পোর্টে শোনে। `GET /ping`-এ টোকেন লাগে না, এবং এটি জানায় যে API চালু আছে। বাকি সেটিং [কনফিগারেশন](configuration.md)-এ আছে।
 
@@ -55,14 +58,22 @@ curl http://localhost:8080/ai/providers \
 
 ## ৫. একটি রিপোর্ট জমা দিন
 
-রিপোর্ট `payload`-এ অভিযোগ করা কনটেন্ট বহন করে, যেকোনো আকারে, এবং যে সেটআপে সেটি মডারেট হবে। এখানে সেটআপ ইনলাইনে দেওয়া হয়েছে; যা আপনি একাধিকবার জমা দেন, তার জন্য একটি [প্রোফাইল](profiles.md) তৈরি করে তার Id পাঠান।
+রিপোর্ট `payload`-এ অভিযোগ করা কনটেন্ট বহন করে, যেকোনো আকারে, এবং যে সেটআপে সেটি মডারেট হবে। এখানে সেটআপ ইনলাইনে দেওয়া হয়েছে, আর এজেন্টকে `explanation`-এ তার রায় ব্যাখ্যা করতে বলে; যা আপনি একাধিকবার জমা দেন, তার জন্য একটি [প্রোফাইল](profiles.md) তৈরি করে তার Id পাঠান।
 
 ```sh
 curl http://localhost:8080/reports \
   -H "Authorization: Bearer $MODLET_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{
-    "configuration": { "model": "openai/gpt-5" },
+    "configuration": {
+      "model": "openai/gpt-5",
+      "extra_review_schema": {
+        "type": "object",
+        "properties": {
+          "explanation": { "type": "string", "description": "আপনি কেন এই রায়ে পৌঁছালেন, এক বা দুই বাক্যে" }
+        }
+      }
+    },
     "payload": {
       "type": "comment",
       "reason": "harassment",
@@ -92,12 +103,15 @@ curl "http://localhost:8080/reviews?report_id=019f3b01-f4e2-7c1a-9d4b-2a8e5c7b1e
   "items": [
     {
       "status": "positive",
-      "report_summary": "একটি মন্তব্য যা আরেক ব্যবহারকারীকে চলে যেতে এবং আর কখনো না ফিরতে বলে।",
-      "review_summary": "মন্তব্যটি একজন ব্যবহারকারীর প্রতি শত্রুতা ছাড়া আর কিছু নয়, যা হয়রানি।",
+      "extra": {
+        "explanation": "মন্তব্যটি একজন ব্যবহারকারীর প্রতি শত্রুতা ছাড়া আর কিছু নয়, যা হয়রানি।"
+      },
       …
     }
   ]
 }
 ```
+
+রায় সবসময় থাকে; `explanation` আছে কারণ রিপোর্টটি সেটি চেয়েছিল। আপনার প্ল্যাটফর্মের দরকারি যেকোনো ফিল্ড একইভাবে চাওয়া যায়; দেখুন [পর্যালোচনা](reviews.md#অতিরিক্ত-ফিল্ড)।
 
 বারবার জিজ্ঞেস করাও চলে, তবে প্ল্যাটফর্ম সাধারণত খবর পেতে চায়: একটি [ওয়েবহুক](webhooks.md) নিবন্ধন করে সেটি রিপোর্টের `webhooks`-এ যোগ করুন।

@@ -5,6 +5,7 @@ import (
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
 	"github.com/google/uuid"
 )
 
@@ -41,5 +42,15 @@ func (Report) Edges() []ent.Edge {
 			Annotations(entsql.OnDelete(entsql.Restrict)),
 		edge.To("configuration", ReportConfiguration.Type).Unique().
 			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("webhook_deliveries", WebhookDelivery.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
+	}
+}
+
+// Indexes of the Report. The status index serves the moderation sweep, which
+// looks for pending reports among every job River gave up on.
+func (Report) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("status"),
 	}
 }

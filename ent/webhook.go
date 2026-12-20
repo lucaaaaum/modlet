@@ -3,8 +3,10 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"modlet/ent/webhook"
+	"modlet/internal/domain/notification"
 	"strings"
 	"time"
 
@@ -32,6 +34,10 @@ type Webhook struct {
 	Secret string `json:"-"`
 	// Status holds the value of the "status" field.
 	Status webhook.Status `json:"status,omitempty"`
+	// Global holds the value of the "global" field.
+	Global bool `json:"global,omitempty"`
+	// Events holds the value of the "events" field.
+	Events []notification.EventType `json:"events,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the WebhookQuery when eager-loading is set.
 	Edges        WebhookEdges `json:"edges"`
@@ -44,9 +50,11 @@ type WebhookEdges struct {
 	Profiles []*Profile `json:"profiles,omitempty"`
 	// ReportConfigurations holds the value of the report_configurations edge.
 	ReportConfigurations []*ReportConfiguration `json:"report_configurations,omitempty"`
+	// Deliveries holds the value of the deliveries edge.
+	Deliveries []*WebhookDelivery `json:"deliveries,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // ProfilesOrErr returns the Profiles value or an error if the edge
@@ -67,11 +75,24 @@ func (e WebhookEdges) ReportConfigurationsOrErr() ([]*ReportConfiguration, error
 	return nil, &NotLoadedError{edge: "report_configurations"}
 }
 
+// DeliveriesOrErr returns the Deliveries value or an error if the edge
+// was not loaded in eager-loading.
+func (e WebhookEdges) DeliveriesOrErr() ([]*WebhookDelivery, error) {
+	if e.loadedTypes[2] {
+		return e.Deliveries, nil
+	}
+	return nil, &NotLoadedError{edge: "deliveries"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Webhook) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case webhook.FieldEvents:
+			values[i] = new([]byte)
+		case webhook.FieldGlobal:
+			values[i] = new(sql.NullBool)
 		case webhook.FieldName, webhook.FieldURL, webhook.FieldDescription, webhook.FieldSecret, webhook.FieldStatus:
 			values[i] = new(sql.NullString)
 		case webhook.FieldCreatedAt, webhook.FieldUpdatedAt:
@@ -141,6 +162,20 @@ func (_m *Webhook) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Status = webhook.Status(value.String)
 			}
+		case webhook.FieldGlobal:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field global", values[i])
+			} else if value.Valid {
+				_m.Global = value.Bool
+			}
+		case webhook.FieldEvents:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field events", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Events); err != nil {
+					return fmt.Errorf("unmarshal field events: %w", err)
+				}
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -162,6 +197,11 @@ func (_m *Webhook) QueryProfiles() *ProfileQuery {
 // QueryReportConfigurations queries the "report_configurations" edge of the Webhook entity.
 func (_m *Webhook) QueryReportConfigurations() *ReportConfigurationQuery {
 	return NewWebhookClient(_m.config).QueryReportConfigurations(_m)
+}
+
+// QueryDeliveries queries the "deliveries" edge of the Webhook entity.
+func (_m *Webhook) QueryDeliveries() *WebhookDeliveryQuery {
+	return NewWebhookClient(_m.config).QueryDeliveries(_m)
 }
 
 // Update returns a builder for updating this Webhook.
@@ -206,6 +246,12 @@ func (_m *Webhook) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	builder.WriteString("global=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Global))
+	builder.WriteString(", ")
+	builder.WriteString("events=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Events))
 	builder.WriteByte(')')
 	return builder.String()
 }

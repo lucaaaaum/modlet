@@ -17,7 +17,7 @@ curl http://localhost:8080/ai/providers \
 | `name`        | 唯一，创建后不能修改。仅限小写字母、数字、`-` 和 `_`；不能含斜杠，因为它是模型名的前缀。 |
 | `kind`        | 它使用的 API，见下文。创建后不能修改。                                           |
 | `base_url`    | 端点地址，不使用默认值时填写。                                                   |
-| `api_key`     | 账号的密钥。只写：modlet 从不返回它，只返回 `has_api_key`。                      |
+| `api_key`     | 账号的密钥。只写：modlet 从不返回它，只返回 `has_api_key`。 使用 `MODLET_ENCRYPTION_KEY` 加密存储。 |
 | `description` | 自由文本。                                                                       |
 
 ## 类型

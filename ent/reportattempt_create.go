@@ -93,6 +93,76 @@ func (_c *ReportAttemptCreate) SetReportID(v uuid.UUID) *ReportAttemptCreate {
 	return _c
 }
 
+// SetInputTokens sets the "input_tokens" field.
+func (_c *ReportAttemptCreate) SetInputTokens(v int64) *ReportAttemptCreate {
+	_c.mutation.SetInputTokens(v)
+	return _c
+}
+
+// SetNillableInputTokens sets the "input_tokens" field if the given value is not nil.
+func (_c *ReportAttemptCreate) SetNillableInputTokens(v *int64) *ReportAttemptCreate {
+	if v != nil {
+		_c.SetInputTokens(*v)
+	}
+	return _c
+}
+
+// SetOutputTokens sets the "output_tokens" field.
+func (_c *ReportAttemptCreate) SetOutputTokens(v int64) *ReportAttemptCreate {
+	_c.mutation.SetOutputTokens(v)
+	return _c
+}
+
+// SetNillableOutputTokens sets the "output_tokens" field if the given value is not nil.
+func (_c *ReportAttemptCreate) SetNillableOutputTokens(v *int64) *ReportAttemptCreate {
+	if v != nil {
+		_c.SetOutputTokens(*v)
+	}
+	return _c
+}
+
+// SetReasoningTokens sets the "reasoning_tokens" field.
+func (_c *ReportAttemptCreate) SetReasoningTokens(v int64) *ReportAttemptCreate {
+	_c.mutation.SetReasoningTokens(v)
+	return _c
+}
+
+// SetNillableReasoningTokens sets the "reasoning_tokens" field if the given value is not nil.
+func (_c *ReportAttemptCreate) SetNillableReasoningTokens(v *int64) *ReportAttemptCreate {
+	if v != nil {
+		_c.SetReasoningTokens(*v)
+	}
+	return _c
+}
+
+// SetCacheCreationTokens sets the "cache_creation_tokens" field.
+func (_c *ReportAttemptCreate) SetCacheCreationTokens(v int64) *ReportAttemptCreate {
+	_c.mutation.SetCacheCreationTokens(v)
+	return _c
+}
+
+// SetNillableCacheCreationTokens sets the "cache_creation_tokens" field if the given value is not nil.
+func (_c *ReportAttemptCreate) SetNillableCacheCreationTokens(v *int64) *ReportAttemptCreate {
+	if v != nil {
+		_c.SetCacheCreationTokens(*v)
+	}
+	return _c
+}
+
+// SetCacheReadTokens sets the "cache_read_tokens" field.
+func (_c *ReportAttemptCreate) SetCacheReadTokens(v int64) *ReportAttemptCreate {
+	_c.mutation.SetCacheReadTokens(v)
+	return _c
+}
+
+// SetNillableCacheReadTokens sets the "cache_read_tokens" field if the given value is not nil.
+func (_c *ReportAttemptCreate) SetNillableCacheReadTokens(v *int64) *ReportAttemptCreate {
+	if v != nil {
+		_c.SetCacheReadTokens(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ReportAttemptCreate) SetID(v uuid.UUID) *ReportAttemptCreate {
 	_c.mutation.SetID(v)
@@ -197,6 +267,26 @@ func (_c *ReportAttemptCreate) defaults() error {
 		v := reportattempt.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.InputTokens(); !ok {
+		v := reportattempt.DefaultInputTokens
+		_c.mutation.SetInputTokens(v)
+	}
+	if _, ok := _c.mutation.OutputTokens(); !ok {
+		v := reportattempt.DefaultOutputTokens
+		_c.mutation.SetOutputTokens(v)
+	}
+	if _, ok := _c.mutation.ReasoningTokens(); !ok {
+		v := reportattempt.DefaultReasoningTokens
+		_c.mutation.SetReasoningTokens(v)
+	}
+	if _, ok := _c.mutation.CacheCreationTokens(); !ok {
+		v := reportattempt.DefaultCacheCreationTokens
+		_c.mutation.SetCacheCreationTokens(v)
+	}
+	if _, ok := _c.mutation.CacheReadTokens(); !ok {
+		v := reportattempt.DefaultCacheReadTokens
+		_c.mutation.SetCacheReadTokens(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if reportattempt.DefaultID == nil {
 			return fmt.Errorf("ent: uninitialized reportattempt.DefaultID (forgotten import ent/runtime?)")
@@ -236,6 +326,21 @@ func (_c *ReportAttemptCreate) check() error {
 	}
 	if _, ok := _c.mutation.ReportID(); !ok {
 		return &ValidationError{Name: "report_id", err: errors.New(`ent: missing required field "ReportAttempt.report_id"`)}
+	}
+	if _, ok := _c.mutation.InputTokens(); !ok {
+		return &ValidationError{Name: "input_tokens", err: errors.New(`ent: missing required field "ReportAttempt.input_tokens"`)}
+	}
+	if _, ok := _c.mutation.OutputTokens(); !ok {
+		return &ValidationError{Name: "output_tokens", err: errors.New(`ent: missing required field "ReportAttempt.output_tokens"`)}
+	}
+	if _, ok := _c.mutation.ReasoningTokens(); !ok {
+		return &ValidationError{Name: "reasoning_tokens", err: errors.New(`ent: missing required field "ReportAttempt.reasoning_tokens"`)}
+	}
+	if _, ok := _c.mutation.CacheCreationTokens(); !ok {
+		return &ValidationError{Name: "cache_creation_tokens", err: errors.New(`ent: missing required field "ReportAttempt.cache_creation_tokens"`)}
+	}
+	if _, ok := _c.mutation.CacheReadTokens(); !ok {
+		return &ValidationError{Name: "cache_read_tokens", err: errors.New(`ent: missing required field "ReportAttempt.cache_read_tokens"`)}
 	}
 	if len(_c.mutation.ReportIDs()) == 0 {
 		return &ValidationError{Name: "report", err: errors.New(`ent: missing required edge "ReportAttempt.report"`)}
@@ -299,6 +404,26 @@ func (_c *ReportAttemptCreate) createSpec() (*ReportAttempt, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.FinishedAt(); ok {
 		_spec.SetField(reportattempt.FieldFinishedAt, field.TypeTime, value)
 		_node.FinishedAt = value
+	}
+	if value, ok := _c.mutation.InputTokens(); ok {
+		_spec.SetField(reportattempt.FieldInputTokens, field.TypeInt64, value)
+		_node.InputTokens = value
+	}
+	if value, ok := _c.mutation.OutputTokens(); ok {
+		_spec.SetField(reportattempt.FieldOutputTokens, field.TypeInt64, value)
+		_node.OutputTokens = value
+	}
+	if value, ok := _c.mutation.ReasoningTokens(); ok {
+		_spec.SetField(reportattempt.FieldReasoningTokens, field.TypeInt64, value)
+		_node.ReasoningTokens = value
+	}
+	if value, ok := _c.mutation.CacheCreationTokens(); ok {
+		_spec.SetField(reportattempt.FieldCacheCreationTokens, field.TypeInt64, value)
+		_node.CacheCreationTokens = value
+	}
+	if value, ok := _c.mutation.CacheReadTokens(); ok {
+		_spec.SetField(reportattempt.FieldCacheReadTokens, field.TypeInt64, value)
+		_node.CacheReadTokens = value
 	}
 	if nodes := _c.mutation.ReportIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -447,6 +572,21 @@ func (u *ReportAttemptUpsertOne) UpdateNewValues() *ReportAttemptUpsertOne {
 		}
 		if _, exists := u.create.mutation.ReportID(); exists {
 			s.SetIgnore(reportattempt.FieldReportID)
+		}
+		if _, exists := u.create.mutation.InputTokens(); exists {
+			s.SetIgnore(reportattempt.FieldInputTokens)
+		}
+		if _, exists := u.create.mutation.OutputTokens(); exists {
+			s.SetIgnore(reportattempt.FieldOutputTokens)
+		}
+		if _, exists := u.create.mutation.ReasoningTokens(); exists {
+			s.SetIgnore(reportattempt.FieldReasoningTokens)
+		}
+		if _, exists := u.create.mutation.CacheCreationTokens(); exists {
+			s.SetIgnore(reportattempt.FieldCacheCreationTokens)
+		}
+		if _, exists := u.create.mutation.CacheReadTokens(); exists {
+			s.SetIgnore(reportattempt.FieldCacheReadTokens)
 		}
 	}))
 	return u
@@ -693,6 +833,21 @@ func (u *ReportAttemptUpsertBulk) UpdateNewValues() *ReportAttemptUpsertBulk {
 			}
 			if _, exists := b.mutation.ReportID(); exists {
 				s.SetIgnore(reportattempt.FieldReportID)
+			}
+			if _, exists := b.mutation.InputTokens(); exists {
+				s.SetIgnore(reportattempt.FieldInputTokens)
+			}
+			if _, exists := b.mutation.OutputTokens(); exists {
+				s.SetIgnore(reportattempt.FieldOutputTokens)
+			}
+			if _, exists := b.mutation.ReasoningTokens(); exists {
+				s.SetIgnore(reportattempt.FieldReasoningTokens)
+			}
+			if _, exists := b.mutation.CacheCreationTokens(); exists {
+				s.SetIgnore(reportattempt.FieldCacheCreationTokens)
+			}
+			if _, exists := b.mutation.CacheReadTokens(); exists {
+				s.SetIgnore(reportattempt.FieldCacheReadTokens)
 			}
 		}
 	}))

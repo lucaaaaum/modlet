@@ -20,9 +20,12 @@ On NixOS, use the module instead; see [Configuration](configuration.md#on-nixos)
 modlet needs a PostgreSQL database. It creates and migrates its schema by itself at boot.
 
 ```sh
-export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_ENCRYPTION_KEY='…'   # generated once: openssl rand -base64 32
 modlet
 ```
+
+`MODLET_ENCRYPTION_KEY` encrypts the providers' API keys in the database. Generate it once, with `openssl rand -base64 32`, and keep it: keys encrypted with it can't be read with another.
 
 The API listens on port `8080`. `GET /ping` needs no token and tells you it is up. [Configuration](configuration.md) lists the other settings.
 
@@ -55,14 +58,22 @@ See [Providers](providers.md) for the other kinds, including Ollama and any Open
 
 ## 5. Register a report
 
-A report carries the reported content in `payload`, in any shape, and the setup that moderates it. Here the setup is given inline; for anything you register more than once, create a [profile](profiles.md) and send its Id instead.
+A report carries the reported content in `payload`, in any shape, and the setup that moderates it. Here the setup is given inline, and asks the agent to explain its verdict in an `explanation`; for anything you register more than once, create a [profile](profiles.md) and send its Id instead.
 
 ```sh
 curl http://localhost:8080/reports \
   -H "Authorization: Bearer $MODLET_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{
-    "configuration": { "model": "openai/gpt-5" },
+    "configuration": {
+      "model": "openai/gpt-5",
+      "extra_review_schema": {
+        "type": "object",
+        "properties": {
+          "explanation": { "type": "string", "description": "Why you reached the verdict, in one or two sentences" }
+        }
+      }
+    },
     "payload": {
       "type": "comment",
       "reason": "harassment",
@@ -92,12 +103,15 @@ curl "http://localhost:8080/reviews?report_id=019f3b01-f4e2-7c1a-9d4b-2a8e5c7b1e
   "items": [
     {
       "status": "positive",
-      "report_summary": "A comment telling another user to leave and never come back.",
-      "review_summary": "The comment targets a user with hostility and no other content, which is harassment.",
+      "extra": {
+        "explanation": "The comment targets a user with hostility and no other content, which is harassment."
+      },
       …
     }
   ]
 }
 ```
+
+The verdict is always there; `explanation` is there because the report asked for it. Any field your platform needs can be asked for the same way; see [Reviews](reviews.md#extra-fields).
 
 Polling works, but a platform usually wants to be told: register a [webhook](webhooks.md) and add it to the report's `webhooks`.

@@ -46,7 +46,7 @@ func createToken(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 
-	cfg, err := config.Load()
+	cfg, err := config.Load(os.Getenv, os.ReadFile)
 	if err != nil {
 		return err
 	}

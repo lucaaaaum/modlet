@@ -55,7 +55,7 @@ func hash() error {
 }
 
 func generate(ctx context.Context, name string) (err error) {
-	cfg, err := config.Load()
+	cfg, err := config.Load(os.Getenv, os.ReadFile)
 	if err != nil {
 		return err
 	}
@@ -101,7 +101,7 @@ func generate(ctx context.Context, name string) (err error) {
 }
 
 // createDevDatabase gives Atlas the empty database it replays the migrations
-// on, so computing a diff needs nothing but the server already in DATABASE_URL.
+// on, so computing a diff needs nothing but the server already in MODLET_DATABASE_URL.
 func createDevDatabase(ctx context.Context, serverConfig pq.Config) (pq.Config, func() error, error) {
 	serverConfig.Database = "postgres"
 	connector, err := pq.NewConnectorConfig(serverConfig)

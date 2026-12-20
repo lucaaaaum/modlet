@@ -16,7 +16,7 @@ Authorization: Bearer modlet_…
 যার একটিও টোকেন নেই, API তাকে টোকেন ইস্যু করতে পারে না, তাই প্রথমটি আসে `modlet` বাইনারি থেকে, API-র একই ডেটাবেসে:
 
 ```sh
-DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
+MODLET_DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
 কখনো সব টোকেন হারিয়ে ফেললে একই কমান্ড ব্যবহার করুন।

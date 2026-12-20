@@ -18,7 +18,7 @@ curl http://localhost:8080/ai/mcp \
   }'
 ```
 
-Depois, adicione o Id dele aos `mcp_servers` de um perfil ou de um report. `GET /ai/mcp` lista os servidores.
+Depois, adicione-o aos `mcp_servers` de um perfil ou de um report, pelo Id ou pelo nome. O nome de um servidor não muda depois de registrado, então os clientes podem contar com ele, e não pode ser um UUID, que seria lido como Id. `GET /ai/mcp` lista os servidores.
 
 ## Escrevendo as ferramentas
 
