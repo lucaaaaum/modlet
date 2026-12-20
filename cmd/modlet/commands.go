@@ -13,26 +13,25 @@ import (
 	domainaccess "modlet/internal/domain/access"
 	"modlet/internal/infrastructure/config"
 	"modlet/internal/infrastructure/database"
-	"os"
 )
 
 const usage = "usage: modlet token create -name <name> (-expires-in-days <days> | -never-expires) [-group <group>] | modlet version"
 
 // runCommand serves the commands that need no running API, such as issuing
 // the first token, which the API itself can't issue without one.
-func runCommand(args []string) error {
+func runCommand(ctx context.Context, args []string, getenv func(string) string, readFile func(string) ([]byte, error), out io.Writer) error {
 	switch {
 	case len(args) == 1 && args[0] == "version":
-		_, err := fmt.Fprintln(os.Stdout, buildVersion())
+		_, err := fmt.Fprintln(out, buildVersion())
 		return err
 	case len(args) >= 2 && args[0] == "token" && args[1] == "create":
-		return createToken(context.Background(), args[2:], os.Stdout)
+		return createToken(ctx, args[2:], getenv, readFile, out)
 	default:
 		return errors.New(usage)
 	}
 }
 
-func createToken(ctx context.Context, args []string, out io.Writer) error {
+func createToken(ctx context.Context, args []string, getenv func(string) string, readFile func(string) ([]byte, error), out io.Writer) error {
 	flags := flag.NewFlagSet("token create", flag.ContinueOnError)
 	name := flags.String("name", "", "unique name of the token, telling whom it is issued to")
 	days := flags.Int("expires-in-days", 0, fmt.Sprintf("days until the token expires, 1 to %d", domainaccess.MaxExpirationDays))
@@ -49,7 +48,7 @@ func createToken(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 
-	cfg, err := config.Load(os.Getenv, os.ReadFile)
+	cfg, err := config.Load(getenv, readFile)
 	if err != nil {
 		return err
 	}
