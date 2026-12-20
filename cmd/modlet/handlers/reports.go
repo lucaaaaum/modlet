@@ -9,6 +9,7 @@ import (
 	"modlet/cmd/modlet/workers"
 	"modlet/ent"
 	"modlet/ent/mcptoolcall"
+	"modlet/ent/predicate"
 	"modlet/ent/profile"
 	"modlet/ent/provider"
 	"modlet/ent/report"
@@ -18,6 +19,7 @@ import (
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/ai"
 	"net/http"
+	"time"
 
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/danielgtaylor/huma/v2"
@@ -58,6 +60,15 @@ func (h *ReportHandler) MapEndpoints(api huma.API) {
 		o.Summary = "Reprocess a report"
 		o.Description = "Queues a reviewed or failed report for moderation again, with the same configuration. A new review is added; earlier ones are kept."
 		o.DefaultStatus = http.StatusAccepted
+	})
+	del(write, "/{id}", h.DeleteReport, func(o *huma.Operation) {
+		o.Summary = "Delete a report"
+		o.Description = "Deletes a report with its configuration, reviews and attempts. A moderation still waiting or running for it ends without a review."
+		o.DefaultStatus = http.StatusNoContent
+	})
+	del(write, "", h.DeleteReports, func(o *huma.Operation) {
+		o.Summary = "Delete reports"
+		o.Description = "Deletes every report that matches all the filters given, with their configurations, reviews and attempts. At least one filter is required, so a request can't delete every report by mistake."
 	})
 	get(read, "/{id}/attempts", h.ListReportAttempts, func(o *huma.Operation) {
 		o.Summary = "List the attempts of a report"
@@ -361,6 +372,71 @@ func (h *ReportHandler) ReprocessReport(ctx context.Context, request *ReprocessR
 		return nil, err
 	}
 	return &ReportResponse{Body: moderation.FromEntity(reportEntity)}, nil
+}
+
+type DeleteReportRequest struct {
+	Id uuid.UUID `path:"id" doc:"Unique identifier of the report (UUIDv7)"`
+}
+
+func (h *ReportHandler) DeleteReport(ctx context.Context, request *DeleteReportRequest) (*struct{}, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+	err = client.Report.DeleteOneID(request.Id).Exec(ctx)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error404NotFound("Report not found")
+	}
+	return nil, err
+}
+
+type DeleteReportsRequest struct {
+	Ids           []uuid.UUID `query:"ids" doc:"Only these reports, separated by commas"`
+	FromId        uuid.UUID   `query:"from_id" required:"false" doc:"Only reports from this Id on, inclusive. Ids are UUIDv7, so this is the order the reports were registered in"`
+	ToId          uuid.UUID   `query:"to_id" required:"false" doc:"Only reports up to this Id, inclusive"`
+	CreatedAfter  time.Time   `query:"created_after" required:"false" doc:"Only reports registered at or after this time (RFC 3339)"`
+	CreatedBefore time.Time   `query:"created_before" required:"false" doc:"Only reports registered before this time (RFC 3339), such as 30 days ago to keep only the last 30 days"`
+}
+
+type DeleteReportsResponse struct {
+	Body struct {
+		Deleted int `json:"deleted" doc:"Number of reports deleted"`
+	}
+}
+
+func (h *ReportHandler) DeleteReports(ctx context.Context, request *DeleteReportsRequest) (*DeleteReportsResponse, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	var predicates []predicate.Report
+	if len(request.Ids) > 0 {
+		predicates = append(predicates, report.IDIn(request.Ids...))
+	}
+	if request.FromId != uuid.Nil {
+		predicates = append(predicates, report.IDGTE(request.FromId))
+	}
+	if request.ToId != uuid.Nil {
+		predicates = append(predicates, report.IDLTE(request.ToId))
+	}
+	if !request.CreatedAfter.IsZero() {
+		predicates = append(predicates, report.CreatedAtGTE(request.CreatedAfter))
+	}
+	if !request.CreatedBefore.IsZero() {
+		predicates = append(predicates, report.CreatedAtLT(request.CreatedBefore))
+	}
+	if len(predicates) == 0 {
+		return nil, huma.Error422UnprocessableEntity("give at least one of ids, from_id, to_id, created_after and created_before")
+	}
+
+	deleted, err := client.Report.Delete().Where(predicates...).Exec(ctx)
+	if err != nil {
+		return nil, err
+	}
+	response := &DeleteReportsResponse{}
+	response.Body.Deleted = deleted
+	return response, nil
 }
 
 type ListReportAttemptsRequest struct {
