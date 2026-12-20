@@ -12,6 +12,7 @@ modlet берёт параметры из переменных окружени�
 | `PORT`                   | `8080`                                                               | Порт, который слушает API, от 1 до 65535.                                                                                        |
 | `PROMPT_INJECTION_GUARD` | `true`                                                               | Включать ли [защиту от prompt injection](reports.md#защита-от-prompt-injection), если ни регистрация жалобы, ни её профиль этого не задают. |
 | `JOB_GRACE_PERIOD`       | `60s`                                                                | Сколько времени дать идущим модерациям на завершение при остановке modlet, в формате длительности Go, например `60s` или `2m`.   |
+| `SWEEP_INTERVAL`         | `1m`                                                                 | Как часто modlet ищет жалобы, модерацию которых бросили, и помечает их `failed`, в формате длительности Go, например `1m`. |
 
 ## Остановка
 
@@ -46,5 +47,6 @@ Flake предоставляет модуль NixOS, который запуск
 | `port`                 | `PORT`                   |
 | `promptInjectionGuard` | `PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `JOB_GRACE_PERIOD`       |
+| `sweepInterval`        | `SWEEP_INTERVAL`         |
 
 `secretsFile` — файл окружения с `DATABASE_URL` и `ENCRYPTION_KEY`. systemd загружает его при запуске службы, поэтому он никогда не попадает в Nix store и работает с менеджерами секретов вроде sops-nix. Модуль также добавляет `modlet` в системный `PATH` для [`modlet token create`](authentication.md).

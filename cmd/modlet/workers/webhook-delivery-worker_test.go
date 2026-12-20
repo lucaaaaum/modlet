@@ -71,7 +71,7 @@ func TestModerationWorkerNotifiesTheActiveWebhooksOfAReviewedReport(t *testing.T
 	})
 	inserter := &recordingInserter{}
 	worker := NewModerationWorker(manager, &fakeModerator{response: &moderation.ModerationResponse{
-		ReportSummary: "r", ReviewSummary: "v", Verdict: moderation.VerdictNegative,
+		Verdict: moderation.VerdictNegative,
 	}}, inserter, testCipher)
 
 	if err := worker.Work(ctx, &river.Job[ModerationArgs]{JobRow: &rivertype.JobRow{ID: 1}, Args: ModerationArgs{ReportId: reportId}}); err != nil {
@@ -105,7 +105,7 @@ func TestModerationWorkerNotifiesNoneWithoutWebhooks(t *testing.T) {
 	reportId := newReport(t, client, providerEntity, nil)
 	inserter := &recordingInserter{}
 	worker := NewModerationWorker(manager, &fakeModerator{response: &moderation.ModerationResponse{
-		ReportSummary: "r", ReviewSummary: "v", Verdict: moderation.VerdictPositive,
+		Verdict: moderation.VerdictPositive,
 	}}, inserter, testCipher)
 
 	if err := worker.Work(t.Context(), &river.Job[ModerationArgs]{JobRow: &rivertype.JobRow{ID: 1}, Args: ModerationArgs{ReportId: reportId}}); err != nil {

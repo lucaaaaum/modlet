@@ -58,14 +58,22 @@ curl http://localhost:8080/ai/providers \
 
 ## 5. 提交举报
 
-举报在 `payload` 中携带被举报的内容（任意结构），以及审核它所用的配置。这里使用内联配置；对于需要多次使用的配置，请创建[配置档案](profiles.md)并传入它的 Id。
+举报在 `payload` 中携带被举报的内容（任意结构），以及审核它所用的配置。这里使用内联配置，并要求智能体在 `explanation` 中解释它的裁决；对于需要多次使用的配置，请创建[配置档案](profiles.md)并传入它的 Id。
 
 ```sh
 curl http://localhost:8080/reports \
   -H "Authorization: Bearer $MODLET_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{
-    "configuration": { "model": "openai/gpt-5" },
+    "configuration": {
+      "model": "openai/gpt-5",
+      "extra_review_schema": {
+        "type": "object",
+        "properties": {
+          "explanation": { "type": "string", "description": "你作出该裁决的理由，用一两句话说明" }
+        }
+      }
+    },
     "payload": {
       "type": "comment",
       "reason": "harassment",
@@ -95,12 +103,15 @@ curl "http://localhost:8080/reviews?report_id=019f3b01-f4e2-7c1a-9d4b-2a8e5c7b1e
   "items": [
     {
       "status": "positive",
-      "report_summary": "一条让另一位用户离开、永远别回来的评论。",
-      "review_summary": "该评论只是带着敌意针对一位用户，没有其他内容，属于骚扰。",
+      "extra": {
+        "explanation": "该评论只是带着敌意针对一位用户，没有其他内容，属于骚扰。"
+      },
       …
     }
   ]
 }
 ```
+
+裁决总会返回；`explanation` 会返回，是因为这条举报要求了它。你的平台需要的任何字段都可以用同样的方式要求；参见[审查](reviews.md#额外字段)。
 
 轮询也可以，但平台通常更希望收到通知：注册一个 [Webhook](webhooks.md)，并把它加入举报的 `webhooks`。

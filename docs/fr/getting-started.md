@@ -58,14 +58,22 @@ Voir [Fournisseurs](providers.md) pour les autres types, dont Ollama et tout ser
 
 ## 5. Enregistrez un signalement
 
-Un signalement porte le contenu signalé dans `payload`, sous n’importe quelle forme, et la configuration qui le modère. Ici, la configuration est donnée en ligne ; pour ce que vous enregistrez plus d’une fois, créez un [profil](profiles.md) et envoyez son Id.
+Un signalement porte le contenu signalé dans `payload`, sous n’importe quelle forme, et la configuration qui le modère. Ici, la configuration est donnée en ligne, et demande à l’agent d’expliquer son verdict dans une `explanation` ; pour ce que vous enregistrez plus d’une fois, créez un [profil](profiles.md) et envoyez son Id.
 
 ```sh
 curl http://localhost:8080/reports \
   -H "Authorization: Bearer $MODLET_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{
-    "configuration": { "model": "openai/gpt-5" },
+    "configuration": {
+      "model": "openai/gpt-5",
+      "extra_review_schema": {
+        "type": "object",
+        "properties": {
+          "explanation": { "type": "string", "description": "Pourquoi vous êtes arrivé à ce verdict, en une ou deux phrases" }
+        }
+      }
+    },
     "payload": {
       "type": "comment",
       "reason": "harassment",
@@ -95,12 +103,15 @@ curl "http://localhost:8080/reviews?report_id=019f3b01-f4e2-7c1a-9d4b-2a8e5c7b1e
   "items": [
     {
       "status": "positive",
-      "report_summary": "Un commentaire qui somme un autre utilisateur de partir et de ne jamais revenir.",
-      "review_summary": "Le commentaire vise un utilisateur avec hostilité et rien d’autre : c’est du harcèlement.",
+      "extra": {
+        "explanation": "Le commentaire vise un utilisateur avec hostilité et rien d’autre : c’est du harcèlement."
+      },
       …
     }
   ]
 }
 ```
+
+Le verdict est toujours là ; l’`explanation` est là parce que le signalement l’a demandée. Tout champ dont votre plateforme a besoin se demande de la même façon ; voir [Avis](reviews.md#champs-supplémentaires).
 
 Interroger l’API régulièrement fonctionne, mais une plateforme préfère généralement être prévenue : enregistrez un [webhook](webhooks.md) et ajoutez-le aux `webhooks` du signalement.

@@ -12,6 +12,7 @@ modlet 从环境变量读取设置。遇到无法使用的值时，它会拒绝�
 | `PORT`                   | `8080`                                                               | API 监听的端口，范围 1 到 65535。                                                      |
 | `PROMPT_INJECTION_GUARD` | `true`                                                               | 当举报的提交和配置档案都没有指定时，是否启用[提示词注入防护](reports.md#提示词注入防护)。 |
 | `JOB_GRACE_PERIOD`       | `60s`                                                                | modlet 停止时，留给正在进行的审核完成的时间，使用 Go 的时长格式，例如 `60s` 或 `2m`。  |
+| `SWEEP_INTERVAL`         | `1m`                                                                 | modlet 多久查找一次被放弃审核的举报并将其标记为 `failed`，使用 Go 的时长格式，例如 `1m`。 |
 
 ## 停止
 
@@ -46,5 +47,6 @@ flake 提供了一个 NixOS 模块，将 modlet 作为 systemd 服务运行：
 | `port`                 | `PORT`                   |
 | `promptInjectionGuard` | `PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `JOB_GRACE_PERIOD`       |
+| `sweepInterval`        | `SWEEP_INTERVAL`         |
 
 `secretsFile` 是一个包含 `DATABASE_URL` 和 `ENCRYPTION_KEY` 的环境文件。systemd 在服务启动时加载它，因此它不会经过 Nix store，并且可以配合 sops-nix 等密钥管理工具使用。该模块还会把 `modlet` 加入系统的 `PATH`，以便运行 [`modlet token create`](authentication.md)。

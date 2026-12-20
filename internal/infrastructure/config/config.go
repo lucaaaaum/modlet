@@ -22,6 +22,9 @@ type Config struct {
 	// ENCRYPTION_KEY is unset, which only the API refuses, since commands such
 	// as token create never read a sealed value.
 	EncryptionKey []byte
+	// SweepInterval is how often reports whose moderation River gave up on are
+	// looked for and marked failed.
+	SweepInterval time.Duration
 }
 
 func Load() (Config, error) {
@@ -41,12 +44,17 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	sweepInterval, err := getPositiveDurationEnv("SWEEP_INTERVAL", time.Minute)
+	if err != nil {
+		return Config{}, err
+	}
 	return Config{
 		DatabaseURL:          getEnv("DATABASE_URL", "postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable"),
 		Port:                 port,
 		PromptInjectionGuard: promptInjectionGuard,
 		JobGracePeriod:       jobGracePeriod,
 		EncryptionKey:        encryptionKey,
+		SweepInterval:        sweepInterval,
 	}, nil
 }
 
@@ -75,7 +83,8 @@ func getBoolEnv(key string, fallback bool) (bool, error) {
 }
 
 // getPositiveDurationEnv rejects a zero or negative duration, which River would
-// take as waiting for running jobs forever.
+// take as waiting for running jobs forever, or as a periodic job that never
+// runs.
 func getPositiveDurationEnv(key string, fallback time.Duration) (time.Duration, error) {
 	v := os.Getenv(key)
 	if v == "" {

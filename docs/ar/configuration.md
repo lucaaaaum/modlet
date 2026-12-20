@@ -12,6 +12,7 @@ description: متغيرات البيئة التي يقرؤها modlet، ووحد
 | `PORT`                   | `8080`                                                               | المنفذ الذي تستمع عليه الواجهة، من 1 إلى 65535.                                                               |
 | `PROMPT_INJECTION_GUARD` | `true`                                                               | هل تحصل البلاغات على [الحماية من حقن التعليمات](reports.md#الحماية-من-حقن-التعليمات) حين لا يحدّد ذلك تسجيلها ولا ملف إعدادها. |
 | `JOB_GRACE_PERIOD`       | `60s`                                                                | المهلة التي تُمنح لعمليات الإشراف الجارية لتنتهي حين يتوقف modlet، بصيغة مدة Go مثل `60s` أو `2m`.               |
+| `SWEEP_INTERVAL`         | `1m`                                                                 | كم مرة يبحث modlet عن البلاغات التي تُخلّي عن الإشراف عليها ويعلّمها `failed`، بصيغة مدة Go مثل `1m`. |
 
 ## الإيقاف
 
@@ -46,5 +47,6 @@ description: متغيرات البيئة التي يقرؤها modlet، ووحد
 | `port`                 | `PORT`                   |
 | `promptInjectionGuard` | `PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `JOB_GRACE_PERIOD`       |
+| `sweepInterval`        | `SWEEP_INTERVAL`         |
 
 `secretsFile` ملف بيئة يحتوي `DATABASE_URL` و`ENCRYPTION_KEY`. يحمّله systemd عند بدء الخدمة، فلا يمرّ أبدًا عبر Nix store، ويعمل مع مديري الأسرار مثل sops-nix. وتضع الوحدة أيضًا `modlet` في `PATH` النظام، من أجل [`modlet token create`](authentication.md).

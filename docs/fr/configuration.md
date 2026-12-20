@@ -12,6 +12,7 @@ modlet lit ses réglages dans des variables d’environnement. Une valeur qu’i
 | `PORT`                   | `8080`                                                               | Port sur lequel l’API écoute, de 1 à 65535.                                                                                      |
 | `PROMPT_INJECTION_GUARD` | `true`                                                               | Si les signalements reçoivent la [protection contre l’injection de prompt](reports.md#la-protection-contre-linjection-de-prompt) quand ni leur enregistrement ni leur profil ne choisissent. |
 | `JOB_GRACE_PERIOD`       | `60s`                                                                | Le temps laissé aux modérations en cours pour finir quand modlet s’arrête, en durée Go comme `60s` ou `2m`.                      |
+| `SWEEP_INTERVAL`         | `1m`                                                                 | La fréquence à laquelle modlet cherche les signalements dont la modération a été abandonnée et les marque `failed`, en durée Go comme `1m`. |
 
 ## À l’arrêt
 
@@ -46,5 +47,6 @@ Le flake expose un module NixOS qui fait tourner modlet comme service systemd :
 | `port`                 | `PORT`                   |
 | `promptInjectionGuard` | `PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `JOB_GRACE_PERIOD`       |
+| `sweepInterval`        | `SWEEP_INTERVAL`         |
 
 `secretsFile` est un fichier d’environnement contenant `DATABASE_URL` et `ENCRYPTION_KEY`. systemd le charge au démarrage du service : il ne passe jamais par le Nix store, et il fonctionne avec des gestionnaires de secrets comme sops-nix. Le module ajoute aussi `modlet` au `PATH` du système, pour [`modlet token create`](authentication.md).
