@@ -2,6 +2,8 @@ package config
 
 import (
 	"io/fs"
+	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -156,5 +158,23 @@ func files(contents map[string]string) func(string) ([]byte, error) {
 			return nil, fs.ErrNotExist
 		}
 		return []byte(content), nil
+	}
+}
+
+func TestTheExampleFileShowsTheDefaults(t *testing.T) {
+	content, err := os.ReadFile("../../../modlet.example.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	uncommented := regexp.MustCompile(`(?m)^# (\w+ = .*)$`).ReplaceAllString(string(content), "$1")
+
+	cfg, err := Load(environment(nil), files(map[string]string{"modlet.toml": uncommented}))
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	defaults, _ := Load(environment(nil), files(nil))
+	defaults.File = "modlet.toml"
+	if cfg != defaults {
+		t.Errorf("the example's keys give %+v, want the defaults %+v", cfg, defaults)
 	}
 }

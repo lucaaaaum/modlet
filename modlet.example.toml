@@ -1,0 +1,22 @@
+# Copy to modlet.toml (git-ignored), or to ~/.config/modlet/modlet.toml or
+# /etc/modlet/modlet.toml, or point MODLET_CONFIG_FILE at it. Every key is
+# optional; the commented ones show their defaults. A MODLET_ environment
+# variable overrides the key it matches, such as MODLET_DATABASE_URL for
+# database.url, so secrets can stay out of this file.
+
+[database]
+# url = "postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable"
+
+[server]
+# Port the API listens on, from 1 to 65535.
+# port = 8080
+
+[moderation]
+# Whether reports get the prompt injection guard when neither their
+# registration nor their profile chooses.
+# prompt_injection_guard = true
+
+[jobs]
+# How long running moderations get to finish when modlet stops, as a Go
+# duration such as "60s" or "2m".
+# grace_period = "60s"
