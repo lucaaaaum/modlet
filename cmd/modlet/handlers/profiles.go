@@ -58,7 +58,7 @@ type AddProfileRequest struct {
 		SystemPrompt         string                 `json:"system_prompt,omitempty" maxLength:"20000" doc:"Instructions given to the model; omit for the built-in moderation prompt"`
 		PromptInjectionGuard *bool                  `json:"prompt_injection_guard,omitempty" doc:"Whether the payload reaches the model fenced off as data, so instructions written into the reported content are not followed. Omit to follow the server's setting (on unless the server turns it off)"`
 		MaxSteps             int                    `json:"max_steps,omitempty" default:"10" minimum:"1" maximum:"50" doc:"Maximum number of agent steps (model calls) per moderation"`
-		McpServers           []uuid.UUID            `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating"`
+		McpServers           []string               `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating, each by its Id or its name"`
 		Webhooks             []uuid.UUID            `json:"webhooks,omitempty" doc:"Webhooks told when reports moderated with the profile are reviewed or fail"`
 		ExtraReviewSchema    *appai.OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields every review moderated with the profile carries, beyond the verdict. All of them are required"`
 	}
@@ -84,6 +84,11 @@ func (h *ProfileHandler) AddProfile(ctx context.Context, request *AddProfileRequ
 		return nil, err
 	}
 
+	mcpServers, err := resolveMcpServers(ctx, client, request.Body.McpServers)
+	if err != nil {
+		return nil, err
+	}
+
 	create := client.Profile.Create().
 		SetName(request.Body.Name).
 		SetDescription(request.Body.Description).
@@ -93,7 +98,7 @@ func (h *ProfileHandler) AddProfile(ctx context.Context, request *AddProfileRequ
 		SetSystemPrompt(request.Body.SystemPrompt).
 		SetNillablePromptInjectionGuard(request.Body.PromptInjectionGuard).
 		SetMaxSteps(request.Body.MaxSteps).
-		AddMcpServerIDs(request.Body.McpServers...).
+		AddMcpServerIDs(mcpServers...).
 		AddWebhookIDs(request.Body.Webhooks...)
 	if schema := request.Body.ExtraReviewSchema.ToOutputSchema(); schema != nil {
 		create.SetExtraReviewSchema(schema)

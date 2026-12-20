@@ -37,7 +37,7 @@
 
 ### Registration
 
-- [ ] Reference MCP servers by ID or by name in `POST /reports`, with the server's `name` made immutable so a rename can't break clients that reference it.
+- [x] Reference MCP servers by ID or by name in `POST /reports`, with the server's `name` made immutable so a rename can't break clients that reference it.
 
 ### Lifecycle
 

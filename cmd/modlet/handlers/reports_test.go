@@ -19,7 +19,7 @@ func TestResolveSetupRequiresProfileOrModel(t *testing.T) {
 		{"empty body", RegisterReportBody{}},
 		{"configuration without model", RegisterReportBody{Configuration: &ReportConfigurationBody{
 			Effort:     &effort,
-			MCPServers: []uuid.UUID{uuid.New()},
+			MCPServers: []string{"forum"},
 		}}},
 	}
 	for _, test := range tests {
@@ -52,7 +52,7 @@ func TestOverrideSetupReplacesOnlyTheGivenFields(t *testing.T) {
 		{"effort and prompt given", ReportConfigurationBody{Effort: &requestEffort, SystemPrompt: new("")}, reportSetup{
 			model: "gpt-5", effort: &requestEffort, systemPrompt: "", maxSteps: &profileSteps, mcpServers: profileServers,
 		}},
-		{"empty server list given", ReportConfigurationBody{MCPServers: []uuid.UUID{}}, reportSetup{
+		{"empty server list given", ReportConfigurationBody{MCPServers: []string{}}, reportSetup{
 			model: "gpt-5", effort: &profileEffort, systemPrompt: "profile", maxSteps: &profileSteps, mcpServers: []uuid.UUID{},
 		}},
 	}
