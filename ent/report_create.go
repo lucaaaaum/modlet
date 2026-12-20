@@ -11,6 +11,7 @@ import (
 	"modlet/ent/reportattempt"
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
+	"modlet/ent/webhookdelivery"
 	"time"
 
 	"entgo.io/ent/dialect"
@@ -170,6 +171,21 @@ func (_c *ReportCreate) SetNillableConfigurationID(id *uuid.UUID) *ReportCreate 
 // SetConfiguration sets the "configuration" edge to the ReportConfiguration entity.
 func (_c *ReportCreate) SetConfiguration(v *ReportConfiguration) *ReportCreate {
 	return _c.SetConfigurationID(v.ID)
+}
+
+// AddWebhookDeliveryIDs adds the "webhook_deliveries" edge to the WebhookDelivery entity by IDs.
+func (_c *ReportCreate) AddWebhookDeliveryIDs(ids ...uuid.UUID) *ReportCreate {
+	_c.mutation.AddWebhookDeliveryIDs(ids...)
+	return _c
+}
+
+// AddWebhookDeliveries adds the "webhook_deliveries" edges to the WebhookDelivery entity.
+func (_c *ReportCreate) AddWebhookDeliveries(v ...*WebhookDelivery) *ReportCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddWebhookDeliveryIDs(ids...)
 }
 
 // Mutation returns the ReportMutation object of the builder.
@@ -362,6 +378,22 @@ func (_c *ReportCreate) createSpec() (*Report, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(reportconfiguration.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.WebhookDeliveriesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   report.WebhookDeliveriesTable,
+			Columns: []string{report.WebhookDeliveriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(webhookdelivery.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

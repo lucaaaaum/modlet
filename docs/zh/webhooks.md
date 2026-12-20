@@ -66,6 +66,22 @@ const event = webhook.verify(rawBody, headers); // throws when the signature is 
 
 返回任意 `2xx` 即表示接受投递。其他任何响应、超时（15 秒）或重定向（modlet 不会跟随）都会使投递失败，并以逐渐增加的间隔重试。每个 Webhook 都有独立的投递，因此一个宕机的端点不会拖慢其他端点。
 
+## 投递记录
+
+modlet 会记录每次投递以及每次发送尝试，方便你确认某个事件是否已到达你的平台。
+
+- `GET /webhooks/{id}/deliveries` 列出某个 Webhook 的投递，最新的在前。可用 `status` 和 `report_id` 筛选。
+- `GET /webhooks/{id}/deliveries/{deliveryId}` 还会返回与发送时完全一致的 `body` 及其 `attempts`，每次尝试都带有你的端点返回的 `response_status`（没有收到任何响应时省略，例如超时），失败时还有 `error`。
+
+投递的 `status` 为以下之一：
+
+| 状态        | 含义                                  |
+| ----------- | ------------------------------------- |
+| `pending`   | 尚未投递；modlet 仍在尝试。           |
+| `succeeded` | 你的端点已接受。                      |
+| `failed`    | modlet 在最后一次重试后放弃。         |
+| `skipped`   | 轮到它投递时，该 Webhook 为 `inactive`。 |
+
 ## 修改 Webhook
 
 - `PATCH /webhooks/{id}` 可修改 `url`、`description`、`status`、`global` 和 `events`；空的 `events` 会恢复默认的两个事件。`inactive` 的 Webhook 不会收到任何内容，即使是它处于活动状态时注册的举报的事件。

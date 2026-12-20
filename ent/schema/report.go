@@ -42,6 +42,8 @@ func (Report) Edges() []ent.Edge {
 			Annotations(entsql.OnDelete(entsql.Restrict)),
 		edge.To("configuration", ReportConfiguration.Type).Unique().
 			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("webhook_deliveries", WebhookDelivery.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

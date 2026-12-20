@@ -16,6 +16,8 @@ import (
 	"modlet/ent/systemsettings"
 	"modlet/ent/token"
 	"modlet/ent/webhook"
+	"modlet/ent/webhookdelivery"
+	"modlet/ent/webhookdeliveryattempt"
 	"modlet/internal/domain/ai"
 	"time"
 
@@ -538,6 +540,50 @@ func init() {
 	webhookDescID := webhookMixinFields0[0].Descriptor()
 	// webhook.DefaultID holds the default value on creation for the id field.
 	webhook.DefaultID = webhookDescID.Default.(func() uuid.UUID)
+	webhookdeliveryMixin := schema.WebhookDelivery{}.Mixin()
+	webhookdeliveryMixinFields0 := webhookdeliveryMixin[0].Fields()
+	_ = webhookdeliveryMixinFields0
+	webhookdeliveryFields := schema.WebhookDelivery{}.Fields()
+	_ = webhookdeliveryFields
+	// webhookdeliveryDescCreatedAt is the schema descriptor for created_at field.
+	webhookdeliveryDescCreatedAt := webhookdeliveryMixinFields0[1].Descriptor()
+	// webhookdelivery.DefaultCreatedAt holds the default value on creation for the created_at field.
+	webhookdelivery.DefaultCreatedAt = webhookdeliveryDescCreatedAt.Default.(func() time.Time)
+	// webhookdeliveryDescUpdatedAt is the schema descriptor for updated_at field.
+	webhookdeliveryDescUpdatedAt := webhookdeliveryMixinFields0[2].Descriptor()
+	// webhookdelivery.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	webhookdelivery.DefaultUpdatedAt = webhookdeliveryDescUpdatedAt.Default.(func() time.Time)
+	// webhookdelivery.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	webhookdelivery.UpdateDefaultUpdatedAt = webhookdeliveryDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// webhookdeliveryDescID is the schema descriptor for id field.
+	webhookdeliveryDescID := webhookdeliveryMixinFields0[0].Descriptor()
+	// webhookdelivery.DefaultID holds the default value on creation for the id field.
+	webhookdelivery.DefaultID = webhookdeliveryDescID.Default.(func() uuid.UUID)
+	webhookdeliveryattemptMixin := schema.WebhookDeliveryAttempt{}.Mixin()
+	webhookdeliveryattemptHooks := schema.WebhookDeliveryAttempt{}.Hooks()
+	webhookdeliveryattempt.Hooks[0] = webhookdeliveryattemptHooks[0]
+	webhookdeliveryattemptMixinFields0 := webhookdeliveryattemptMixin[0].Fields()
+	_ = webhookdeliveryattemptMixinFields0
+	webhookdeliveryattemptFields := schema.WebhookDeliveryAttempt{}.Fields()
+	_ = webhookdeliveryattemptFields
+	// webhookdeliveryattemptDescCreatedAt is the schema descriptor for created_at field.
+	webhookdeliveryattemptDescCreatedAt := webhookdeliveryattemptMixinFields0[1].Descriptor()
+	// webhookdeliveryattempt.DefaultCreatedAt holds the default value on creation for the created_at field.
+	webhookdeliveryattempt.DefaultCreatedAt = webhookdeliveryattemptDescCreatedAt.Default.(func() time.Time)
+	// webhookdeliveryattemptDescUpdatedAt is the schema descriptor for updated_at field.
+	webhookdeliveryattemptDescUpdatedAt := webhookdeliveryattemptMixinFields0[2].Descriptor()
+	// webhookdeliveryattempt.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	webhookdeliveryattempt.DefaultUpdatedAt = webhookdeliveryattemptDescUpdatedAt.Default.(func() time.Time)
+	// webhookdeliveryattempt.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	webhookdeliveryattempt.UpdateDefaultUpdatedAt = webhookdeliveryattemptDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// webhookdeliveryattemptDescError is the schema descriptor for error field.
+	webhookdeliveryattemptDescError := webhookdeliveryattemptFields[2].Descriptor()
+	// webhookdeliveryattempt.ErrorValidator is a validator for the "error" field. It is called by the builders before save.
+	webhookdeliveryattempt.ErrorValidator = webhookdeliveryattemptDescError.Validators[0].(func(string) error)
+	// webhookdeliveryattemptDescID is the schema descriptor for id field.
+	webhookdeliveryattemptDescID := webhookdeliveryattemptMixinFields0[0].Descriptor()
+	// webhookdeliveryattempt.DefaultID holds the default value on creation for the id field.
+	webhookdeliveryattempt.DefaultID = webhookdeliveryattemptDescID.Default.(func() uuid.UUID)
 }
 
 const (

@@ -13,6 +13,7 @@ import (
 	"modlet/ent/reportattempt"
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
+	"modlet/ent/webhookdelivery"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
@@ -24,14 +25,15 @@ import (
 // ReportQuery is the builder for querying Report entities.
 type ReportQuery struct {
 	config
-	ctx               *QueryContext
-	order             []report.OrderOption
-	inters            []Interceptor
-	predicates        []predicate.Report
-	withReviews       *ReviewQuery
-	withAttempts      *ReportAttemptQuery
-	withProfile       *ProfileQuery
-	withConfiguration *ReportConfigurationQuery
+	ctx                   *QueryContext
+	order                 []report.OrderOption
+	inters                []Interceptor
+	predicates            []predicate.Report
+	withReviews           *ReviewQuery
+	withAttempts          *ReportAttemptQuery
+	withProfile           *ProfileQuery
+	withConfiguration     *ReportConfigurationQuery
+	withWebhookDeliveries *WebhookDeliveryQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -149,6 +151,28 @@ func (_q *ReportQuery) QueryConfiguration() *ReportConfigurationQuery {
 			sqlgraph.From(report.Table, report.FieldID, selector),
 			sqlgraph.To(reportconfiguration.Table, reportconfiguration.FieldID),
 			sqlgraph.Edge(sqlgraph.O2O, false, report.ConfigurationTable, report.ConfigurationColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryWebhookDeliveries chains the current query on the "webhook_deliveries" edge.
+func (_q *ReportQuery) QueryWebhookDeliveries() *WebhookDeliveryQuery {
+	query := (&WebhookDeliveryClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(report.Table, report.FieldID, selector),
+			sqlgraph.To(webhookdelivery.Table, webhookdelivery.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, report.WebhookDeliveriesTable, report.WebhookDeliveriesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -343,15 +367,16 @@ func (_q *ReportQuery) Clone() *ReportQuery {
 		return nil
 	}
 	return &ReportQuery{
-		config:            _q.config,
-		ctx:               _q.ctx.Clone(),
-		order:             append([]report.OrderOption{}, _q.order...),
-		inters:            append([]Interceptor{}, _q.inters...),
-		predicates:        append([]predicate.Report{}, _q.predicates...),
-		withReviews:       _q.withReviews.Clone(),
-		withAttempts:      _q.withAttempts.Clone(),
-		withProfile:       _q.withProfile.Clone(),
-		withConfiguration: _q.withConfiguration.Clone(),
+		config:                _q.config,
+		ctx:                   _q.ctx.Clone(),
+		order:                 append([]report.OrderOption{}, _q.order...),
+		inters:                append([]Interceptor{}, _q.inters...),
+		predicates:            append([]predicate.Report{}, _q.predicates...),
+		withReviews:           _q.withReviews.Clone(),
+		withAttempts:          _q.withAttempts.Clone(),
+		withProfile:           _q.withProfile.Clone(),
+		withConfiguration:     _q.withConfiguration.Clone(),
+		withWebhookDeliveries: _q.withWebhookDeliveries.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -399,6 +424,17 @@ func (_q *ReportQuery) WithConfiguration(opts ...func(*ReportConfigurationQuery)
 		opt(query)
 	}
 	_q.withConfiguration = query
+	return _q
+}
+
+// WithWebhookDeliveries tells the query-builder to eager-load the nodes that are connected to
+// the "webhook_deliveries" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ReportQuery) WithWebhookDeliveries(opts ...func(*WebhookDeliveryQuery)) *ReportQuery {
+	query := (&WebhookDeliveryClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withWebhookDeliveries = query
 	return _q
 }
 
@@ -480,11 +516,12 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 	var (
 		nodes       = []*Report{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
+		loadedTypes = [5]bool{
 			_q.withReviews != nil,
 			_q.withAttempts != nil,
 			_q.withProfile != nil,
 			_q.withConfiguration != nil,
+			_q.withWebhookDeliveries != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -528,6 +565,13 @@ func (_q *ReportQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Repor
 	if query := _q.withConfiguration; query != nil {
 		if err := _q.loadConfiguration(ctx, query, nodes, nil,
 			func(n *Report, e *ReportConfiguration) { n.Edges.Configuration = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withWebhookDeliveries; query != nil {
+		if err := _q.loadWebhookDeliveries(ctx, query, nodes,
+			func(n *Report) { n.Edges.WebhookDeliveries = []*WebhookDelivery{} },
+			func(n *Report, e *WebhookDelivery) { n.Edges.WebhookDeliveries = append(n.Edges.WebhookDeliveries, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -638,6 +682,36 @@ func (_q *ReportQuery) loadConfiguration(ctx context.Context, query *ReportConfi
 	}
 	query.Where(predicate.ReportConfiguration(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(report.ConfigurationColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ReportID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "report_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *ReportQuery) loadWebhookDeliveries(ctx context.Context, query *WebhookDeliveryQuery, nodes []*Report, init func(*Report), assign func(*Report, *WebhookDelivery)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Report)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(webhookdelivery.FieldReportID)
+	}
+	query.Where(predicate.WebhookDelivery(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(report.WebhookDeliveriesColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

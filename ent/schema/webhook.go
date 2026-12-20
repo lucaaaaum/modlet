@@ -5,6 +5,7 @@ import (
 	"regexp"
 
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 )
@@ -44,5 +45,7 @@ func (Webhook) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("profiles", Profile.Type).Ref("webhooks"),
 		edge.From("report_configurations", ReportConfiguration.Type).Ref("webhooks"),
+		edge.To("deliveries", WebhookDelivery.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }

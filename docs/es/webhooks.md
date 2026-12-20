@@ -66,6 +66,22 @@ Verifica el cuerpo en bruto, antes de interpretarlo: la firma cubre exactamente 
 
 Responde con cualquier `2xx` para aceptar una entrega. Cualquier otra cosa, un tiempo de espera agotado (15 segundos) o una redirección, que modlet no sigue, la hace fallar, y se reintenta con una espera creciente. Cada webhook recibe su propia entrega, así que un endpoint caído no retrasa a ningún otro.
 
+## Historial de entregas
+
+modlet registra cada entrega y cada intento de enviarla, para que compruebes si un evento llegó a tu plataforma.
+
+- `GET /webhooks/{id}/deliveries` lista las entregas de un webhook, de la más reciente a la más antigua. Fíltralas con `status` y `report_id`.
+- `GET /webhooks/{id}/deliveries/{deliveryId}` añade el `body` exactamente como se envió y sus `attempts`, cada uno con el `response_status` que respondió tu endpoint (ausente cuando no volvió nada, como en un tiempo de espera agotado) y, si falló, el `error`.
+
+El `status` de una entrega es uno de estos:
+
+| Estado      | Significado                                              |
+| ----------- | -------------------------------------------------------- |
+| `pending`   | Aún no entregada; modlet sigue intentándolo.             |
+| `succeeded` | Tu endpoint la aceptó.                                   |
+| `failed`    | modlet se rindió tras su último reintento.               |
+| `skipped`   | El webhook estaba `inactive` cuando le llegó el turno.   |
+
 ## Cambiar un webhook
 
 - `PATCH /webhooks/{id}` cambia la `url`, la `description`, el `status`, `global` y `events`; un `events` vacío devuelve los dos por defecto. Un webhook `inactive` no recibe nada, ni siquiera eventos de reportes registrados mientras estaba activo.
