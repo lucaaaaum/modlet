@@ -3,10 +3,13 @@ package config
 import (
 	"io/fs"
 	"os"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
 	"time"
+
+	"modlet/internal/domain/moderation"
 )
 
 func TestLoadDefaults(t *testing.T) {
@@ -16,11 +19,13 @@ func TestLoadDefaults(t *testing.T) {
 	}
 	want := Config{
 		DatabaseURL:          "postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable",
+		Given:                map[string]bool{},
+		DefaultSystemPrompt:  moderation.DefaultSystemPrompt,
 		Port:                 8080,
 		PromptInjectionGuard: true,
 		JobGracePeriod:       60 * time.Second,
 	}
-	if cfg != want {
+	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("Load() = %+v, want %+v", cfg, want)
 	}
 }
@@ -34,6 +39,9 @@ url = "postgresql://file/modlet"
 port = 9000
 
 [moderation]
+default_system_prompt = """
+Be strict.
+Very strict."""
 prompt_injection_guard = false
 
 [jobs]
@@ -47,13 +55,18 @@ grace_period = "2m"
 		t.Fatalf("Load() error = %v", err)
 	}
 	want := Config{
-		File:                 "modlet.toml",
+		File: "modlet.toml",
+		Given: map[string]bool{
+			"database.url": true, "server.port": true, "moderation.default_system_prompt": true,
+			"moderation.prompt_injection_guard": true, "jobs.grace_period": true,
+		},
+		DefaultSystemPrompt:  "Be strict.\nVery strict.",
 		DatabaseURL:          "postgresql://file/modlet",
 		Port:                 9100,
 		PromptInjectionGuard: false,
 		JobGracePeriod:       2 * time.Minute,
 	}
-	if cfg != want {
+	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("Load() = %+v, want %+v", cfg, want)
 	}
 }
@@ -114,6 +127,8 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 		{"port out of range", map[string]string{"MODLET_PORT": "0"}, "", []string{"MODLET_PORT must be a port"}},
 		{"port not a number", map[string]string{"MODLET_PORT": "http"}, "", []string{"MODLET_PORT must be a port"}},
 		{"guard not a boolean", map[string]string{"MODLET_PROMPT_INJECTION_GUARD": "maybe"}, "", []string{"MODLET_PROMPT_INJECTION_GUARD must be true or false"}},
+		{"blank prompt", map[string]string{"MODLET_DEFAULT_SYSTEM_PROMPT": "  "}, "", []string{"MODLET_DEFAULT_SYSTEM_PROMPT must be a prompt"}},
+		{"prompt too long", map[string]string{"MODLET_DEFAULT_SYSTEM_PROMPT": strings.Repeat("a", 20001)}, "", []string{"MODLET_DEFAULT_SYSTEM_PROMPT must be a prompt"}},
 		{"grace period zero", map[string]string{"MODLET_JOB_GRACE_PERIOD": "0s"}, "", []string{"MODLET_JOB_GRACE_PERIOD must be a positive duration"}},
 		{"file value named by its key", nil, "[server]\nport = 70000", []string{"modlet.toml: server.port must be a port"}},
 		{"unknown key", nil, "[server]\naddr = \":80\"", []string{`unknown setting "server.addr"`}},
@@ -174,7 +189,11 @@ func TestTheExampleFileShowsTheDefaults(t *testing.T) {
 	}
 	defaults, _ := Load(environment(nil), files(nil))
 	defaults.File = "modlet.toml"
-	if cfg != defaults {
+	defaults.Given = cfg.Given
+	if len(cfg.Given) != len(settings) {
+		t.Errorf("the example shows %d keys, want all %d", len(cfg.Given), len(settings))
+	}
+	if !reflect.DeepEqual(cfg, defaults) {
 		t.Errorf("the example's keys give %+v, want the defaults %+v", cfg, defaults)
 	}
 }
