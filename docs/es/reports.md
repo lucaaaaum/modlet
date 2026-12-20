@@ -52,7 +52,7 @@ La protección está activada salvo que la configuración del reporte o su perfi
 | `failed`   | La moderación se rindió con él; sus intentos dicen por qué.                      |
 | `canceled` | Cancelado mientras estaba pendiente, así que nunca se revisó.                    |
 
-Cuando un reporte se revisa o falla, sus webhooks reciben un evento `report.reviewed` o `report.failed`; consulta [Webhooks](webhooks.md).
+Sus webhooks, y los globales, reciben avisos de lo que le pasa: por defecto, cuando se revisa o falla; consulta [Webhooks](webhooks.md).
 
 ## Listado
 

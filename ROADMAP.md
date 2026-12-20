@@ -48,7 +48,7 @@
 ### Notifications
 
 - [x] Webhooks that tell clients when a report is reviewed or fails, instead of polling: chosen per profile and per report, signed following Standard Webhooks, and retried by River.
-- [ ] Every event can be sent through webhooks (attempts, tool calls, reprocessing, …), each webhook choosing the ones it receives, so a client could, say, monitor modlet live from a dashboard.
+- [x] Every event can be sent through webhooks (attempts, tool calls, reprocessing, …), each webhook choosing the ones it receives, so a client could, say, monitor modlet live from a dashboard.
 - [ ] An entity recording each webhook delivery and its attempts, for logging and auditing.
 
 ## AI

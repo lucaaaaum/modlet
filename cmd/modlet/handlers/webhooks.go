@@ -2,12 +2,15 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 	"modlet/ent"
 	"modlet/ent/webhook"
 	appnotification "modlet/internal/application/notification"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/notification"
 	"net/http"
+	"slices"
+	"strings"
 
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/danielgtaylor/huma/v2"
@@ -55,9 +58,11 @@ func (h *WebhookHandler) MapEndpoints(api huma.API) {
 
 type AddWebhookRequest struct {
 	Body struct {
-		Name        string `json:"name" minLength:"1" maxLength:"100" pattern:"^[a-z0-9][a-z0-9_-]*$" doc:"Unique name of the webhook"`
-		URL         string `json:"url" format:"uri" maxLength:"2000" doc:"Endpoint that receives the deliveries. Must use https, or http on localhost"`
-		Description string `json:"description,omitempty" maxLength:"500" doc:"Free-text description of the webhook"`
+		Name        string                   `json:"name" minLength:"1" maxLength:"100" pattern:"^[a-z0-9][a-z0-9_-]*$" doc:"Unique name of the webhook"`
+		URL         string                   `json:"url" format:"uri" maxLength:"2000" doc:"Endpoint that receives the deliveries. Must use https, or http on localhost"`
+		Description string                   `json:"description,omitempty" maxLength:"500" doc:"Free-text description of the webhook"`
+		Global      bool                     `json:"global,omitempty" doc:"Whether the webhook receives the events of every report. A global webhook can't be attached to profiles or reports"`
+		Events      []notification.EventType `json:"events,omitempty" enum:"report.registered,report.reviewed,report.failed,report.canceled,report.reprocessed,attempt.finished,tool_call.finished" doc:"Events the webhook receives; leave it out for report.reviewed and report.failed"`
 	}
 }
 
@@ -76,12 +81,26 @@ func (h *WebhookHandler) AddWebhook(ctx context.Context, request *AddWebhookRequ
 		SetURL(request.Body.URL).
 		SetDescription(request.Body.Description).
 		SetSecret(notification.NewSecret()).
+		SetGlobal(request.Body.Global).
+		SetEvents(distinctEvents(request.Body.Events)).
 		Save(ctx)
 	if err != nil {
 		return nil, err
 	}
 
 	return &WebhookWithSecretResponse{Body: appnotification.ToWebhookWithSecretDto(newWebhook)}, nil
+}
+
+// distinctEvents keeps the first mention of each event, and returns an empty
+// list rather than nil, which ent would store as no change.
+func distinctEvents(events []notification.EventType) []notification.EventType {
+	distinct := []notification.EventType{}
+	for _, event := range events {
+		if !slices.Contains(distinct, event) {
+			distinct = append(distinct, event)
+		}
+	}
+	return distinct
 }
 
 func (h *WebhookHandler) ListWebhooks(ctx context.Context, request *PageRequest) (*PageResponse[*appnotification.WebhookDto], error) {
@@ -145,9 +164,11 @@ func (h *WebhookHandler) GetWebhookById(ctx context.Context, request *WebhookByI
 type UpdateWebhookRequest struct {
 	Id   uuid.UUID `path:"id" doc:"Unique identifier of the webhook (UUIDv7)"`
 	Body struct {
-		URL         *string         `json:"url,omitempty" format:"uri" maxLength:"2000" doc:"Endpoint that receives the deliveries. Must use https, or http on localhost"`
-		Description *string         `json:"description,omitempty" maxLength:"500" doc:"Free-text description of the webhook"`
-		Status      *webhook.Status `json:"status,omitempty" enum:"active,inactive" doc:"Inactive webhooks receive no deliveries"`
+		URL         *string                   `json:"url,omitempty" format:"uri" maxLength:"2000" doc:"Endpoint that receives the deliveries. Must use https, or http on localhost"`
+		Description *string                   `json:"description,omitempty" maxLength:"500" doc:"Free-text description of the webhook"`
+		Status      *webhook.Status           `json:"status,omitempty" enum:"active,inactive" doc:"Inactive webhooks receive no deliveries"`
+		Global      *bool                     `json:"global,omitempty" doc:"Whether the webhook receives the events of every report. Profiles it was attached to before keep it, without sending it anything more"`
+		Events      *[]notification.EventType `json:"events,omitempty" enum:"report.registered,report.reviewed,report.failed,report.canceled,report.reprocessed,attempt.finished,tool_call.finished" doc:"Events the webhook receives, replacing its list; an empty list restores report.reviewed and report.failed"`
 	}
 }
 
@@ -157,10 +178,15 @@ func (h *WebhookHandler) UpdateWebhook(ctx context.Context, request *UpdateWebho
 		return nil, err
 	}
 
-	updatedWebhook, err := client.Webhook.UpdateOneID(request.Id).
+	update := client.Webhook.UpdateOneID(request.Id).
 		SetNillableURL(request.Body.URL).
 		SetNillableDescription(request.Body.Description).
 		SetNillableStatus(request.Body.Status).
+		SetNillableGlobal(request.Body.Global)
+	if request.Body.Events != nil {
+		update.SetEvents(distinctEvents(*request.Body.Events))
+	}
+	updatedWebhook, err := update.
 		Save(ctx)
 	if ent.IsNotFound(err) {
 		return nil, huma.Error404NotFound("Webhook not found")
@@ -189,4 +215,24 @@ func (h *WebhookHandler) RotateWebhookSecret(ctx context.Context, request *Webho
 	}
 
 	return &WebhookWithSecretResponse{Body: appnotification.ToWebhookWithSecretDto(updatedWebhook)}, nil
+}
+
+// rejectGlobalWebhooks refuses to attach a global webhook, which receives the
+// events of every report already: attached too, it would look as though only
+// those reports reached it.
+func rejectGlobalWebhooks(ctx context.Context, client *ent.Client, ids []uuid.UUID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	names, err := client.Webhook.Query().
+		Where(webhook.IDIn(ids...), webhook.Global(true)).
+		Select(webhook.FieldName).
+		Strings(ctx)
+	if err != nil {
+		return err
+	}
+	if len(names) > 0 {
+		return huma.Error422UnprocessableEntity(fmt.Sprintf("global webhooks receive every report's events and can't be attached: %s", strings.Join(names, ", ")))
+	}
+	return nil
 }

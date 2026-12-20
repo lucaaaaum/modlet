@@ -3,8 +3,10 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"modlet/ent/webhook"
+	"modlet/internal/domain/notification"
 	"strings"
 	"time"
 
@@ -32,6 +34,10 @@ type Webhook struct {
 	Secret string `json:"-"`
 	// Status holds the value of the "status" field.
 	Status webhook.Status `json:"status,omitempty"`
+	// Global holds the value of the "global" field.
+	Global bool `json:"global,omitempty"`
+	// Events holds the value of the "events" field.
+	Events []notification.EventType `json:"events,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the WebhookQuery when eager-loading is set.
 	Edges        WebhookEdges `json:"edges"`
@@ -72,6 +78,10 @@ func (*Webhook) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case webhook.FieldEvents:
+			values[i] = new([]byte)
+		case webhook.FieldGlobal:
+			values[i] = new(sql.NullBool)
 		case webhook.FieldName, webhook.FieldURL, webhook.FieldDescription, webhook.FieldSecret, webhook.FieldStatus:
 			values[i] = new(sql.NullString)
 		case webhook.FieldCreatedAt, webhook.FieldUpdatedAt:
@@ -141,6 +151,20 @@ func (_m *Webhook) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Status = webhook.Status(value.String)
 			}
+		case webhook.FieldGlobal:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field global", values[i])
+			} else if value.Valid {
+				_m.Global = value.Bool
+			}
+		case webhook.FieldEvents:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field events", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Events); err != nil {
+					return fmt.Errorf("unmarshal field events: %w", err)
+				}
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -206,6 +230,12 @@ func (_m *Webhook) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	builder.WriteString("global=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Global))
+	builder.WriteString(", ")
+	builder.WriteString("events=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Events))
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -52,7 +52,7 @@ modlet 返回 `201 Created`，举报状态为 `pending`，并在后台审核它�
 | `failed`   | 审核已放弃；它的尝试记录说明了原因。                       |
 | `canceled` | 在等待期间被取消，因此从未被审查。                         |
 
-举报被审查或失败时，它的 Webhook 会收到 `report.reviewed` 或 `report.failed` 事件；见 [Webhook](webhooks.md)。
+它的 Webhook 以及全局 Webhook 会收到它发生的事情的通知：默认是在它被审查或失败时；见 [Webhook](webhooks.md)。
 
 ## 列出举报
 

@@ -11,6 +11,7 @@ import (
 	"modlet/ent/provider"
 	"modlet/ent/report"
 	"modlet/ent/reportattempt"
+	appnotification "modlet/internal/application/notification"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/moderation"
 	"modlet/internal/domain/notification"
@@ -219,14 +220,14 @@ func (w *ModerationWorker) persist(ctx context.Context, current *attempt, respon
 			return fmt.Errorf("marking report %s as reviewed: %w", current.reportId, err)
 		}
 
-		attemptId, err := recordAttempt(ctx, client, current, nil)
+		attemptEntity, err := recordAttempt(ctx, client, current, nil)
 		if err != nil {
 			return err
 		}
 
 		create := client.Review.Create().
 			SetReportID(current.reportId).
-			SetAttemptID(attemptId).
+			SetAttemptID(attemptEntity.ID).
 			SetStatus(response.Verdict)
 		if response.Extra != nil {
 			create.SetExtra(response.Extra)
@@ -235,13 +236,18 @@ func (w *ModerationWorker) persist(ctx context.Context, current *attempt, respon
 		if err != nil {
 			return fmt.Errorf("creating review for report %s: %w", current.reportId, err)
 		}
-		return notifyWebhooks(ctx, w.inserter, notification.EventReportReviewed, current.reportId, review)
+		events, err := attemptEvents(ctx, client, attemptEntity)
+		if err != nil {
+			return err
+		}
+		events = append(events, appnotification.Event{Type: notification.EventReportReviewed, ReportId: current.reportId, Review: review})
+		return NotifyWebhooks(ctx, w.inserter, events...)
 	})
 }
 
 // recordAttempt records the attempt with its trace, as failed when failure is
 // not nil.
-func recordAttempt(ctx context.Context, client *ent.Client, current *attempt, failure error) (uuid.UUID, error) {
+func recordAttempt(ctx context.Context, client *ent.Client, current *attempt, failure error) (*ent.ReportAttempt, error) {
 	create := client.ReportAttempt.Create().
 		SetReportID(current.reportId).
 		SetStatus(reportattempt.StatusSucceeded).
@@ -257,17 +263,17 @@ func recordAttempt(ctx context.Context, client *ent.Client, current *attempt, fa
 	}
 	attemptEntity, err := create.Save(ctx)
 	if err != nil {
-		return uuid.Nil, fmt.Errorf("recording the attempt of report %s: %w", current.reportId, err)
+		return nil, fmt.Errorf("recording the attempt of report %s: %w", current.reportId, err)
 	}
 
 	toolIds, err := syncTools(ctx, client, current)
 	if err != nil {
-		return uuid.Nil, err
+		return nil, err
 	}
 	if err := recordCalls(ctx, client, current, attemptEntity.ID, toolIds); err != nil {
-		return uuid.Nil, err
+		return nil, err
 	}
-	return attemptEntity.ID, nil
+	return attemptEntity, nil
 }
 
 // toolKey names a tool the way the trace does, by its server's name.
@@ -357,6 +363,25 @@ func recordCalls(ctx context.Context, client *ent.Client, current *attempt, atte
 	return nil
 }
 
+// attemptEvents tells of the attempt's tool calls, in the order they started,
+// then of the attempt: they are recorded together when it ends, which is the
+// first moment the worker can enqueue anything.
+func attemptEvents(ctx context.Context, client *ent.Client, attemptEntity *ent.ReportAttempt) ([]appnotification.Event, error) {
+	calls, err := client.MCPToolCall.Query().
+		Where(mcptoolcall.AttemptID(attemptEntity.ID)).
+		WithMcpTool().
+		Order(mcptoolcall.ByStartedAt(), mcptoolcall.ByID()).
+		All(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("loading the MCP tool calls of attempt %s: %w", attemptEntity.ID, err)
+	}
+	events := make([]appnotification.Event, 0, len(calls)+1)
+	for _, call := range calls {
+		events = append(events, appnotification.Event{Type: notification.EventToolCallFinished, ReportId: attemptEntity.ReportID, Attempt: attemptEntity, ToolCall: call})
+	}
+	return append(events, appnotification.Event{Type: notification.EventAttemptFinished, ReportId: attemptEntity.ReportID, Attempt: attemptEntity}), nil
+}
+
 // failedAttemptRecordTimeout bounds recording a failed attempt on a context of
 // its own, since the failure is often the job's own context timing out.
 const failedAttemptRecordTimeout = 10 * time.Second
@@ -372,8 +397,15 @@ func (w *ModerationWorker) recordFailedAttempt(ctx context.Context, current *att
 		if err != nil {
 			return err
 		}
-		_, err = recordAttempt(ctx, client, current, failure)
-		return err
+		attemptEntity, err := recordAttempt(ctx, client, current, failure)
+		if err != nil {
+			return err
+		}
+		events, err := attemptEvents(ctx, client, attemptEntity)
+		if err != nil {
+			return err
+		}
+		return NotifyWebhooks(ctx, w.inserter, events...)
 	})
 	if err != nil {
 		log.Errorf("recording the failed attempt of report %s: %v", current.reportId, err)

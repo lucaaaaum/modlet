@@ -52,7 +52,7 @@ La protection est active sauf si la configuration du signalement ou son profil l
 | `failed`   | La modération a abandonné ; ses tentatives disent pourquoi.                      |
 | `canceled` | Annulé alors qu’il était en attente : il n’a jamais été examiné.                 |
 
-Quand un signalement est examiné ou échoue, ses webhooks reçoivent un événement `report.reviewed` ou `report.failed` ; voir [Webhooks](webhooks.md).
+Ses webhooks, et les webhooks globaux, sont avertis de ce qui lui arrive : par défaut quand il est examiné ou échoue ; voir [Webhooks](webhooks.md).
 
 ## Liste
 

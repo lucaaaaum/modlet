@@ -1,9 +1,9 @@
 ---
 title: Webhook
-description: 在举报被审查或失败时收到通知，并验证通知确实来自 modlet。
+description: 获知举报发生的各种事情，并验证通知确实来自 modlet。
 ---
 
-与其轮询，不如把平台的一个端点注册为 Webhook：举报被审查或失败时，modlet 会向它发送 POST 请求。
+与其轮询，不如把平台的一个端点注册为 Webhook：举报发生变化时（被注册、被审查、失败等），modlet 会向它发送 POST 请求。
 
 ```sh
 curl http://localhost:8080/webhooks \
@@ -14,14 +14,21 @@ curl http://localhost:8080/webhooks \
 
 `url` 必须使用 `https`，本机地址可以使用 `http`。响应中带有 Webhook 的 `secret`，用于为每次投递签名。它只显示这一次，请妥善保存。
 
-然后把 Webhook 的 Id 加入配置档案或举报的 `webhooks`。只有举报配置中的 Webhook 才会收到与它相关的通知。
+然后把 Webhook 的 Id 加入配置档案或举报的 `webhooks`，它就会收到这些举报的通知。或者用 `"global": true` 创建它，以收到所有举报的通知，就像仪表盘那样。全局 Webhook 不能加入配置档案或举报；在它变为全局之前就已加入它的配置档案会保留它，但同一事件不会发送两次。
 
 ## 事件
 
-| 事件              | 触发时机                     | `data`               |
-| ----------------- | ---------------------------- | -------------------- |
-| `report.reviewed` | 智能体作出了裁决。           | `report` 和 `review` |
-| `report.failed`   | 审核放弃了这条举报。         | `report`             |
+| 事件 | 触发时机 | `data` |
+| --- | --- | --- |
+| `report.registered` | 举报已注册。 | `report` |
+| `report.reviewed` | 代理已给出裁决。 | `report` 和 `review` |
+| `report.failed` | 审核放弃了该举报。 | `report` |
+| `report.canceled` | 举报已取消。 | `report` |
+| `report.reprocessed` | 举报已重新设为 `pending`。 | `report` |
+| `attempt.finished` | 一次尝试结束，无论成功还是失败。 | `report` 和 `attempt` |
+| `tool_call.finished` | 代理调用了一个 MCP 工具。在其尝试结束时、`attempt.finished` 之前通知。 | `report`, `attempt` 和 `tool_call` |
+
+Webhook 默认接收 `report.reviewed` 和 `report.failed`，除非在创建或修改时选择自己的 `events`，例如 `"events": ["attempt.finished", "tool_call.finished"]`。
 
 ```json
 {
@@ -34,7 +41,7 @@ curl http://localhost:8080/webhooks \
 }
 ```
 
-`report` 和 `review` 的结构与 API 中相同。
+`report`、`review`、`attempt` 和 `tool_call` 的结构与 API 中相同。
 
 ## 验证投递
 
@@ -61,5 +68,5 @@ const event = webhook.verify(rawBody, headers); // throws when the signature is 
 
 ## 修改 Webhook
 
-- `PATCH /webhooks/{id}` 可以修改 `url`、`description` 和 `status`。`inactive` 的 Webhook 不会收到任何投递，即使是它启用期间提交的举报的事件。
+- `PATCH /webhooks/{id}` 可修改 `url`、`description`、`status`、`global` 和 `events`；空的 `events` 会恢复默认的两个事件。`inactive` 的 Webhook 不会收到任何内容，即使是它处于活动状态时注册的举报的事件。
 - `POST /webhooks/{id}/rotate-secret` 签发一个新的密钥并返回它。旧密钥立即停止用于签名，包括重试中的投递，所以请随即更新你的平台。

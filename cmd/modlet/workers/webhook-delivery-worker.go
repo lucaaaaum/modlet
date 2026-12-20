@@ -14,6 +14,7 @@ import (
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/notification"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -50,41 +51,50 @@ func (WebhookDeliveryArgs) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{Queue: WebhookQueue}
 }
 
-// notifyWebhooks enqueues one delivery of the event per active webhook of the
-// report, one job each so an endpoint that is down delays no other. The
-// review is given only for a reviewed report.
-func notifyWebhooks(ctx context.Context, inserter JobInserter, eventType notification.EventType, reportId uuid.UUID, review *ent.Review) error {
+// NotifyWebhooks enqueues one delivery of each event per active webhook that
+// receives it, the report's own and the global ones, one job each so an
+// endpoint that is down delays no other.
+func NotifyWebhooks(ctx context.Context, inserter JobInserter, events ...appnotification.Event) error {
 	client, err := uow.Client(ctx)
 	if err != nil {
 		return err
 	}
-	reportEntity, err := client.Report.Query().
-		Where(report.ID(reportId)).
-		WithConfiguration(func(query *ent.ReportConfigurationQuery) {
-			query.WithProvider().WithMcpServers().WithWebhooks()
-		}).
-		Only(ctx)
+	globals, err := client.Webhook.Query().
+		Where(webhook.Global(true), webhook.StatusEQ(webhook.StatusActive)).
+		All(ctx)
 	if err != nil {
-		return fmt.Errorf("loading report %s to notify its webhooks: %w", reportId, err)
-	}
-	configuration := reportEntity.Edges.Configuration
-	if configuration == nil {
-		return nil
+		return fmt.Errorf("loading the global webhooks: %w", err)
 	}
 
+	reports := map[uuid.UUID]*ent.Report{}
 	var params []river.InsertManyParams
-	var body []byte
-	eventId := uuid.Must(uuid.NewV7())
-	for _, target := range configuration.Edges.Webhooks {
-		if target.Status != webhook.StatusActive {
+	for _, event := range events {
+		reportEntity, loaded := reports[event.ReportId]
+		if !loaded {
+			reportEntity, err = client.Report.Query().
+				Where(report.ID(event.ReportId)).
+				WithConfiguration(func(query *ent.ReportConfigurationQuery) {
+					query.WithProvider().WithMcpServers().WithWebhooks()
+				}).
+				Only(ctx)
+			if err != nil {
+				return fmt.Errorf("loading report %s to notify its webhooks: %w", event.ReportId, err)
+			}
+			reports[event.ReportId] = reportEntity
+		}
+
+		recipients := recipientsOf(reportEntity, globals, event.Type)
+		if len(recipients) == 0 {
 			continue
 		}
-		if body == nil {
-			if body, err = json.Marshal(appnotification.NewEventDto(eventType, time.Now().UTC(), reportEntity, review)); err != nil {
-				return err
-			}
+		body, err := json.Marshal(appnotification.NewEventDto(event, time.Now().UTC(), reportEntity))
+		if err != nil {
+			return err
 		}
-		params = append(params, river.InsertManyParams{Args: WebhookDeliveryArgs{WebhookId: target.ID, EventId: eventId, Body: body}})
+		eventId := uuid.Must(uuid.NewV7())
+		for _, target := range recipients {
+			params = append(params, river.InsertManyParams{Args: WebhookDeliveryArgs{WebhookId: target.ID, EventId: eventId, Body: body}})
+		}
 	}
 	if len(params) == 0 {
 		return nil
@@ -95,9 +105,29 @@ func notifyWebhooks(ctx context.Context, inserter JobInserter, eventType notific
 		return err
 	}
 	if _, err := inserter.InsertManyTx(ctx, transaction, params); err != nil {
-		return fmt.Errorf("enqueueing the %s deliveries of report %s: %w", eventType, reportId, err)
+		return fmt.Errorf("enqueueing webhook deliveries: %w", err)
 	}
 	return nil
+}
+
+// recipientsOf lists each webhook once, even one the report's configuration
+// lists that became global since.
+func recipientsOf(reportEntity *ent.Report, globals []*ent.Webhook, eventType notification.EventType) []*ent.Webhook {
+	candidates := globals
+	if configuration := reportEntity.Edges.Configuration; configuration != nil {
+		candidates = append(slices.Clone(configuration.Edges.Webhooks), globals...)
+	}
+	var recipients []*ent.Webhook
+	for _, target := range candidates {
+		if target.Status != webhook.StatusActive || !notification.Subscribed(target.Events, eventType) {
+			continue
+		}
+		if slices.ContainsFunc(recipients, func(recipient *ent.Webhook) bool { return recipient.ID == target.ID }) {
+			continue
+		}
+		recipients = append(recipients, target)
+	}
+	return recipients
 }
 
 // webhookTimeout is the shortest Standard Webhooks recommends.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"io"
 	"modlet/ent"
 	"modlet/ent/webhook"
@@ -14,6 +15,7 @@ import (
 	"modlet/internal/domain/notification"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -194,4 +196,80 @@ func deliver(t *testing.T, manager *uow.Manager, args WebhookDeliveryArgs) error
 		JobRow: &rivertype.JobRow{ID: 1},
 		Args:   args,
 	})
+}
+
+func TestModerationWorkerTellsEachWebhookTheEventsItChose(t *testing.T) {
+	client, manager := newTestDatabase(t)
+	ctx := t.Context()
+	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(ctx)
+	server := client.MCPServer.Create().SetName("search").SetDescription("x").SetURL("http://mcp.test/search").SaveX(ctx)
+	newWebhook := func(name string, global bool, events ...notification.EventType) *ent.Webhook {
+		return client.Webhook.Create().SetName(name).SetURL("https://" + name + ".test").SetSecret("whsec_c2VjcmV0").
+			SetGlobal(global).SetEvents(events).SaveX(ctx)
+	}
+	dashboard := newWebhook("dashboard", true, notification.EventToolCallFinished, notification.EventAttemptFinished, notification.EventReportReviewed)
+	forum := newWebhook("forum", false)
+	both := newWebhook("both", false)
+	reportId := newReport(t, client, providerEntity, func(create *ent.ReportConfigurationCreate) {
+		create.AddMcpServers(server).AddWebhooks(forum, both)
+	})
+	client.Webhook.UpdateOne(both).SetGlobal(true).ExecX(ctx)
+	started := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
+	inserter := &recordingInserter{}
+	worker := NewModerationWorker(manager, &fakeModerator{
+		trace: moderation.ModerationTrace{
+			Listings: []moderation.MCPToolListing{{Server: "search", Tools: []moderation.MCPTool{{Name: "lookup"}}}},
+			Calls:    []moderation.MCPToolCall{{Server: "search", Tool: "lookup", Result: "found", StartedAt: started, FinishedAt: started.Add(time.Second)}},
+		},
+		response: &moderation.ModerationResponse{Verdict: moderation.VerdictPositive},
+	}, inserter, testCipher)
+
+	if err := worker.Work(ctx, &river.Job[ModerationArgs]{JobRow: &rivertype.JobRow{ID: 1}, Args: ModerationArgs{ReportId: reportId}}); err != nil {
+		t.Fatalf("Work() error = %v", err)
+	}
+
+	received := map[uuid.UUID][]notification.EventType{}
+	for _, delivery := range inserter.deliveries(t) {
+		received[delivery.args.WebhookId] = append(received[delivery.args.WebhookId], delivery.event.Type)
+		switch delivery.event.Type {
+		case notification.EventToolCallFinished:
+			if call := delivery.event.Data.ToolCall; call == nil || call.Tool != "lookup" || call.McpServerId != server.ID || delivery.event.Data.Attempt == nil {
+				t.Errorf("tool_call.finished data = %+v, want the lookup call and its attempt", delivery.event.Data)
+			}
+		case notification.EventAttemptFinished:
+			if attempt := delivery.event.Data.Attempt; attempt == nil || attempt.Status != "succeeded" {
+				t.Errorf("attempt.finished data = %+v, want the succeeded attempt", delivery.event.Data)
+			}
+		}
+	}
+	want := map[uuid.UUID][]notification.EventType{
+		dashboard.ID: {notification.EventToolCallFinished, notification.EventAttemptFinished, notification.EventReportReviewed},
+		forum.ID:     {notification.EventReportReviewed},
+		both.ID:      {notification.EventReportReviewed},
+	}
+	for id, events := range want {
+		if !slices.Equal(received[id], events) {
+			t.Errorf("webhook %s received %v, want %v", id, received[id], events)
+		}
+	}
+}
+
+func TestModerationWorkerTellsOfAFailedAttempt(t *testing.T) {
+	client, manager := newTestDatabase(t)
+	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
+	dashboard := client.Webhook.Create().SetName("dashboard").SetURL("https://dashboard.test").SetSecret("whsec_c2VjcmV0").
+		SetGlobal(true).SetEvents([]notification.EventType{notification.EventAttemptFinished}).SaveX(t.Context())
+	reportId := newReport(t, client, providerEntity, nil)
+	inserter := &recordingInserter{}
+	worker := NewModerationWorker(manager, &fakeModerator{err: errors.New("rate limited")}, inserter, testCipher)
+
+	if err := worker.Work(t.Context(), &river.Job[ModerationArgs]{JobRow: &rivertype.JobRow{ID: 1}, Args: ModerationArgs{ReportId: reportId}}); err == nil {
+		t.Fatal("Work() error = nil, want the moderator's")
+	}
+
+	deliveries := inserter.deliveries(t)
+	if len(deliveries) != 1 || deliveries[0].args.WebhookId != dashboard.ID || deliveries[0].event.Type != notification.EventAttemptFinished ||
+		deliveries[0].event.Data.Attempt == nil || deliveries[0].event.Data.Attempt.Status != "failed" {
+		t.Errorf("deliveries = %+v, want one attempt.finished of the failed attempt", deliveries)
+	}
 }

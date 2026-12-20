@@ -52,7 +52,7 @@ The guard is on unless the report's configuration or its profile turns it off, o
 | `failed`   | Moderation gave up on it; its attempts say why.                                 |
 | `canceled` | Canceled while pending, so it was never reviewed.                               |
 
-When a report is reviewed or fails, its webhooks get a `report.reviewed` or `report.failed` event; see [Webhooks](webhooks.md).
+Its webhooks, and the global ones, are told what happens to it: by default when it is reviewed or fails; see [Webhooks](webhooks.md).
 
 ## Listing
 

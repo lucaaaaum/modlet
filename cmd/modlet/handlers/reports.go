@@ -16,9 +16,11 @@ import (
 	"modlet/ent/reportattempt"
 	appai "modlet/internal/application/ai"
 	"modlet/internal/application/moderation"
+	appnotification "modlet/internal/application/notification"
 	"modlet/internal/application/system"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/ai"
+	"modlet/internal/domain/notification"
 	"net/http"
 	"time"
 
@@ -107,7 +109,7 @@ type ReportConfigurationBody struct {
 	PromptInjectionGuard *bool                  `json:"prompt_injection_guard,omitempty" doc:"Whether the payload reaches the model fenced off as data, so instructions written into the reported content are not followed. Omit for the profile's choice, or else the server's setting (on unless the server turns it off)"`
 	MaxSteps             *int                   `json:"max_steps,omitempty" minimum:"1" maximum:"50" doc:"Most steps the agent may take while moderating (10 unless the profile sets another)"`
 	MCPServers           []string               `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating, each by its Id or its name. Replaces the profile's list, so an empty one leaves the agent with none"`
-	Webhooks             []uuid.UUID            `json:"webhooks,omitempty" doc:"Webhooks told when the report is reviewed or fails. Replaces the profile's list, so an empty one tells none"`
+	Webhooks             []uuid.UUID            `json:"webhooks,omitempty" doc:"Webhooks told about the report's events, besides the global ones. Replaces the profile's list, so an empty one leaves only the global ones. A global webhook can't be listed"`
 	ExtraReviewSchema    *appai.OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields the review carries, beyond the verdict. All of them are required. Replaces the profile's schema"`
 }
 
@@ -157,6 +159,9 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 	}
 
 	if err := enqueueModeration(ctx, h.riverClient, newReport.ID); err != nil {
+		return nil, err
+	}
+	if err := h.notify(ctx, notification.EventReportRegistered, newReport.ID); err != nil {
 		return nil, err
 	}
 
@@ -230,6 +235,9 @@ func profileSetup(ctx context.Context, client *ent.Client, id uuid.UUID) (report
 	}
 	webhooks := make([]uuid.UUID, 0, len(profileEntity.Edges.Webhooks))
 	for _, webhook := range profileEntity.Edges.Webhooks {
+		if webhook.Global {
+			continue
+		}
 		webhooks = append(webhooks, webhook.ID)
 	}
 	return reportSetup{
@@ -279,6 +287,9 @@ func overrideSetup(ctx context.Context, client *ent.Client, setup *reportSetup, 
 		setup.mcpServers = mcpServers
 	}
 	if configuration.Webhooks != nil {
+		if err := rejectGlobalWebhooks(ctx, client, configuration.Webhooks); err != nil {
+			return err
+		}
 		setup.webhooks = configuration.Webhooks
 	}
 	if configuration.ExtraReviewSchema != nil {
@@ -311,6 +322,12 @@ func enqueueModeration(ctx context.Context, riverClient *river.Client[*sql.Tx], 
 	}
 	_, err = riverClient.InsertTx(ctx, transaction, workers.ModerationArgs{ReportId: reportId}, nil)
 	return err
+}
+
+// notify enqueues the event's deliveries in the unit of work's transaction,
+// so they go out only if what they tell of commits.
+func (h *ReportHandler) notify(ctx context.Context, eventType notification.EventType, reportId uuid.UUID) error {
+	return workers.NotifyWebhooks(ctx, h.riverClient, appnotification.Event{Type: eventType, ReportId: reportId})
 }
 
 func queryReport(client *ent.Client, id uuid.UUID) *ent.ReportQuery {
@@ -439,6 +456,9 @@ func (h *ReportHandler) ReprocessReport(ctx context.Context, request *ReprocessR
 	if err := enqueueModeration(ctx, h.riverClient, reportEntity.ID); err != nil {
 		return nil, err
 	}
+	if err := h.notify(ctx, notification.EventReportReprocessed, reportEntity.ID); err != nil {
+		return nil, err
+	}
 
 	reportEntity, err = queryReport(client, reportEntity.ID).Only(ctx)
 	if err != nil {
@@ -481,6 +501,9 @@ func (h *ReportHandler) CancelReport(ctx context.Context, request *CancelReportR
 		return nil, err
 	}
 	if err := cancelModeration(ctx, h.riverClient, request.Id); err != nil {
+		return nil, err
+	}
+	if err := h.notify(ctx, notification.EventReportCanceled, request.Id); err != nil {
 		return nil, err
 	}
 

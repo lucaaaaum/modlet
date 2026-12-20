@@ -1,9 +1,9 @@
 ---
 title: Webhooks
-description: Seja avisado quando um report é revisado ou falha, e confirme que foi o modlet.
+description: Seja avisado do que acontece com os reports, e confirme que foi o modlet.
 ---
 
-Em vez de consultar de tempos em tempos, registre um endpoint da sua plataforma como webhook, e o modlet faz um POST nele quando um report é revisado ou falha.
+Em vez de consultar de tempos em tempos, registre um endpoint da sua plataforma como webhook, e o modlet faz um POST nele quando algo acontece com um report: ele é registrado, revisado, falha, e mais.
 
 ```sh
 curl http://localhost:8080/webhooks \
@@ -14,14 +14,21 @@ curl http://localhost:8080/webhooks \
 
 A `url` tem que usar `https`, ou `http` na máquina local. A resposta traz o `secret` do webhook, que assina cada entrega. Ele só aparece nesse momento, então guarde-o.
 
-Depois, adicione o Id do webhook aos `webhooks` de um perfil ou de um report. Só os webhooks da configuração de um report ficam sabendo dele.
+Depois, adicione o Id do webhook aos `webhooks` de um perfil ou de um report, e ele fica sabendo desses reports. Ou crie-o com `"global": true` para saber de todos os reports, como faria um painel. Um webhook global não pode ser adicionado a um perfil nem a um report, e os perfis aos quais ele foi adicionado antes de virar global continuam com ele, sem que nada chegue duas vezes.
 
 ## Eventos
 
-| Evento            | Quando                                   | `data`                |
-| ----------------- | ---------------------------------------- | --------------------- |
-| `report.reviewed` | O agente chegou a um veredito.           | `report` e `review`   |
-| `report.failed`   | A moderação desistiu do report.          | `report`              |
+| Evento | Quando | `data` |
+| --- | --- | --- |
+| `report.registered` | O report foi registrado. | `report` |
+| `report.reviewed` | O agente chegou a um veredito. | `report` e `review` |
+| `report.failed` | A moderação desistiu do report. | `report` |
+| `report.canceled` | O report foi cancelado. | `report` |
+| `report.reprocessed` | O report voltou para `pending`. | `report` |
+| `attempt.finished` | Uma tentativa terminou, com sucesso ou falha. | `report` e `attempt` |
+| `tool_call.finished` | O agente chamou uma ferramenta MCP. Avisado quando a tentativa termina, antes do `attempt.finished`. | `report`, `attempt` e `tool_call` |
+
+Um webhook recebe `report.reviewed` e `report.failed`, a menos que escolha os seus `events` ao ser criado ou alterado, como `"events": ["attempt.finished", "tool_call.finished"]`.
 
 ```json
 {
@@ -34,7 +41,7 @@ Depois, adicione o Id do webhook aos `webhooks` de um perfil ou de um report. S�
 }
 ```
 
-`report` e `review` têm o mesmo formato que na API.
+`report`, `review`, `attempt` e `tool_call` têm os mesmos formatos que na API.
 
 ## Verificando uma entrega
 
@@ -61,5 +68,5 @@ Responda com qualquer `2xx` para aceitar uma entrega. Qualquer outra coisa, um t
 
 ## Alterando um webhook
 
-- `PATCH /webhooks/{id}` altera `url`, `description` e `status`. Um webhook `inactive` não recebe nada, nem eventos de reports registrados enquanto ele estava ativo.
+- `PATCH /webhooks/{id}` altera a `url`, a `description`, o `status`, o `global` e os `events`; um `events` vazio traz de volta os dois padrões. Um webhook `inactive` não recebe nada, nem eventos de reports registrados enquanto ele estava ativo.
 - `POST /webhooks/{id}/rotate-secret` emite um novo segredo e o devolve. O antigo para de assinar na hora, inclusive nas novas tentativas, então atualize a sua plataforma logo em seguida.
