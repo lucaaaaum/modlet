@@ -6,7 +6,7 @@ Did I forget saying it's packed with agentic AI functionality?
 
 ## How it works
 
-A platform submits a report (any JSON payload) to `POST /reports`. modlet queues it, hands it to an LLM agent that may consult the MCP servers you registered, and stores the agent's verdict as a review: `positive`, `negative` or `inconclusive`, with a summary of the report and of the review.
+A platform submits a report (any JSON payload) to `POST /reports`. modlet queues it, hands it to an LLM agent that may consult the MCP servers you registered, and stores the agent's verdict as a review: `positive`, `negative` or `inconclusive`, with whatever extra fields the platform asked for, such as a summary of the report and of the review.
 
 Reports are moderated with a **profile** (a named setup: model, effort, system prompt, step limit and MCP servers, and optionally extra review fields), with a configuration given inline (the same fields, the model as `provider/model`), or with a profile plus inline overrides of any of its fields. Providers are accounts on an LLM API: OpenAI, Anthropic, Google, OpenRouter, Ollama or any OpenAI-compatible server.
 
@@ -83,12 +83,13 @@ It prints the token once: store it, since modlet keeps only its hash. On NixOS, 
 
 ### Extra review fields
 
-Every review carries a summary of the report, a summary of the review and a verdict. When a platform needs more, such as a severity from its own scale, a category or the words that broke a rule, it describes those fields in an `extra_review_schema`, on a profile or in a report's `configuration`, and the review returns them in `extra`:
+Every review carries the verdict, and only what else the platform asks for: a summary of the report and of the review, a severity from its own scale, a category or the words that broke a rule. It describes those fields in an `extra_review_schema`, on a profile or in a report's `configuration`, and the review returns them in `extra`:
 
 ```json
 "extra_review_schema": {
   "type": "object",
   "properties": {
+    "review_summary": { "type": "string", "description": "Why you reached the verdict, in one or two sentences" },
     "severity": { "type": "string", "enum": ["low", "medium", "high"] },
     "swears": { "type": "array", "items": { "type": "string" } }
   }
