@@ -30,3 +30,29 @@ func TestGetPortEnv(t *testing.T) {
 		})
 	}
 }
+
+func TestGetKeyEnv(t *testing.T) {
+	tests := []struct {
+		name    string
+		value   string
+		wantLen int
+		wantErr bool
+	}{
+		{name: "unset", value: ""},
+		{name: "32 bytes", value: "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=", wantLen: 32},
+		{name: "16 bytes", value: "AAECAwQFBgcICQoLDA0ODw==", wantErr: true},
+		{name: "not base64", value: "not a key!", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("ENCRYPTION_KEY", tt.value)
+			got, err := getKeyEnv("ENCRYPTION_KEY")
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("getKeyEnv() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if len(got) != tt.wantLen {
+				t.Errorf("getKeyEnv() = %d bytes, want %d", len(got), tt.wantLen)
+			}
+		})
+	}
+}
