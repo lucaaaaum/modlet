@@ -20,7 +20,7 @@ nix build github:lucaaaaum/modlet#modlet   # or, from a clone, go build ./cmd/mo
 modlet нужна база данных PostgreSQL. Схему он создаёт и мигрирует сам при запуске.
 
 ```sh
-export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
 modlet
 ```
 

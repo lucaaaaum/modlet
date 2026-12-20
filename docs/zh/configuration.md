@@ -1,20 +1,34 @@
 ---
 title: 配置
-description: modlet 读取的环境变量，以及 NixOS 模块。
+description: modlet 读取的配置文件和环境变量，以及 NixOS 模块。
 ---
 
-modlet 从环境变量读取设置。遇到无法使用的值时，它会拒绝启动并说明原因，而不是用你没有选择的默认值运行。
+modlet 从配置文件 `modlet.toml` 和环境变量读取设置，环境变量会覆盖文件中的键。遇到无法使用的值或不认识的键时，它会拒绝启动并说明原因，而不是用你没有选择的默认值运行。
 
-| 变量                     | 默认值                                                               | 说明                                                                                   |
-| ------------------------ | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `DATABASE_URL`           | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | PostgreSQL 连接字符串。modlet 在启动时迁移数据库结构。                                 |
-| `PORT`                   | `8080`                                                               | API 监听的端口，范围 1 到 65535。                                                      |
-| `PROMPT_INJECTION_GUARD` | `true`                                                               | 当举报的提交和配置档案都没有指定时，是否启用[提示词注入防护](reports.md#提示词注入防护)。 |
-| `JOB_GRACE_PERIOD`       | `60s`                                                                | modlet 停止时，留给正在进行的审核完成的时间，使用 Go 的时长格式，例如 `60s` 或 `2m`。  |
+| 变量                     | 键 | 默认值                                                               | 说明                                                                                   |
+| ------------------------ | --- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | PostgreSQL 连接字符串。modlet 在启动时迁移数据库结构。                                 |
+| `MODLET_PORT`                   | `server.port` | `8080`                                                               | API 监听的端口，范围 1 到 65535。                                                      |
+| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | 当举报的提交和配置档案都没有指定时，是否启用[提示词注入防护](reports.md#提示词注入防护)。 |
+| `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | modlet 停止时，留给正在进行的审核完成的时间，使用 Go 的时长格式，例如 `60s` 或 `2m`。  |
+
+## 配置文件
+
+modlet 依次在工作目录、`$XDG_CONFIG_HOME/modlet/`、`~/.config/modlet/` 和 `/etc/modlet/` 中查找 `modlet.toml`，读取找到的第一个；`MODLET_CONFIG_FILE` 可以改为指定另一个文件。所有键都是可选的：
+
+```toml
+[server]
+port = 9000
+
+[jobs]
+grace_period = "2m"
+```
+
+仓库中的 `modlet.example.toml` 列出了所有键及其默认值。数据库 URL 等机密请放在环境变量中，而不是文件里。
 
 ## 停止
 
-收到 `SIGINT` 或 `SIGTERM` 后，modlet 停止接受请求，处理完已建立的请求，并给正在进行的审核 `JOB_GRACE_PERIOD` 的时间完成。届时仍在运行的审核会被取消，在下次启动时重试。再收到一次信号会立即停止。
+收到 `SIGINT` 或 `SIGTERM` 后，modlet 停止接受请求，处理完已建立的请求，并给正在进行的审核 `MODLET_JOB_GRACE_PERIOD` 的时间完成。届时仍在运行的审核会被取消，在下次启动时重试。再收到一次信号会立即停止。
 
 ## 在 NixOS 上
 
@@ -42,8 +56,11 @@ flake 提供了一个 NixOS 模块，将 modlet 作为 systemd 服务运行：
 
 | 选项                   | 设置的变量               |
 | ---------------------- | ------------------------ |
-| `port`                 | `PORT`                   |
-| `promptInjectionGuard` | `PROMPT_INJECTION_GUARD` |
-| `jobGracePeriod`       | `JOB_GRACE_PERIOD`       |
+| `port`                 | `MODLET_PORT`                   |
+| `promptInjectionGuard` | `MODLET_PROMPT_INJECTION_GUARD` |
+| `jobGracePeriod`       | `MODLET_JOB_GRACE_PERIOD`       |
+| `settings` | `modlet.toml` 的其他键 |
 
-`secretsFile` 是一个包含 `DATABASE_URL` 的环境文件。systemd 在服务启动时加载它，因此它不会经过 Nix store，并且可以配合 sops-nix 等密钥管理工具使用。该模块还会把 `modlet` 加入系统的 `PATH`，以便运行 [`modlet token create`](authentication.md)。
+`settings` 会把其他选项没有涵盖的键写入服务读取的 `modlet.toml`，例如 `settings.database.url = "…"`。该文件会进入 Nix store，因此机密应放在 `secretsFile` 中。
+
+`secretsFile` 是一个包含 `MODLET_DATABASE_URL` 的环境文件。systemd 在服务启动时加载它，因此它不会经过 Nix store，并且可以配合 sops-nix 等密钥管理工具使用。该模块还会把 `modlet` 加入系统的 `PATH`，以便运行 [`modlet token create`](authentication.md)。

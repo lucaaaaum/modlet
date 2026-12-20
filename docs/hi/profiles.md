@@ -25,7 +25,7 @@ curl http://localhost:8080/ai/profiles \
 | `model`                  | `provider/model`; [प्रोवाइडर](providers.md) देखें।                                                   |
 | `effort`                 | `none` … `max`; प्रोवाइडर के डिफ़ॉल्ट के लिए छोड़ दें।                                                 |
 | `system_prompt`          | रिपोर्ट से पहले मॉडल को क्या बताया जाता है। modlet के अपने मॉडरेशन प्रॉम्प्ट के लिए छोड़ दें।           |
-| `prompt_injection_guard` | `true` या `false`; सर्वर के `PROMPT_INJECTION_GUARD` के अनुसार चलने के लिए छोड़ दें। [रिपोर्टें](reports.md#प्रॉम्प्ट-इंजेक्शन-से-बचाव) देखें। |
+| `prompt_injection_guard` | `true` या `false`; सर्वर के `MODLET_PROMPT_INJECTION_GUARD` के अनुसार चलने के लिए छोड़ दें। [रिपोर्टें](reports.md#प्रॉम्प्ट-इंजेक्शन-से-बचाव) देखें। |
 | `max_steps`              | एक मॉडरेशन में एजेंट मॉडल को ज़्यादा से ज़्यादा कितनी बार बुलाए, 1 से 50 तक। डिफ़ॉल्ट 10।               |
 | `mcp_servers`            | उन [MCP सर्वरों](mcp-servers.md) के Id जिनसे एजेंट पूछ सकता है।                                       |
 | `webhooks`               | उन [वेबहुक](webhooks.md) के Id जिन्हें रिपोर्ट की समीक्षा होने या विफल होने पर बताया जाता है।          |

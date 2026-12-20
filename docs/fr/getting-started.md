@@ -20,7 +20,7 @@ Sous NixOS, utilisez plutôt le module ; voir [Configuration](configuration.md#s
 modlet a besoin d’une base PostgreSQL. Il crée et migre son schéma lui-même au démarrage.
 
 ```sh
-export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
 modlet
 ```
 

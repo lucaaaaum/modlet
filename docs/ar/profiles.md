@@ -25,7 +25,7 @@ curl http://localhost:8080/ai/profiles \
 | `model`                  | `provider/model`؛ راجع [المزوّدون](providers.md).                                                   |
 | `effort`                 | `none` … `max`؛ احذفه لاستخدام القيمة الافتراضية للمزوّد.                                          |
 | `system_prompt`          | ما يُقال للنموذج قبل البلاغ. احذفه لاستخدام تعليمات الإشراف المضمّنة في modlet.                      |
-| `prompt_injection_guard` | `true` أو `false`؛ احذفه لاتباع `PROMPT_INJECTION_GUARD` الخاص بالخادم. راجع [البلاغات](reports.md#الحماية-من-حقن-التعليمات). |
+| `prompt_injection_guard` | `true` أو `false`؛ احذفه لاتباع `MODLET_PROMPT_INJECTION_GUARD` الخاص بالخادم. راجع [البلاغات](reports.md#الحماية-من-حقن-التعليمات). |
 | `max_steps`              | أقصى عدد من استدعاءات النموذج يجريها الوكيل في عملية إشراف واحدة، من 1 إلى 50. الافتراضي 10.         |
 | `mcp_servers`            | معرّفات [خوادم MCP](mcp-servers.md) التي يستطيع الوكيل الرجوع إليها.                                |
 | `webhooks`               | معرّفات [الـ webhooks](webhooks.md) التي تُبلَّغ حين يُراجَع بلاغ أو يفشل.                           |

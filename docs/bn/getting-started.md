@@ -20,7 +20,7 @@ NixOS-এ এর বদলে মডিউল ব্যবহার করুন
 modlet-এর একটি PostgreSQL ডেটাবেস লাগে। চালু হওয়ার সময় এটি নিজেই স্কিমা তৈরি ও মাইগ্রেট করে।
 
 ```sh
-export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
 modlet
 ```
 

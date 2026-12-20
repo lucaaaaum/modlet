@@ -25,7 +25,7 @@ curl http://localhost:8080/ai/profiles \
 | `model`                  | `provider/model`; см. [Провайдеры](providers.md).                                                   |
 | `effort`                 | `none` … `max`; не указывайте, чтобы использовать значение провайдера по умолчанию.                |
 | `system_prompt`          | Что модель получает перед жалобой. Не указывайте, чтобы использовать встроенный промпт модерации modlet. |
-| `prompt_injection_guard` | `true` или `false`; не указывайте, чтобы следовать `PROMPT_INJECTION_GUARD` сервера. См. [Жалобы](reports.md#защита-от-prompt-injection). |
+| `prompt_injection_guard` | `true` или `false`; не указывайте, чтобы следовать `MODLET_PROMPT_INJECTION_GUARD` сервера. См. [Жалобы](reports.md#защита-от-prompt-injection). |
 | `max_steps`              | Максимум обращений агента к модели за одну модерацию, от 1 до 50. По умолчанию 10.                  |
 | `mcp_servers`            | Id [серверов MCP](mcp-servers.md), к которым может обращаться агент.                                |
 | `webhooks`               | Id [вебхуков](webhooks.md), которые узнают, что жалоба рассмотрена или не удалась.                  |

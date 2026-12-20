@@ -20,7 +20,7 @@ nix build github:lucaaaaum/modlet#modlet   # or, from a clone, go build ./cmd/mo
 modlet 需要一个 PostgreSQL 数据库。它会在启动时自行创建并迁移数据库结构。
 
 ```sh
-export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
 modlet
 ```
 

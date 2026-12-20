@@ -20,7 +20,7 @@ NixOS پر اس کی جگہ ماڈیول استعمال کریں؛ [کنفیگر
 modlet کو PostgreSQL ڈیٹابیس چاہیے۔ شروع ہوتے وقت وہ اپنا اسکیما خود بناتا اور مائیگریٹ کرتا ہے۔
 
 ```sh
-export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
 modlet
 ```
 

@@ -20,7 +20,7 @@ On NixOS, use the module instead; see [Configuration](configuration.md#on-nixos)
 modlet needs a PostgreSQL database. It creates and migrates its schema by itself at boot.
 
 ```sh
-export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
 modlet
 ```
 

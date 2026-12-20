@@ -20,7 +20,7 @@ NixOS पर इसकी जगह मॉड्यूल इस्तेमा�
 modlet को PostgreSQL डेटाबेस चाहिए। शुरू होते समय वह अपना स्कीमा ख़ुद बनाता और माइग्रेट करता है।
 
 ```sh
-export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
 modlet
 ```
 

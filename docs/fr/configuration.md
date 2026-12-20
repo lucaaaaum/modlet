@@ -1,20 +1,34 @@
 ---
 title: Configuration
-description: Les variables d’environnement que lit modlet, et le module NixOS.
+description: Le fichier de configuration et les variables d’environnement que lit modlet, et le module NixOS.
 ---
 
-modlet lit ses réglages dans des variables d’environnement. Une valeur qu’il ne peut pas utiliser l’empêche de démarrer, avec la raison, plutôt que de tourner avec une valeur par défaut que vous n’avez pas choisie.
+modlet lit ses réglages dans un fichier de configuration, `modlet.toml`, et dans des variables d’environnement, qui remplacent les clés du fichier. Une valeur qu’il ne peut pas utiliser, ou une clé qu’il ne connaît pas, l’empêche de démarrer, en indiquant pourquoi, plutôt que de tourner avec une valeur par défaut que vous n’avez pas choisie.
 
-| Variable                 | Par défaut                                                           | Description                                                                                                                      |
-| ------------------------ | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`           | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | Chaîne de connexion PostgreSQL. modlet migre le schéma au démarrage.                                                             |
-| `PORT`                   | `8080`                                                               | Port sur lequel l’API écoute, de 1 à 65535.                                                                                      |
-| `PROMPT_INJECTION_GUARD` | `true`                                                               | Si les signalements reçoivent la [protection contre l’injection de prompt](reports.md#la-protection-contre-linjection-de-prompt) quand ni leur enregistrement ni leur profil ne choisissent. |
-| `JOB_GRACE_PERIOD`       | `60s`                                                                | Le temps laissé aux modérations en cours pour finir quand modlet s’arrête, en durée Go comme `60s` ou `2m`.                      |
+| Variable                 | Clé | Par défaut                                                           | Description                                                                                                                      |
+| ------------------------ | --- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | Chaîne de connexion PostgreSQL. modlet migre le schéma au démarrage.                                                             |
+| `MODLET_PORT`                   | `server.port` | `8080`                                                               | Port sur lequel l’API écoute, de 1 à 65535.                                                                                      |
+| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Si les signalements reçoivent la [protection contre l’injection de prompt](reports.md#la-protection-contre-linjection-de-prompt) quand ni leur enregistrement ni leur profil ne choisissent. |
+| `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | Le temps laissé aux modérations en cours pour finir quand modlet s’arrête, en durée Go comme `60s` ou `2m`.                      |
+
+## Le fichier de configuration
+
+modlet cherche `modlet.toml` dans le répertoire courant, puis dans `$XDG_CONFIG_HOME/modlet/`, `~/.config/modlet/` et `/etc/modlet/`, et lit le premier qu’il trouve ; `MODLET_CONFIG_FILE` en désigne un autre à la place. Toutes les clés sont facultatives :
+
+```toml
+[server]
+port = 9000
+
+[jobs]
+grace_period = "2m"
+```
+
+Le `modlet.example.toml` du dépôt liste toutes les clés avec leur valeur par défaut. Gardez les secrets, comme l’URL de la base de données, dans l’environnement plutôt que dans le fichier.
 
 ## À l’arrêt
 
-Sur `SIGINT` ou `SIGTERM`, modlet cesse d’accepter des requêtes, termine celles qui sont ouvertes et laisse `JOB_GRACE_PERIOD` aux modérations en cours pour finir. Celles qui tournent encore sont alors annulées et relancées au démarrage suivant. Un second signal l’arrête aussitôt.
+Sur `SIGINT` ou `SIGTERM`, modlet cesse d’accepter des requêtes, termine celles qui sont ouvertes et laisse `MODLET_JOB_GRACE_PERIOD` aux modérations en cours pour finir. Celles qui tournent encore sont alors annulées et relancées au démarrage suivant. Un second signal l’arrête aussitôt.
 
 ## Sous NixOS
 
@@ -42,8 +56,11 @@ Le flake expose un module NixOS qui fait tourner modlet comme service systemd :
 
 | Option                 | Définit                  |
 | ---------------------- | ------------------------ |
-| `port`                 | `PORT`                   |
-| `promptInjectionGuard` | `PROMPT_INJECTION_GUARD` |
-| `jobGracePeriod`       | `JOB_GRACE_PERIOD`       |
+| `port`                 | `MODLET_PORT`                   |
+| `promptInjectionGuard` | `MODLET_PROMPT_INJECTION_GUARD` |
+| `jobGracePeriod`       | `MODLET_JOB_GRACE_PERIOD`       |
+| `settings` | Les autres clés de `modlet.toml` |
 
-`secretsFile` est un fichier d’environnement contenant `DATABASE_URL`. systemd le charge au démarrage du service : il ne passe jamais par le Nix store, et il fonctionne avec des gestionnaires de secrets comme sops-nix. Le module ajoute aussi `modlet` au `PATH` du système, pour [`modlet token create`](authentication.md).
+`settings` écrit les clés que les autres options ne couvrent pas dans le `modlet.toml` que lit le service, comme `settings.database.url = "…"`. Ce fichier va dans le Nix store : les secrets ont leur place dans `secretsFile`.
+
+`secretsFile` est un fichier d’environnement contenant `MODLET_DATABASE_URL`. systemd le charge au démarrage du service : il ne passe jamais par le Nix store, et il fonctionne avec des gestionnaires de secrets comme sops-nix. Le module ajoute aussi `modlet` au `PATH` du système, pour [`modlet token create`](authentication.md).
