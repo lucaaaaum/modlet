@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 )
@@ -42,7 +43,7 @@ func groupsApi(t *testing.T, groups ...string) (*ent.Client, humatest.TestAPI, m
 	t.Helper()
 	client, manager, _ := newTestDatabase(t)
 	_, api := humatest.New(t)
-	api.UseMiddleware(RequireToken(api, TokenAuthenticator(manager)))
+	api.UseMiddleware(RequireToken(api, TokenAuthenticator(manager, access.NewTokenUsage())))
 	NewTokenHandler(manager).MapEndpoints(api)
 	NewGroupHandler(manager).MapEndpoints(api)
 
@@ -177,5 +178,36 @@ func TestDeletingAGroup(t *testing.T) {
 	}
 	if code := api.Post("/groups", admin, map[string]any{"name": "bad", "permissions": []string{"reviews:write"}}).Code; code != http.StatusUnprocessableEntity {
 		t.Errorf("an unknown permission = %d, want 422", code)
+	}
+}
+
+func TestTokensShowTheirLastUse(t *testing.T) {
+	client, manager, _ := newTestDatabase(t)
+	_, api := humatest.New(t)
+	usage := access.NewTokenUsage()
+	api.UseMiddleware(RequireToken(api, TokenAuthenticator(manager, usage)))
+	NewTokenHandler(manager).MapEndpoints(api)
+	administrator := client.Group.Query().Where(group.Name(domainaccess.GroupAdministrator)).OnlyX(t.Context())
+	tokenEntity, secret, err := access.IssueToken(t.Context(), client, "admin", administrator, domainaccess.Expiration{Never: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	header := "Authorization: Bearer " + secret
+	path := "/tokens/" + tokenEntity.ID.String()
+
+	var before access.TokenDto
+	json.Unmarshal(api.Get(path, header).Body.Bytes(), &before)
+	if before.LastUsedAt != nil {
+		t.Errorf("last_used_at = %v before any flush, want none", before.LastUsedAt)
+	}
+	api.Get(path, "Authorization: Bearer modlet_unknown")
+
+	if err := usage.Flush(t.Context(), manager); err != nil {
+		t.Fatalf("Flush() error = %v", err)
+	}
+	var after access.TokenDto
+	json.Unmarshal(api.Get(path, header).Body.Bytes(), &after)
+	if after.LastUsedAt == nil || time.Since(*after.LastUsedAt) > time.Minute {
+		t.Errorf("last_used_at = %v, want the request just made", after.LastUsedAt)
 	}
 }

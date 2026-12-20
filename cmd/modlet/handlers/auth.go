@@ -8,6 +8,7 @@ import (
 	domainaccess "modlet/internal/domain/access"
 	"net/http"
 	"strings"
+	"time"
 
 	"charm.land/log/v2"
 	"github.com/danielgtaylor/huma/v2"
@@ -38,9 +39,9 @@ func requirePermission(permission domainaccess.Permission) func(*huma.Operation)
 	}
 }
 
-// Authenticator returns the permissions of the token a secret belongs to, and
-// false when it belongs to no valid token.
-type Authenticator func(context.Context, string) (domainaccess.Permissions, bool, error)
+// Authenticator returns the token a secret belongs to, and nil when it belongs
+// to no valid token.
+type Authenticator func(context.Context, string) (*access.AuthenticatedToken, error)
 
 // RequireToken rejects requests without a valid token with the same 401
 // whatever the reason, so a caller can't learn whether a token exists, expired
@@ -57,23 +58,23 @@ func RequireToken(api huma.API, authenticate Authenticator) func(huma.Context, f
 			rejectUnauthenticated(api, ctx)
 			return
 		}
-		permissions, valid, err := authenticate(ctx.Context(), secret)
+		authenticated, err := authenticate(ctx.Context(), secret)
 		if err != nil {
 			log.Error("authenticating a request failed", "error", err)
 			huma.WriteErr(api, ctx, http.StatusInternalServerError, "Internal server error")
 			return
 		}
-		if !valid {
+		if authenticated == nil {
 			rejectUnauthenticated(api, ctx)
 			return
 		}
 		for _, required := range requiredPermissions(ctx.Operation()) {
-			if !permissions.Allows(required) {
+			if !authenticated.Permissions.Allows(required) {
 				huma.WriteErr(api, ctx, http.StatusForbidden, fmt.Sprintf("The token's group lacks the %s permission", required))
 				return
 			}
 		}
-		next(huma.WithContext(ctx, access.WithCaller(ctx.Context(), permissions)))
+		next(huma.WithContext(ctx, access.WithCaller(ctx.Context(), authenticated.Permissions)))
 	}
 }
 
@@ -107,19 +108,22 @@ func requiredPermissions(operation *huma.Operation) []domainaccess.Permission {
 }
 
 // TokenAuthenticator checks tokens in a read transaction of their own, since
-// the middleware runs before the operation's unit of work.
-func TokenAuthenticator(manager *uow.Manager) Authenticator {
-	return func(ctx context.Context, secret string) (domainaccess.Permissions, bool, error) {
-		var permissions domainaccess.Permissions
-		var valid bool
+// the middleware runs before the operation's unit of work, and records each
+// use of a valid token in usage, which writes it later.
+func TokenAuthenticator(manager *uow.Manager, usage *access.TokenUsage) Authenticator {
+	return func(ctx context.Context, secret string) (*access.AuthenticatedToken, error) {
+		var authenticated *access.AuthenticatedToken
 		err := manager.Read(ctx, func(ctx context.Context) error {
 			client, err := uow.Client(ctx)
 			if err != nil {
 				return err
 			}
-			permissions, valid, err = access.Authenticate(ctx, client, secret)
+			authenticated, err = access.Authenticate(ctx, client, secret)
 			return err
 		})
-		return permissions, valid, err
+		if authenticated != nil {
+			usage.Record(authenticated.Id, time.Now())
+		}
+		return authenticated, err
 	}
 }

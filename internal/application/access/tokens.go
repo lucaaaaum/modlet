@@ -6,6 +6,8 @@ import (
 	"modlet/ent/token"
 	domainaccess "modlet/internal/domain/access"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 // IssueToken stores a new token in groupEntity and returns it, with its group
@@ -28,9 +30,16 @@ func IssueToken(ctx context.Context, client *ent.Client, name string, groupEntit
 	return entity, newToken.Secret, nil
 }
 
-// Authenticate returns the permissions of the active, unexpired token secret
-// belongs to, and false when there is none.
-func Authenticate(ctx context.Context, client *ent.Client, secret string) (domainaccess.Permissions, bool, error) {
+// AuthenticatedToken is the token a request came with, and what its group
+// lets it do.
+type AuthenticatedToken struct {
+	Id          uuid.UUID
+	Permissions domainaccess.Permissions
+}
+
+// Authenticate returns the active, unexpired token secret belongs to, and nil
+// when there is none.
+func Authenticate(ctx context.Context, client *ent.Client, secret string) (*AuthenticatedToken, error) {
 	tokenEntity, err := client.Token.Query().
 		Where(
 			token.TokenHash(domainaccess.HashToken(secret)),
@@ -40,10 +49,10 @@ func Authenticate(ctx context.Context, client *ent.Client, secret string) (domai
 		WithGroup().
 		Only(ctx)
 	if ent.IsNotFound(err) {
-		return nil, false, nil
+		return nil, nil
 	}
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
-	return GroupPermissions(tokenEntity.Edges.Group), true, nil
+	return &AuthenticatedToken{Id: tokenEntity.ID, Permissions: GroupPermissions(tokenEntity.Edges.Group)}, nil
 }
