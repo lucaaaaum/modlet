@@ -61,8 +61,8 @@ func TestModerationSweepFailsPendingReportsWhoseJobWasAbandoned(t *testing.T) {
 		}
 	}
 
-	deliveries := inserter.deliveries(t)
-	if len(deliveries) != 1 || deliveries[0].args.WebhookId != hook.ID || deliveries[0].event.Type != notification.EventReportFailed ||
+	deliveries := inserter.deliveries(t, client)
+	if len(deliveries) != 1 || deliveries[0].webhookId != hook.ID || deliveries[0].event.Type != notification.EventReportFailed ||
 		deliveries[0].event.Data.Report.Id != cancelled {
 		t.Errorf("deliveries = %+v, want one report.failed delivery of the cancelled report to its webhook", deliveries)
 	}

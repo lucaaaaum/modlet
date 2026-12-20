@@ -124,7 +124,7 @@ func TestReportLifecycleEventsReachGlobalWebhooks(t *testing.T) {
 		var args workers.WebhookDeliveryArgs
 		json.Unmarshal(job.EncodedArgs, &args)
 		var event appnotification.EventDto
-		json.Unmarshal(args.Body, &event)
+		json.Unmarshal(client.WebhookDelivery.GetX(t.Context(), args.DeliveryId).Body, &event)
 		got = append(got, event.Type)
 	}
 	want := []notification.EventType{notification.EventReportRegistered, notification.EventReportCanceled, notification.EventReportRegistered, notification.EventReportReprocessed}
