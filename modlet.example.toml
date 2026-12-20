@@ -20,3 +20,7 @@
 # How long running moderations get to finish when modlet stops, as a Go
 # duration such as "60s" or "2m".
 # grace_period = "60s"
+
+# How often modlet looks for reports whose moderation was given up on and
+# marks them failed, as a Go duration such as "1m".
+# sweep_interval = "1m"

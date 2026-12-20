@@ -11,6 +11,7 @@ modlet reads its settings from a configuration file, `modlet.toml`, and from env
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | Port the API listens on, from 1 to 65535.                                                                                        |
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Whether reports get the [prompt injection guard](reports.md#the-prompt-injection-guard) when neither their registration nor their profile chooses. |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | How long running moderations get to finish when modlet stops, as a Go duration such as `60s` or `2m`.                            |
+| `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | How often modlet looks for reports whose moderation was given up on and marks them `failed`, as a Go duration such as `1m`. |
 
 ## The configuration file
 
@@ -59,6 +60,7 @@ The flake exposes a NixOS module that runs modlet as a systemd service:
 | `port`                 | `MODLET_PORT`                   |
 | `promptInjectionGuard` | `MODLET_PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `MODLET_JOB_GRACE_PERIOD`       |
+| `sweepInterval`        | `MODLET_SWEEP_INTERVAL`         |
 | `settings` | Other keys of `modlet.toml` |
 
 `settings` writes the keys the other options don't cover to the `modlet.toml` the service reads, as in `settings.database.url = "…"`. That file goes to the Nix store, so secrets belong in `secretsFile`.

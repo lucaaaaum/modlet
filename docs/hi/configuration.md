@@ -11,6 +11,7 @@ modlet अपनी सेटिंग एक कॉन्फ़िगरेश�
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | वह पोर्ट जिस पर API सुनता है, 1 से 65535 तक।                                                                            |
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | जब न रिपोर्ट का दर्ज होना और न उसकी प्रोफ़ाइल यह चुने, तब रिपोर्टों को [प्रॉम्प्ट इंजेक्शन से बचाव](reports.md#प्रॉम्प्ट-इंजेक्शन-से-बचाव) मिले या नहीं। |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | modlet रुकने पर चल रहे मॉडरेशन को पूरा होने के लिए कितना समय मिले, Go अवधि के रूप में, जैसे `60s` या `2m`।               |
+| `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | modlet कितनी बार उन रिपोर्टों को खोजकर `failed` चिह्नित करे जिनका मॉडरेशन छोड़ दिया गया, Go अवधि के रूप में, जैसे `1m`। |
 
 ## कॉन्फ़िगरेशन फ़ाइल
 
@@ -59,6 +60,7 @@ flake एक NixOS मॉड्यूल देता है जो modlet क�
 | `port`                 | `MODLET_PORT`                   |
 | `promptInjectionGuard` | `MODLET_PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `MODLET_JOB_GRACE_PERIOD`       |
+| `sweepInterval`        | `MODLET_SWEEP_INTERVAL`         |
 | `settings` | `modlet.toml` की बाकी कुंजियाँ |
 
 `settings` उन कुंजियों को, जिन्हें बाकी विकल्प नहीं ढकते, सर्विस द्वारा पढ़ी जाने वाली `modlet.toml` में लिखता है, जैसे `settings.database.url = "…"`। वह फ़ाइल Nix store में जाती है, इसलिए सीक्रेट `secretsFile` में रखें।

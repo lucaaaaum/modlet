@@ -6,7 +6,7 @@ Did I forget saying it's packed with agentic AI functionality?
 
 ## How it works
 
-A platform submits a report (any JSON payload) to `POST /reports`. modlet queues it, hands it to an LLM agent that may consult the MCP servers you registered, and stores the agent's verdict as a review: `positive`, `negative` or `inconclusive`, with a summary of the report and of the review.
+A platform submits a report (any JSON payload) to `POST /reports`. modlet queues it, hands it to an LLM agent that may consult the MCP servers you registered, and stores the agent's verdict as a review: `positive`, `negative` or `inconclusive`, with whatever extra fields the platform asked for, such as a summary of the report and of the review.
 
 Reports are moderated with a **profile** (a named setup: model, effort, system prompt, step limit and MCP servers, and optionally extra review fields), with a configuration given inline (the same fields, the model as `provider/model`), or with a profile plus inline overrides of any of its fields. Providers are accounts on an LLM API: OpenAI, Anthropic, Google, OpenRouter, Ollama or any OpenAI-compatible server.
 
@@ -32,6 +32,7 @@ Settings come from a `modlet.toml` (in the working directory, `~/.config/modlet/
 | `MODLET_PORT`                   | Port the API listens on. Defaults to `8080`.                                                                                                     |
 | `MODLET_PROMPT_INJECTION_GUARD` | `true` or `false`. Whether reports get the prompt injection guard when neither their registration nor their profile chooses. Defaults to `true`. |
 | `MODLET_JOB_GRACE_PERIOD`       | How long running moderations get to finish when the API stops, as a Go duration such as `60s` or `2m`. Defaults to `60s`.                        |
+| `MODLET_SWEEP_INTERVAL`         | How often reports whose moderation was given up on are marked `failed`, as a Go duration such as `30s` or `5m`. Defaults to `1m`.                |
 
 ### On NixOS
 
@@ -57,7 +58,7 @@ The flake exposes a NixOS module that runs the API as a systemd service:
 }
 ```
 
-The module's `port`, `promptInjectionGuard` and `jobGracePeriod` options set the matching `MODLET_` variables, and `settings` writes any other key to the `modlet.toml` the service reads. `secretsFile` is an environment file holding `MODLET_DATABASE_URL`. systemd loads it when the service starts, so it never passes through the Nix store, and it works with secret managers such as sops-nix.
+The module's `port`, `promptInjectionGuard`, `jobGracePeriod` and `sweepInterval` options set the matching `MODLET_` variables, and `settings` writes any other key to the `modlet.toml` the service reads. `secretsFile` is an environment file holding `MODLET_DATABASE_URL`. systemd loads it when the service starts, so it never passes through the Nix store, and it works with secret managers such as sops-nix.
 
 ## Using it
 
@@ -85,12 +86,13 @@ It prints the token once: store it, since modlet keeps only its hash. On NixOS, 
 
 ### Extra review fields
 
-Every review carries a summary of the report, a summary of the review and a verdict. When a platform needs more, such as a severity from its own scale, a category or the words that broke a rule, it describes those fields in an `extra_review_schema`, on a profile or in a report's `configuration`, and the review returns them in `extra`:
+Every review carries the verdict, and only what else the platform asks for: a summary of the report and of the review, a severity from its own scale, a category or the words that broke a rule. It describes those fields in an `extra_review_schema`, on a profile or in a report's `configuration`, and the review returns them in `extra`:
 
 ```json
 "extra_review_schema": {
   "type": "object",
   "properties": {
+    "review_summary": { "type": "string", "description": "Why you reached the verdict, in one or two sentences" },
     "severity": { "type": "string", "enum": ["low", "medium", "high"] },
     "swears": { "type": "array", "items": { "type": "string" } }
   }

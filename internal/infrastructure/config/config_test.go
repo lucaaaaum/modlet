@@ -19,6 +19,7 @@ func TestLoadDefaults(t *testing.T) {
 		Port:                 8080,
 		PromptInjectionGuard: true,
 		JobGracePeriod:       60 * time.Second,
+		SweepInterval:        time.Minute,
 	}
 	if cfg != want {
 		t.Errorf("Load() = %+v, want %+v", cfg, want)
@@ -38,6 +39,7 @@ prompt_injection_guard = false
 
 [jobs]
 grace_period = "2m"
+sweep_interval = "30s"
 `
 	cfg, err := Load(
 		environment(map[string]string{"MODLET_PORT": "9100"}),
@@ -52,6 +54,7 @@ grace_period = "2m"
 		Port:                 9100,
 		PromptInjectionGuard: false,
 		JobGracePeriod:       2 * time.Minute,
+		SweepInterval:        30 * time.Second,
 	}
 	if cfg != want {
 		t.Errorf("Load() = %+v, want %+v", cfg, want)
@@ -115,6 +118,7 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 		{"port not a number", map[string]string{"MODLET_PORT": "http"}, "", []string{"MODLET_PORT must be a port"}},
 		{"guard not a boolean", map[string]string{"MODLET_PROMPT_INJECTION_GUARD": "maybe"}, "", []string{"MODLET_PROMPT_INJECTION_GUARD must be true or false"}},
 		{"grace period zero", map[string]string{"MODLET_JOB_GRACE_PERIOD": "0s"}, "", []string{"MODLET_JOB_GRACE_PERIOD must be a positive duration"}},
+		{"sweep interval zero", map[string]string{"MODLET_SWEEP_INTERVAL": "0s"}, "", []string{"MODLET_SWEEP_INTERVAL must be a positive duration"}},
 		{"file value named by its key", nil, "[server]\nport = 70000", []string{"modlet.toml: server.port must be a port"}},
 		{"unknown key", nil, "[server]\naddr = \":80\"", []string{`unknown setting "server.addr"`}},
 		{"wrong type", nil, "[server]\nport = \"80\"", []string{"server.port: want an integer"}},

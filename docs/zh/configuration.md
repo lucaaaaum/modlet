@@ -11,6 +11,7 @@ modlet 从配置文件 `modlet.toml` 和环境变量读取设置，环境变量�
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | API 监听的端口，范围 1 到 65535。                                                      |
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | 当举报的提交和配置档案都没有指定时，是否启用[提示词注入防护](reports.md#提示词注入防护)。 |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | modlet 停止时，留给正在进行的审核完成的时间，使用 Go 的时长格式，例如 `60s` 或 `2m`。  |
+| `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | modlet 多久查找一次被放弃审核的举报并将其标记为 `failed`，使用 Go 的时长格式，例如 `1m`。 |
 
 ## 配置文件
 
@@ -59,6 +60,7 @@ flake 提供了一个 NixOS 模块，将 modlet 作为 systemd 服务运行：
 | `port`                 | `MODLET_PORT`                   |
 | `promptInjectionGuard` | `MODLET_PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `MODLET_JOB_GRACE_PERIOD`       |
+| `sweepInterval`        | `MODLET_SWEEP_INTERVAL`         |
 | `settings` | `modlet.toml` 的其他键 |
 
 `settings` 会把其他选项没有涵盖的键写入服务读取的 `modlet.toml`，例如 `settings.database.url = "…"`。该文件会进入 Nix store，因此机密应放在 `secretsFile` 中。

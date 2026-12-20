@@ -8,7 +8,7 @@
 
 ### Reviews
 
-- [ ] Summaries as optional fields: a review holds only the verdict by default, and `report_summary` / `review_summary` come only when the configuration asks for them, like the `extra` fields, so a client that doesn't use them doesn't pay for them.
+- [x] No dedicated summaries: a review holds only the verdict, and a client that wants `report_summary` / `review_summary` asks for them as extra fields, so a client that doesn't use them doesn't pay for them.
 
 ### Prompts
 
@@ -19,7 +19,7 @@
 - [x] Verdict summaries within the 500 characters a `Review` accepts, so a longer answer doesn't fail the job and pay for the LLM call again on every retry.
 - [x] Permanent errors (inactive provider, rejected API key, unknown model) end the job instead of being retried.
 - [x] `failed` status for reports whose job ran out of retries, so they don't stay `pending` forever.
-- [ ] Sweep interval read from the configuration, instead of the fixed minute of the periodic job that fails reports whose moderation River gave up on.
+- [x] Sweep interval read from the configuration, instead of the fixed minute of the periodic job that fails reports whose moderation River gave up on.
 - [ ] Indexes for the sweep query: `reports.status` and the `report_id` in the moderation jobs' args.
 - [x] Way to reprocess a report: a failed one, or a reviewed one whose MCP tools may now answer differently (`POST /reports/{id}/reprocess`).
 - [x] Enqueue the moderation job in the same transaction as its report, so a crash between the commit and the enqueue can't lose it.
@@ -77,7 +77,7 @@
 
 ### Server
 
-- [ ] Validation errors returned without ent's `ent: validator failed for field …` prefix, which leaks an internal detail.
+- [x] Validation errors returned without ent's `ent: validator failed for field …` prefix, which leaks an internal detail.
 - [x] Graceful shutdown of the HTTP server and the River client.
 - [x] Port read from the configuration.
 - [x] Rename the binary from `api` to `modlet` (`cmd/api` → `cmd/modlet`), since it is the only one shipped and now has subcommands (`modlet token create`).

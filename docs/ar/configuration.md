@@ -11,6 +11,7 @@ description: ملف الإعدادات ومتغيرات البيئة التي ي
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | المنفذ الذي تستمع عليه الواجهة، من 1 إلى 65535.                                                               |
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | هل تحصل البلاغات على [الحماية من حقن التعليمات](reports.md#الحماية-من-حقن-التعليمات) حين لا يحدّد ذلك تسجيلها ولا ملف إعدادها. |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | المهلة التي تُمنح لعمليات الإشراف الجارية لتنتهي حين يتوقف modlet، بصيغة مدة Go مثل `60s` أو `2m`.               |
+| `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | كم مرة يبحث modlet عن البلاغات التي تُخلّي عن الإشراف عليها ويعلّمها `failed`، بصيغة مدة Go مثل `1m`. |
 
 ## ملف الإعدادات
 
@@ -59,6 +60,7 @@ grace_period = "2m"
 | `port`                 | `MODLET_PORT`                   |
 | `promptInjectionGuard` | `MODLET_PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `MODLET_JOB_GRACE_PERIOD`       |
+| `sweepInterval`        | `MODLET_SWEEP_INTERVAL`         |
 | `settings` | بقية مفاتيح `modlet.toml` |
 
 يكتب `settings` المفاتيح التي لا تغطيها الخيارات الأخرى في `modlet.toml` الذي تقرؤه الخدمة، مثل `settings.database.url = "…"`. يذهب هذا الملف إلى Nix store، لذا مكان الأسرار هو `secretsFile`.

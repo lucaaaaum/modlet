@@ -11,6 +11,7 @@ modlet берёт параметры из файла конфигурации `m
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | Порт, который слушает API, от 1 до 65535.                                                                                        |
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Включать ли [защиту от prompt injection](reports.md#защита-от-prompt-injection), если ни регистрация жалобы, ни её профиль этого не задают. |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | Сколько времени дать идущим модерациям на завершение при остановке modlet, в формате длительности Go, например `60s` или `2m`.   |
+| `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | Как часто modlet ищет жалобы, модерацию которых бросили, и помечает их `failed`, в формате длительности Go, например `1m`. |
 
 ## Файл конфигурации
 
@@ -59,6 +60,7 @@ Flake предоставляет модуль NixOS, который запуск
 | `port`                 | `MODLET_PORT`                   |
 | `promptInjectionGuard` | `MODLET_PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `MODLET_JOB_GRACE_PERIOD`       |
+| `sweepInterval`        | `MODLET_SWEEP_INTERVAL`         |
 | `settings` | Остальные ключи `modlet.toml` |
 
 `settings` записывает ключи, которые не покрывают другие опции, в `modlet.toml`, который читает сервис, например `settings.database.url = "…"`. Этот файл попадает в Nix store, поэтому секретам место в `secretsFile`.
