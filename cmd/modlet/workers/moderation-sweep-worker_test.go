@@ -5,6 +5,7 @@ import (
 	"modlet/ent/report"
 	"modlet/internal/domain/ai"
 	"modlet/internal/domain/notification"
+	"modlet/internal/infrastructure/database/databasetest"
 	"testing"
 	"time"
 
@@ -69,7 +70,7 @@ func TestModerationSweepFailsPendingReportsWhoseJobWasAbandoned(t *testing.T) {
 
 func newTestRiverClient(t *testing.T) (*pgxpool.Pool, *river.Client[pgx.Tx]) {
 	t.Helper()
-	pool, err := pgxpool.New(t.Context(), postgresURL(testDatabaseName(t)))
+	pool, err := pgxpool.New(t.Context(), databasetest.URL(t))
 	if err != nil {
 		t.Fatalf("opening the river pool: %v", err)
 	}
