@@ -14,6 +14,10 @@ modlet اپنی ترتیبات ایک کنفیگریشن فائل، `modlet.toml
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | جب نہ رپورٹ کا اندراج اور نہ اس کا پروفائل یہ طے کرے، تو رپورٹوں کو [پرامپٹ انجیکشن سے تحفظ](reports.md#پرامپٹ-انجیکشن-سے-تحفظ) ملے یا نہیں۔ [API](#api-سے-ترتیبات-بدلنا) سے بھی بدلتا ہے۔ |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | modlet کے رکنے پر جاری نگرانیوں کو مکمل ہونے کے لیے کتنا وقت ملے، Go مدت کی شکل میں، جیسے `60s` یا `2m`۔     |
 | `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | modlet کتنی بار ان رپورٹس کو تلاش کر کے `failed` نشان زد کرے جن کی نگرانی چھوڑ دی گئی، Go مدت کی شکل میں، جیسے `1m`۔ |
+| `MODLET_RETENTION_POSITIVE_DAYS` | `retention.positive_days` | `0` | جن رپورٹوں کا تازہ ترین جائزہ `positive` ہے انہیں کتنے دن رکھا جاتا ہے، 0 سے 3650 تک؛ `0` انہیں ہمیشہ رکھتا ہے۔ دیکھیں [محفوظ رکھنے کی مدت](reports.md#محفوظ-رکھنے-کی-مدت)۔ [API](#api-سے-ترتیبات-بدلنا) سے بھی بدلتی ہے۔ |
+| `MODLET_RETENTION_NEGATIVE_DAYS` | `retention.negative_days` | `0` | یہی، ان رپورٹوں کے لیے جن کا تازہ ترین جائزہ `negative` ہے۔ |
+| `MODLET_RETENTION_INCONCLUSIVE_DAYS` | `retention.inconclusive_days` | `0` | یہی، ان رپورٹوں کے لیے جن کا تازہ ترین جائزہ `inconclusive` ہے۔ |
+| `MODLET_RETENTION_UNREVIEWED_DAYS` | `retention.unreviewed_days` | `0` | یہی، `failed` اور `canceled` رپورٹوں کے لیے، جن کا کوئی جائزہ نہیں ہوتا۔ |
 
 ## کنفیگریشن فائل
 
@@ -40,6 +44,8 @@ curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $M
 ```
 
 `GET` ہر ترتیب کو اس کی `value` کے ساتھ دکھاتا ہے، اور یہ کہ وہ `locked` ہے یا نہیں۔ جو ترتیب کنفیگریشن فائل یا انوائرنمنٹ طے کرے وہ لاک رہتی ہے: اسے بدلنے پر `409 Conflict` ملتا ہے اور کچھ نہیں بدلتا، تاکہ ڈیکلیریٹو ڈیپلائمنٹ ہی سچائی کا ماخذ رہے۔ رپورٹ درج ہوتے وقت یہ ترتیبات لیتی ہے، اگر نہ اس کی رجسٹریشن اور نہ اس کا پروفائل اپنی دیں؛ پہلے سے درج رپورٹس اپنی رکھتی ہیں۔
+
+[محفوظ رکھنے کی مدتیں](reports.md#محفوظ-رکھنے-کی-مدت) اسی طرح بدلتی ہیں، `retention` کے اندر، جیسے `{ "retention": { "negative_days": 30 } }`، اور ہر گھنٹے ہونے والے اگلے رن سے لاگو ہوتی ہیں۔
 
 ## رکنا
 

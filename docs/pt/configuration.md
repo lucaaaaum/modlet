@@ -14,6 +14,10 @@ O modlet lê as suas opções de um arquivo de configuração, o `modlet.toml`, 
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Se os reports recebem a [proteção contra prompt injection](reports.md#a-proteção-contra-prompt-injection) quando nem o registro nem o perfil escolhem. Também muda pela [API](#alterando-configurações-pela-api). |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | Quanto tempo as moderações em andamento têm para terminar quando o modlet para, como uma duração Go, por exemplo `60s` ou `2m`.  |
 | `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | De quanto em quanto tempo o modlet procura reports cuja moderação foi abandonada e os marca como `failed`, como uma duração Go, por exemplo `1m`. |
+| `MODLET_RETENTION_POSITIVE_DAYS` | `retention.positive_days` | `0` | Dias que os reports cujo review mais recente é `positive` são guardados, de 0 a 3650; `0` os guarda para sempre. Veja [retenção](reports.md#retenção). Também muda pela [API](#alterando-configurações-pela-api). |
+| `MODLET_RETENTION_NEGATIVE_DAYS` | `retention.negative_days` | `0` | O mesmo, para reports cujo review mais recente é `negative`. |
+| `MODLET_RETENTION_INCONCLUSIVE_DAYS` | `retention.inconclusive_days` | `0` | O mesmo, para reports cujo review mais recente é `inconclusive`. |
+| `MODLET_RETENTION_UNREVIEWED_DAYS` | `retention.unreviewed_days` | `0` | O mesmo, para reports `failed` e `canceled`, que não têm review. |
 
 ## O arquivo de configuração
 
@@ -40,6 +44,8 @@ curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $M
 ```
 
 O `GET` mostra cada configuração com o seu `value` e se ela está `locked`. Uma configuração definida pelo arquivo de configuração ou pelo ambiente fica travada: alterá-la responde `409 Conflict` e não muda nada, para que uma implantação declarativa continue sendo a fonte da verdade. Um report pega essas configurações quando é registrado, se nem o registro nem o perfil dão as suas; reports já registrados mantêm as deles.
+
+Os períodos de [retenção](reports.md#retenção) mudam do mesmo jeito, em `retention`, como em `{ "retention": { "negative_days": 30 } }`, e valem a partir da próxima execução, que acontece de hora em hora.
 
 ## Parando
 

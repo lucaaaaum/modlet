@@ -14,6 +14,10 @@ modlet lit ses réglages dans un fichier de configuration, `modlet.toml`, et dan
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Si les signalements reçoivent la [protection contre l’injection de prompt](reports.md#la-protection-contre-linjection-de-prompt) quand ni leur enregistrement ni leur profil ne choisissent. Modifiable aussi par l’[API](#modifier-les-réglages-par-lapi). |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | Le temps laissé aux modérations en cours pour finir quand modlet s’arrête, en durée Go comme `60s` ou `2m`.                      |
 | `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | La fréquence à laquelle modlet cherche les signalements dont la modération a été abandonnée et les marque `failed`, en durée Go comme `1m`. |
+| `MODLET_RETENTION_POSITIVE_DAYS` | `retention.positive_days` | `0` | Nombre de jours pendant lesquels les signalements dont l’avis le plus récent est `positive` sont conservés, de 0 à 3650 ; `0` les conserve pour toujours. Voir [rétention](reports.md#rétention). Se modifie aussi par l’[API](#modifier-les-réglages-par-lapi). |
+| `MODLET_RETENTION_NEGATIVE_DAYS` | `retention.negative_days` | `0` | De même, pour les signalements dont l’avis le plus récent est `negative`. |
+| `MODLET_RETENTION_INCONCLUSIVE_DAYS` | `retention.inconclusive_days` | `0` | De même, pour les signalements dont l’avis le plus récent est `inconclusive`. |
+| `MODLET_RETENTION_UNREVIEWED_DAYS` | `retention.unreviewed_days` | `0` | De même, pour les signalements `failed` et `canceled`, qui n’ont pas d’avis. |
 
 ## Le fichier de configuration
 
@@ -40,6 +44,8 @@ curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $M
 ```
 
 `GET` montre chaque réglage avec sa `value` et s’il est `locked`. Un réglage fixé par le fichier de configuration ou l’environnement est verrouillé : le modifier répond `409 Conflict` et ne change rien, pour qu’un déploiement déclaratif reste la source de vérité. Un signalement prend ces réglages lors de son enregistrement, si ni son enregistrement ni son profil ne donnent les siens ; les signalements déjà enregistrés gardent les leurs.
+
+Les durées de [rétention](reports.md#rétention) se modifient de la même façon, sous `retention`, comme dans `{ "retention": { "negative_days": 30 } }`, et s’appliquent dès le prochain passage, qui a lieu toutes les heures.
 
 ## À l’arrêt
 

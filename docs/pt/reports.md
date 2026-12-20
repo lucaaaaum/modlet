@@ -117,3 +117,9 @@ curl -X DELETE "http://localhost:8080/reports?created_before=2026-11-01T00:00:00
 | `created_before` | Reports registrados antes deste momento (RFC 3339): para manter só os últimos 30 dias, o momento de 30 dias atrás. |
 
 A exclusão não pode ser desfeita.
+
+## Retenção
+
+O modlet apaga os reports quando eles ficam mais velhos que o período de retenção do seu tipo, contado a partir do registro: um período para cada veredito do review mais recente (`positive`, `negative`, `inconclusive`), e um para os reports `failed` e `canceled`, que não têm nenhum. Reports `pending` nunca são apagados. Todo período é `0`, guardar para sempre, até que um administrador o defina em dias, até 3650, na [configuração](configuration.md) ou por `PATCH /system/settings`.
+
+O modlet verifica de hora em hora, então um report sai no máximo uma hora depois que o seu período acaba. Ele é apagado como o `DELETE /reports` o apagaria, com a configuração, os reviews e as tentativas dele, e sem evento de webhook. A exclusão não pode ser desfeita.

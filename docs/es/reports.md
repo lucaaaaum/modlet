@@ -117,3 +117,9 @@ curl -X DELETE "http://localhost:8080/reports?created_before=2026-11-01T00:00:00
 | `created_before` | Reportes registrados antes de este momento (RFC 3339): para conservar solo los últimos 30 días, el momento de hace 30 días. |
 
 La eliminación no se puede deshacer.
+
+## Retención
+
+modlet elimina los reportes cuando superan el periodo de retención de su tipo, contado desde su registro: un periodo para cada veredicto de su revisión más reciente (`positive`, `negative`, `inconclusive`), y otro para los reportes `failed` y `canceled`, que no tienen ninguno. Los reportes `pending` nunca se eliminan. Todo periodo es `0`, conservar para siempre, hasta que un administrador lo fije en días, hasta 3650, en la [configuración](configuration.md) o mediante `PATCH /system/settings`.
+
+modlet revisa cada hora, así que un reporte se va como mucho una hora después de que termine su periodo. Se elimina como lo haría `DELETE /reports`, con su configuración, sus revisiones y sus intentos, y sin evento de webhook. La eliminación no se puede deshacer.

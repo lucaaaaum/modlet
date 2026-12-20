@@ -14,6 +14,10 @@ modlet তার সেটিং একটি কনফিগারেশন ফ
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | রিপোর্টের নিবন্ধন বা প্রোফাইল কোনোটিই বেছে না নিলে রিপোর্ট [প্রম্পট ইনজেকশন সুরক্ষা](reports.md#প্রম্পট-ইনজেকশন-সুরক্ষা) পাবে কি না। [API](#api-দিয়ে-সেটিং-বদলানো) দিয়েও বদলায়। |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | modlet থামার সময় চলমান মডারেশনগুলো শেষ করতে কতক্ষণ পাবে, Go সময়কাল হিসেবে, যেমন `60s` বা `2m`।                           |
 | `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | modlet কত পরপর সেই রিপোর্টগুলো খুঁজে `failed` চিহ্নিত করবে যাদের মডারেশন ছেড়ে দেওয়া হয়েছে, Go সময়কাল হিসেবে, যেমন `1m`। |
+| `MODLET_RETENTION_POSITIVE_DAYS` | `retention.positive_days` | `0` | যেসব রিপোর্টের সর্বশেষ পর্যালোচনা `positive`, সেগুলো কত দিন রাখা হয়, 0 থেকে 3650; `0` সেগুলো চিরকাল রাখে। দেখুন [সংরক্ষণের মেয়াদ](reports.md#সংরক্ষণের-মেয়াদ)। [API](#api-দিয়ে-সেটিং-বদলানো) দিয়েও বদলায়। |
+| `MODLET_RETENTION_NEGATIVE_DAYS` | `retention.negative_days` | `0` | একই, যেসব রিপোর্টের সর্বশেষ পর্যালোচনা `negative` তাদের জন্য। |
+| `MODLET_RETENTION_INCONCLUSIVE_DAYS` | `retention.inconclusive_days` | `0` | একই, যেসব রিপোর্টের সর্বশেষ পর্যালোচনা `inconclusive` তাদের জন্য। |
+| `MODLET_RETENTION_UNREVIEWED_DAYS` | `retention.unreviewed_days` | `0` | একই, `failed` ও `canceled` রিপোর্টের জন্য, যাদের কোনো পর্যালোচনা নেই। |
 
 ## কনফিগারেশন ফাইল
 
@@ -40,6 +44,8 @@ curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $M
 ```
 
 `GET` প্রতিটি সেটিং তার `value` সহ দেখায়, আর সেটি `locked` কি না। কনফিগারেশন ফাইল বা এনভায়রনমেন্ট যে সেটিং ঠিক করে তা লক থাকে: সেটি বদলালে `409 Conflict` আসে এবং কিছুই বদলায় না, যাতে ডিক্লারেটিভ ডিপ্লয়মেন্টই সত্যের উৎস থাকে। জমা হওয়ার সময় রিপোর্ট এই সেটিং নেয়, যদি তার জমা বা প্রোফাইল কোনোটিই নিজেরটা না দেয়; আগে জমা হওয়া রিপোর্ট নিজেদেরটা রাখে।
+
+[সংরক্ষণের মেয়াদ](reports.md#সংরক্ষণের-মেয়াদ) একইভাবে বদলায়, `retention`-এর ভেতরে, যেমন `{ "retention": { "negative_days": 30 } }`, এবং প্রতি ঘণ্টার পরের চালনা থেকে কার্যকর হয়।
 
 ## থামা
 

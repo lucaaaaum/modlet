@@ -14,6 +14,10 @@ modlet lee sus ajustes de un archivo de configuración, `modlet.toml`, y de vari
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Si los reportes reciben la [protección contra prompt injection](reports.md#la-protección-contra-prompt-injection) cuando ni su registro ni su perfil lo eligen. También cambia por la [API](#cambiar-ajustes-por-la-api). |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | Cuánto tiempo tienen las moderaciones en curso para terminar cuando modlet se detiene, como duración de Go, por ejemplo `60s` o `2m`. |
 | `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | Cada cuánto busca modlet los reportes cuya moderación se abandonó y los marca como `failed`, como duración de Go, por ejemplo `1m`. |
+| `MODLET_RETENTION_POSITIVE_DAYS` | `retention.positive_days` | `0` | Días que se conservan los reportes cuya revisión más reciente es `positive`, de 0 a 3650; `0` los conserva para siempre. Consulta [retención](reports.md#retención). También cambia por la [API](#cambiar-ajustes-por-la-api). |
+| `MODLET_RETENTION_NEGATIVE_DAYS` | `retention.negative_days` | `0` | Lo mismo, para los reportes cuya revisión más reciente es `negative`. |
+| `MODLET_RETENTION_INCONCLUSIVE_DAYS` | `retention.inconclusive_days` | `0` | Lo mismo, para los reportes cuya revisión más reciente es `inconclusive`. |
+| `MODLET_RETENTION_UNREVIEWED_DAYS` | `retention.unreviewed_days` | `0` | Lo mismo, para los reportes `failed` y `canceled`, que no tienen revisión. |
 
 ## El archivo de configuración
 
@@ -40,6 +44,8 @@ curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $M
 ```
 
 `GET` muestra cada ajuste con su `value` y si está `locked`. Un ajuste que fija el archivo de configuración o el entorno queda bloqueado: cambiarlo responde `409 Conflict` y no cambia nada, para que un despliegue declarativo siga siendo la fuente de verdad. Un reporte toma estos ajustes al registrarse, si ni su registro ni su perfil dan los suyos; los reportes ya registrados conservan los suyos.
+
+Los periodos de [retención](reports.md#retención) cambian de la misma forma, en `retention`, como en `{ "retention": { "negative_days": 30 } }`, y se aplican desde la próxima ejecución, que ocurre cada hora.
 
 ## Al detenerse
 
