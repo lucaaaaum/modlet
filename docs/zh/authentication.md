@@ -39,7 +39,7 @@ curl http://localhost:8080/tokens \
 
 响应在 `token` 中返回令牌，且只显示这一次：modlet 只保存它的 SHA-256 哈希，从不保存令牌本身。
 
-`GET /tokens` 和 `GET /tokens/{id}` 列出令牌及其所属组，不包含密钥。
+`GET /tokens` 和 `GET /tokens/{id}` 列出令牌及其所属组，不包含密钥。每个令牌的 `last_used_at` 表示最近一次携带它的请求的时间，误差约一分钟，便于找出已无人使用的令牌。
 
 ## 权限组
 

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"testing"
 
+	"modlet/internal/application/access"
 	domainaccess "modlet/internal/domain/access"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -13,14 +14,14 @@ import (
 )
 
 func TestRequireToken(t *testing.T) {
-	authenticate := func(_ context.Context, secret string) (domainaccess.Permissions, bool, error) {
+	authenticate := func(_ context.Context, secret string) (*access.AuthenticatedToken, error) {
 		switch secret {
 		case "modlet_valid":
-			return domainaccess.Permissions{"reports:write"}, true, nil
+			return &access.AuthenticatedToken{Permissions: domainaccess.Permissions{"reports:write"}}, nil
 		case "modlet_broken":
-			return nil, false, errors.New("database down")
+			return nil, errors.New("database down")
 		default:
-			return nil, false, nil
+			return nil, nil
 		}
 	}
 	_, api := humatest.New(t)

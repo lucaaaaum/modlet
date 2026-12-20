@@ -8,6 +8,7 @@ import (
 	"modlet/cmd/modlet/handlers"
 	"modlet/cmd/modlet/workers"
 	_ "modlet/ent/runtime"
+	"modlet/internal/application/access"
 	"modlet/internal/application/system"
 	"modlet/internal/application/uow"
 	"modlet/internal/infrastructure/config"
@@ -72,9 +73,13 @@ func main() {
 	humaConfig.DocsRenderer = huma.DocsRendererScalar
 	handlers.DeclareTokenSecurity(&humaConfig)
 	api := humago.New(mux, humaConfig)
-	api.UseMiddleware(logRequest, handlers.RequireToken(api, handlers.TokenAuthenticator(unitOfWorkManager)))
+	tokenUsage := access.NewTokenUsage()
+	api.UseMiddleware(logRequest, handlers.RequireToken(api, handlers.TokenAuthenticator(unitOfWorkManager, tokenUsage)))
 
 	mapEndpoints(api, unitOfWorkManager, jobInserter, cipher, cfg)
+
+	usageContext, stopUsage := context.WithCancel(context.Background())
+	go flushTokenUsageRegularly(usageContext, tokenUsage, unitOfWorkManager)
 
 	server := &http.Server{Addr: fmt.Sprintf(":%d", cfg.Port), Handler: mux}
 	serverErr := make(chan error, 1)
@@ -93,6 +98,35 @@ func main() {
 	// A second signal kills the process at once, for when waiting isn't wanted.
 	stopSignals()
 	shutdown(server, riverClient, cfg.JobGracePeriod)
+	stopUsage()
+	flushTokenUsage(tokenUsage, unitOfWorkManager)
+}
+
+// tokenUsageInterval is how stale a token's last use may be: writing it on
+// every request would turn every read into a write.
+const tokenUsageInterval = time.Minute
+
+func flushTokenUsageRegularly(ctx context.Context, usage *access.TokenUsage, manager *uow.Manager) {
+	ticker := time.NewTicker(tokenUsageInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			flushTokenUsage(usage, manager)
+		}
+	}
+}
+
+// flushTokenUsage only logs a failure: the uses stay gathered for the next
+// flush.
+func flushTokenUsage(usage *access.TokenUsage, manager *uow.Manager) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := usage.Flush(ctx, manager); err != nil {
+		log.Error("failed to record the tokens' last use", "error", err)
+	}
 }
 
 // shutdown lets in-flight requests and moderations finish, so a restart doesn't

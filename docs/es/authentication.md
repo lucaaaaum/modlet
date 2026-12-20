@@ -39,7 +39,7 @@ curl http://localhost:8080/tokens \
 
 La respuesta trae el token en `token`. Solo se muestra entonces: modlet guarda un hash SHA-256 de él, nunca el token en sí.
 
-`GET /tokens` y `GET /tokens/{id}` los listan, con su grupo y sin el secreto.
+`GET /tokens` y `GET /tokens/{id}` los listan, con su grupo y sin el secreto. Su `last_used_at` dice cuándo llegó por última vez una petición con cada uno, con alrededor de un minuto de retraso, para que encuentres los tokens que ya nadie usa.
 
 ## Grupos de permisos
 

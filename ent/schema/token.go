@@ -35,6 +35,9 @@ func (Token) Fields() []ent.Field {
 		field.Time("expires_at").Optional().Nillable().Immutable(),
 		field.Enum("status").Values("active", "revoked").Default("active"),
 		field.Time("revoked_at").Optional().Nillable(),
+		// Written by the usage flush in SQL, so a use doesn't count as a change
+		// in updated_at.
+		field.Time("last_used_at").Optional().Nillable(),
 		field.UUID("group_id", uuid.UUID{}).Immutable(),
 	}
 }

@@ -39,7 +39,7 @@ curl http://localhost:8080/tokens \
 
 La réponse porte le jeton dans `token`. Il n’est affiché qu’à ce moment-là : modlet en garde un hash SHA-256, jamais le jeton lui-même.
 
-`GET /tokens` et `GET /tokens/{id}` les listent, avec leur groupe et sans le secret.
+`GET /tokens` et `GET /tokens/{id}` les listent, avec leur groupe et sans le secret. Leur `last_used_at` indique quand une requête est arrivée pour la dernière fois avec chacun, à une minute près environ, pour repérer les jetons que plus personne n’utilise.
 
 ## Groupes de permissions
 

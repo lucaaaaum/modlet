@@ -87,7 +87,7 @@ Every request but `/ping`, `/docs` and the OpenAPI spec needs an API token, sent
 MODLET_DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
-It prints the token once: store it, since modlet keeps only its hash. It belongs to the `administrator` group, which may do everything (`-group` picks another). On NixOS, the module puts `modlet` on the system's `PATH`, and the database URL is the one in your `secretsFile`. Further tokens are issued and revoked through `/tokens`, each in a permission group: the built-in `administrator`, `moderation`, `read` and `maintenance`, or one of your own, made through `/groups` from permissions such as `reports:write` or `reviews:read`. A token never hands out a permission it lacks.
+It prints the token once: store it, since modlet keeps only its hash. It belongs to the `administrator` group, which may do everything (`-group` picks another). On NixOS, the module puts `modlet` on the system's `PATH`, and the database URL is the one in your `secretsFile`. Further tokens are issued and revoked through `/tokens`, each in a permission group: the built-in `administrator`, `moderation`, `read` and `maintenance`, or one of your own, made through `/groups` from permissions such as `reports:write` or `reviews:read`. A token never hands out a permission it lacks, and its `last_used_at` tells when it was last used.
 
 ### Extra review fields
 
