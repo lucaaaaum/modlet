@@ -9,6 +9,7 @@ import (
 	"modlet/cmd/modlet/workers"
 	_ "modlet/ent/runtime"
 	"modlet/internal/application/access"
+	"modlet/internal/application/retention"
 	"modlet/internal/application/system"
 	"modlet/internal/application/uow"
 	"modlet/internal/infrastructure/config"
@@ -162,6 +163,9 @@ func buildRiverClient(unitOfWorkManager *uow.Manager, jobInserter workers.JobIns
 	if err := river.AddWorkerSafely(riverWorkers, workers.NewWebhookDeliveryWorker(unitOfWorkManager)); err != nil {
 		log.Fatal("failed to add webhook delivery worker", "error", err)
 	}
+	if err := river.AddWorkerSafely(riverWorkers, workers.NewReportRetentionWorker(unitOfWorkManager, configuredSettings(cfg))); err != nil {
+		log.Fatal("failed to add report retention worker", "error", err)
+	}
 
 	dbPool, err := pgxpool.New(context.Background(), cfg.DatabaseURL)
 	if err != nil {
@@ -186,13 +190,17 @@ func buildRiverClient(unitOfWorkManager *uow.Manager, jobInserter workers.JobIns
 
 	riverClient, err := river.NewClient(riverpgxv5.New(dbPool), &river.Config{
 		Queues: map[string]river.QueueConfig{
-			river.QueueDefault:   {MaxWorkers: 10},
-			workers.SweepQueue:   {MaxWorkers: 1},
-			workers.WebhookQueue: {MaxWorkers: 10},
+			river.QueueDefault:     {MaxWorkers: 10},
+			workers.SweepQueue:     {MaxWorkers: 1},
+			workers.WebhookQueue:   {MaxWorkers: 10},
+			workers.RetentionQueue: {MaxWorkers: 1},
 		},
 		PeriodicJobs: []*river.PeriodicJob{
 			river.NewPeriodicJob(river.PeriodicInterval(cfg.SweepInterval), func() (river.JobArgs, *river.InsertOpts) {
 				return workers.ModerationSweepArgs{}, nil
+			}, &river.PeriodicJobOpts{RunOnStart: true}),
+			river.NewPeriodicJob(river.PeriodicInterval(workers.RetentionInterval), func() (river.JobArgs, *river.InsertOpts) {
+				return workers.ReportRetentionArgs{}, nil
 			}, &river.PeriodicJobOpts{RunOnStart: true}),
 		},
 		Workers:         riverWorkers,
@@ -270,6 +278,12 @@ func configuredSettings(cfg config.Config) system.Configured {
 		Settings: system.Settings{
 			DefaultSystemPrompt:  cfg.DefaultSystemPrompt,
 			PromptInjectionGuard: cfg.PromptInjectionGuard,
+			Retention: retention.Periods{
+				Positive:     cfg.RetentionPositiveDays,
+				Negative:     cfg.RetentionNegativeDays,
+				Inconclusive: cfg.RetentionInconclusiveDays,
+				Unreviewed:   cfg.RetentionUnreviewedDays,
+			},
 		},
 		Locked: locked,
 	}
