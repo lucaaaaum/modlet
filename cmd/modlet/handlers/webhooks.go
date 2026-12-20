@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"modlet/ent"
 	"modlet/ent/webhook"
+	"modlet/ent/webhookdelivery"
+	"modlet/ent/webhookdeliveryattempt"
 	appnotification "modlet/internal/application/notification"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/notification"
@@ -53,6 +55,14 @@ func (h *WebhookHandler) MapEndpoints(api huma.API) {
 	post(write, "/{id}/rotate-secret", h.RotateWebhookSecret, func(o *huma.Operation) {
 		o.Summary = "Rotate a webhook's secret"
 		o.Description = "Replaces the secret signing a webhook's deliveries, for when it leaked. The old secret stops working at once, even for retries of earlier deliveries, and the new one is shown only in this response."
+	})
+	get(read, "/{id}/deliveries", h.ListWebhookDeliveries, func(o *huma.Operation) {
+		o.Summary = "List the deliveries of a webhook"
+		o.Description = "Lists the events sent or to be sent to a webhook, newest first, with whether each one reached it."
+	})
+	get(read, "/{id}/deliveries/{deliveryId}", h.GetWebhookDeliveryById, func(o *huma.Operation) {
+		o.Summary = "Get a delivery of a webhook"
+		o.Description = "Retrieves one delivery of a webhook with the event it carries and every attempt to post it."
 	})
 }
 
@@ -215,6 +225,91 @@ func (h *WebhookHandler) RotateWebhookSecret(ctx context.Context, request *Webho
 	}
 
 	return &WebhookWithSecretResponse{Body: appnotification.ToWebhookWithSecretDto(updatedWebhook)}, nil
+}
+
+type ListWebhookDeliveriesRequest struct {
+	PageRequest
+	Id       uuid.UUID              `path:"id" doc:"Unique identifier of the webhook (UUIDv7)"`
+	Status   webhookdelivery.Status `query:"status" required:"false" enum:"pending,succeeded,failed,skipped" doc:"Only return deliveries in this status"`
+	ReportId uuid.UUID              `query:"report_id" required:"false" doc:"Only return deliveries of this report's events"`
+}
+
+func (h *WebhookHandler) ListWebhookDeliveries(ctx context.Context, request *ListWebhookDeliveriesRequest) (*PageResponse[*appnotification.WebhookDeliveryDto], error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	exists, err := client.Webhook.Query().Where(webhook.ID(request.Id)).Exist(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, huma.Error404NotFound("Webhook not found")
+	}
+
+	query := client.WebhookDelivery.Query().Where(webhookdelivery.WebhookID(request.Id))
+	if request.Status != "" {
+		query.Where(webhookdelivery.StatusEQ(request.Status))
+	}
+	if request.ReportId != uuid.Nil {
+		query.Where(webhookdelivery.ReportID(request.ReportId))
+	}
+	totalCount, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	deliveries, err := query.
+		Order(webhookdelivery.ByID(entsql.OrderDesc())).
+		Offset(request.Offset).
+		Limit(request.Limit).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	deliveryDtos := make([]*appnotification.WebhookDeliveryDto, len(deliveries))
+	for i, delivery := range deliveries {
+		deliveryDtos[i] = appnotification.ToWebhookDeliveryDto(delivery)
+	}
+	return &PageResponse[*appnotification.WebhookDeliveryDto]{
+		Body: PageBody[*appnotification.WebhookDeliveryDto]{
+			TotalCount: totalCount,
+			Items:      deliveryDtos,
+		},
+	}, nil
+}
+
+type GetWebhookDeliveryByIdRequest struct {
+	Id         uuid.UUID `path:"id" doc:"Unique identifier of the webhook (UUIDv7)"`
+	DeliveryId uuid.UUID `path:"deliveryId" doc:"Unique identifier of the delivery (UUIDv7)"`
+}
+
+type WebhookDeliveryResponse struct {
+	Body *appnotification.WebhookDeliveryDetailsDto
+}
+
+func (h *WebhookHandler) GetWebhookDeliveryById(ctx context.Context, request *GetWebhookDeliveryByIdRequest) (*WebhookDeliveryResponse, error) {
+	client, err := uow.Client(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	delivery, err := client.WebhookDelivery.Query().
+		Where(webhookdelivery.ID(request.DeliveryId), webhookdelivery.WebhookID(request.Id)).
+		WithAttempts(func(query *ent.WebhookDeliveryAttemptQuery) {
+			query.Order(webhookdeliveryattempt.ByStartedAt(), webhookdeliveryattempt.ByID())
+		}).
+		Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error404NotFound("Delivery not found")
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return &WebhookDeliveryResponse{Body: appnotification.ToWebhookDeliveryDetailsDto(delivery)}, nil
 }
 
 // rejectGlobalWebhooks refuses to attach a global webhook, which receives the

@@ -5,13 +5,17 @@ import (
 	"net/http"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 
 	"modlet/cmd/modlet/workers"
+	"modlet/ent"
 	"modlet/ent/report"
+	"modlet/ent/webhookdelivery"
+	"modlet/ent/webhookdeliveryattempt"
 
 	"modlet/internal/application/moderation"
 	appnotification "modlet/internal/application/notification"
@@ -130,5 +134,77 @@ func TestReportLifecycleEventsReachGlobalWebhooks(t *testing.T) {
 	want := []notification.EventType{notification.EventReportRegistered, notification.EventReportCanceled, notification.EventReportRegistered, notification.EventReportReprocessed}
 	if !slices.Equal(got, want) {
 		t.Errorf("deliveries = %v, want %v, all to the dashboard", got, want)
+	}
+}
+
+func TestWebhookDeliveries(t *testing.T) {
+	client, manager, _ := newTestDatabase(t)
+	_, api := humatest.New(t)
+	NewWebhookHandler(manager).MapEndpoints(api)
+	ctx := t.Context()
+	providerEntity := client.Provider.Create().SetName("local").SetKind(ai.ProviderKindOllama).SaveX(ctx)
+	newReport := func() uuid.UUID {
+		reportEntity := client.Report.Create().SetPayload([]byte(`{}`)).SaveX(ctx)
+		client.ReportConfiguration.Create().SetReport(reportEntity).SetProvider(providerEntity).SetModel("llama").SetPromptInjectionGuard(true).SaveX(ctx)
+		return reportEntity.ID
+	}
+	hook := client.Webhook.Create().SetName("dashboard").SetURL("https://dashboard.test/hook").SetSecret("whsec_x").SaveX(ctx)
+	other := client.Webhook.Create().SetName("forum-bot").SetURL("https://forum.test/hook").SetSecret("whsec_y").SaveX(ctx)
+	first, second := newReport(), newReport()
+	newDelivery := func(target uuid.UUID, reportId uuid.UUID, status webhookdelivery.Status) *ent.WebhookDelivery {
+		return client.WebhookDelivery.Create().SetWebhookID(target).SetReportID(reportId).SetEventID(uuid.New()).
+			SetEventType(notification.EventReportReviewed).SetBody([]byte(`{"type":"report.reviewed"}`)).SetStatus(status).SaveX(ctx)
+	}
+	failed := newDelivery(hook.ID, first, webhookdelivery.StatusFailed)
+	succeeded := newDelivery(hook.ID, second, webhookdelivery.StatusSucceeded)
+	newDelivery(other.ID, first, webhookdelivery.StatusSucceeded)
+	started := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	answered := http.StatusServiceUnavailable
+	client.WebhookDeliveryAttempt.Create().SetDeliveryID(failed.ID).SetStatus(webhookdeliveryattempt.StatusFailed).
+		SetError("webhook dashboard answered 503").SetResponseStatus(answered).SetStartedAt(started.Add(time.Minute)).SetFinishedAt(started.Add(time.Minute)).SaveX(ctx)
+	client.WebhookDeliveryAttempt.Create().SetDeliveryID(failed.ID).SetStatus(webhookdeliveryattempt.StatusFailed).
+		SetError("timeout").SetStartedAt(started).SetFinishedAt(started.Add(15 * time.Second)).SaveX(ctx)
+
+	list := func(query string) PageBody[appnotification.WebhookDeliveryDto] {
+		t.Helper()
+		response := api.Get("/webhooks/" + hook.ID.String() + "/deliveries" + query)
+		if response.Code != http.StatusOK {
+			t.Fatalf("GET deliveries%s = %d: %s", query, response.Code, response.Body)
+		}
+		var page PageBody[appnotification.WebhookDeliveryDto]
+		json.Unmarshal(response.Body.Bytes(), &page)
+		return page
+	}
+	if page := list(""); page.TotalCount != 2 || len(page.Items) != 2 || page.Items[0].Id != succeeded.ID || page.Items[1].Id != failed.ID {
+		t.Errorf("deliveries = %+v, want the webhook's two, newest first", page)
+	}
+	if page := list("?status=failed"); page.TotalCount != 1 || page.Items[0].Id != failed.ID {
+		t.Errorf("failed deliveries = %+v, want only the failed one", page)
+	}
+	if page := list("?report_id=" + second.String()); page.TotalCount != 1 || page.Items[0].Id != succeeded.ID {
+		t.Errorf("deliveries of the second report = %+v, want only its own", page)
+	}
+
+	response := api.Get("/webhooks/" + hook.ID.String() + "/deliveries/" + failed.ID.String())
+	if response.Code != http.StatusOK {
+		t.Fatalf("GET delivery = %d: %s", response.Code, response.Body)
+	}
+	var details appnotification.WebhookDeliveryDetailsDto
+	json.Unmarshal(response.Body.Bytes(), &details)
+	if string(details.Body) != `{"type":"report.reviewed"}` || details.EventId != failed.EventID || details.Status != webhookdelivery.StatusFailed {
+		t.Errorf("delivery = %+v, want the failed one with its body", details)
+	}
+	if len(details.Attempts) != 2 || details.Attempts[0].Error == nil || *details.Attempts[0].Error != "timeout" || details.Attempts[0].ResponseStatus != nil ||
+		details.Attempts[1].ResponseStatus == nil || *details.Attempts[1].ResponseStatus != answered {
+		t.Errorf("attempts = %+v, want the timeout, then the 503", details.Attempts)
+	}
+
+	for path, why := range map[string]string{
+		"/webhooks/" + other.ID.String() + "/deliveries/" + failed.ID.String(): "another webhook's delivery",
+		"/webhooks/" + uuid.NewString() + "/deliveries":                        "an unknown webhook",
+	} {
+		if response := api.Get(path); response.Code != http.StatusNotFound {
+			t.Errorf("%s = %d, want 404", why, response.Code)
+		}
 	}
 }
