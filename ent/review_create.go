@@ -55,18 +55,6 @@ func (_c *ReviewCreate) SetNillableUpdatedAt(v *time.Time) *ReviewCreate {
 	return _c
 }
 
-// SetReportSummary sets the "report_summary" field.
-func (_c *ReviewCreate) SetReportSummary(v string) *ReviewCreate {
-	_c.mutation.SetReportSummary(v)
-	return _c
-}
-
-// SetReviewSummary sets the "review_summary" field.
-func (_c *ReviewCreate) SetReviewSummary(v string) *ReviewCreate {
-	_c.mutation.SetReviewSummary(v)
-	return _c
-}
-
 // SetStatus sets the "status" field.
 func (_c *ReviewCreate) SetStatus(v moderation.Verdict) *ReviewCreate {
 	_c.mutation.SetStatus(v)
@@ -130,9 +118,7 @@ func (_c *ReviewCreate) Mutation() *ReviewMutation {
 
 // Save creates the Review in the database.
 func (_c *ReviewCreate) Save(ctx context.Context) (*Review, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -159,18 +145,12 @@ func (_c *ReviewCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *ReviewCreate) defaults() error {
+func (_c *ReviewCreate) defaults() {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
-		if review.DefaultCreatedAt == nil {
-			return fmt.Errorf("ent: uninitialized review.DefaultCreatedAt (forgotten import ent/runtime?)")
-		}
 		v := review.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
-		if review.DefaultUpdatedAt == nil {
-			return fmt.Errorf("ent: uninitialized review.DefaultUpdatedAt (forgotten import ent/runtime?)")
-		}
 		v := review.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -179,13 +159,9 @@ func (_c *ReviewCreate) defaults() error {
 		_c.mutation.SetStatus(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
-		if review.DefaultID == nil {
-			return fmt.Errorf("ent: uninitialized review.DefaultID (forgotten import ent/runtime?)")
-		}
 		v := review.DefaultID()
 		_c.mutation.SetID(v)
 	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -195,22 +171,6 @@ func (_c *ReviewCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Review.updated_at"`)}
-	}
-	if _, ok := _c.mutation.ReportSummary(); !ok {
-		return &ValidationError{Name: "report_summary", err: errors.New(`ent: missing required field "Review.report_summary"`)}
-	}
-	if v, ok := _c.mutation.ReportSummary(); ok {
-		if err := review.ReportSummaryValidator(v); err != nil {
-			return &ValidationError{Name: "report_summary", err: fmt.Errorf(`ent: validator failed for field "Review.report_summary": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.ReviewSummary(); !ok {
-		return &ValidationError{Name: "review_summary", err: errors.New(`ent: missing required field "Review.review_summary"`)}
-	}
-	if v, ok := _c.mutation.ReviewSummary(); ok {
-		if err := review.ReviewSummaryValidator(v); err != nil {
-			return &ValidationError{Name: "review_summary", err: fmt.Errorf(`ent: validator failed for field "Review.review_summary": %w`, err)}
-		}
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Review.status"`)}
@@ -275,14 +235,6 @@ func (_c *ReviewCreate) createSpec() (*Review, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(review.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
-	}
-	if value, ok := _c.mutation.ReportSummary(); ok {
-		_spec.SetField(review.FieldReportSummary, field.TypeString, value)
-		_node.ReportSummary = value
-	}
-	if value, ok := _c.mutation.ReviewSummary(); ok {
-		_spec.SetField(review.FieldReviewSummary, field.TypeString, value)
-		_node.ReviewSummary = value
 	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(review.FieldStatus, field.TypeEnum, value)
@@ -409,12 +361,6 @@ func (u *ReviewUpsertOne) UpdateNewValues() *ReviewUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(review.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.ReportSummary(); exists {
-			s.SetIgnore(review.FieldReportSummary)
-		}
-		if _, exists := u.create.mutation.ReviewSummary(); exists {
-			s.SetIgnore(review.FieldReviewSummary)
 		}
 		if _, exists := u.create.mutation.Status(); exists {
 			s.SetIgnore(review.FieldStatus)
@@ -658,12 +604,6 @@ func (u *ReviewUpsertBulk) UpdateNewValues() *ReviewUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(review.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.ReportSummary(); exists {
-				s.SetIgnore(review.FieldReportSummary)
-			}
-			if _, exists := b.mutation.ReviewSummary(); exists {
-				s.SetIgnore(review.FieldReviewSummary)
 			}
 			if _, exists := b.mutation.Status(); exists {
 				s.SetIgnore(review.FieldStatus)

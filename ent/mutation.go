@@ -7801,8 +7801,6 @@ type ReviewMutation struct {
 	id             *uuid.UUID
 	created_at     *time.Time
 	updated_at     *time.Time
-	report_summary *string
-	review_summary *string
 	status         *moderation.Verdict
 	extra          *map[string]interface{}
 	clearedFields  map[string]struct{}
@@ -7989,78 +7987,6 @@ func (m *ReviewMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err err
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *ReviewMutation) ResetUpdatedAt() {
 	m.updated_at = nil
-}
-
-// SetReportSummary sets the "report_summary" field.
-func (m *ReviewMutation) SetReportSummary(s string) {
-	m.report_summary = &s
-}
-
-// ReportSummary returns the value of the "report_summary" field in the mutation.
-func (m *ReviewMutation) ReportSummary() (r string, exists bool) {
-	v := m.report_summary
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldReportSummary returns the old "report_summary" field's value of the Review entity.
-// If the Review object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReviewMutation) OldReportSummary(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldReportSummary is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldReportSummary requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldReportSummary: %w", err)
-	}
-	return oldValue.ReportSummary, nil
-}
-
-// ResetReportSummary resets all changes to the "report_summary" field.
-func (m *ReviewMutation) ResetReportSummary() {
-	m.report_summary = nil
-}
-
-// SetReviewSummary sets the "review_summary" field.
-func (m *ReviewMutation) SetReviewSummary(s string) {
-	m.review_summary = &s
-}
-
-// ReviewSummary returns the value of the "review_summary" field in the mutation.
-func (m *ReviewMutation) ReviewSummary() (r string, exists bool) {
-	v := m.review_summary
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldReviewSummary returns the old "review_summary" field's value of the Review entity.
-// If the Review object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReviewMutation) OldReviewSummary(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldReviewSummary is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldReviewSummary requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldReviewSummary: %w", err)
-	}
-	return oldValue.ReviewSummary, nil
-}
-
-// ResetReviewSummary resets all changes to the "review_summary" field.
-func (m *ReviewMutation) ResetReviewSummary() {
-	m.review_summary = nil
 }
 
 // SetStatus sets the "status" field.
@@ -8308,18 +8234,12 @@ func (m *ReviewMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ReviewMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 6)
 	if m.created_at != nil {
 		fields = append(fields, review.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, review.FieldUpdatedAt)
-	}
-	if m.report_summary != nil {
-		fields = append(fields, review.FieldReportSummary)
-	}
-	if m.review_summary != nil {
-		fields = append(fields, review.FieldReviewSummary)
 	}
 	if m.status != nil {
 		fields = append(fields, review.FieldStatus)
@@ -8345,10 +8265,6 @@ func (m *ReviewMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case review.FieldUpdatedAt:
 		return m.UpdatedAt()
-	case review.FieldReportSummary:
-		return m.ReportSummary()
-	case review.FieldReviewSummary:
-		return m.ReviewSummary()
 	case review.FieldStatus:
 		return m.Status()
 	case review.FieldReportID:
@@ -8370,10 +8286,6 @@ func (m *ReviewMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldCreatedAt(ctx)
 	case review.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
-	case review.FieldReportSummary:
-		return m.OldReportSummary(ctx)
-	case review.FieldReviewSummary:
-		return m.OldReviewSummary(ctx)
 	case review.FieldStatus:
 		return m.OldStatus(ctx)
 	case review.FieldReportID:
@@ -8404,20 +8316,6 @@ func (m *ReviewMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
-		return nil
-	case review.FieldReportSummary:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetReportSummary(v)
-		return nil
-	case review.FieldReviewSummary:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetReviewSummary(v)
 		return nil
 	case review.FieldStatus:
 		v, ok := value.(moderation.Verdict)
@@ -8510,12 +8408,6 @@ func (m *ReviewMutation) ResetField(name string) error {
 		return nil
 	case review.FieldUpdatedAt:
 		m.ResetUpdatedAt()
-		return nil
-	case review.FieldReportSummary:
-		m.ResetReportSummary()
-		return nil
-	case review.FieldReviewSummary:
-		m.ResetReviewSummary()
 		return nil
 	case review.FieldStatus:
 		m.ResetStatus()

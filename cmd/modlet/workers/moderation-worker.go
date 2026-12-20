@@ -192,8 +192,6 @@ func (w *ModerationWorker) persist(ctx context.Context, current *attempt, respon
 		create := client.Review.Create().
 			SetReportID(current.reportId).
 			SetAttemptID(attemptEntity.ID).
-			SetReportSummary(response.ReportSummary).
-			SetReviewSummary(response.ReviewSummary).
 			SetStatus(response.Verdict)
 		if response.Extra != nil {
 			create.SetExtra(response.Extra)

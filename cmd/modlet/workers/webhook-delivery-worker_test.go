@@ -83,7 +83,7 @@ func TestModerationWorkerNotifiesTheActiveWebhooksOfAReviewedReport(t *testing.T
 	})
 	inserter := &recordingInserter{}
 	worker := NewModerationWorker(manager, &fakeModerator{response: &moderation.ModerationResponse{
-		ReportSummary: "r", ReviewSummary: "v", Verdict: moderation.VerdictNegative,
+		Verdict: moderation.VerdictNegative,
 	}}, inserter)
 
 	if err := worker.Work(ctx, &river.Job[ModerationArgs]{JobRow: &rivertype.JobRow{ID: 1}, Args: ModerationArgs{ReportId: reportId}}); err != nil {
@@ -117,7 +117,7 @@ func TestModerationWorkerNotifiesNoneWithoutWebhooks(t *testing.T) {
 	reportId := newReport(t, client, providerEntity, nil)
 	inserter := &recordingInserter{}
 	worker := NewModerationWorker(manager, &fakeModerator{response: &moderation.ModerationResponse{
-		ReportSummary: "r", ReviewSummary: "v", Verdict: moderation.VerdictPositive,
+		Verdict: moderation.VerdictPositive,
 	}}, inserter)
 
 	if err := worker.Work(t.Context(), &river.Job[ModerationArgs]{JobRow: &rivertype.JobRow{ID: 1}, Args: ModerationArgs{ReportId: reportId}}); err != nil {
@@ -323,7 +323,7 @@ func TestModerationWorkerTellsEachWebhookTheEventsItChose(t *testing.T) {
 			Listings: []moderation.MCPToolListing{{Server: "search", Tools: []moderation.MCPTool{{Name: "lookup"}}}},
 			Calls:    []moderation.MCPToolCall{{Server: "search", Tool: "lookup", Result: "found", StartedAt: started, FinishedAt: started.Add(time.Second)}},
 		},
-		response: &moderation.ModerationResponse{ReportSummary: "r", ReviewSummary: "v", Verdict: moderation.VerdictPositive},
+		response: &moderation.ModerationResponse{Verdict: moderation.VerdictPositive},
 	}, inserter)
 
 	if err := worker.Work(ctx, &river.Job[ModerationArgs]{JobRow: &rivertype.JobRow{ID: 1}, Args: ModerationArgs{ReportId: reportId}}); err != nil {
