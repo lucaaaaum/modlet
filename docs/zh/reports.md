@@ -54,6 +54,19 @@ modlet 返回 `201 Created`，举报状态为 `pending`，并在后台审核它�
 
 举报被审查或失败时，它的 Webhook 会收到 `report.reviewed` 或 `report.failed` 事件；见 [Webhook](webhooks.md)。
 
+## 列出举报
+
+`GET /reports` 按从新到旧列出举报，`GET /reports/{id}` 返回一条举报。可以用以下参数缩小范围：
+
+| 参数 | 说明 |
+| --- | --- |
+| `status` | 一个或多个状态，用逗号分隔：`?status=pending,failed`。 |
+| `profile` | 举报注册时所用配置档案的 Id。 |
+| `created_after` | 在此时间或之后注册的举报（RFC 3339）。 |
+| `created_before` | 在此时间之前注册的举报（RFC 3339）。 |
+
+列表接受 `limit`（1 到 100，默认 20）和 `offset`，返回 `total_count` 和 `items`。
+
 ## 尝试与失败
 
 举报的每一次审核运行都是一次尝试。`GET /reports/{id}/attempts` 按从新到旧列出它们，`GET /reports/{id}/attempts/{attemptId}` 还会包含该次尝试的 MCP 工具调用。失败的尝试带有 `error`。

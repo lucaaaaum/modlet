@@ -54,6 +54,19 @@ The guard is on unless the report's configuration or its profile turns it off, o
 
 When a report is reviewed or fails, its webhooks get a `report.reviewed` or `report.failed` event; see [Webhooks](webhooks.md).
 
+## Listing
+
+`GET /reports` lists reports, newest first, and `GET /reports/{id}` returns one. Narrow the list with:
+
+| Parameter | Description |
+| --- | --- |
+| `status` | One or more statuses, separated by commas: `?status=pending,failed`. |
+| `profile` | The Id of the profile the reports were registered with. |
+| `created_after` | Reports registered at or after this time (RFC 3339). |
+| `created_before` | Reports registered before this time (RFC 3339). |
+
+Lists take `limit` (1 to 100, default 20) and `offset`, and answer `total_count` and `items`.
+
 ## Attempts and failures
 
 Each run of a report's moderation is an attempt. `GET /reports/{id}/attempts` lists them, newest first, and `GET /reports/{id}/attempts/{attemptId}` adds the MCP tool calls the attempt made. A failed attempt carries its `error`.
