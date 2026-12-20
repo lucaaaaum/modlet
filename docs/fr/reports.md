@@ -54,6 +54,19 @@ La protection est activée, sauf si la configuration du signalement ou son profi
 
 Quand un signalement est examiné ou échoue, ses webhooks reçoivent un événement `report.reviewed` ou `report.failed` ; voir [Webhooks](webhooks.md).
 
+## Liste
+
+`GET /reports` liste les signalements, du plus récent au plus ancien, et `GET /reports/{id}` en renvoie un. Affinez la liste avec :
+
+| Paramètre | Description |
+| --- | --- |
+| `status` | Un ou plusieurs statuts, séparés par des virgules : `?status=pending,failed`. |
+| `profile` | L’Id du profil avec lequel les signalements ont été enregistrés. |
+| `created_after` | Signalements enregistrés à cet instant ou après (RFC 3339). |
+| `created_before` | Signalements enregistrés avant cet instant (RFC 3339). |
+
+Les listes acceptent `limit` (de 1 à 100, 20 par défaut) et `offset`, et répondent `total_count` et `items`.
+
 ## Tentatives et échecs
 
 Chaque exécution de la modération d’un signalement est une tentative. `GET /reports/{id}/attempts` les liste, de la plus récente à la plus ancienne, et `GET /reports/{id}/attempts/{attemptId}` y ajoute les appels d’outils MCP de la tentative. Une tentative échouée porte son `error`.

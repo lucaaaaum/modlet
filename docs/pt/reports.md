@@ -54,6 +54,19 @@ A proteção fica ligada, a menos que a configuração do report ou o perfil a d
 
 Quando um report é revisado ou falha, os webhooks dele recebem um evento `report.reviewed` ou `report.failed`; veja [Webhooks](webhooks.md).
 
+## Listagem
+
+`GET /reports` lista os reports, dos mais novos aos mais antigos, e `GET /reports/{id}` devolve um. Restrinja a lista com:
+
+| Parâmetro | Descrição |
+| --- | --- |
+| `status` | Um ou mais status, separados por vírgula: `?status=pending,failed`. |
+| `profile` | O Id do perfil com que os reports foram registrados. |
+| `created_after` | Reports registrados neste momento ou depois dele (RFC 3339). |
+| `created_before` | Reports registrados antes deste momento (RFC 3339). |
+
+Listas aceitam `limit` (de 1 a 100, padrão 20) e `offset`, e respondem `total_count` e `items`.
+
 ## Tentativas e falhas
 
 Cada execução da moderação de um report é uma tentativa. `GET /reports/{id}/attempts` as lista, da mais recente para a mais antiga, e `GET /reports/{id}/attempts/{attemptId}` acrescenta as chamadas a ferramentas MCP que a tentativa fez. Uma tentativa que falhou traz o seu `error`.
