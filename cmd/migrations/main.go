@@ -25,25 +25,32 @@ import (
 const migrationsDir = "internal/infrastructure/database/migrations"
 
 func main() {
-	if len(os.Args) != 2 {
-		log.Fatal("usage: go run ./cmd/migrations <name> | -hash")
+	if err := run(context.Background(), os.Args[1:], migrationsDir, os.Getenv, os.ReadFile); err != nil {
+		log.Fatal(err)
 	}
-	if os.Args[1] == "-hash" {
-		if err := hash(); err != nil {
-			log.Fatal("failed to hash the migrations", "error", err)
+}
+
+func run(ctx context.Context, args []string, dir string, getenv func(string) string, readFile func(string) ([]byte, error)) error {
+	if len(args) != 1 {
+		return errors.New("usage: go run ./cmd/migrations <name> | -hash")
+	}
+	if args[0] == "-hash" {
+		if err := hash(dir); err != nil {
+			return fmt.Errorf("failed to hash the migrations: %w", err)
 		}
-		return
+		return nil
 	}
-	if err := generate(context.Background(), os.Args[1]); err != nil {
-		log.Fatal("failed to generate the migration", "error", err)
+	if err := generate(ctx, args[0], dir, getenv, readFile); err != nil {
+		return fmt.Errorf("failed to generate the migration: %w", err)
 	}
+	return nil
 }
 
 // hash rewrites atlas.sum after a generated migration is edited by hand, for
 // changes Atlas can't plan on its own, such as renaming a column without
 // dropping its data.
-func hash() error {
-	dir, err := sqltool.NewGolangMigrateDir(migrationsDir)
+func hash(path string) error {
+	dir, err := sqltool.NewGolangMigrateDir(path)
 	if err != nil {
 		return err
 	}
@@ -54,8 +61,8 @@ func hash() error {
 	return atlasmigrate.WriteSumFile(dir, sum)
 }
 
-func generate(ctx context.Context, name string) (err error) {
-	cfg, err := config.Load(os.Getenv, os.ReadFile)
+func generate(ctx context.Context, name, path string, getenv func(string) string, readFile func(string) ([]byte, error)) (err error) {
+	cfg, err := config.Load(getenv, readFile)
 	if err != nil {
 		return err
 	}
@@ -76,7 +83,7 @@ func generate(ctx context.Context, name string) (err error) {
 	db := sql.OpenDB(connector)
 	defer db.Close()
 
-	dir, err := sqltool.NewGolangMigrateDir(migrationsDir)
+	dir, err := sqltool.NewGolangMigrateDir(path)
 	if err != nil {
 		return err
 	}
