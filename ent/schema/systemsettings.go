@@ -1,6 +1,8 @@
 package schema
 
 import (
+	"regexp"
+
 	"entgo.io/ent"
 	"entgo.io/ent/schema/field"
 )
@@ -21,7 +23,7 @@ func (SystemSettings) Mixin() []ent.Mixin {
 // Fields of the SystemSettings.
 func (SystemSettings) Fields() []ent.Field {
 	return []ent.Field{
-		varchar(field.String("default_system_prompt"), 20000).NotEmpty().Optional().Nillable(),
+		varchar(field.String("default_system_prompt"), 20000).Match(regexp.MustCompile(`\S`)).Optional().Nillable(),
 		field.Bool("prompt_injection_guard").Optional().Nillable(),
 	}
 }
