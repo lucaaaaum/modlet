@@ -35,8 +35,9 @@ Settings come from a `modlet.toml` (in the working directory, `~/.config/modlet/
 | `MODLET_PROMPT_INJECTION_GUARD` | `true` or `false`. Whether reports get the prompt injection guard when neither their registration nor their profile chooses. Defaults to `true`. |
 | `MODLET_JOB_GRACE_PERIOD`       | How long running moderations get to finish when the API stops, as a Go duration such as `60s` or `2m`. Defaults to `60s`.                        |
 | `MODLET_SWEEP_INTERVAL`         | How often reports whose moderation was given up on are marked `failed`, as a Go duration such as `30s` or `5m`. Defaults to `1m`.                |
+| `MODLET_RETENTION_POSITIVE_DAYS`, `MODLET_RETENTION_NEGATIVE_DAYS`, `MODLET_RETENTION_INCONCLUSIVE_DAYS`, `MODLET_RETENTION_UNREVIEWED_DAYS` | How many days reports are kept before they are deleted, by the verdict of their latest review, or for `failed` and `canceled` reports, from 0 to 3650. Defaults to `0`, which keeps them forever. |
 
-The default system prompt and the prompt injection guard can also change while modlet runs, through `PATCH /system/settings`, unless the file or the environment sets them.
+The default system prompt, the prompt injection guard and the retention periods can also change while modlet runs, through `PATCH /system/settings`, unless the file or the environment sets them.
 
 ### On NixOS
 
