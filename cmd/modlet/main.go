@@ -208,5 +208,6 @@ func mapEndpoints(api huma.API, unitOfWorkManager *uow.Manager, jobInserter *riv
 	handlers.NewProfileHandler(unitOfWorkManager).MapEndpoints(ai)
 
 	handlers.NewTokenHandler(unitOfWorkManager).MapEndpoints(api)
+	handlers.NewGroupHandler(unitOfWorkManager).MapEndpoints(api)
 	handlers.NewWebhookHandler(unitOfWorkManager).MapEndpoints(api)
 }
