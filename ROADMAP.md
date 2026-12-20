@@ -70,6 +70,11 @@
 - [x] Timestamps returned in UTC, guaranteed by the API itself, with nothing for the user to configure.
 - [x] Versioned migrations instead of `Schema.Create`.
 
+### Configuration
+
+- [ ] Every environment variable prefixed with `MODLET_` (`MODLET_DATABASE_URL`, `MODLET_PORT`, …), as lum does with `LUM_`, so modlet's settings can't collide with other programs' in the same environment.
+- [ ] A TOML configuration file, as in lum: `modlet.toml` found in the working directory, `~/.config/modlet/` or `/etc/modlet/`, or wherever `MODLET_CONFIG_FILE` points, with every key optional and each `MODLET_` variable overriding the key it matches, plus a commented `modlet.example.toml` showing the defaults.
+
 ### Server
 
 - [ ] Validation errors returned without ent's `ent: validator failed for field …` prefix, which leaks an internal detail.
