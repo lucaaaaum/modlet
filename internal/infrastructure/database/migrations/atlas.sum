@@ -1,4 +1,4 @@
-h1:O4eF41QyA4VVl1G3wNnjws3BDWzYs16aywS9jFDiJW0=
+h1:zHv3pv+z/MaDcaVm/k1lU+Xhl5+SB8s4lmXwEy/LU5s=
 20261027094356_init.up.sql h1:EPbUVhlozvypxOQzsTV7doTSa8EvlzcROGjv5+3rRHc=
 20261128185715_add_report_configurations.up.sql h1:E0pyOyBA6pjRhUm9FA1nSVUi482ws25+vIe6TD4hC/0=
 20261128190917_rename_foreign_keys.up.sql h1:vMYTgMFCSggPCnhOIGqmDvfM5uZ9wK6P0kdIVjwVWfQ=
@@ -19,3 +19,4 @@ h1:O4eF41QyA4VVl1G3wNnjws3BDWzYs16aywS9jFDiJW0=
 20261220153302_add_report_status_index.up.sql h1:qbUPRPPY5YrDv9udgdNRVe1yJpLi5T4sSlE/w5Xbpmo=
 20261220153552_add_attempt_token_usage.up.sql h1:Z2aLkyR4kFZNprKEEy1QCE6bdVUtFqVq20BlxFtu3cw=
 20261220155028_encrypt_provider_api_keys.up.sql h1:8PbLFBvXXf/UIQ7NY8PRUkN0o0ffPvGXK76hS7NMNIE=
+20261220175143_add_system_settings.up.sql h1:uZh7WNvhkRpVUfrWjGRO7bZX+7HUAFAoHFTy1C2m/yk=

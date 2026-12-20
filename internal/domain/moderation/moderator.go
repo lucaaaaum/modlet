@@ -104,3 +104,7 @@ type MCPToolCall struct {
 	StartedAt  time.Time
 	FinishedAt time.Time
 }
+
+// DefaultSystemPrompt is the system prompt of reports whose registration,
+// profile and server settings leave it unset.
+const DefaultSystemPrompt = "You are a content moderation assistant. You will be given a report to moderate. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."

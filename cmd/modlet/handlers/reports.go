@@ -16,6 +16,7 @@ import (
 	"modlet/ent/reportattempt"
 	appai "modlet/internal/application/ai"
 	"modlet/internal/application/moderation"
+	"modlet/internal/application/system"
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/ai"
 	"net/http"
@@ -29,16 +30,16 @@ import (
 )
 
 type ReportHandler struct {
-	uow                  *uow.Manager
-	riverClient          *river.Client[*sql.Tx]
-	promptInjectionGuard bool
+	uow         *uow.Manager
+	riverClient *river.Client[*sql.Tx]
+	configured  system.Configured
 }
 
-func NewReportHandler(uow *uow.Manager, riverClient *river.Client[*sql.Tx], promptInjectionGuard bool) *ReportHandler {
+func NewReportHandler(uow *uow.Manager, riverClient *river.Client[*sql.Tx], configured system.Configured) *ReportHandler {
 	return &ReportHandler{
-		uow:                  uow,
-		riverClient:          riverClient,
-		promptInjectionGuard: promptInjectionGuard,
+		uow:         uow,
+		riverClient: riverClient,
+		configured:  configured,
 	}
 }
 
@@ -102,7 +103,7 @@ type RegisterReportBody struct {
 type ReportConfigurationBody struct {
 	Model                string                 `json:"model,omitempty" minLength:"3" maxLength:"251" doc:"Model that moderates the report, as \"provider/model\" (e.g. openai/gpt-5 or openrouter/anthropic/claude-sonnet-5-5), where provider is the name of a registered provider"`
 	Effort               *ai.Effort             `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"How much the model reasons before answering; providers that lack a level get the closest one. Omit for the profile's, or else the provider's default"`
-	SystemPrompt         *string                `json:"system_prompt,omitempty" maxLength:"20000" doc:"Instructions the model gets before the report"`
+	SystemPrompt         *string                `json:"system_prompt,omitempty" maxLength:"20000" doc:"Instructions the model gets before the report. Omit for the profile's, or else the server's default system prompt (see /system/settings)"`
 	PromptInjectionGuard *bool                  `json:"prompt_injection_guard,omitempty" doc:"Whether the payload reaches the model fenced off as data, so instructions written into the reported content are not followed. Omit for the profile's choice, or else the server's setting (on unless the server turns it off)"`
 	MaxSteps             *int                   `json:"max_steps,omitempty" minimum:"1" maximum:"50" doc:"Most steps the agent may take while moderating (10 unless the profile sets another)"`
 	MCPServers           []string               `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating, each by its Id or its name. Replaces the profile's list, so an empty one leaves the agent with none"`
@@ -124,6 +125,10 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 	if err != nil {
 		return nil, err
 	}
+	settings, err := system.Current(ctx, client, h.configured)
+	if err != nil {
+		return nil, err
+	}
 
 	newReport, err := client.Report.Create().
 		SetPayload(request.Body.Payload).
@@ -138,8 +143,8 @@ func (h *ReportHandler) RegisterReport(ctx context.Context, request *RegisterRep
 		SetProvider(setup.provider).
 		SetModel(setup.model).
 		SetNillableEffort(setup.effort).
-		SetSystemPrompt(setup.systemPrompt).
-		SetPromptInjectionGuard(*cmp.Or(setup.promptInjectionGuard, &h.promptInjectionGuard)).
+		SetSystemPrompt(cmp.Or(setup.systemPrompt, settings.DefaultSystemPrompt)).
+		SetPromptInjectionGuard(*cmp.Or(setup.promptInjectionGuard, &settings.PromptInjectionGuard)).
 		SetNillableMaxSteps(setup.maxSteps).
 		AddMcpServerIDs(setup.mcpServers...).
 		AddWebhookIDs(setup.webhooks...)

@@ -10,7 +10,11 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
+
+	"modlet/internal/domain/moderation"
 
 	"github.com/BurntSushi/toml"
 )
@@ -18,9 +22,16 @@ import (
 type Config struct {
 	// File is the configuration file the settings were read from, empty when
 	// none was found.
-	File        string
+	File string
+	// Given holds the file keys, such as moderation.default_system_prompt, of
+	// the settings the file or the environment set, which the API may not
+	// change.
+	Given       map[string]bool
 	DatabaseURL string
 	Port        int
+	// DefaultSystemPrompt is the system prompt of reports whose registration
+	// and profile leave it unset.
+	DefaultSystemPrompt string
 	// PromptInjectionGuard is the guard reports get when neither their
 	// registration nor their profile chooses.
 	PromptInjectionGuard bool
@@ -71,6 +82,10 @@ var settings = []setting{
 		cfg.Port, err = parsePort(source, v)
 		return err
 	}},
+	{env: "MODLET_DEFAULT_SYSTEM_PROMPT", key: "moderation.default_system_prompt", apply: func(cfg *Config, source, v string) (err error) {
+		cfg.DefaultSystemPrompt, err = parseSystemPrompt(source, v)
+		return err
+	}},
 	{env: "MODLET_PROMPT_INJECTION_GUARD", key: "moderation.prompt_injection_guard", kind: boolean, apply: func(cfg *Config, source, v string) (err error) {
 		cfg.PromptInjectionGuard, err = parseBool(source, v)
 		return err
@@ -103,6 +118,7 @@ func Load(getenv func(string) string, readFile func(string) ([]byte, error)) (Co
 	cfg := Config{
 		DatabaseURL:          "postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable",
 		Port:                 8080,
+		DefaultSystemPrompt:  moderation.DefaultSystemPrompt,
 		PromptInjectionGuard: true,
 		JobGracePeriod:       60 * time.Second,
 		SweepInterval:        time.Minute,
@@ -125,6 +141,12 @@ func Load(getenv func(string) string, readFile func(string) ([]byte, error)) (Co
 		}
 	}
 
+	cfg.Given = map[string]bool{}
+	for _, s := range settings {
+		if _, ok := values[s.env]; ok {
+			cfg.Given[s.key] = true
+		}
+	}
 	for _, s := range settings {
 		if v, ok := values[s.env]; ok {
 			errs = append(errs, s.apply(&cfg, v.source, v.text))
@@ -238,6 +260,17 @@ func parsePort(source, v string) (int, error) {
 		return 0, fmt.Errorf("%s must be a port from 1 to 65535, got %q", source, v)
 	}
 	return parsed, nil
+}
+
+// maxSystemPromptLen matches the system_prompt column of profiles and report
+// configurations, which store the prompt a report resolves to.
+const maxSystemPromptLen = 20000
+
+func parseSystemPrompt(source, v string) (string, error) {
+	if strings.TrimSpace(v) == "" || utf8.RuneCountInString(v) > maxSystemPromptLen {
+		return "", fmt.Errorf("%s must be a prompt of 1 to %d characters", source, maxSystemPromptLen)
+	}
+	return v, nil
 }
 
 func parseBool(source, v string) (bool, error) {

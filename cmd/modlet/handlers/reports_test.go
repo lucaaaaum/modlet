@@ -9,6 +9,7 @@ import (
 	"modlet/ent/report"
 	appai "modlet/internal/application/ai"
 	"modlet/internal/application/moderation"
+	"modlet/internal/application/system"
 	"modlet/internal/domain/ai"
 	"net/http"
 	"slices"
@@ -20,6 +21,11 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 )
+
+var guarded = system.Configured{
+	Settings: system.Settings{PromptInjectionGuard: true},
+	Locked:   map[system.Key]bool{},
+}
 
 func TestResolveSetupRequiresProfileOrModel(t *testing.T) {
 	effort := ai.EffortHigh
@@ -158,7 +164,7 @@ func TestOverrideSetupReplacesTheWebhooks(t *testing.T) {
 func TestListReportsFilters(t *testing.T) {
 	client, manager, _ := newTestDatabase(t)
 	_, api := humatest.New(t)
-	NewReportHandler(manager, nil, true).MapEndpoints(api)
+	NewReportHandler(manager, nil, guarded).MapEndpoints(api)
 
 	providerEntity := client.Provider.Create().SetName("local").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
 	profileEntity := client.Profile.Create().SetName("forum").SetProvider(providerEntity).SetModel("llama").SaveX(t.Context())
@@ -216,7 +222,7 @@ func TestListReportsFilters(t *testing.T) {
 func TestCancelReportCancelsAPendingReportAndItsJob(t *testing.T) {
 	client, manager, db := newTestDatabase(t)
 	inserter := newTestJobInserter(t, db)
-	handler := NewReportHandler(manager, inserter, true)
+	handler := NewReportHandler(manager, inserter, guarded)
 	reportId := newPendingReport(t, client)
 	job, err := inserter.Insert(t.Context(), workers.ModerationArgs{ReportId: reportId}, nil)
 	if err != nil {
@@ -250,7 +256,7 @@ func TestCancelReportCancelsAPendingReportAndItsJob(t *testing.T) {
 
 func TestCancelReportRefusesReportsNotPending(t *testing.T) {
 	client, manager, db := newTestDatabase(t)
-	handler := NewReportHandler(manager, newTestJobInserter(t, db), true)
+	handler := NewReportHandler(manager, newTestJobInserter(t, db), guarded)
 	reviewed := newPendingReport(t, client)
 	client.Report.UpdateOneID(reviewed).SetStatus(report.StatusReviewed).ExecX(t.Context())
 
@@ -300,7 +306,7 @@ func jobState(t *testing.T, client *river.Client[*sql.Tx], id int64) rivertype.J
 func TestDeleteReportTakesItsHistoryAlong(t *testing.T) {
 	client, manager, _ := newTestDatabase(t)
 	_, api := humatest.New(t)
-	NewReportHandler(manager, nil, true).MapEndpoints(api)
+	NewReportHandler(manager, nil, guarded).MapEndpoints(api)
 	providerEntity := client.Provider.Create().SetName("local").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
 	reportId := client.Report.Create().SetPayload([]byte(`{}`)).SaveX(t.Context()).ID
 	client.ReportConfiguration.Create().SetReportID(reportId).SetProvider(providerEntity).SetModel("llama").
@@ -338,7 +344,7 @@ func TestDeleteReportsFilters(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			client, manager, _ := newTestDatabase(t)
 			_, api := humatest.New(t)
-			NewReportHandler(manager, nil, true).MapEndpoints(api)
+			NewReportHandler(manager, nil, guarded).MapEndpoints(api)
 			ids := make([]uuid.UUID, 4)
 			for i := range ids {
 				ids[i] = client.Report.Create().SetPayload([]byte(`{}`)).SetCreatedAt(day.Add(time.Duration(i) * 24 * time.Hour)).SaveX(t.Context()).ID
@@ -365,7 +371,7 @@ func TestDeleteReportsFilters(t *testing.T) {
 func TestDeleteReportsNeedsAFilter(t *testing.T) {
 	client, manager, _ := newTestDatabase(t)
 	_, api := humatest.New(t)
-	NewReportHandler(manager, nil, true).MapEndpoints(api)
+	NewReportHandler(manager, nil, guarded).MapEndpoints(api)
 	client.Report.Create().SetPayload([]byte(`{}`)).SaveX(t.Context())
 
 	if response := api.Delete("/reports"); response.Code != http.StatusUnprocessableEntity {

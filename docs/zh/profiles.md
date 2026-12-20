@@ -24,8 +24,8 @@ curl http://localhost:8080/ai/profiles \
 | `name`                   | 唯一；仅限小写字母、数字、`-` 和 `_`。                                               |
 | `model`                  | `provider/model`；见[服务商](providers.md)。                                         |
 | `effort`                 | `none` … `max`；不填写则使用服务商的默认值。                                         |
-| `system_prompt`          | 模型在读到举报之前收到的指令。不填写则使用 modlet 内置的审核提示词。                 |
-| `prompt_injection_guard` | `true` 或 `false`；不填写则遵循服务器的 `MODLET_PROMPT_INJECTION_GUARD`。见[举报](reports.md#提示词注入防护)。 |
+| `system_prompt`          | 模型在读到举报之前收到的指令。不填写则使用服务器的[默认系统提示词](configuration.md#通过-api-修改设置)。 |
+| `prompt_injection_guard` | `true` 或 `false`；不填写则遵循服务器的[设置](configuration.md#通过-api-修改设置)。见[举报](reports.md#提示词注入防护)。 |
 | `max_steps`              | 智能体在一次审核中最多调用模型的次数，范围 1 到 50，默认 10。                        |
 | `mcp_servers`            | 智能体可以查询的 [MCP 服务器](mcp-servers.md)，每个用 Id 或名称指定。                 |
 | `webhooks`               | 举报被审查或失败时收到通知的 [Webhook](webhooks.md) 的 Id。                          |

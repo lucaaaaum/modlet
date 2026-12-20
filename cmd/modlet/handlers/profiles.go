@@ -55,7 +55,7 @@ type AddProfileRequest struct {
 		Description          string                 `json:"description,omitempty" maxLength:"500" doc:"Free-text description of the profile"`
 		Model                string                 `json:"model" minLength:"3" maxLength:"251" doc:"Model to moderate with, as \"provider/model\" (e.g. openai/gpt-5), where provider is the name of a registered provider"`
 		Effort               *ai.Effort             `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"How much the model reasons before answering; providers that lack a level get the closest one. Omit for the provider's default"`
-		SystemPrompt         string                 `json:"system_prompt,omitempty" maxLength:"20000" doc:"Instructions given to the model; omit for the built-in moderation prompt"`
+		SystemPrompt         string                 `json:"system_prompt,omitempty" maxLength:"20000" doc:"Instructions given to the model; omit for the server's default system prompt (see /system/settings)"`
 		PromptInjectionGuard *bool                  `json:"prompt_injection_guard,omitempty" doc:"Whether the payload reaches the model fenced off as data, so instructions written into the reported content are not followed. Omit to follow the server's setting (on unless the server turns it off)"`
 		MaxSteps             int                    `json:"max_steps,omitempty" default:"10" minimum:"1" maximum:"50" doc:"Maximum number of agent steps (model calls) per moderation"`
 		McpServers           []string               `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating, each by its Id or its name"`

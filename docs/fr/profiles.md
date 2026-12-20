@@ -24,8 +24,8 @@ curl http://localhost:8080/ai/profiles \
 | `name`                   | Unique ; minuscules, chiffres, `-` et `_`.                                                          |
 | `model`                  | `provider/model` ; voir [Fournisseurs](providers.md).                                               |
 | `effort`                 | `none` … `max` ; omettez-le pour la valeur par défaut du fournisseur.                              |
-| `system_prompt`          | Ce que le modèle reçoit avant le signalement. Omettez-le pour le prompt de modération intégré à modlet. |
-| `prompt_injection_guard` | `true` ou `false` ; omettez-le pour suivre le `MODLET_PROMPT_INJECTION_GUARD` du serveur. Voir [Signalements](reports.md#la-protection-contre-linjection-de-prompt). |
+| `system_prompt`          | Ce que le modèle reçoit avant le signalement. Omettez-le pour le [system prompt par défaut](configuration.md#modifier-les-réglages-par-lapi) du serveur. |
+| `prompt_injection_guard` | `true` ou `false` ; omettez-le pour suivre les [réglages](configuration.md#modifier-les-réglages-par-lapi) du serveur. Voir [Signalements](reports.md#la-protection-contre-linjection-de-prompt). |
 | `max_steps`              | Nombre maximal d’appels au modèle par l’agent lors d’une modération, de 1 à 50. 10 par défaut.      |
 | `mcp_servers`            | [Serveurs MCP](mcp-servers.md) que l’agent peut consulter, chacun par son Id ou son nom.            |
 | `webhooks`               | Ids des [webhooks](webhooks.md) prévenus quand un signalement est examiné ou échoue.                |

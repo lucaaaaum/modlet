@@ -10,7 +10,8 @@ O modlet lê as suas opções de um arquivo de configuração, o `modlet.toml`, 
 | `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | String de conexão do PostgreSQL. O modlet migra o schema ao iniciar.                                                             |
 | `MODLET_ENCRYPTION_KEY` | `encryption.key` | | Obrigatória. 32 bytes aleatórios em base64, como a saída de `openssl rand -base64 32`, que criptografam as chaves de API dos providers no banco. Guarde-a: se ela mudar, defina de novo a `api_key` de cada provider. |
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | Porta em que a API escuta, de 1 a 65535.                                                                                         |
-| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Se os reports recebem a [proteção contra prompt injection](reports.md#a-proteção-contra-prompt-injection) quando nem o registro nem o perfil escolhem. |
+| `MODLET_DEFAULT_SYSTEM_PROMPT` | `moderation.default_system_prompt` | prompt embutido | O system prompt dos reports cujo registro e perfil não dão nenhum. Também muda pela [API](#alterando-configurações-pela-api). |
+| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Se os reports recebem a [proteção contra prompt injection](reports.md#a-proteção-contra-prompt-injection) quando nem o registro nem o perfil escolhem. Também muda pela [API](#alterando-configurações-pela-api). |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | Quanto tempo as moderações em andamento têm para terminar quando o modlet para, como uma duração Go, por exemplo `60s` ou `2m`.  |
 | `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | De quanto em quanto tempo o modlet procura reports cuja moderação foi abandonada e os marca como `failed`, como uma duração Go, por exemplo `1m`. |
 
@@ -27,6 +28,18 @@ grace_period = "2m"
 ```
 
 O `modlet.example.toml` do repositório lista todas as chaves com os seus padrões. Guarde segredos como a URL do banco no ambiente, e não no arquivo.
+
+## Alterando configurações pela API
+
+`moderation.default_system_prompt` e `moderation.prompt_injection_guard` também podem mudar com o modlet rodando, por `GET` e `PATCH /system/settings`:
+
+```sh
+curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $MODLET_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "moderation": { "default_system_prompt": "Você modera um fórum de culinária. …" } }'
+```
+
+O `GET` mostra cada configuração com o seu `value` e se ela está `locked`. Uma configuração definida pelo arquivo de configuração ou pelo ambiente fica travada: alterá-la responde `409 Conflict` e não muda nada, para que uma implantação declarativa continue sendo a fonte da verdade. Um report pega essas configurações quando é registrado, se nem o registro nem o perfil dão as suas; reports já registrados mantêm as deles.
 
 ## Parando
 
@@ -65,5 +78,7 @@ O flake expõe um módulo do NixOS que roda o modlet como um serviço do systemd
 | `settings` | As outras chaves do `modlet.toml` |
 
 `settings` escreve as chaves que as outras opções não cobrem no `modlet.toml` que o serviço lê, como em `settings.database.url = "…"`. Esse arquivo vai para a Nix store, então segredos ficam no `secretsFile`.
+
+`promptInjectionGuard` é null por padrão, o que deixa a proteção com a API; qualquer opção ou chave de `settings` que você definir trava a configuração correspondente.
 
 `secretsFile` é um arquivo de ambiente com a `MODLET_DATABASE_URL` e a `MODLET_ENCRYPTION_KEY`. O systemd o carrega quando o serviço inicia, então ele nunca passa pela Nix store, e funciona com gerenciadores de segredos como o sops-nix. O módulo também coloca o `modlet` no `PATH` do sistema, para o [`modlet token create`](authentication.md).

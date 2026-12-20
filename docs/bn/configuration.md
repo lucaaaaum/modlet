@@ -10,7 +10,8 @@ modlet তার সেটিং একটি কনফিগারেশন ফ
 | `MODLET_DATABASE_URL`           | `database.url` | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | PostgreSQL সংযোগ স্ট্রিং। চালু হওয়ার সময় modlet স্কিমা মাইগ্রেট করে।                                                    |
 | `MODLET_ENCRYPTION_KEY` | `encryption.key` | | আবশ্যক। base64-এ 32টি র‍্যান্ডম বাইট, যেমন `openssl rand -base64 32`-এর আউটপুট, যা ডেটাবেসে প্রোভাইডারদের API কী এনক্রিপ্ট করে। এটি রেখে দিন: এটি বদলালে প্রতিটি প্রোভাইডারের `api_key` আবার সেট করুন। |
 | `MODLET_PORT`                   | `server.port` | `8080`                                                               | যে পোর্টে API শোনে, 1 থেকে 65535।                                                                                        |
-| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | রিপোর্টের নিবন্ধন বা প্রোফাইল কোনোটিই বেছে না নিলে রিপোর্ট [প্রম্পট ইনজেকশন সুরক্ষা](reports.md#প্রম্পট-ইনজেকশন-সুরক্ষা) পাবে কি না। |
+| `MODLET_DEFAULT_SYSTEM_PROMPT` | `moderation.default_system_prompt` | বিল্ট-ইন প্রম্পট | যেসব রিপোর্টের জমা ও প্রোফাইল কোনোটিই দেয় না, তাদের সিস্টেম প্রম্পট। [API](#api-দিয়ে-সেটিং-বদলানো) দিয়েও বদলায়। |
+| `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | রিপোর্টের নিবন্ধন বা প্রোফাইল কোনোটিই বেছে না নিলে রিপোর্ট [প্রম্পট ইনজেকশন সুরক্ষা](reports.md#প্রম্পট-ইনজেকশন-সুরক্ষা) পাবে কি না। [API](#api-দিয়ে-সেটিং-বদলানো) দিয়েও বদলায়। |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | modlet থামার সময় চলমান মডারেশনগুলো শেষ করতে কতক্ষণ পাবে, Go সময়কাল হিসেবে, যেমন `60s` বা `2m`।                           |
 | `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | modlet কত পরপর সেই রিপোর্টগুলো খুঁজে `failed` চিহ্নিত করবে যাদের মডারেশন ছেড়ে দেওয়া হয়েছে, Go সময়কাল হিসেবে, যেমন `1m`। |
 
@@ -27,6 +28,18 @@ grace_period = "2m"
 ```
 
 রিপোজিটরির `modlet.example.toml` প্রতিটি কী তার ডিফল্টসহ তালিকা করে। ডেটাবেস URL-এর মতো গোপন তথ্য ফাইলে নয়, এনভায়রনমেন্টে রাখুন।
+
+## API দিয়ে সেটিং বদলানো
+
+`moderation.default_system_prompt` ও `moderation.prompt_injection_guard` modlet চলাকালীনও `GET` ও `PATCH /system/settings` দিয়ে বদলানো যায়:
+
+```sh
+curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $MODLET_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "moderation": { "default_system_prompt": "আপনি একটি রান্নার ফোরাম মডারেট করেন। …" } }'
+```
+
+`GET` প্রতিটি সেটিং তার `value` সহ দেখায়, আর সেটি `locked` কি না। কনফিগারেশন ফাইল বা এনভায়রনমেন্ট যে সেটিং ঠিক করে তা লক থাকে: সেটি বদলালে `409 Conflict` আসে এবং কিছুই বদলায় না, যাতে ডিক্লারেটিভ ডিপ্লয়মেন্টই সত্যের উৎস থাকে। জমা হওয়ার সময় রিপোর্ট এই সেটিং নেয়, যদি তার জমা বা প্রোফাইল কোনোটিই নিজেরটা না দেয়; আগে জমা হওয়া রিপোর্ট নিজেদেরটা রাখে।
 
 ## থামা
 
@@ -65,5 +78,7 @@ flake একটি NixOS মডিউল দেয় যা modlet-কে syste
 | `settings` | `modlet.toml`-এর বাকি কী |
 
 `settings` অন্য বিকল্পগুলো যে কী ঢাকে না সেগুলো সার্ভিস যে `modlet.toml` পড়ে তাতে লেখে, যেমন `settings.database.url = "…"`। ফাইলটি Nix store-এ যায়, তাই গোপন তথ্য `secretsFile`-এ রাখুন।
+
+`promptInjectionGuard` ডিফল্টভাবে null, যা সুরক্ষার সিদ্ধান্ত API-এর হাতে ছাড়ে; আপনি যে বিকল্প বা `settings` কী সেট করেন, তা তার সেটিং লক করে।
 
 `secretsFile` হলো `MODLET_DATABASE_URL` ও `MODLET_ENCRYPTION_KEY` থাকা একটি এনভায়রনমেন্ট ফাইল। সার্ভিস চালু হলে systemd এটি লোড করে, তাই এটি কখনো Nix store দিয়ে যায় না, এবং sops-nix-এর মতো সিক্রেট ম্যানেজারের সঙ্গে কাজ করে। মডিউলটি `modlet`-কে সিস্টেমের `PATH`-এও রাখে, [`modlet token create`](authentication.md)-এর জন্য।

@@ -26,8 +26,6 @@ func NewFantasyModerator(version string) *FantasyModerator {
 	return &FantasyModerator{version: version}
 }
 
-var defaultSystemMessage = "You are a content moderation assistant. You will be given a report to moderate. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."
-
 func (f FantasyModerator) Moderate(ctx context.Context, request moderation.ModerationRequest) (*moderation.ModerationResponse, moderation.ModerationTrace, error) {
 	recorder := &traceRecorder{}
 	response, err := f.moderate(ctx, request, recorder)
@@ -82,10 +80,9 @@ func (f FantasyModerator) moderate(ctx context.Context, request moderation.Moder
 		}
 	}
 
-	systemPrompt := cmp.Or(configuration.SystemPrompt, defaultSystemMessage)
 	providerOptions := effortOptions(configuration.Provider.Kind, configuration.Effort)
 
-	agent := fantasy.NewAgent(model, fantasy.WithSystemPrompt(systemPrompt), fantasy.WithTools(tools...))
+	agent := fantasy.NewAgent(model, fantasy.WithSystemPrompt(configuration.SystemPrompt), fantasy.WithTools(tools...))
 
 	messages := []fantasy.Message{
 		fantasy.NewUserMessage(payloadMessage(request.Payload, configuration.PromptInjectionGuard)),
@@ -100,7 +97,7 @@ func (f FantasyModerator) moderate(ctx context.Context, request moderation.Moder
 		return nil, err
 	}
 
-	transcript := []fantasy.Message{fantasy.NewSystemMessage(systemPrompt)}
+	transcript := []fantasy.Message{fantasy.NewSystemMessage(configuration.SystemPrompt)}
 	transcript = append(transcript, messages...)
 	for _, step := range result.Steps {
 		transcript = append(transcript, step.Messages...)

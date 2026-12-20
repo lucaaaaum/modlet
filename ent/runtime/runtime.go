@@ -13,6 +13,7 @@ import (
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
 	"modlet/ent/schema"
+	"modlet/ent/systemsettings"
 	"modlet/ent/token"
 	"modlet/ent/webhook"
 	"modlet/internal/domain/ai"
@@ -394,6 +395,43 @@ func init() {
 	reviewDescID := reviewMixinFields0[0].Descriptor()
 	// review.DefaultID holds the default value on creation for the id field.
 	review.DefaultID = reviewDescID.Default.(func() uuid.UUID)
+	systemsettingsMixin := schema.SystemSettings{}.Mixin()
+	systemsettingsMixinFields0 := systemsettingsMixin[0].Fields()
+	_ = systemsettingsMixinFields0
+	systemsettingsFields := schema.SystemSettings{}.Fields()
+	_ = systemsettingsFields
+	// systemsettingsDescCreatedAt is the schema descriptor for created_at field.
+	systemsettingsDescCreatedAt := systemsettingsMixinFields0[1].Descriptor()
+	// systemsettings.DefaultCreatedAt holds the default value on creation for the created_at field.
+	systemsettings.DefaultCreatedAt = systemsettingsDescCreatedAt.Default.(func() time.Time)
+	// systemsettingsDescUpdatedAt is the schema descriptor for updated_at field.
+	systemsettingsDescUpdatedAt := systemsettingsMixinFields0[2].Descriptor()
+	// systemsettings.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	systemsettings.DefaultUpdatedAt = systemsettingsDescUpdatedAt.Default.(func() time.Time)
+	// systemsettings.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	systemsettings.UpdateDefaultUpdatedAt = systemsettingsDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// systemsettingsDescDefaultSystemPrompt is the schema descriptor for default_system_prompt field.
+	systemsettingsDescDefaultSystemPrompt := systemsettingsFields[0].Descriptor()
+	// systemsettings.DefaultSystemPromptValidator is a validator for the "default_system_prompt" field. It is called by the builders before save.
+	systemsettings.DefaultSystemPromptValidator = func() func(string) error {
+		validators := systemsettingsDescDefaultSystemPrompt.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(default_system_prompt string) error {
+			for _, fn := range fns {
+				if err := fn(default_system_prompt); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// systemsettingsDescID is the schema descriptor for id field.
+	systemsettingsDescID := systemsettingsMixinFields0[0].Descriptor()
+	// systemsettings.DefaultID holds the default value on creation for the id field.
+	systemsettings.DefaultID = systemsettingsDescID.Default.(func() uuid.UUID)
 	tokenMixin := schema.Token{}.Mixin()
 	tokenHooks := schema.Token{}.Hooks()
 	token.Hooks[0] = tokenHooks[0]
