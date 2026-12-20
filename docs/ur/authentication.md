@@ -16,7 +16,7 @@ Authorization: Bearer modlet_…
 API اسے ٹوکن جاری نہیں کر سکتا جس کے پاس ایک بھی نہ ہو، اس لیے پہلا ٹوکن `modlet` بائنری سے آتا ہے، اسی ڈیٹابیس پر جس پر API چلتا ہے:
 
 ```sh
-DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
+MODLET_DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
 یہ `administrator` گروپ میں ہوتا ہے، جو سب کچھ کر سکتا ہے؛ `-group` اسے کسی دوسرے گروپ میں رکھتا ہے۔ اگر کبھی سارے ٹوکن کھو جائیں تو یہی کمانڈ استعمال کریں۔

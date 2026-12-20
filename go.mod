@@ -7,6 +7,7 @@ require (
 	charm.land/fantasy v0.43.0
 	charm.land/log/v2 v2.0.1
 	entgo.io/ent v0.14.6
+	github.com/BurntSushi/toml v1.5.0
 	github.com/danielgtaylor/huma/v2 v2.39.1
 	github.com/golang-migrate/migrate/v4 v4.19.1
 	github.com/google/uuid v1.6.0

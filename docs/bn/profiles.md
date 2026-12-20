@@ -14,7 +14,7 @@ curl http://localhost:8080/ai/profiles \
     "model": "openai/gpt-5",
     "effort": "medium",
     "system_prompt": "তুমি একটি পুরোনো জিনিস কেনাবেচার মার্কেটপ্লেসের লিস্টিং মডারেট করো। …",
-    "mcp_servers": ["019f3a1c-…"],
+    "mcp_servers": ["forum"],
     "webhooks": ["019f3a2d-…"]
   }'
 ```
@@ -24,11 +24,11 @@ curl http://localhost:8080/ai/profiles \
 | `name`                   | অনন্য; ছোট হাতের অক্ষর, অঙ্ক, `-` ও `_`।                                                             |
 | `model`                  | `provider/model`; [প্রোভাইডার](providers.md) দেখুন।                                                  |
 | `effort`                 | `none` … `max`; প্রোভাইডারের ডিফল্টের জন্য বাদ দিন।                                                  |
-| `system_prompt`          | রিপোর্টের আগে মডেলকে যা বলা হয়। modlet-এর নিজস্ব মডারেশন প্রম্পটের জন্য বাদ দিন।                         |
-| `prompt_injection_guard` | `true` বা `false`; সার্ভারের `PROMPT_INJECTION_GUARD` মানতে বাদ দিন। [রিপোর্ট](reports.md#প্রম্পট-ইনজেকশন-সুরক্ষা) দেখুন। |
+| `system_prompt`          | রিপোর্টের আগে মডেলকে যা বলা হয়। সার্ভারের [ডিফল্ট সিস্টেম প্রম্পট](configuration.md#api-দিয়ে-সেটিং-বদলানো)-এর জন্য এটি বাদ দিন। |
+| `prompt_injection_guard` | `true` বা `false`; সার্ভারের [সেটিং](configuration.md#api-দিয়ে-সেটিং-বদলানো) মানতে এটি বাদ দিন। দেখুন [রিপোর্ট](reports.md#প্রম্পট-ইনজেকশন-সুরক্ষা)। |
 | `max_steps`              | একটি মডারেশনে এজেন্ট সর্বোচ্চ কতবার মডেলকে ডাকবে, 1 থেকে 50। ডিফল্ট 10।                               |
-| `mcp_servers`            | যে [MCP সার্ভারগুলো](mcp-servers.md) এজেন্ট দেখতে পারে, তাদের Id।                                     |
-| `webhooks`               | রিপোর্টের পর্যালোচনা হলে বা ব্যর্থ হলে যে [ওয়েবহুকগুলো](webhooks.md) খবর পায়, তাদের Id।                 |
+| `mcp_servers`            | যে [MCP সার্ভারগুলো](mcp-servers.md) এজেন্ট দেখতে পারে, প্রতিটি তার Id বা নাম দিয়ে।                      |
+| `webhooks` | যেসব [webhook](webhooks.md) রিপোর্টের ইভেন্ট জানতে পারে তাদের Id, গ্লোবালগুলো ছাড়া, যেগুলো তালিকায় রাখা যায় না। |
 | `extra_review_schema`    | প্রতিটি পর্যালোচনায় থাকা অতিরিক্ত ফিল্ড; [পর্যালোচনা](reviews.md#অতিরিক্ত-ফিল্ড) দেখুন।                   |
 | `description`            | মুক্ত লেখা।                                                                                          |
 

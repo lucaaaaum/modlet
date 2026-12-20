@@ -16,7 +16,7 @@ A missing, unknown, expired or revoked token gets the same `401`. A token whose 
 The API can't issue a token to someone who has none, so the first one comes from the `modlet` binary, against the same database as the API:
 
 ```sh
-DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
+MODLET_DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
 It belongs to the `administrator` group, which may do everything; `-group` puts it in another. Use the same command if you ever lose every token.

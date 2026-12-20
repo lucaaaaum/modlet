@@ -5,6 +5,7 @@ import (
 	"slices"
 	"sync"
 
+	"charm.land/fantasy"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -32,6 +33,24 @@ func (r *traceRecorder) recordCall(call moderation.MCPToolCall) {
 	r.trace.Calls = append(r.trace.Calls, call)
 }
 
+// recordStepUsage is a stop condition that never stops: fantasy hands every
+// finished step to the stop conditions, while it reports the usage of the
+// steps only in its result, which a later failing step never returns.
+func (r *traceRecorder) recordStepUsage(steps []fantasy.StepResult) bool {
+	r.recordUsage(steps[len(steps)-1].Usage)
+	return false
+}
+
+func (r *traceRecorder) recordUsage(usage fantasy.Usage) {
+	r.mutex.Lock()
+	defer r.mutex.Unlock()
+	r.trace.Usage.InputTokens += usage.InputTokens
+	r.trace.Usage.OutputTokens += usage.OutputTokens
+	r.trace.Usage.ReasoningTokens += usage.ReasoningTokens
+	r.trace.Usage.CacheCreationTokens += usage.CacheCreationTokens
+	r.trace.Usage.CacheReadTokens += usage.CacheReadTokens
+}
+
 // snapshot copies the trace, since a tool still running after a failure
 // could otherwise append to it while the caller reads it.
 func (r *traceRecorder) snapshot() moderation.ModerationTrace {
@@ -40,5 +59,6 @@ func (r *traceRecorder) snapshot() moderation.ModerationTrace {
 	return moderation.ModerationTrace{
 		Listings: slices.Clone(r.trace.Listings),
 		Calls:    slices.Clone(r.trace.Calls),
+		Usage:    r.trace.Usage,
 	}
 }

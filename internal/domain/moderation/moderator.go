@@ -60,11 +60,22 @@ type ModerationResponse struct {
 	Extra   map[string]any
 }
 
-// ModerationTrace is what the moderation did on the MCP servers: the tools
-// each server it reached offered, and the calls the agent made.
+// ModerationTrace is what the moderation did: the tools each MCP server it
+// reached offered, the calls the agent made, and the tokens the model used.
 type ModerationTrace struct {
 	Listings []MCPToolListing
 	Calls    []MCPToolCall
+	Usage    Usage
+}
+
+// Usage counts the tokens of every model call a moderation made, including
+// the ones before a failure, since the provider bills them all.
+type Usage struct {
+	InputTokens         int64
+	OutputTokens        int64
+	ReasoningTokens     int64
+	CacheCreationTokens int64
+	CacheReadTokens     int64
 }
 
 // MCPToolListing is every tool a server offered, so the tools it no longer
@@ -93,3 +104,7 @@ type MCPToolCall struct {
 	StartedAt  time.Time
 	FinishedAt time.Time
 }
+
+// DefaultSystemPrompt is the system prompt of reports whose registration,
+// profile and server settings leave it unset.
+const DefaultSystemPrompt = "You are a content moderation assistant. You will be given a report to moderate. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."

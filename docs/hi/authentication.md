@@ -16,7 +16,7 @@ Authorization: Bearer modlet_…
 API उसे टोकन जारी नहीं कर सकता जिसके पास एक भी नहीं है, इसलिए पहला टोकन `modlet` बाइनरी से आता है, उसी डेटाबेस पर जिस पर API चलता है:
 
 ```sh
-DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
+MODLET_DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
 यह `administrator` समूह में होता है, जो सब कुछ कर सकता है; `-group` इसे किसी दूसरे समूह में रखता है। अगर कभी सारे टोकन खो जाएँ, तो यही कमांड इस्तेमाल करें।

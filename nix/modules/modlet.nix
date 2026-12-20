@@ -12,6 +12,7 @@ let
   cfg = config.services.modlet;
   modlet = pkgs.callPackage (self + "/nix/packages/modlet/default.nix") { src = self; };
   description = "modlet, the small moderation agent";
+  settingsFormat = pkgs.formats.toml { };
 in
 {
   options.services.modlet = {
@@ -25,17 +26,33 @@ in
         The file is loaded by systemd at service startup and never passes through the Nix store.
 
         Expected variables:
-          DATABASE_URL
+          MODLET_DATABASE_URL
+          MODLET_ENCRYPTION_KEY
+      '';
+    };
+
+    settings = mkOption {
+      type = settingsFormat.type;
+      default = { };
+      example = {
+        database.url = "postgresql://modlet@localhost/modlet";
+      };
+      description = ''
+        Settings written to the modlet.toml the service reads, for the keys the other options
+        don't cover; those options take precedence. Secrets belong in secretsFile instead,
+        since this file goes to the Nix store.
       '';
     };
 
     promptInjectionGuard = mkOption {
-      type = types.bool;
-      default = true;
+      type = types.nullOr types.bool;
+      default = null;
       description = ''
         Whether the payload of a report reaches the model fenced off as data, so instructions
         written into the reported content are not followed. Profiles and registrations may
         still choose otherwise; this applies to reports where neither does.
+        Null, the default, leaves it to PATCH /system/settings, and modlet keeps it on until
+        then; true or false locks it.
       '';
     };
 
@@ -74,10 +91,11 @@ in
       after = [ "network.target" ];
 
       environment = {
-        PORT = toString cfg.port;
-        PROMPT_INJECTION_GUARD = boolToString cfg.promptInjectionGuard;
-        JOB_GRACE_PERIOD = "${toString cfg.jobGracePeriod}s";
-        SWEEP_INTERVAL = "${toString cfg.sweepInterval}s";
+        MODLET_CONFIG_FILE = settingsFormat.generate "modlet.toml" cfg.settings;
+        MODLET_PORT = toString cfg.port;
+        MODLET_PROMPT_INJECTION_GUARD = mkIf (cfg.promptInjectionGuard != null) (boolToString cfg.promptInjectionGuard);
+        MODLET_JOB_GRACE_PERIOD = "${toString cfg.jobGracePeriod}s";
+        MODLET_SWEEP_INTERVAL = "${toString cfg.sweepInterval}s";
       };
 
       serviceConfig = {

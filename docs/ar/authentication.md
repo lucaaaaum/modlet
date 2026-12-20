@@ -16,7 +16,7 @@ Authorization: Bearer modlet_…
 لا تستطيع الواجهة إصدار رمز لمن لا يملك أي رمز، لذا يأتي الأول من الملف التنفيذي `modlet`، على قاعدة البيانات نفسها التي تستخدمها الواجهة:
 
 ```sh
-DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
+MODLET_DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
 ينتمي إلى مجموعة `administrator`، التي يُسمح لها بكل شيء؛ ويضعه `-group` في مجموعة أخرى. استخدم الأمر نفسه إن فقدت كل رموزك يومًا.

@@ -16,8 +16,11 @@ import (
 	"modlet/ent/reportattempt"
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
+	"modlet/ent/systemsettings"
 	"modlet/ent/token"
 	"modlet/ent/webhook"
+	"modlet/ent/webhookdelivery"
+	"modlet/ent/webhookdeliveryattempt"
 	"reflect"
 	"sync"
 
@@ -84,18 +87,21 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			group.Table:               group.ValidColumn,
-			mcpserver.Table:           mcpserver.ValidColumn,
-			mcptool.Table:             mcptool.ValidColumn,
-			mcptoolcall.Table:         mcptoolcall.ValidColumn,
-			profile.Table:             profile.ValidColumn,
-			provider.Table:            provider.ValidColumn,
-			report.Table:              report.ValidColumn,
-			reportattempt.Table:       reportattempt.ValidColumn,
-			reportconfiguration.Table: reportconfiguration.ValidColumn,
-			review.Table:              review.ValidColumn,
-			token.Table:               token.ValidColumn,
-			webhook.Table:             webhook.ValidColumn,
+			group.Table:                  group.ValidColumn,
+			mcpserver.Table:              mcpserver.ValidColumn,
+			mcptool.Table:                mcptool.ValidColumn,
+			mcptoolcall.Table:            mcptoolcall.ValidColumn,
+			profile.Table:                profile.ValidColumn,
+			provider.Table:               provider.ValidColumn,
+			report.Table:                 report.ValidColumn,
+			reportattempt.Table:          reportattempt.ValidColumn,
+			reportconfiguration.Table:    reportconfiguration.ValidColumn,
+			review.Table:                 review.ValidColumn,
+			systemsettings.Table:         systemsettings.ValidColumn,
+			token.Table:                  token.ValidColumn,
+			webhook.Table:                webhook.ValidColumn,
+			webhookdelivery.Table:        webhookdelivery.ValidColumn,
+			webhookdeliveryattempt.Table: webhookdeliveryattempt.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

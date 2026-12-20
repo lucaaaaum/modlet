@@ -14,7 +14,7 @@ curl http://localhost:8080/ai/profiles \
     "model": "openai/gpt-5",
     "effort": "medium",
     "system_prompt": "أنت تشرف على إعلانات سوق للسلع المستعملة. …",
-    "mcp_servers": ["019f3a1c-…"],
+    "mcp_servers": ["forum"],
     "webhooks": ["019f3a2d-…"]
   }'
 ```
@@ -24,11 +24,11 @@ curl http://localhost:8080/ai/profiles \
 | `name`                   | فريد؛ حروف إنجليزية صغيرة وأرقام و`-` و`_`.                                                        |
 | `model`                  | `provider/model`؛ راجع [المزوّدون](providers.md).                                                   |
 | `effort`                 | `none` … `max`؛ احذفه لاستخدام القيمة الافتراضية للمزوّد.                                          |
-| `system_prompt`          | ما يُقال للنموذج قبل البلاغ. احذفه لاستخدام تعليمات الإشراف المضمّنة في modlet.                      |
-| `prompt_injection_guard` | `true` أو `false`؛ احذفه لاتباع `PROMPT_INJECTION_GUARD` الخاص بالخادم. راجع [البلاغات](reports.md#الحماية-من-حقن-التعليمات). |
+| `system_prompt`          | ما يُقال للنموذج قبل البلاغ. احذفه لاستخدام [تعليمات النظام الافتراضية](configuration.md#تغيير-الإعدادات-عبر-الواجهة) للخادم. |
+| `prompt_injection_guard` | `true` أو `false`؛ احذفه لاتباع [إعدادات](configuration.md#تغيير-الإعدادات-عبر-الواجهة) الخادم. راجع [البلاغات](reports.md#الحماية-من-حقن-التعليمات). |
 | `max_steps`              | أقصى عدد من استدعاءات النموذج يجريها الوكيل في عملية إشراف واحدة، من 1 إلى 50. الافتراضي 10.         |
-| `mcp_servers`            | معرّفات [خوادم MCP](mcp-servers.md) التي يستطيع الوكيل الرجوع إليها.                                |
-| `webhooks`               | معرّفات [الـ webhooks](webhooks.md) التي تُبلَّغ حين يُراجَع بلاغ أو يفشل.                           |
+| `mcp_servers`            | [خوادم MCP](mcp-servers.md) التي يستطيع الوكيل الرجوع إليها، كلٌّ بمعرّفه أو باسمه.                  |
+| `webhooks` | معرّفات [الـ webhooks](webhooks.md) التي تُبلَّغ بأحداث البلاغات، إضافة إلى العامة التي لا يمكن إدراجها. |
 | `extra_review_schema`    | حقول إضافية تحملها كل مراجعة؛ راجع [المراجعات](reviews.md#حقول-إضافية).                             |
 | `description`            | نص حر.                                                                                             |
 
