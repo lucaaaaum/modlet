@@ -16,7 +16,7 @@ Authorization: Bearer modlet_…
 API 无法给一个令牌都没有的人签发令牌，因此第一个令牌由 `modlet` 二进制文件签发，使用与 API 相同的数据库：
 
 ```sh
-DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
+MODLET_DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
 如果哪天丢失了所有令牌，也用同样的命令。

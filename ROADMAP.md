@@ -12,7 +12,7 @@
 
 ### Prompts
 
-- [ ] Default system prompt configurable in the application, instead of a constant in the moderator.
+- [x] Default system prompt configurable in the application, instead of a constant in the moderator: through the configuration file, the environment or `PATCH /system/settings`, along with the prompt injection guard, as in lum.
 
 ### Reliability
 
@@ -20,7 +20,7 @@
 - [x] Permanent errors (inactive provider, rejected API key, unknown model) end the job instead of being retried.
 - [x] `failed` status for reports whose job ran out of retries, so they don't stay `pending` forever.
 - [x] Sweep interval read from the configuration, instead of the fixed minute of the periodic job that fails reports whose moderation River gave up on.
-- [ ] Indexes for the sweep query: `reports.status` and the `report_id` in the moderation jobs' args.
+- [x] Indexes for the sweep query: `reports.status` and the `report_id` in the moderation jobs' args.
 - [x] Way to reprocess a report: a failed one, or a reviewed one whose MCP tools may now answer differently (`POST /reports/{id}/reprocess`).
 - [x] Enqueue the moderation job in the same transaction as its report, so a crash between the commit and the enqueue can't lose it.
 
@@ -30,20 +30,20 @@
 
 ### Auditing
 
-- [ ] Record the token usage of each moderation.
+- [x] Record the token usage of each moderation.
 - [x] Record MCP tool calls (`MCPTool`, `MCPToolCall`).
 
 ## Reports
 
 ### Registration
 
-- [ ] Reference MCP servers by ID or by name in `POST /reports`, with the server's `name` made immutable so a rename can't break clients that reference it.
+- [x] Reference MCP servers by ID or by name in `POST /reports`, with the server's `name` made immutable so a rename can't break clients that reference it.
 
 ### Lifecycle
 
 - [x] Endpoint to cancel a report.
-- [ ] `GET /reports` with filters.
-- [ ] Deleting reports: specific ones, a range of Ids (UUIDv7, so ordered by creation), or every report older than a date, to keep only the last 30 or 7 days, or to delete all of last year.
+- [x] `GET /reports` with filters.
+- [x] Deleting reports: specific ones, a range of Ids (UUIDv7, so ordered by creation), or every report older than a date, to keep only the last 30 or 7 days, or to delete all of last year.
 
 ### Notifications
 
@@ -55,7 +55,7 @@
 
 ### Providers
 
-- [ ] Provider API keys encrypted at rest.
+- [x] Provider API keys encrypted at rest.
 
 ## Access
 
@@ -69,6 +69,11 @@
 
 - [x] Timestamps returned in UTC, guaranteed by the API itself, with nothing for the user to configure.
 - [x] Versioned migrations instead of `Schema.Create`.
+
+### Configuration
+
+- [x] Every environment variable prefixed with `MODLET_` (`MODLET_DATABASE_URL`, `MODLET_PORT`, …), as lum does with `LUM_`, so modlet's settings can't collide with other programs' in the same environment.
+- [x] A TOML configuration file, as in lum: `modlet.toml` found in the working directory, `~/.config/modlet/` or `/etc/modlet/`, or wherever `MODLET_CONFIG_FILE` points, with every key optional and each `MODLET_` variable overriding the key it matches, plus a commented `modlet.example.toml` showing the defaults.
 
 ### Server
 

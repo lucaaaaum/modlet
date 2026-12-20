@@ -50,7 +50,7 @@ func ToProviderDto(entity *ent.Provider) *ProviderDto {
 		Kind:        entity.Kind,
 		Description: entity.Description,
 		BaseURL:     entity.BaseURL,
-		HasAPIKey:   entity.APIKey != "",
+		HasAPIKey:   len(entity.EncryptedAPIKey) > 0,
 		Status:      entity.Status,
 		CreatedAt:   entity.CreatedAt,
 		UpdatedAt:   entity.UpdatedAt,
@@ -63,7 +63,7 @@ type ProfileDto struct {
 	Description          string           `json:"description,omitempty" doc:"Free-text description of the profile"`
 	Model                string           `json:"model" doc:"Model the profile moderates with, as \"provider/model\""`
 	Effort               *domainai.Effort `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Reasoning effort requested for the model; absent means the provider's default"`
-	SystemPrompt         string           `json:"system_prompt,omitempty" doc:"Instructions given to the model; absent means the built-in moderation prompt"`
+	SystemPrompt         string           `json:"system_prompt,omitempty" doc:"Instructions given to the model; absent means the server's default system prompt at the time each report is registered"`
 	PromptInjectionGuard *bool            `json:"prompt_injection_guard,omitempty" doc:"Whether the payload reaches the model fenced off as data; absent means the server's setting"`
 	MaxSteps             int              `json:"max_steps" doc:"Maximum number of agent steps (model calls) per moderation"`
 	McpServers           []uuid.UUID      `json:"mcp_servers" doc:"MCP servers the agent may consult while moderating"`

@@ -13,6 +13,7 @@ import (
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
 	"modlet/ent/schema"
+	"modlet/ent/systemsettings"
 	"modlet/ent/token"
 	"modlet/ent/webhook"
 	"modlet/ent/webhookdelivery"
@@ -47,7 +48,21 @@ func init() {
 	// mcpserverDescName is the schema descriptor for name field.
 	mcpserverDescName := mcpserverFields[0].Descriptor()
 	// mcpserver.NameValidator is a validator for the "name" field. It is called by the builders before save.
-	mcpserver.NameValidator = mcpserverDescName.Validators[0].(func(string) error)
+	mcpserver.NameValidator = func() func(string) error {
+		validators := mcpserverDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// mcpserverDescDescription is the schema descriptor for description field.
 	mcpserverDescDescription := mcpserverFields[1].Descriptor()
 	// mcpserver.DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
@@ -241,10 +256,6 @@ func init() {
 	providerDescBaseURL := providerFields[3].Descriptor()
 	// provider.BaseURLValidator is a validator for the "base_url" field. It is called by the builders before save.
 	provider.BaseURLValidator = providerDescBaseURL.Validators[0].(func(string) error)
-	// providerDescAPIKey is the schema descriptor for api_key field.
-	providerDescAPIKey := providerFields[4].Descriptor()
-	// provider.APIKeyValidator is a validator for the "api_key" field. It is called by the builders before save.
-	provider.APIKeyValidator = providerDescAPIKey.Validators[0].(func(string) error)
 	// providerDescID is the schema descriptor for id field.
 	providerDescID := providerMixinFields0[0].Descriptor()
 	// provider.DefaultID holds the default value on creation for the id field.
@@ -293,6 +304,26 @@ func init() {
 	reportattemptDescError := reportattemptFields[1].Descriptor()
 	// reportattempt.ErrorValidator is a validator for the "error" field. It is called by the builders before save.
 	reportattempt.ErrorValidator = reportattemptDescError.Validators[0].(func(string) error)
+	// reportattemptDescInputTokens is the schema descriptor for input_tokens field.
+	reportattemptDescInputTokens := reportattemptFields[5].Descriptor()
+	// reportattempt.DefaultInputTokens holds the default value on creation for the input_tokens field.
+	reportattempt.DefaultInputTokens = reportattemptDescInputTokens.Default.(int64)
+	// reportattemptDescOutputTokens is the schema descriptor for output_tokens field.
+	reportattemptDescOutputTokens := reportattemptFields[6].Descriptor()
+	// reportattempt.DefaultOutputTokens holds the default value on creation for the output_tokens field.
+	reportattempt.DefaultOutputTokens = reportattemptDescOutputTokens.Default.(int64)
+	// reportattemptDescReasoningTokens is the schema descriptor for reasoning_tokens field.
+	reportattemptDescReasoningTokens := reportattemptFields[7].Descriptor()
+	// reportattempt.DefaultReasoningTokens holds the default value on creation for the reasoning_tokens field.
+	reportattempt.DefaultReasoningTokens = reportattemptDescReasoningTokens.Default.(int64)
+	// reportattemptDescCacheCreationTokens is the schema descriptor for cache_creation_tokens field.
+	reportattemptDescCacheCreationTokens := reportattemptFields[8].Descriptor()
+	// reportattempt.DefaultCacheCreationTokens holds the default value on creation for the cache_creation_tokens field.
+	reportattempt.DefaultCacheCreationTokens = reportattemptDescCacheCreationTokens.Default.(int64)
+	// reportattemptDescCacheReadTokens is the schema descriptor for cache_read_tokens field.
+	reportattemptDescCacheReadTokens := reportattemptFields[9].Descriptor()
+	// reportattempt.DefaultCacheReadTokens holds the default value on creation for the cache_read_tokens field.
+	reportattempt.DefaultCacheReadTokens = reportattemptDescCacheReadTokens.Default.(int64)
 	// reportattemptDescID is the schema descriptor for id field.
 	reportattemptDescID := reportattemptMixinFields0[0].Descriptor()
 	// reportattempt.DefaultID holds the default value on creation for the id field.
@@ -366,6 +397,43 @@ func init() {
 	reviewDescID := reviewMixinFields0[0].Descriptor()
 	// review.DefaultID holds the default value on creation for the id field.
 	review.DefaultID = reviewDescID.Default.(func() uuid.UUID)
+	systemsettingsMixin := schema.SystemSettings{}.Mixin()
+	systemsettingsMixinFields0 := systemsettingsMixin[0].Fields()
+	_ = systemsettingsMixinFields0
+	systemsettingsFields := schema.SystemSettings{}.Fields()
+	_ = systemsettingsFields
+	// systemsettingsDescCreatedAt is the schema descriptor for created_at field.
+	systemsettingsDescCreatedAt := systemsettingsMixinFields0[1].Descriptor()
+	// systemsettings.DefaultCreatedAt holds the default value on creation for the created_at field.
+	systemsettings.DefaultCreatedAt = systemsettingsDescCreatedAt.Default.(func() time.Time)
+	// systemsettingsDescUpdatedAt is the schema descriptor for updated_at field.
+	systemsettingsDescUpdatedAt := systemsettingsMixinFields0[2].Descriptor()
+	// systemsettings.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	systemsettings.DefaultUpdatedAt = systemsettingsDescUpdatedAt.Default.(func() time.Time)
+	// systemsettings.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	systemsettings.UpdateDefaultUpdatedAt = systemsettingsDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// systemsettingsDescDefaultSystemPrompt is the schema descriptor for default_system_prompt field.
+	systemsettingsDescDefaultSystemPrompt := systemsettingsFields[0].Descriptor()
+	// systemsettings.DefaultSystemPromptValidator is a validator for the "default_system_prompt" field. It is called by the builders before save.
+	systemsettings.DefaultSystemPromptValidator = func() func(string) error {
+		validators := systemsettingsDescDefaultSystemPrompt.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(default_system_prompt string) error {
+			for _, fn := range fns {
+				if err := fn(default_system_prompt); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// systemsettingsDescID is the schema descriptor for id field.
+	systemsettingsDescID := systemsettingsMixinFields0[0].Descriptor()
+	// systemsettings.DefaultID holds the default value on creation for the id field.
+	systemsettings.DefaultID = systemsettingsDescID.Default.(func() uuid.UUID)
 	tokenMixin := schema.Token{}.Mixin()
 	tokenHooks := schema.Token{}.Hooks()
 	token.Hooks[0] = tokenHooks[0]

@@ -18,7 +18,7 @@ curl http://localhost:8080/ai/mcp \
   }'
 ```
 
-Ajoutez ensuite son Id aux `mcp_servers` d’un profil ou d’un signalement. `GET /ai/mcp` liste les serveurs.
+Ajoutez-le ensuite aux `mcp_servers` d’un profil ou d’un signalement, par son Id ou par son nom. Le nom d’un serveur ne change plus une fois enregistré, les clients peuvent donc s’y fier, et il ne peut pas être un UUID, qui se lirait comme un Id. `GET /ai/mcp` liste les serveurs.
 
 ## Écrire les outils
 

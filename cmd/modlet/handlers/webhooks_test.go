@@ -57,7 +57,7 @@ func TestGlobalWebhooksAreNeverAttached(t *testing.T) {
 	client, manager, db := newTestDatabase(t)
 	_, api := humatest.New(t)
 	NewProfileHandler(manager).MapEndpoints(api)
-	NewReportHandler(manager, newTestJobInserter(t, db), true).MapEndpoints(api)
+	NewReportHandler(manager, newTestJobInserter(t, db), guarded).MapEndpoints(api)
 	client.Provider.Create().SetName("local").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
 	global := client.Webhook.Create().SetName("dashboard").SetURL("https://dashboard.test/hook").SetSecret("whsec_x").SetGlobal(true).SaveX(t.Context())
 	later := client.Webhook.Create().SetName("forum-bot").SetURL("https://forum.test/hook").SetSecret("whsec_y").SaveX(t.Context())
@@ -97,7 +97,7 @@ func TestReportLifecycleEventsReachGlobalWebhooks(t *testing.T) {
 	client, manager, db := newTestDatabase(t)
 	inserter := newTestJobInserter(t, db)
 	_, api := humatest.New(t)
-	NewReportHandler(manager, inserter, true).MapEndpoints(api)
+	NewReportHandler(manager, inserter, guarded).MapEndpoints(api)
 	client.Provider.Create().SetName("local").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
 	client.Webhook.Create().SetName("dashboard").SetURL("https://dashboard.test/hook").SetSecret("whsec_x").SetGlobal(true).
 		SetEvents([]notification.EventType{notification.EventReportRegistered, notification.EventReportCanceled, notification.EventReportReprocessed}).

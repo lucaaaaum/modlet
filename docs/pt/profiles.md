@@ -14,7 +14,7 @@ curl http://localhost:8080/ai/profiles \
     "model": "openai/gpt-5",
     "effort": "medium",
     "system_prompt": "Você modera anúncios de um marketplace de usados. …",
-    "mcp_servers": ["019f3a1c-…"],
+    "mcp_servers": ["forum"],
     "webhooks": ["019f3a2d-…"]
   }'
 ```
@@ -24,10 +24,10 @@ curl http://localhost:8080/ai/profiles \
 | `name`                   | Único; letras minúsculas, dígitos, `-` e `_`.                                                       |
 | `model`                  | `provider/model`; veja [Provedores](providers.md).                                                  |
 | `effort`                 | `none` … `max`; deixe de fora para o padrão do provedor.                                           |
-| `system_prompt`          | O que o modelo ouve antes do report. Deixe de fora para o prompt de moderação embutido no modlet.   |
-| `prompt_injection_guard` | `true` ou `false`; deixe de fora para seguir o `PROMPT_INJECTION_GUARD` do servidor. Veja [Reports](reports.md#a-proteção-contra-prompt-injection). |
+| `system_prompt`          | O que o modelo ouve antes do report. Deixe de fora para o [system prompt padrão](configuration.md#alterando-configurações-pela-api) do servidor. |
+| `prompt_injection_guard` | `true` ou `false`; deixe de fora para seguir as [configurações](configuration.md#alterando-configurações-pela-api) do servidor. Veja [Reports](reports.md#a-proteção-contra-prompt-injection). |
 | `max_steps`              | Máximo de chamadas ao modelo que o agente faz numa moderação, de 1 a 50. Padrão: 10.                |
-| `mcp_servers`            | Ids dos [servidores MCP](mcp-servers.md) que o agente pode consultar.                               |
+| `mcp_servers`            | [Servidores MCP](mcp-servers.md) que o agente pode consultar, cada um pelo Id ou pelo nome.         |
 | `webhooks` | Ids dos [webhooks](webhooks.md) avisados dos eventos dos reports, além dos globais, que não podem ser listados. |
 | `extra_review_schema`    | Campos extras que toda review traz; veja [Reviews](reviews.md#campos-extras).                       |
 | `description`            | Texto livre.                                                                                        |

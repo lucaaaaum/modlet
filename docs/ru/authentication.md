@@ -16,7 +16,7 @@ Authorization: Bearer modlet_…
 API не может выпустить токен тому, у кого нет ни одного, поэтому первый выпускает бинарный файл `modlet`, работая с той же базой, что и API:
 
 ```sh
-DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
+MODLET_DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
 Та же команда пригодится, если вы когда-нибудь потеряете все токены.

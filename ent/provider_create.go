@@ -93,17 +93,9 @@ func (_c *ProviderCreate) SetNillableBaseURL(v *string) *ProviderCreate {
 	return _c
 }
 
-// SetAPIKey sets the "api_key" field.
-func (_c *ProviderCreate) SetAPIKey(v string) *ProviderCreate {
-	_c.mutation.SetAPIKey(v)
-	return _c
-}
-
-// SetNillableAPIKey sets the "api_key" field if the given value is not nil.
-func (_c *ProviderCreate) SetNillableAPIKey(v *string) *ProviderCreate {
-	if v != nil {
-		_c.SetAPIKey(*v)
-	}
+// SetEncryptedAPIKey sets the "encrypted_api_key" field.
+func (_c *ProviderCreate) SetEncryptedAPIKey(v []byte) *ProviderCreate {
+	_c.mutation.SetEncryptedAPIKey(v)
 	return _c
 }
 
@@ -222,11 +214,6 @@ func (_c *ProviderCreate) check() error {
 			return &ValidationError{Name: "base_url", err: fmt.Errorf(`ent: validator failed for field "Provider.base_url": %w`, err)}
 		}
 	}
-	if v, ok := _c.mutation.APIKey(); ok {
-		if err := provider.APIKeyValidator(v); err != nil {
-			return &ValidationError{Name: "api_key", err: fmt.Errorf(`ent: validator failed for field "Provider.api_key": %w`, err)}
-		}
-	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Provider.status"`)}
 	}
@@ -295,9 +282,9 @@ func (_c *ProviderCreate) createSpec() (*Provider, *sqlgraph.CreateSpec) {
 		_spec.SetField(provider.FieldBaseURL, field.TypeString, value)
 		_node.BaseURL = value
 	}
-	if value, ok := _c.mutation.APIKey(); ok {
-		_spec.SetField(provider.FieldAPIKey, field.TypeString, value)
-		_node.APIKey = value
+	if value, ok := _c.mutation.EncryptedAPIKey(); ok {
+		_spec.SetField(provider.FieldEncryptedAPIKey, field.TypeBytes, value)
+		_node.EncryptedAPIKey = value
 	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(provider.FieldStatus, field.TypeEnum, value)
@@ -403,21 +390,21 @@ func (u *ProviderUpsert) ClearBaseURL() *ProviderUpsert {
 	return u
 }
 
-// SetAPIKey sets the "api_key" field.
-func (u *ProviderUpsert) SetAPIKey(v string) *ProviderUpsert {
-	u.Set(provider.FieldAPIKey, v)
+// SetEncryptedAPIKey sets the "encrypted_api_key" field.
+func (u *ProviderUpsert) SetEncryptedAPIKey(v []byte) *ProviderUpsert {
+	u.Set(provider.FieldEncryptedAPIKey, v)
 	return u
 }
 
-// UpdateAPIKey sets the "api_key" field to the value that was provided on create.
-func (u *ProviderUpsert) UpdateAPIKey() *ProviderUpsert {
-	u.SetExcluded(provider.FieldAPIKey)
+// UpdateEncryptedAPIKey sets the "encrypted_api_key" field to the value that was provided on create.
+func (u *ProviderUpsert) UpdateEncryptedAPIKey() *ProviderUpsert {
+	u.SetExcluded(provider.FieldEncryptedAPIKey)
 	return u
 }
 
-// ClearAPIKey clears the value of the "api_key" field.
-func (u *ProviderUpsert) ClearAPIKey() *ProviderUpsert {
-	u.SetNull(provider.FieldAPIKey)
+// ClearEncryptedAPIKey clears the value of the "encrypted_api_key" field.
+func (u *ProviderUpsert) ClearEncryptedAPIKey() *ProviderUpsert {
+	u.SetNull(provider.FieldEncryptedAPIKey)
 	return u
 }
 
@@ -546,24 +533,24 @@ func (u *ProviderUpsertOne) ClearBaseURL() *ProviderUpsertOne {
 	})
 }
 
-// SetAPIKey sets the "api_key" field.
-func (u *ProviderUpsertOne) SetAPIKey(v string) *ProviderUpsertOne {
+// SetEncryptedAPIKey sets the "encrypted_api_key" field.
+func (u *ProviderUpsertOne) SetEncryptedAPIKey(v []byte) *ProviderUpsertOne {
 	return u.Update(func(s *ProviderUpsert) {
-		s.SetAPIKey(v)
+		s.SetEncryptedAPIKey(v)
 	})
 }
 
-// UpdateAPIKey sets the "api_key" field to the value that was provided on create.
-func (u *ProviderUpsertOne) UpdateAPIKey() *ProviderUpsertOne {
+// UpdateEncryptedAPIKey sets the "encrypted_api_key" field to the value that was provided on create.
+func (u *ProviderUpsertOne) UpdateEncryptedAPIKey() *ProviderUpsertOne {
 	return u.Update(func(s *ProviderUpsert) {
-		s.UpdateAPIKey()
+		s.UpdateEncryptedAPIKey()
 	})
 }
 
-// ClearAPIKey clears the value of the "api_key" field.
-func (u *ProviderUpsertOne) ClearAPIKey() *ProviderUpsertOne {
+// ClearEncryptedAPIKey clears the value of the "encrypted_api_key" field.
+func (u *ProviderUpsertOne) ClearEncryptedAPIKey() *ProviderUpsertOne {
 	return u.Update(func(s *ProviderUpsert) {
-		s.ClearAPIKey()
+		s.ClearEncryptedAPIKey()
 	})
 }
 
@@ -861,24 +848,24 @@ func (u *ProviderUpsertBulk) ClearBaseURL() *ProviderUpsertBulk {
 	})
 }
 
-// SetAPIKey sets the "api_key" field.
-func (u *ProviderUpsertBulk) SetAPIKey(v string) *ProviderUpsertBulk {
+// SetEncryptedAPIKey sets the "encrypted_api_key" field.
+func (u *ProviderUpsertBulk) SetEncryptedAPIKey(v []byte) *ProviderUpsertBulk {
 	return u.Update(func(s *ProviderUpsert) {
-		s.SetAPIKey(v)
+		s.SetEncryptedAPIKey(v)
 	})
 }
 
-// UpdateAPIKey sets the "api_key" field to the value that was provided on create.
-func (u *ProviderUpsertBulk) UpdateAPIKey() *ProviderUpsertBulk {
+// UpdateEncryptedAPIKey sets the "encrypted_api_key" field to the value that was provided on create.
+func (u *ProviderUpsertBulk) UpdateEncryptedAPIKey() *ProviderUpsertBulk {
 	return u.Update(func(s *ProviderUpsert) {
-		s.UpdateAPIKey()
+		s.UpdateEncryptedAPIKey()
 	})
 }
 
-// ClearAPIKey clears the value of the "api_key" field.
-func (u *ProviderUpsertBulk) ClearAPIKey() *ProviderUpsertBulk {
+// ClearEncryptedAPIKey clears the value of the "encrypted_api_key" field.
+func (u *ProviderUpsertBulk) ClearEncryptedAPIKey() *ProviderUpsertBulk {
 	return u.Update(func(s *ProviderUpsert) {
-		s.ClearAPIKey()
+		s.ClearEncryptedAPIKey()
 	})
 }
 

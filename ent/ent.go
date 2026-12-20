@@ -15,6 +15,7 @@ import (
 	"modlet/ent/reportattempt"
 	"modlet/ent/reportconfiguration"
 	"modlet/ent/review"
+	"modlet/ent/systemsettings"
 	"modlet/ent/token"
 	"modlet/ent/webhook"
 	"modlet/ent/webhookdelivery"
@@ -94,6 +95,7 @@ func checkColumn(t, c string) error {
 			reportattempt.Table:          reportattempt.ValidColumn,
 			reportconfiguration.Table:    reportconfiguration.ValidColumn,
 			review.Table:                 review.ValidColumn,
+			systemsettings.Table:         systemsettings.ValidColumn,
 			token.Table:                  token.ValidColumn,
 			webhook.Table:                webhook.ValidColumn,
 			webhookdelivery.Table:        webhookdelivery.ValidColumn,
