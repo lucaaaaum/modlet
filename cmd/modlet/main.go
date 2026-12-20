@@ -8,6 +8,7 @@ import (
 	"modlet/cmd/modlet/handlers"
 	"modlet/cmd/modlet/workers"
 	_ "modlet/ent/runtime"
+	"modlet/internal/application/system"
 	"modlet/internal/application/uow"
 	"modlet/internal/infrastructure/config"
 	"modlet/internal/infrastructure/database"
@@ -199,7 +200,9 @@ func logRequest(ctx huma.Context, next func(huma.Context)) {
 }
 
 func mapEndpoints(api huma.API, unitOfWorkManager *uow.Manager, jobInserter *river.Client[*sql.Tx], cfg config.Config) {
-	handlers.NewReportHandler(unitOfWorkManager, jobInserter, cfg.PromptInjectionGuard).MapEndpoints(api)
+	configured := configuredSettings(cfg)
+	handlers.NewReportHandler(unitOfWorkManager, jobInserter, configured).MapEndpoints(api)
+	handlers.NewSystemHandler(unitOfWorkManager, configured).MapEndpoints(api)
 	handlers.NewReviewHandler(unitOfWorkManager).MapEndpoints(api)
 
 	ai := huma.NewGroup(api, "/ai")
@@ -209,4 +212,18 @@ func mapEndpoints(api huma.API, unitOfWorkManager *uow.Manager, jobInserter *riv
 
 	handlers.NewTokenHandler(unitOfWorkManager).MapEndpoints(api)
 	handlers.NewWebhookHandler(unitOfWorkManager).MapEndpoints(api)
+}
+
+func configuredSettings(cfg config.Config) system.Configured {
+	locked := map[system.Key]bool{}
+	for _, key := range system.Keys {
+		locked[key] = cfg.Given[string(key)]
+	}
+	return system.Configured{
+		Settings: system.Settings{
+			DefaultSystemPrompt:  cfg.DefaultSystemPrompt,
+			PromptInjectionGuard: cfg.PromptInjectionGuard,
+		},
+		Locked: locked,
+	}
 }

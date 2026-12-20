@@ -44,7 +44,7 @@ func FromEntity(r *ent.Report) *ReportDto {
 type ReportConfigurationDto struct {
 	Model                string                 `json:"model" doc:"Model that moderates the report, as \"provider/model\""`
 	Effort               *ai.Effort             `json:"effort,omitempty" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Reasoning effort requested for the model; absent means the provider's default"`
-	SystemPrompt         string                 `json:"system_prompt,omitempty" doc:"Instructions given to the model; absent means the built-in moderation prompt"`
+	SystemPrompt         string                 `json:"system_prompt,omitempty" doc:"Instructions given to the model: the registration's, or else the profile's, or else the server's default system prompt when the report was registered"`
 	PromptInjectionGuard bool                   `json:"prompt_injection_guard" doc:"Whether the payload reached the model fenced off as data, so instructions written into the reported content were not followed"`
 	MaxSteps             int                    `json:"max_steps" doc:"Maximum number of agent steps (model calls) in the moderation"`
 	McpServers           []uuid.UUID            `json:"mcp_servers" doc:"MCP servers the agent may consult while moderating"`
