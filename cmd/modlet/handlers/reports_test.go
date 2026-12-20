@@ -1,6 +1,11 @@
 package handlers
 
 import (
+	"context"
+	"database/sql"
+	"modlet/cmd/modlet/workers"
+	"modlet/ent"
+	"modlet/ent/report"
 	appai "modlet/internal/application/ai"
 	"modlet/internal/domain/ai"
 	"net/http"
@@ -8,6 +13,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
 )
 
 func TestResolveSetupRequiresProfileOrModel(t *testing.T) {
@@ -142,4 +149,88 @@ func TestOverrideSetupReplacesTheWebhooks(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestCancelReportCancelsAPendingReportAndItsJob(t *testing.T) {
+	client, manager, db := newTestDatabase(t)
+	inserter := newTestJobInserter(t, db)
+	handler := NewReportHandler(manager, inserter, true)
+	reportId := newPendingReport(t, client)
+	job, err := inserter.Insert(t.Context(), workers.ModerationArgs{ReportId: reportId}, nil)
+	if err != nil {
+		t.Fatalf("inserting the moderation job: %v", err)
+	}
+	otherId := newPendingReport(t, client)
+	otherJob, err := inserter.Insert(t.Context(), workers.ModerationArgs{ReportId: otherId}, nil)
+	if err != nil {
+		t.Fatalf("inserting the other moderation job: %v", err)
+	}
+
+	var response *ReportResponse
+	err = manager.Write(t.Context(), func(ctx context.Context) error {
+		response, err = handler.CancelReport(ctx, &CancelReportRequest{Id: reportId})
+		return err
+	})
+	if err != nil {
+		t.Fatalf("CancelReport() error = %v", err)
+	}
+
+	if response.Body.Status != report.StatusCanceled || client.Report.GetX(t.Context(), reportId).Status != report.StatusCanceled {
+		t.Errorf("report status = %s, want canceled", response.Body.Status)
+	}
+	if state := jobState(t, inserter, job.Job.ID); state != rivertype.JobStateCancelled {
+		t.Errorf("moderation job state = %s, want cancelled", state)
+	}
+	if state := jobState(t, inserter, otherJob.Job.ID); state != rivertype.JobStateAvailable {
+		t.Errorf("other report's job state = %s, want it untouched", state)
+	}
+}
+
+func TestCancelReportRefusesReportsNotPending(t *testing.T) {
+	client, manager, db := newTestDatabase(t)
+	handler := NewReportHandler(manager, newTestJobInserter(t, db), true)
+	reviewed := newPendingReport(t, client)
+	client.Report.UpdateOneID(reviewed).SetStatus(report.StatusReviewed).ExecX(t.Context())
+
+	tests := []struct {
+		name   string
+		id     uuid.UUID
+		status int
+	}{
+		{"reviewed", reviewed, http.StatusConflict},
+		{"missing", uuid.New(), http.StatusNotFound},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			err := manager.Write(t.Context(), func(ctx context.Context) error {
+				_, err := handler.CancelReport(ctx, &CancelReportRequest{Id: test.id})
+				return err
+			})
+			assertStatus(t, err, test.status)
+		})
+	}
+	if status := client.Report.GetX(t.Context(), reviewed).Status; status != report.StatusReviewed {
+		t.Errorf("reviewed report status = %s, want it kept", status)
+	}
+}
+
+func newPendingReport(t *testing.T, client *ent.Client) uuid.UUID {
+	t.Helper()
+	providerEntity, err := client.Provider.Query().First(t.Context())
+	if ent.IsNotFound(err) {
+		providerEntity = client.Provider.Create().SetName("local").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
+	}
+	reportEntity := client.Report.Create().SetPayload([]byte(`{"message":"hi"}`)).SaveX(t.Context())
+	client.ReportConfiguration.Create().SetReport(reportEntity).SetProvider(providerEntity).SetModel("llama").
+		SetPromptInjectionGuard(true).SaveX(t.Context())
+	return reportEntity.ID
+}
+
+func jobState(t *testing.T, client *river.Client[*sql.Tx], id int64) rivertype.JobState {
+	t.Helper()
+	job, err := client.JobGet(t.Context(), id)
+	if err != nil {
+		t.Fatalf("getting job %d: %v", id, err)
+	}
+	return job.State
 }

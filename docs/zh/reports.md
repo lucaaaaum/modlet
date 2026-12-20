@@ -50,7 +50,7 @@ modlet 返回 `201 Created`，举报状态为 `pending`，并在后台审核它�
 | `pending`  | 等待审核，或正在审核。                                     |
 | `reviewed` | 智能体已作出裁决，保存为一条[审查](reviews.md)。           |
 | `failed`   | 审核已放弃；它的尝试记录说明了原因。                       |
-| `canceled` | 预留给取消举报，API 目前还不支持。                         |
+| `canceled` | 在等待期间被取消，因此从未被审查。                         |
 
 举报被审查或失败时，它的 Webhook 会收到 `report.reviewed` 或 `report.failed` 事件；见 [Webhook](webhooks.md)。
 
@@ -75,3 +75,11 @@ curl -X POST http://localhost:8080/reports/{id}/reprocess -H "Authorization: Bea
 ```
 
 把 `reviewed` 或 `failed` 的举报重新设为 `pending`，用同样的配置再审核一次：例如修正了 API 密钥之后，或者它的 MCP 服务器现在可能给出不同回答时。响应为 `202 Accepted`。新的运行会添加自己的尝试，成功时还会添加一条新的审查；之前的记录都会保留。`pending` 或 `canceled` 的举报会得到 `409 Conflict`。
+
+## 取消
+
+```sh
+curl -X POST http://localhost:8080/reports/{id}/cancel -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+取消一条 `pending` 的举报：它变为 `canceled`，不会再被审查。已经在运行的审核会被停止，不会产生审查。其他状态的举报会得到 `409 Conflict`，已取消的举报也不能重新处理。

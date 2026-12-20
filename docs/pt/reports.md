@@ -50,7 +50,7 @@ A proteção fica ligada, a menos que a configuração do report ou o perfil a d
 | `pending`  | Esperando a moderação, ou sendo moderado.                                        |
 | `reviewed` | O agente chegou a um veredito, guardado como uma [review](reviews.md).           |
 | `failed`   | A moderação desistiu dele; as tentativas dizem por quê.                          |
-| `canceled` | Reservado para cancelar um report, o que a API ainda não oferece.                |
+| `canceled` | Cancelado enquanto estava pendente, então nunca foi revisado.                    |
 
 Quando um report é revisado ou falha, os webhooks dele recebem um evento `report.reviewed` ou `report.failed`; veja [Webhooks](webhooks.md).
 
@@ -75,3 +75,11 @@ curl -X POST http://localhost:8080/reports/{id}/reprocess -H "Authorization: Bea
 ```
 
 Volta um report `reviewed` ou `failed` para `pending`, para ser moderado de novo com a mesma configuração: por exemplo, depois de corrigir uma chave de API, ou quando os servidores MCP dele podem responder diferente agora. A resposta é `202 Accepted`. A nova execução acrescenta as suas tentativas e, se der certo, uma nova review; as anteriores são mantidas. Um report `pending` ou `canceled` recebe `409 Conflict`.
+
+## Cancelamento
+
+```sh
+curl -X POST http://localhost:8080/reports/{id}/cancel -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+Cancela um report `pending`: ele fica `canceled` e nunca é revisado. Uma moderação que já esteja rodando é interrompida e não gera review. Qualquer outro report recebe `409 Conflict`, e um report cancelado não pode ser reprocessado.

@@ -50,7 +50,7 @@ La protection est activée, sauf si la configuration du signalement ou son profi
 | `pending`  | En attente de modération, ou en cours de modération.                             |
 | `reviewed` | L’agent a rendu un verdict, enregistré comme [avis](reviews.md).                 |
 | `failed`   | La modération a abandonné ; ses tentatives disent pourquoi.                      |
-| `canceled` | Réservé à l’annulation d’un signalement, que l’API ne propose pas encore.        |
+| `canceled` | Annulé alors qu’il était en attente : il n’a jamais été examiné.                 |
 
 Quand un signalement est examiné ou échoue, ses webhooks reçoivent un événement `report.reviewed` ou `report.failed` ; voir [Webhooks](webhooks.md).
 
@@ -75,3 +75,11 @@ curl -X POST http://localhost:8080/reports/{id}/reprocess -H "Authorization: Bea
 ```
 
 Remet un signalement `reviewed` ou `failed` en `pending`, pour qu’il soit modéré à nouveau avec la même configuration : par exemple après avoir corrigé une clé d’API, ou quand ses serveurs MCP peuvent désormais répondre autrement. La réponse est `202 Accepted`. La nouvelle exécution ajoute ses tentatives et, si elle réussit, un nouvel avis ; les précédents sont conservés. Un signalement `pending` ou `canceled` reçoit `409 Conflict`.
+
+## Annulation
+
+```sh
+curl -X POST http://localhost:8080/reports/{id}/cancel -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+Annule un signalement `pending` : il passe à `canceled` et n’est jamais examiné. Une modération déjà en cours est arrêtée et ne donne pas d’avis. Tout autre signalement reçoit `409 Conflict`, et un signalement annulé ne peut pas être retraité.
