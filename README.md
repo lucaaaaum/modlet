@@ -27,6 +27,7 @@ modlet needs a PostgreSQL database. It creates and migrates its schema by itself
 | Variable                 | Description                                                                                                                                      |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `DATABASE_URL`           | PostgreSQL connection string. Defaults to `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`.                                    |
+| `ENCRYPTION_KEY`         | Required. 32 random bytes in base64 (`openssl rand -base64 32`) that encrypt the providers' API keys in the database. Keep it: if it changes, set each provider's `api_key` again. |
 | `PORT`                   | Port the API listens on. Defaults to `8080`.                                                                                                     |
 | `PROMPT_INJECTION_GUARD` | `true` or `false`. Whether reports get the prompt injection guard when neither their registration nor their profile chooses. Defaults to `true`. |
 | `JOB_GRACE_PERIOD`       | How long running moderations get to finish when the API stops, as a Go duration such as `60s` or `2m`. Defaults to `60s`.                        |
@@ -55,7 +56,7 @@ The flake exposes a NixOS module that runs the API as a systemd service:
 }
 ```
 
-The module's `port`, `promptInjectionGuard` and `jobGracePeriod` options set the variables of the same names. `secretsFile` is an environment file holding `DATABASE_URL`. systemd loads it when the service starts, so it never passes through the Nix store, and it works with secret managers such as sops-nix.
+The module's `port`, `promptInjectionGuard` and `jobGracePeriod` options set the variables of the same names. `secretsFile` is an environment file holding `DATABASE_URL` and `ENCRYPTION_KEY`. systemd loads it when the service starts, so it never passes through the Nix store, and it works with secret managers such as sops-nix.
 
 ## Using it
 
