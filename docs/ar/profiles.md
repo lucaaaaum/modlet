@@ -28,7 +28,7 @@ curl http://localhost:8080/ai/profiles \
 | `prompt_injection_guard` | `true` أو `false`؛ احذفه لاتباع `PROMPT_INJECTION_GUARD` الخاص بالخادم. راجع [البلاغات](reports.md#الحماية-من-حقن-التعليمات). |
 | `max_steps`              | أقصى عدد من استدعاءات النموذج يجريها الوكيل في عملية إشراف واحدة، من 1 إلى 50. الافتراضي 10.         |
 | `mcp_servers`            | معرّفات [خوادم MCP](mcp-servers.md) التي يستطيع الوكيل الرجوع إليها.                                |
-| `webhooks`               | معرّفات [الـ webhooks](webhooks.md) التي تُبلَّغ حين يُراجَع بلاغ أو يفشل.                           |
+| `webhooks` | معرّفات [الـ webhooks](webhooks.md) التي تُبلَّغ بأحداث البلاغات، إضافة إلى العامة التي لا يمكن إدراجها. |
 | `extra_review_schema`    | حقول إضافية تحملها كل مراجعة؛ راجع [المراجعات](reviews.md#حقول-إضافية).                             |
 | `description`            | نص حر.                                                                                             |
 

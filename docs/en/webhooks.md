@@ -1,9 +1,9 @@
 ---
 title: Webhooks
-description: Get told when a report is reviewed or fails, and verify that it was modlet.
+description: Get told about what happens to reports, and verify that it was modlet.
 ---
 
-Instead of polling, register an endpoint of your platform as a webhook, and modlet posts to it when a report is reviewed or fails.
+Instead of polling, register an endpoint of your platform as a webhook, and modlet posts to it when something happens to a report: it is registered, reviewed, fails, and more.
 
 ```sh
 curl http://localhost:8080/webhooks \
@@ -14,14 +14,21 @@ curl http://localhost:8080/webhooks \
 
 The `url` must use `https`, or `http` on the local machine. The answer carries the webhook's `secret`, which signs every delivery. It is shown only then, so store it.
 
-Then add the webhook's Id to a profile's or a report's `webhooks`. Only the webhooks of a report's setup hear about it.
+Then add the webhook's Id to a profile's or a report's `webhooks`, and it hears about those reports. Or create it with `"global": true` to hear about every report, as a dashboard would. A global webhook can't be added to a profile or a report, and the profiles it was added to before it became global keep it, without anything reaching it twice.
 
 ## Events
 
-| Event             | When                                     | `data`               |
-| ----------------- | ---------------------------------------- | -------------------- |
-| `report.reviewed` | The agent reached a verdict.             | `report` and `review` |
-| `report.failed`   | Moderation gave up on the report.        | `report`             |
+| Event | When | `data` |
+| --- | --- | --- |
+| `report.registered` | The report was registered. | `report` |
+| `report.reviewed` | The agent reached a verdict. | `report` and `review` |
+| `report.failed` | Moderation gave up on the report. | `report` |
+| `report.canceled` | The report was canceled. | `report` |
+| `report.reprocessed` | The report was put back to `pending`. | `report` |
+| `attempt.finished` | An attempt ended, succeeded or failed. | `report` and `attempt` |
+| `tool_call.finished` | The agent called an MCP tool. Told when its attempt ends, before `attempt.finished`. | `report`, `attempt` and `tool_call` |
+
+A webhook receives `report.reviewed` and `report.failed`, unless it chooses its `events` when created or changed, such as `"events": ["attempt.finished", "tool_call.finished"]`.
 
 ```json
 {
@@ -34,7 +41,7 @@ Then add the webhook's Id to a profile's or a report's `webhooks`. Only the webh
 }
 ```
 
-`report` and `review` have the same shape as in the API.
+`report`, `review`, `attempt` and `tool_call` have the same shapes as in the API.
 
 ## Verifying a delivery
 
@@ -61,5 +68,5 @@ Answer with any `2xx` to accept a delivery. Anything else, a timeout (15 seconds
 
 ## Changing a webhook
 
-- `PATCH /webhooks/{id}` changes the `url`, `description` and `status`. An `inactive` webhook receives nothing, not even events of reports registered while it was active.
+- `PATCH /webhooks/{id}` changes the `url`, `description`, `status`, `global` and `events`; an empty `events` brings back the default two. An `inactive` webhook receives nothing, not even events of reports registered while it was active.
 - `POST /webhooks/{id}/rotate-secret` issues a new secret and answers it. The old one stops signing at once, retries included, so update your platform right after.

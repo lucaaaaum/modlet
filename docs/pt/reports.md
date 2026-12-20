@@ -52,7 +52,7 @@ A proteção fica ligada, a menos que a configuração do report ou o perfil a d
 | `failed`   | A moderação desistiu dele; as tentativas dizem por quê.                          |
 | `canceled` | Cancelado enquanto estava pendente, então nunca foi revisado.                    |
 
-Quando um report é revisado ou falha, os webhooks dele recebem um evento `report.reviewed` ou `report.failed`; veja [Webhooks](webhooks.md).
+Os webhooks dele, e os globais, são avisados do que acontece com ele: por padrão, quando é revisado ou falha; veja [Webhooks](webhooks.md).
 
 ## Tentativas e falhas
 

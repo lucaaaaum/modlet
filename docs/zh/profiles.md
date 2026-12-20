@@ -28,7 +28,7 @@ curl http://localhost:8080/ai/profiles \
 | `prompt_injection_guard` | `true` 或 `false`；不填写则遵循服务器的 `PROMPT_INJECTION_GUARD`。见[举报](reports.md#提示词注入防护)。 |
 | `max_steps`              | 智能体在一次审核中最多调用模型的次数，范围 1 到 50，默认 10。                        |
 | `mcp_servers`            | 智能体可以查询的 [MCP 服务器](mcp-servers.md)的 Id。                                 |
-| `webhooks`               | 举报被审查或失败时收到通知的 [Webhook](webhooks.md) 的 Id。                          |
+| `webhooks` | 接收举报事件通知的 [Webhook](webhooks.md) 的 Id，全局 Webhook 之外的；全局 Webhook 不能列入。 |
 | `extra_review_schema`    | 每条审查都会带上的额外字段；见[审查](reviews.md#额外字段)。                          |
 | `description`            | 自由文本。                                                                           |
 

@@ -28,7 +28,7 @@ curl http://localhost:8080/ai/profiles \
 | `prompt_injection_guard` | `true` o `false`; omítelo para seguir el `PROMPT_INJECTION_GUARD` del servidor. Consulta [Reportes](reports.md#la-protección-contra-prompt-injection). |
 | `max_steps`              | Máximo de llamadas al modelo que hace el agente en una moderación, de 1 a 50. Por defecto, 10.      |
 | `mcp_servers`            | Ids de los [servidores MCP](mcp-servers.md) que el agente puede consultar.                          |
-| `webhooks`               | Ids de los [webhooks](webhooks.md) avisados cuando un reporte se revisa o falla.                    |
+| `webhooks` | Ids de los [webhooks](webhooks.md) avisados de los eventos de los reportes, además de los globales, que no se pueden incluir. |
 | `extra_review_schema`    | Campos extra que lleva cada revisión; consulta [Revisiones](reviews.md#campos-extra).               |
 | `description`            | Texto libre.                                                                                        |
 

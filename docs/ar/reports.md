@@ -52,7 +52,7 @@ curl http://localhost:8080/reports \
 | `failed`   | تخلّى الإشراف عنه؛ ومحاولاته تقول السبب.                                |
 | `canceled` | أُلغي وهو قيد الانتظار، فلم يُراجَع قط.                     |
 
-حين يُراجَع البلاغ أو يفشل، تتلقى الـ webhooks الخاصة به حدث `report.reviewed` أو `report.failed`؛ راجع [Webhooks](webhooks.md).
+تُبلَّغ الـ webhooks الخاصة به، والعامة، بما يحدث له: افتراضيًا حين يُراجَع أو يفشل؛ راجع [Webhooks](webhooks.md).
 
 ## المحاولات والإخفاقات
 

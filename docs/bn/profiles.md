@@ -28,7 +28,7 @@ curl http://localhost:8080/ai/profiles \
 | `prompt_injection_guard` | `true` বা `false`; সার্ভারের `PROMPT_INJECTION_GUARD` মানতে বাদ দিন। [রিপোর্ট](reports.md#প্রম্পট-ইনজেকশন-সুরক্ষা) দেখুন। |
 | `max_steps`              | একটি মডারেশনে এজেন্ট সর্বোচ্চ কতবার মডেলকে ডাকবে, 1 থেকে 50। ডিফল্ট 10।                               |
 | `mcp_servers`            | যে [MCP সার্ভারগুলো](mcp-servers.md) এজেন্ট দেখতে পারে, তাদের Id।                                     |
-| `webhooks`               | রিপোর্টের পর্যালোচনা হলে বা ব্যর্থ হলে যে [ওয়েবহুকগুলো](webhooks.md) খবর পায়, তাদের Id।                 |
+| `webhooks` | যেসব [webhook](webhooks.md) রিপোর্টের ইভেন্ট জানতে পারে তাদের Id, গ্লোবালগুলো ছাড়া, যেগুলো তালিকায় রাখা যায় না। |
 | `extra_review_schema`    | প্রতিটি পর্যালোচনায় থাকা অতিরিক্ত ফিল্ড; [পর্যালোচনা](reviews.md#অতিরিক্ত-ফিল্ড) দেখুন।                   |
 | `description`            | মুক্ত লেখা।                                                                                          |
 
