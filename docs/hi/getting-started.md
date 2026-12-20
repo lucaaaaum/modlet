@@ -21,8 +21,11 @@ modlet को PostgreSQL डेटाबेस चाहिए। शुरू �
 
 ```sh
 export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export ENCRYPTION_KEY='…'   # generated once: openssl rand -base64 32
 modlet
 ```
+
+`ENCRYPTION_KEY` डेटाबेस में प्रोवाइडरों की API कुंजियाँ एन्क्रिप्ट करती है। इसे एक बार `openssl rand -base64 32` से बनाएँ और संभालकर रखें: इससे एन्क्रिप्ट की गई कुंजियाँ किसी दूसरी से नहीं पढ़ी जा सकतीं।
 
 API पोर्ट `8080` पर सुनता है। `GET /ping` को टोकन नहीं चाहिए और यह बताता है कि API चल रहा है। बाक़ी सेटिंग [कॉन्फ़िगरेशन](configuration.md) में हैं।
 

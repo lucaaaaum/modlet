@@ -8,6 +8,7 @@ description: متغيرات البيئة التي يقرؤها modlet، ووحد
 | المتغير                  | القيمة الافتراضية                                                    | الوصف                                                                                                         |
 | ------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`           | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | نص الاتصال بـ PostgreSQL. يرحّل modlet المخطط عند الإقلاع.                                                     |
+| `ENCRYPTION_KEY` | | مطلوب. 32 بايتًا عشوائيًا بترميز base64، مثل ناتج `openssl rand -base64 32`، تشفّر مفاتيح واجهات المزوّدين في قاعدة البيانات. احتفظ به: إن تغيّر، فاضبط `api_key` لكل مزوّد من جديد. |
 | `PORT`                   | `8080`                                                               | المنفذ الذي تستمع عليه الواجهة، من 1 إلى 65535.                                                               |
 | `PROMPT_INJECTION_GUARD` | `true`                                                               | هل تحصل البلاغات على [الحماية من حقن التعليمات](reports.md#الحماية-من-حقن-التعليمات) حين لا يحدّد ذلك تسجيلها ولا ملف إعدادها. |
 | `JOB_GRACE_PERIOD`       | `60s`                                                                | المهلة التي تُمنح لعمليات الإشراف الجارية لتنتهي حين يتوقف modlet، بصيغة مدة Go مثل `60s` أو `2m`.               |
@@ -46,4 +47,4 @@ description: متغيرات البيئة التي يقرؤها modlet، ووحد
 | `promptInjectionGuard` | `PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `JOB_GRACE_PERIOD`       |
 
-`secretsFile` ملف بيئة يحتوي `DATABASE_URL`. يحمّله systemd عند بدء الخدمة، فلا يمرّ أبدًا عبر Nix store، ويعمل مع مديري الأسرار مثل sops-nix. وتضع الوحدة أيضًا `modlet` في `PATH` النظام، من أجل [`modlet token create`](authentication.md).
+`secretsFile` ملف بيئة يحتوي `DATABASE_URL` و`ENCRYPTION_KEY`. يحمّله systemd عند بدء الخدمة، فلا يمرّ أبدًا عبر Nix store، ويعمل مع مديري الأسرار مثل sops-nix. وتضع الوحدة أيضًا `modlet` في `PATH` النظام، من أجل [`modlet token create`](authentication.md).

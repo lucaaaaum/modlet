@@ -8,6 +8,7 @@ O modlet lê as suas opções de variáveis de ambiente. Um valor que ele não c
 | Variável                 | Padrão                                                               | Descrição                                                                                                                        |
 | ------------------------ | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`           | `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`   | String de conexão do PostgreSQL. O modlet migra o schema ao iniciar.                                                             |
+| `ENCRYPTION_KEY` | | Obrigatória. 32 bytes aleatórios em base64, como a saída de `openssl rand -base64 32`, que criptografam as chaves de API dos providers no banco. Guarde-a: se ela mudar, defina de novo a `api_key` de cada provider. |
 | `PORT`                   | `8080`                                                               | Porta em que a API escuta, de 1 a 65535.                                                                                         |
 | `PROMPT_INJECTION_GUARD` | `true`                                                               | Se os reports recebem a [proteção contra prompt injection](reports.md#a-proteção-contra-prompt-injection) quando nem o registro nem o perfil escolhem. |
 | `JOB_GRACE_PERIOD`       | `60s`                                                                | Quanto tempo as moderações em andamento têm para terminar quando o modlet para, como uma duração Go, por exemplo `60s` ou `2m`.  |
@@ -46,4 +47,4 @@ O flake expõe um módulo do NixOS que roda o modlet como um serviço do systemd
 | `promptInjectionGuard` | `PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `JOB_GRACE_PERIOD`       |
 
-`secretsFile` é um arquivo de ambiente com a `DATABASE_URL`. O systemd o carrega quando o serviço inicia, então ele nunca passa pela Nix store, e funciona com gerenciadores de segredos como o sops-nix. O módulo também coloca o `modlet` no `PATH` do sistema, para o [`modlet token create`](authentication.md).
+`secretsFile` é um arquivo de ambiente com a `DATABASE_URL` e a `ENCRYPTION_KEY`. O systemd o carrega quando o serviço inicia, então ele nunca passa pela Nix store, e funciona com gerenciadores de segredos como o sops-nix. O módulo também coloca o `modlet` no `PATH` do sistema, para o [`modlet token create`](authentication.md).

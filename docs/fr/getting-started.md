@@ -21,8 +21,11 @@ modlet a besoin d’une base PostgreSQL. Il crée et migre son schéma lui-même
 
 ```sh
 export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export ENCRYPTION_KEY='…'   # generated once: openssl rand -base64 32
 modlet
 ```
+
+`ENCRYPTION_KEY` chiffre les clés d’API des fournisseurs dans la base de données. Générez-la une fois, avec `openssl rand -base64 32`, et conservez-la : les clés chiffrées avec elle ne peuvent pas être lues avec une autre.
 
 L’API écoute sur le port `8080`. `GET /ping` ne demande pas de jeton et indique qu’elle tourne. [Configuration](configuration.md) liste les autres réglages.
 

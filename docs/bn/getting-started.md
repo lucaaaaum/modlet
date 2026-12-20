@@ -21,8 +21,11 @@ modlet-এর একটি PostgreSQL ডেটাবেস লাগে। চ�
 
 ```sh
 export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export ENCRYPTION_KEY='…'   # generated once: openssl rand -base64 32
 modlet
 ```
+
+`ENCRYPTION_KEY` ডেটাবেসে প্রোভাইডারদের API কী এনক্রিপ্ট করে। `openssl rand -base64 32` দিয়ে একবার তৈরি করুন এবং রেখে দিন: এটি দিয়ে এনক্রিপ্ট করা কী অন্য কোনোটি দিয়ে পড়া যায় না।
 
 API `8080` পোর্টে শোনে। `GET /ping`-এ টোকেন লাগে না, এবং এটি জানায় যে API চালু আছে। বাকি সেটিং [কনফিগারেশন](configuration.md)-এ আছে।
 
