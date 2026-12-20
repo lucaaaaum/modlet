@@ -12,6 +12,7 @@ let
   cfg = config.services.modlet;
   modlet = pkgs.callPackage (self + "/nix/packages/modlet/default.nix") { src = self; };
   description = "modlet, the small moderation agent";
+  settingsFormat = pkgs.formats.toml { };
 in
 {
   options.services.modlet = {
@@ -25,7 +26,20 @@ in
         The file is loaded by systemd at service startup and never passes through the Nix store.
 
         Expected variables:
-          DATABASE_URL
+          MODLET_DATABASE_URL
+      '';
+    };
+
+    settings = mkOption {
+      type = settingsFormat.type;
+      default = { };
+      example = {
+        database.url = "postgresql://modlet@localhost/modlet";
+      };
+      description = ''
+        Settings written to the modlet.toml the service reads, for the keys the other options
+        don't cover; those options take precedence. Secrets belong in secretsFile instead,
+        since this file goes to the Nix store.
       '';
     };
 
@@ -66,9 +80,10 @@ in
       after = [ "network.target" ];
 
       environment = {
-        PORT = toString cfg.port;
-        PROMPT_INJECTION_GUARD = boolToString cfg.promptInjectionGuard;
-        JOB_GRACE_PERIOD = "${toString cfg.jobGracePeriod}s";
+        MODLET_CONFIG_FILE = settingsFormat.generate "modlet.toml" cfg.settings;
+        MODLET_PORT = toString cfg.port;
+        MODLET_PROMPT_INJECTION_GUARD = boolToString cfg.promptInjectionGuard;
+        MODLET_JOB_GRACE_PERIOD = "${toString cfg.jobGracePeriod}s";
       };
 
       serviceConfig = {
