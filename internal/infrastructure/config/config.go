@@ -45,6 +45,13 @@ type Config struct {
 	// SweepInterval is how often reports whose moderation River gave up on are
 	// looked for and marked failed.
 	SweepInterval time.Duration
+	// The retention periods are how many days reports are kept, by the verdict
+	// of their latest review or, for failed and canceled ones, unreviewed; zero
+	// keeps them forever.
+	RetentionPositiveDays     int
+	RetentionNegativeDays     int
+	RetentionInconclusiveDays int
+	RetentionUnreviewedDays   int
 }
 
 const envConfigFile = "MODLET_CONFIG_FILE"
@@ -100,6 +107,22 @@ var settings = []setting{
 	}},
 	{env: "MODLET_SWEEP_INTERVAL", key: "jobs.sweep_interval", apply: func(cfg *Config, source, v string) (err error) {
 		cfg.SweepInterval, err = parsePositiveDuration(source, v)
+		return err
+	}},
+	{env: "MODLET_RETENTION_POSITIVE_DAYS", key: "retention.positive_days", kind: integer, apply: func(cfg *Config, source, v string) (err error) {
+		cfg.RetentionPositiveDays, err = parseRetentionDays(source, v)
+		return err
+	}},
+	{env: "MODLET_RETENTION_NEGATIVE_DAYS", key: "retention.negative_days", kind: integer, apply: func(cfg *Config, source, v string) (err error) {
+		cfg.RetentionNegativeDays, err = parseRetentionDays(source, v)
+		return err
+	}},
+	{env: "MODLET_RETENTION_INCONCLUSIVE_DAYS", key: "retention.inconclusive_days", kind: integer, apply: func(cfg *Config, source, v string) (err error) {
+		cfg.RetentionInconclusiveDays, err = parseRetentionDays(source, v)
+		return err
+	}},
+	{env: "MODLET_RETENTION_UNREVIEWED_DAYS", key: "retention.unreviewed_days", kind: integer, apply: func(cfg *Config, source, v string) (err error) {
+		cfg.RetentionUnreviewedDays, err = parseRetentionDays(source, v)
 		return err
 	}},
 }
@@ -296,6 +319,14 @@ func parseKey(source, v string) ([]byte, error) {
 	parsed, err := base64.StdEncoding.DecodeString(v)
 	if err != nil || len(parsed) != encryption.KeySize {
 		return nil, fmt.Errorf("%s must be %d random bytes in base64, such as the output of openssl rand -base64 %d", source, encryption.KeySize, encryption.KeySize)
+	}
+	return parsed, nil
+}
+
+func parseRetentionDays(source, v string) (int, error) {
+	parsed, err := strconv.Atoi(v)
+	if err != nil || parsed < 0 || parsed > 3650 {
+		return 0, fmt.Errorf("%s must be a number of days from 0 (keep forever) to 3650, got %q", source, v)
 	}
 	return parsed, nil
 }

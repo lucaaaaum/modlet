@@ -33,3 +33,14 @@
 # How often modlet looks for reports whose moderation was given up on and
 # marks them failed, as a Go duration such as "1m".
 # sweep_interval = "1m"
+
+[retention]
+# How many days reports are kept after they are registered before they are
+# deleted, by the verdict of their latest review, from 0 to 3650; 0 keeps them
+# forever. Pending reports are never deleted.
+# positive_days = 0
+# negative_days = 0
+# inconclusive_days = 0
+
+# Days failed and canceled reports, which have no review, are kept.
+# unreviewed_days = 0
