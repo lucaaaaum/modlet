@@ -85,7 +85,7 @@ type ReportConfigurationBody struct {
 	SystemPrompt         *string                `json:"system_prompt,omitempty" maxLength:"20000" doc:"Instructions the model gets before the report"`
 	PromptInjectionGuard *bool                  `json:"prompt_injection_guard,omitempty" doc:"Whether the payload reaches the model fenced off as data, so instructions written into the reported content are not followed. Omit for the profile's choice, or else the server's setting (on unless the server turns it off)"`
 	MaxSteps             *int                   `json:"max_steps,omitempty" minimum:"1" maximum:"50" doc:"Most steps the agent may take while moderating (10 unless the profile sets another)"`
-	MCPServers           []uuid.UUID            `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating. Replaces the profile's list, so an empty one leaves the agent with none"`
+	MCPServers           []string               `json:"mcp_servers,omitempty" doc:"MCP servers the agent may consult while moderating, each by its Id or its name. Replaces the profile's list, so an empty one leaves the agent with none"`
 	Webhooks             []uuid.UUID            `json:"webhooks,omitempty" doc:"Webhooks told when the report is reviewed or fails. Replaces the profile's list, so an empty one tells none"`
 	ExtraReviewSchema    *appai.OutputSchemaDto `json:"extra_review_schema,omitempty" doc:"Extra fields the review carries, beyond the summaries and the verdict. All of them are required. Replaces the profile's schema"`
 }
@@ -247,7 +247,11 @@ func overrideSetup(ctx context.Context, client *ent.Client, setup *reportSetup, 
 		setup.maxSteps = configuration.MaxSteps
 	}
 	if configuration.MCPServers != nil {
-		setup.mcpServers = configuration.MCPServers
+		mcpServers, err := resolveMcpServers(ctx, client, configuration.MCPServers)
+		if err != nil {
+			return err
+		}
+		setup.mcpServers = mcpServers
 	}
 	if configuration.Webhooks != nil {
 		setup.webhooks = configuration.Webhooks
