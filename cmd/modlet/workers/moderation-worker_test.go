@@ -135,6 +135,18 @@ func TestModerationWorkerSkipsAReportNoLongerPending(t *testing.T) {
 	}
 }
 
+func TestModerationWorkerSkipsADeletedReport(t *testing.T) {
+	_, manager := newTestDatabase(t)
+	moderator := &fakeModerator{}
+
+	if err := work(t, manager, moderator, uuid.New()); err != nil {
+		t.Fatalf("Work() error = %v, want nil for a report that no longer exists", err)
+	}
+	if len(moderator.requests) != 0 {
+		t.Errorf("moderator got %d requests, want none", len(moderator.requests))
+	}
+}
+
 func TestModerationWorkerRejectsAnInactiveProvider(t *testing.T) {
 	client, manager := newTestDatabase(t)
 	providerEntity := client.Provider.Create().SetName("fake").SetKind(ai.ProviderKindOllama).

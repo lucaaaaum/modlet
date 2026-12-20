@@ -96,3 +96,24 @@ curl -X POST http://localhost:8080/reports/{id}/cancel -H "Authorization: Bearer
 ```
 
 Cancela un reporte `pending`: pasa a `canceled` y nunca se revisa. Una moderación que ya esté en marcha se detiene y no da revisión. Cualquier otro reporte recibe `409 Conflict`, y un reporte cancelado no se puede reprocesar.
+
+## Eliminación
+
+```sh
+curl -X DELETE http://localhost:8080/reports/{id} -H "Authorization: Bearer $MODLET_TOKEN"
+curl -X DELETE "http://localhost:8080/reports?created_before=2026-11-01T00:00:00Z" -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+`DELETE /reports/{id}` elimina un reporte, con su configuración, sus revisiones y sus intentos, y responde `204 No Content`. Una moderación que aún esté esperando o en marcha para él termina sin revisión.
+
+`DELETE /reports` elimina todos los reportes que cumplen todos los filtros dados, y responde cuántos eliminó, como `{"deleted": 3}`. Se requiere al menos un filtro, para que una petición no elimine todos los reportes por error:
+
+| Parámetro | Descripción |
+| --- | --- |
+| `ids` | Uno o más Ids, separados por comas. |
+| `from_id` | Reportes desde este Id, inclusive. Los Ids son UUIDv7, así que siguen el orden en que se registraron los reportes. |
+| `to_id` | Reportes hasta este Id, inclusive. |
+| `created_after` | Reportes registrados en este momento o después (RFC 3339). |
+| `created_before` | Reportes registrados antes de este momento (RFC 3339): para conservar solo los últimos 30 días, el momento de hace 30 días. |
+
+La eliminación no se puede deshacer.

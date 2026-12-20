@@ -96,3 +96,24 @@ curl -X POST http://localhost:8080/reports/{id}/cancel -H "Authorization: Bearer
 ```
 
 Annule un signalement `pending` : il passe à `canceled` et n’est jamais examiné. Une modération déjà en cours est arrêtée et ne donne pas d’avis. Tout autre signalement reçoit `409 Conflict`, et un signalement annulé ne peut pas être retraité.
+
+## Suppression
+
+```sh
+curl -X DELETE http://localhost:8080/reports/{id} -H "Authorization: Bearer $MODLET_TOKEN"
+curl -X DELETE "http://localhost:8080/reports?created_before=2026-11-01T00:00:00Z" -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+`DELETE /reports/{id}` supprime un signalement, avec sa configuration, ses avis et ses tentatives, et répond `204 No Content`. Une modération encore en attente ou en cours pour lui se termine sans avis.
+
+`DELETE /reports` supprime tous les signalements qui correspondent à tous les filtres donnés, et répond combien il en a supprimé, comme `{"deleted": 3}`. Au moins un filtre est requis, pour qu’une requête ne supprime pas tous les signalements par erreur :
+
+| Paramètre | Description |
+| --- | --- |
+| `ids` | Un ou plusieurs Ids, séparés par des virgules. |
+| `from_id` | Signalements à partir de cet Id, inclus. Les Ids sont des UUIDv7 : ils suivent l’ordre d’enregistrement des signalements. |
+| `to_id` | Signalements jusqu’à cet Id, inclus. |
+| `created_after` | Signalements enregistrés à cet instant ou après (RFC 3339). |
+| `created_before` | Signalements enregistrés avant cet instant (RFC 3339) : pour ne garder que les 30 derniers jours, l’instant d’il y a 30 jours. |
+
+La suppression est irréversible.

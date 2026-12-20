@@ -296,3 +296,82 @@ func jobState(t *testing.T, client *river.Client[*sql.Tx], id int64) rivertype.J
 	}
 	return job.State
 }
+
+func TestDeleteReportTakesItsHistoryAlong(t *testing.T) {
+	client, manager, _ := newTestDatabase(t)
+	_, api := humatest.New(t)
+	NewReportHandler(manager, nil, true).MapEndpoints(api)
+	providerEntity := client.Provider.Create().SetName("local").SetKind(ai.ProviderKindOllama).SaveX(t.Context())
+	reportId := client.Report.Create().SetPayload([]byte(`{}`)).SaveX(t.Context()).ID
+	client.ReportConfiguration.Create().SetReportID(reportId).SetProvider(providerEntity).SetModel("llama").
+		SetPromptInjectionGuard(true).SaveX(t.Context())
+	client.ReportAttempt.Create().SetReportID(reportId).SetStatus("failed").SetError("rate limited").
+		SetStartedAt(time.Now()).SetFinishedAt(time.Now()).SaveX(t.Context())
+
+	if response := api.Delete("/reports/" + reportId.String()); response.Code != http.StatusNoContent {
+		t.Fatalf("DELETE /reports/{id} = %d: %s", response.Code, response.Body)
+	}
+	if count := client.Report.Query().CountX(t.Context()) +
+		client.ReportAttempt.Query().CountX(t.Context()) + client.ReportConfiguration.Query().CountX(t.Context()); count != 0 {
+		t.Errorf("%d rows left of the report, want none", count)
+	}
+	if response := api.Delete("/reports/" + reportId.String()); response.Code != http.StatusNotFound {
+		t.Errorf("deleting it again = %d, want 404", response.Code)
+	}
+}
+
+func TestDeleteReportsFilters(t *testing.T) {
+	day := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	tests := []struct {
+		name  string
+		query func(ids []uuid.UUID) string
+		kept  []int
+	}{
+		{"some Ids", func(ids []uuid.UUID) string { return "?ids=" + ids[0].String() + "," + ids[2].String() }, []int{1, 3}},
+		{"a range of Ids", func(ids []uuid.UUID) string { return "?from_id=" + ids[1].String() + "&to_id=" + ids[2].String() }, []int{0, 3}},
+		{"older than a date", func([]uuid.UUID) string { return "?created_before=2026-12-03T00:00:00Z" }, []int{2, 3}},
+		{"a period", func([]uuid.UUID) string {
+			return "?created_after=2026-12-02T00:00:00Z&created_before=2026-12-04T00:00:00Z"
+		}, []int{0, 3}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			client, manager, _ := newTestDatabase(t)
+			_, api := humatest.New(t)
+			NewReportHandler(manager, nil, true).MapEndpoints(api)
+			ids := make([]uuid.UUID, 4)
+			for i := range ids {
+				ids[i] = client.Report.Create().SetPayload([]byte(`{}`)).SetCreatedAt(day.Add(time.Duration(i) * 24 * time.Hour)).SaveX(t.Context()).ID
+			}
+
+			response := api.Delete("/reports" + test.query(ids))
+			if response.Code != http.StatusOK {
+				t.Fatalf("DELETE /reports = %d: %s", response.Code, response.Body)
+			}
+			var body struct{ Deleted int }
+			json.Unmarshal(response.Body.Bytes(), &body)
+			kept := client.Report.Query().Order(report.ByID()).IDsX(t.Context())
+			want := make([]uuid.UUID, len(test.kept))
+			for i, index := range test.kept {
+				want[i] = ids[index]
+			}
+			if !slices.Equal(kept, want) || body.Deleted != len(ids)-len(want) {
+				t.Errorf("deleted %d, kept %v, want %d deleted and %v kept", body.Deleted, kept, len(ids)-len(want), want)
+			}
+		})
+	}
+}
+
+func TestDeleteReportsNeedsAFilter(t *testing.T) {
+	client, manager, _ := newTestDatabase(t)
+	_, api := humatest.New(t)
+	NewReportHandler(manager, nil, true).MapEndpoints(api)
+	client.Report.Create().SetPayload([]byte(`{}`)).SaveX(t.Context())
+
+	if response := api.Delete("/reports"); response.Code != http.StatusUnprocessableEntity {
+		t.Errorf("DELETE /reports without filters = %d, want 422", response.Code)
+	}
+	if count := client.Report.Query().CountX(t.Context()); count != 1 {
+		t.Errorf("%d reports left, want the one kept", count)
+	}
+}

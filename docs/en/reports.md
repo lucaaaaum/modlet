@@ -96,3 +96,24 @@ curl -X POST http://localhost:8080/reports/{id}/cancel -H "Authorization: Bearer
 ```
 
 Cancels a `pending` report: it becomes `canceled` and is never reviewed. A moderation already running is stopped and gives no review. Any other report gets `409 Conflict`, and a canceled report can't be reprocessed.
+
+## Deleting
+
+```sh
+curl -X DELETE http://localhost:8080/reports/{id} -H "Authorization: Bearer $MODLET_TOKEN"
+curl -X DELETE "http://localhost:8080/reports?created_before=2026-11-01T00:00:00Z" -H "Authorization: Bearer $MODLET_TOKEN"
+```
+
+`DELETE /reports/{id}` deletes a report, with its configuration, reviews and attempts, and answers `204 No Content`. A moderation still waiting or running for it ends without a review.
+
+`DELETE /reports` deletes every report matching all the filters given, and answers how many it deleted, as `{"deleted": 3}`. At least one filter is required, so a request can't delete every report by mistake:
+
+| Parameter | Description |
+| --- | --- |
+| `ids` | One or more Ids, separated by commas. |
+| `from_id` | Reports from this Id on, inclusive. Ids are UUIDv7, so they follow the order reports were registered in. |
+| `to_id` | Reports up to this Id, inclusive. |
+| `created_after` | Reports registered at or after this time (RFC 3339). |
+| `created_before` | Reports registered before this time (RFC 3339): to keep only the last 30 days, the time 30 days ago. |
+
+Deleting can't be undone.
