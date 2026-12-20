@@ -30,7 +30,7 @@
 
 ### Auditing
 
-- [ ] Record the token usage of each moderation.
+- [x] Record the token usage of each moderation.
 - [x] Record MCP tool calls (`MCPTool`, `MCPToolCall`).
 
 ## Reports
