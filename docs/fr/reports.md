@@ -117,3 +117,9 @@ curl -X DELETE "http://localhost:8080/reports?created_before=2026-11-01T00:00:00
 | `created_before` | Signalements enregistrés avant cet instant (RFC 3339) : pour ne garder que les 30 derniers jours, l’instant d’il y a 30 jours. |
 
 La suppression est irréversible.
+
+## Rétention
+
+modlet supprime les signalements une fois qu’ils dépassent la durée de rétention de leur catégorie, comptée depuis leur enregistrement : une durée pour chaque verdict de leur avis le plus récent (`positive`, `negative`, `inconclusive`), et une pour les signalements `failed` et `canceled`, qui n’en ont pas. Les signalements `pending` ne sont jamais supprimés. Chaque durée vaut `0`, conserver pour toujours, jusqu’à ce qu’un administrateur la fixe en jours, jusqu’à 3650, dans la [configuration](configuration.md) ou par `PATCH /system/settings`.
+
+modlet vérifie toutes les heures, si bien qu’un signalement part au plus une heure après la fin de sa durée. Il est supprimé comme `DELETE /reports` le supprimerait, avec sa configuration, ses avis et ses tentatives, et sans événement de webhook. La suppression est irréversible.

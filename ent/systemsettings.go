@@ -26,7 +26,15 @@ type SystemSettings struct {
 	DefaultSystemPrompt *string `json:"default_system_prompt,omitempty"`
 	// PromptInjectionGuard holds the value of the "prompt_injection_guard" field.
 	PromptInjectionGuard *bool `json:"prompt_injection_guard,omitempty"`
-	selectValues         sql.SelectValues
+	// RetentionPositiveDays holds the value of the "retention_positive_days" field.
+	RetentionPositiveDays *int `json:"retention_positive_days,omitempty"`
+	// RetentionNegativeDays holds the value of the "retention_negative_days" field.
+	RetentionNegativeDays *int `json:"retention_negative_days,omitempty"`
+	// RetentionInconclusiveDays holds the value of the "retention_inconclusive_days" field.
+	RetentionInconclusiveDays *int `json:"retention_inconclusive_days,omitempty"`
+	// RetentionUnreviewedDays holds the value of the "retention_unreviewed_days" field.
+	RetentionUnreviewedDays *int `json:"retention_unreviewed_days,omitempty"`
+	selectValues            sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -36,6 +44,8 @@ func (*SystemSettings) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case systemsettings.FieldPromptInjectionGuard:
 			values[i] = new(sql.NullBool)
+		case systemsettings.FieldRetentionPositiveDays, systemsettings.FieldRetentionNegativeDays, systemsettings.FieldRetentionInconclusiveDays, systemsettings.FieldRetentionUnreviewedDays:
+			values[i] = new(sql.NullInt64)
 		case systemsettings.FieldDefaultSystemPrompt:
 			values[i] = new(sql.NullString)
 		case systemsettings.FieldCreatedAt, systemsettings.FieldUpdatedAt:
@@ -89,6 +99,34 @@ func (_m *SystemSettings) assignValues(columns []string, values []any) error {
 				_m.PromptInjectionGuard = new(bool)
 				*_m.PromptInjectionGuard = value.Bool
 			}
+		case systemsettings.FieldRetentionPositiveDays:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field retention_positive_days", values[i])
+			} else if value.Valid {
+				_m.RetentionPositiveDays = new(int)
+				*_m.RetentionPositiveDays = int(value.Int64)
+			}
+		case systemsettings.FieldRetentionNegativeDays:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field retention_negative_days", values[i])
+			} else if value.Valid {
+				_m.RetentionNegativeDays = new(int)
+				*_m.RetentionNegativeDays = int(value.Int64)
+			}
+		case systemsettings.FieldRetentionInconclusiveDays:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field retention_inconclusive_days", values[i])
+			} else if value.Valid {
+				_m.RetentionInconclusiveDays = new(int)
+				*_m.RetentionInconclusiveDays = int(value.Int64)
+			}
+		case systemsettings.FieldRetentionUnreviewedDays:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field retention_unreviewed_days", values[i])
+			} else if value.Valid {
+				_m.RetentionUnreviewedDays = new(int)
+				*_m.RetentionUnreviewedDays = int(value.Int64)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -138,6 +176,26 @@ func (_m *SystemSettings) String() string {
 	builder.WriteString(", ")
 	if v := _m.PromptInjectionGuard; v != nil {
 		builder.WriteString("prompt_injection_guard=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.RetentionPositiveDays; v != nil {
+		builder.WriteString("retention_positive_days=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.RetentionNegativeDays; v != nil {
+		builder.WriteString("retention_negative_days=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.RetentionInconclusiveDays; v != nil {
+		builder.WriteString("retention_inconclusive_days=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.RetentionUnreviewedDays; v != nil {
+		builder.WriteString("retention_unreviewed_days=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteByte(')')

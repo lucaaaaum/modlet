@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"modlet/ent"
+	"modlet/internal/application/retention"
 )
 
 // Key names a setting that may change while modlet runs, as the configuration
@@ -14,14 +15,22 @@ import (
 type Key string
 
 const (
-	KeyDefaultSystemPrompt  Key = "moderation.default_system_prompt"
-	KeyPromptInjectionGuard Key = "moderation.prompt_injection_guard"
+	KeyDefaultSystemPrompt       Key = "moderation.default_system_prompt"
+	KeyPromptInjectionGuard      Key = "moderation.prompt_injection_guard"
+	KeyRetentionPositiveDays     Key = "retention.positive_days"
+	KeyRetentionNegativeDays     Key = "retention.negative_days"
+	KeyRetentionInconclusiveDays Key = "retention.inconclusive_days"
+	KeyRetentionUnreviewedDays   Key = "retention.unreviewed_days"
 )
 
 // Keys lists every setting that may change while modlet runs.
 var Keys = []Key{
 	KeyDefaultSystemPrompt,
 	KeyPromptInjectionGuard,
+	KeyRetentionPositiveDays,
+	KeyRetentionNegativeDays,
+	KeyRetentionInconclusiveDays,
+	KeyRetentionUnreviewedDays,
 }
 
 // Settings are the settings in force.
@@ -32,6 +41,9 @@ type Settings struct {
 	// PromptInjectionGuard is the guard of reports whose registration and
 	// profile leave it unset.
 	PromptInjectionGuard bool
+	// Retention is how long reports are kept, in days, before they are
+	// deleted.
+	Retention retention.Periods
 }
 
 // Configured is what the defaults, the configuration file and the environment
@@ -65,6 +77,10 @@ func withSaved(configured Configured, saved *ent.SystemSettings) Settings {
 	locked := configured.Locked
 	override(&settings.DefaultSystemPrompt, saved.DefaultSystemPrompt, locked[KeyDefaultSystemPrompt])
 	override(&settings.PromptInjectionGuard, saved.PromptInjectionGuard, locked[KeyPromptInjectionGuard])
+	override(&settings.Retention.Positive, saved.RetentionPositiveDays, locked[KeyRetentionPositiveDays])
+	override(&settings.Retention.Negative, saved.RetentionNegativeDays, locked[KeyRetentionNegativeDays])
+	override(&settings.Retention.Inconclusive, saved.RetentionInconclusiveDays, locked[KeyRetentionInconclusiveDays])
+	override(&settings.Retention.Unreviewed, saved.RetentionUnreviewedDays, locked[KeyRetentionUnreviewedDays])
 	return settings
 }
 
@@ -78,6 +94,15 @@ func override[T any](setting *T, saved *T, locked bool) {
 type Changes struct {
 	DefaultSystemPrompt  *string
 	PromptInjectionGuard *bool
+	Retention            RetentionChanges
+}
+
+// RetentionChanges holds the retention periods to change, in days.
+type RetentionChanges struct {
+	Positive     *int
+	Negative     *int
+	Inconclusive *int
+	Unreviewed   *int
 }
 
 // LockedError reports changes to settings the configuration file or the
@@ -109,12 +134,20 @@ func Update(ctx context.Context, client *ent.Client, configured Configured, chan
 		err = client.SystemSettings.UpdateOneID(rowId).
 			SetNillableDefaultSystemPrompt(changes.DefaultSystemPrompt).
 			SetNillablePromptInjectionGuard(changes.PromptInjectionGuard).
+			SetNillableRetentionPositiveDays(changes.Retention.Positive).
+			SetNillableRetentionNegativeDays(changes.Retention.Negative).
+			SetNillableRetentionInconclusiveDays(changes.Retention.Inconclusive).
+			SetNillableRetentionUnreviewedDays(changes.Retention.Unreviewed).
 			Exec(ctx)
 	} else {
 		err = client.SystemSettings.Create().
 			SetID(rowId).
 			SetNillableDefaultSystemPrompt(changes.DefaultSystemPrompt).
 			SetNillablePromptInjectionGuard(changes.PromptInjectionGuard).
+			SetNillableRetentionPositiveDays(changes.Retention.Positive).
+			SetNillableRetentionNegativeDays(changes.Retention.Negative).
+			SetNillableRetentionInconclusiveDays(changes.Retention.Inconclusive).
+			SetNillableRetentionUnreviewedDays(changes.Retention.Unreviewed).
 			Exec(ctx)
 	}
 	if err != nil {
@@ -125,8 +158,12 @@ func Update(ctx context.Context, client *ent.Client, configured Configured, chan
 
 func lockedBy(configured Configured, changes Changes) []Key {
 	changed := map[Key]bool{
-		KeyDefaultSystemPrompt:  changes.DefaultSystemPrompt != nil,
-		KeyPromptInjectionGuard: changes.PromptInjectionGuard != nil,
+		KeyDefaultSystemPrompt:       changes.DefaultSystemPrompt != nil,
+		KeyPromptInjectionGuard:      changes.PromptInjectionGuard != nil,
+		KeyRetentionPositiveDays:     changes.Retention.Positive != nil,
+		KeyRetentionNegativeDays:     changes.Retention.Negative != nil,
+		KeyRetentionInconclusiveDays: changes.Retention.Inconclusive != nil,
+		KeyRetentionUnreviewedDays:   changes.Retention.Unreviewed != nil,
 	}
 	var locked []Key
 	for _, key := range Keys {

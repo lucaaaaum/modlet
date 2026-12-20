@@ -14,6 +14,10 @@ modlet 从配置文件 `modlet.toml` 和环境变量读取设置，环境变量�
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | 当举报的提交和配置档案都没有指定时，是否启用[提示词注入防护](reports.md#提示词注入防护)。 也可以通过 [API](#通过-api-修改设置) 修改。 |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | modlet 停止时，留给正在进行的审核完成的时间，使用 Go 的时长格式，例如 `60s` 或 `2m`。  |
 | `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | modlet 多久查找一次被放弃审核的举报并将其标记为 `failed`，使用 Go 的时长格式，例如 `1m`。 |
+| `MODLET_RETENTION_POSITIVE_DAYS` | `retention.positive_days` | `0` | 最新审查为 `positive` 的举报保留的天数，取值 0 到 3650；`0` 表示永久保留。参见[保留期限](reports.md#保留期限)。也可以通过 [API](#通过-api-修改设置) 修改。 |
+| `MODLET_RETENTION_NEGATIVE_DAYS` | `retention.negative_days` | `0` | 同上，适用于最新审查为 `negative` 的举报。 |
+| `MODLET_RETENTION_INCONCLUSIVE_DAYS` | `retention.inconclusive_days` | `0` | 同上，适用于最新审查为 `inconclusive` 的举报。 |
+| `MODLET_RETENTION_UNREVIEWED_DAYS` | `retention.unreviewed_days` | `0` | 同上，适用于没有审查的 `failed` 和 `canceled` 举报。 |
 
 ## 配置文件
 
@@ -40,6 +44,8 @@ curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $M
 ```
 
 `GET` 会显示每项设置的 `value` 以及是否 `locked`。由配置文件或环境变量设置的项会被锁定：修改它会返回 `409 Conflict` 且不做任何更改，这样声明式部署仍是唯一的事实来源。举报在注册时采用这些设置，前提是注册和配置档案都没有提供自己的值；已注册的举报保留原有设置。
+
+[保留期限](reports.md#保留期限)以同样的方式修改，放在 `retention` 下，例如 `{ "retention": { "negative_days": 30 } }`，从下一次每小时一次的运行起生效。
 
 ## 停止
 

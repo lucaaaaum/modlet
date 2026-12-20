@@ -10,6 +10,7 @@ import (
 
 	"modlet/ent"
 	_ "modlet/ent/runtime"
+	"modlet/internal/application/retention"
 	"modlet/internal/infrastructure/database/databasetest"
 )
 
@@ -86,6 +87,33 @@ func TestUpdateRejectsABlankPrompt(t *testing.T) {
 	_, err := Update(t.Context(), client, configured, Changes{DefaultSystemPrompt: new("  \n")})
 	if !ent.IsValidationError(err) {
 		t.Errorf("Update() error = %v, want a validation error", err)
+	}
+}
+
+func TestUpdateChangesTheRetentionPeriods(t *testing.T) {
+	client := newTestClient(t)
+	locked := Configured{
+		Settings: Settings{Retention: retention.Periods{Unreviewed: 3}},
+		Locked:   map[Key]bool{KeyRetentionUnreviewedDays: true},
+	}
+
+	settings, err := Update(t.Context(), client, locked, Changes{Retention: RetentionChanges{Positive: new(365), Negative: new(30)}})
+	if err != nil {
+		t.Fatalf("Update() error = %v", err)
+	}
+	if want := (retention.Periods{Positive: 365, Negative: 30, Unreviewed: 3}); settings.Retention != want {
+		t.Errorf("retention = %+v, want %+v", settings.Retention, want)
+	}
+
+	_, err = Update(t.Context(), client, locked, Changes{Retention: RetentionChanges{Unreviewed: new(7)}})
+	var lockedErr *LockedError
+	if !errors.As(err, &lockedErr) || !reflect.DeepEqual(lockedErr.Keys, []Key{KeyRetentionUnreviewedDays}) {
+		t.Errorf("Update() error = %v, want the unreviewed period reported locked", err)
+	}
+
+	_, err = Update(t.Context(), client, locked, Changes{Retention: RetentionChanges{Inconclusive: new(3651)}})
+	if !ent.IsValidationError(err) {
+		t.Errorf("Update() error = %v, want a validation error for 3651 days", err)
 	}
 }
 

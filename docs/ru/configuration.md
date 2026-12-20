@@ -14,6 +14,10 @@ modlet берёт параметры из файла конфигурации `m
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Включать ли [защиту от prompt injection](reports.md#защита-от-prompt-injection), если ни регистрация жалобы, ни её профиль этого не задают. Меняется также через [API](#изменение-настроек-через-api). |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | Сколько времени дать идущим модерациям на завершение при остановке modlet, в формате длительности Go, например `60s` или `2m`.   |
 | `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | Как часто modlet ищет жалобы, модерацию которых бросили, и помечает их `failed`, в формате длительности Go, например `1m`. |
+| `MODLET_RETENTION_POSITIVE_DAYS` | `retention.positive_days` | `0` | Сколько дней хранятся жалобы, последний вердикт которых — `positive`, от 0 до 3650; `0` — хранить всегда. См. [хранение](reports.md#хранение). Меняется также через [API](#изменение-настроек-через-api). |
+| `MODLET_RETENTION_NEGATIVE_DAYS` | `retention.negative_days` | `0` | То же для жалоб, последний вердикт которых — `negative`. |
+| `MODLET_RETENTION_INCONCLUSIVE_DAYS` | `retention.inconclusive_days` | `0` | То же для жалоб, последний вердикт которых — `inconclusive`. |
+| `MODLET_RETENTION_UNREVIEWED_DAYS` | `retention.unreviewed_days` | `0` | То же для жалоб `failed` и `canceled`, у которых нет вердикта. |
 
 ## Файл конфигурации
 
@@ -40,6 +44,8 @@ curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $M
 ```
 
 `GET` показывает каждую настройку с её `value` и тем, `locked` ли она. Настройка, заданная файлом конфигурации или окружением, заблокирована: попытка её изменить возвращает `409 Conflict` и ничего не меняет, чтобы декларативное развёртывание оставалось источником истины. Жалоба берёт эти настройки при регистрации, если ни регистрация, ни профиль не задают свои; уже зарегистрированные жалобы сохраняют свои.
+
+Сроки [хранения](reports.md#хранение) меняются так же, в `retention`, например `{ "retention": { "negative_days": 30 } }`, и действуют со следующего запуска, который происходит раз в час.
 
 ## Остановка
 

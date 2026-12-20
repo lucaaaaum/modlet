@@ -14,6 +14,10 @@ modlet अपनी सेटिंग एक कॉन्फ़िगरेश�
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | जब न रिपोर्ट का दर्ज होना और न उसकी प्रोफ़ाइल यह चुने, तब रिपोर्टों को [प्रॉम्प्ट इंजेक्शन से बचाव](reports.md#प्रॉम्प्ट-इंजेक्शन-से-बचाव) मिले या नहीं। [API](#api-से-सेटिंग-बदलना) से भी बदलता है। |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | modlet रुकने पर चल रहे मॉडरेशन को पूरा होने के लिए कितना समय मिले, Go अवधि के रूप में, जैसे `60s` या `2m`।               |
 | `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | modlet कितनी बार उन रिपोर्टों को खोजकर `failed` चिह्नित करे जिनका मॉडरेशन छोड़ दिया गया, Go अवधि के रूप में, जैसे `1m`। |
+| `MODLET_RETENTION_POSITIVE_DAYS` | `retention.positive_days` | `0` | जिन रिपोर्टों की सबसे नई समीक्षा `positive` है, उन्हें कितने दिन रखा जाता है, 0 से 3650 तक; `0` उन्हें हमेशा रखता है। देखें [संग्रह अवधि](reports.md#संग्रह-अवधि)। [API](#api-से-सेटिंग-बदलना) से भी बदलती है। |
+| `MODLET_RETENTION_NEGATIVE_DAYS` | `retention.negative_days` | `0` | यही, उन रिपोर्टों के लिए जिनकी सबसे नई समीक्षा `negative` है। |
+| `MODLET_RETENTION_INCONCLUSIVE_DAYS` | `retention.inconclusive_days` | `0` | यही, उन रिपोर्टों के लिए जिनकी सबसे नई समीक्षा `inconclusive` है। |
+| `MODLET_RETENTION_UNREVIEWED_DAYS` | `retention.unreviewed_days` | `0` | यही, `failed` और `canceled` रिपोर्टों के लिए, जिनकी कोई समीक्षा नहीं होती। |
 
 ## कॉन्फ़िगरेशन फ़ाइल
 
@@ -40,6 +44,8 @@ curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $M
 ```
 
 `GET` हर सेटिंग को उसके `value` के साथ दिखाता है, और बताता है कि वह `locked` है या नहीं। जो सेटिंग कॉन्फ़िगरेशन फ़ाइल या एनवायरनमेंट तय करते हैं, वह लॉक रहती है: उसे बदलने पर `409 Conflict` मिलता है और कुछ नहीं बदलता, ताकि डिक्लेरेटिव डिप्लॉयमेंट ही सच्चाई का स्रोत रहे। रिपोर्ट दर्ज होते समय ये सेटिंग लेती है, अगर न उसका पंजीकरण और न उसकी प्रोफ़ाइल अपनी देते हैं; पहले से दर्ज रिपोर्टें अपनी रखती हैं।
+
+[संग्रह अवधियाँ](reports.md#संग्रह-अवधि) इसी तरह बदलती हैं, `retention` के अंदर, जैसे `{ "retention": { "negative_days": 30 } }`, और हर घंटे होने वाले अगले रन से लागू होती हैं।
 
 ## रुकना
 

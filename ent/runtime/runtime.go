@@ -476,6 +476,22 @@ func init() {
 			return nil
 		}
 	}()
+	// systemsettingsDescRetentionPositiveDays is the schema descriptor for retention_positive_days field.
+	systemsettingsDescRetentionPositiveDays := systemsettingsFields[2].Descriptor()
+	// systemsettings.RetentionPositiveDaysValidator is a validator for the "retention_positive_days" field. It is called by the builders before save.
+	systemsettings.RetentionPositiveDaysValidator = systemsettingsDescRetentionPositiveDays.Validators[0].(func(int) error)
+	// systemsettingsDescRetentionNegativeDays is the schema descriptor for retention_negative_days field.
+	systemsettingsDescRetentionNegativeDays := systemsettingsFields[3].Descriptor()
+	// systemsettings.RetentionNegativeDaysValidator is a validator for the "retention_negative_days" field. It is called by the builders before save.
+	systemsettings.RetentionNegativeDaysValidator = systemsettingsDescRetentionNegativeDays.Validators[0].(func(int) error)
+	// systemsettingsDescRetentionInconclusiveDays is the schema descriptor for retention_inconclusive_days field.
+	systemsettingsDescRetentionInconclusiveDays := systemsettingsFields[4].Descriptor()
+	// systemsettings.RetentionInconclusiveDaysValidator is a validator for the "retention_inconclusive_days" field. It is called by the builders before save.
+	systemsettings.RetentionInconclusiveDaysValidator = systemsettingsDescRetentionInconclusiveDays.Validators[0].(func(int) error)
+	// systemsettingsDescRetentionUnreviewedDays is the schema descriptor for retention_unreviewed_days field.
+	systemsettingsDescRetentionUnreviewedDays := systemsettingsFields[5].Descriptor()
+	// systemsettings.RetentionUnreviewedDaysValidator is a validator for the "retention_unreviewed_days" field. It is called by the builders before save.
+	systemsettings.RetentionUnreviewedDaysValidator = systemsettingsDescRetentionUnreviewedDays.Validators[0].(func(int) error)
 	// systemsettingsDescID is the schema descriptor for id field.
 	systemsettingsDescID := systemsettingsMixinFields0[0].Descriptor()
 	// systemsettings.DefaultID holds the default value on creation for the id field.

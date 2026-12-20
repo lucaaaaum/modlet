@@ -117,3 +117,9 @@ curl -X DELETE "http://localhost:8080/reports?created_before=2026-11-01T00:00:00
 | `created_before` | Reports registered before this time (RFC 3339): to keep only the last 30 days, the time 30 days ago. |
 
 Deleting can't be undone.
+
+## Retention
+
+modlet deletes reports once they are older than the retention period of their kind, counted from their registration: one period for each verdict of their latest review (`positive`, `negative`, `inconclusive`), and one for `failed` and `canceled` reports, which have none. `pending` reports are never deleted. Every period is `0`, keep forever, until an administrator sets it in days, up to 3650, in the [configuration](configuration.md) or through `PATCH /system/settings`.
+
+modlet checks every hour, so a report goes at most an hour after its period ends. It is deleted as `DELETE /reports` would delete it, with its configuration, reviews and attempts, and without a webhook event. Deleting can't be undone.

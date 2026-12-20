@@ -117,3 +117,9 @@ curl -X DELETE "http://localhost:8080/reports?created_before=2026-11-01T00:00:00
 | `created_before` | 在此时间之前注册的举报（RFC 3339）：若只保留最近 30 天，就用 30 天前的时间。 |
 
 删除无法撤销。
+
+## 保留期限
+
+举报超过其类别的保留期限后，modlet 会将其删除，期限从注册时起算：最新审查的每种结论（`positive`、`negative`、`inconclusive`）各有一个期限，没有审查的 `failed` 和 `canceled` 举报另有一个。`pending` 举报永远不会被删除。每个期限默认为 `0`，即永久保留，直到管理员在[配置](configuration.md)中或通过 `PATCH /system/settings` 以天为单位设置它，最多 3650 天。
+
+modlet 每小时检查一次，因此举报最多在期限结束一小时后被删除。删除方式与 `DELETE /reports` 相同，连同它的配置、审查和尝试一起删除，且不发送 webhook 事件。删除无法撤销。

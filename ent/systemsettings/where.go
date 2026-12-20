@@ -75,6 +75,26 @@ func PromptInjectionGuard(v bool) predicate.SystemSettings {
 	return predicate.SystemSettings(sql.FieldEQ(FieldPromptInjectionGuard, v))
 }
 
+// RetentionPositiveDays applies equality check predicate on the "retention_positive_days" field. It's identical to RetentionPositiveDaysEQ.
+func RetentionPositiveDays(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldEQ(FieldRetentionPositiveDays, v))
+}
+
+// RetentionNegativeDays applies equality check predicate on the "retention_negative_days" field. It's identical to RetentionNegativeDaysEQ.
+func RetentionNegativeDays(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldEQ(FieldRetentionNegativeDays, v))
+}
+
+// RetentionInconclusiveDays applies equality check predicate on the "retention_inconclusive_days" field. It's identical to RetentionInconclusiveDaysEQ.
+func RetentionInconclusiveDays(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldEQ(FieldRetentionInconclusiveDays, v))
+}
+
+// RetentionUnreviewedDays applies equality check predicate on the "retention_unreviewed_days" field. It's identical to RetentionUnreviewedDaysEQ.
+func RetentionUnreviewedDays(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldEQ(FieldRetentionUnreviewedDays, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.SystemSettings {
 	return predicate.SystemSettings(sql.FieldEQ(FieldCreatedAt, v))
@@ -248,6 +268,206 @@ func PromptInjectionGuardIsNil() predicate.SystemSettings {
 // PromptInjectionGuardNotNil applies the NotNil predicate on the "prompt_injection_guard" field.
 func PromptInjectionGuardNotNil() predicate.SystemSettings {
 	return predicate.SystemSettings(sql.FieldNotNull(FieldPromptInjectionGuard))
+}
+
+// RetentionPositiveDaysEQ applies the EQ predicate on the "retention_positive_days" field.
+func RetentionPositiveDaysEQ(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldEQ(FieldRetentionPositiveDays, v))
+}
+
+// RetentionPositiveDaysNEQ applies the NEQ predicate on the "retention_positive_days" field.
+func RetentionPositiveDaysNEQ(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNEQ(FieldRetentionPositiveDays, v))
+}
+
+// RetentionPositiveDaysIn applies the In predicate on the "retention_positive_days" field.
+func RetentionPositiveDaysIn(vs ...int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIn(FieldRetentionPositiveDays, vs...))
+}
+
+// RetentionPositiveDaysNotIn applies the NotIn predicate on the "retention_positive_days" field.
+func RetentionPositiveDaysNotIn(vs ...int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotIn(FieldRetentionPositiveDays, vs...))
+}
+
+// RetentionPositiveDaysGT applies the GT predicate on the "retention_positive_days" field.
+func RetentionPositiveDaysGT(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldGT(FieldRetentionPositiveDays, v))
+}
+
+// RetentionPositiveDaysGTE applies the GTE predicate on the "retention_positive_days" field.
+func RetentionPositiveDaysGTE(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldGTE(FieldRetentionPositiveDays, v))
+}
+
+// RetentionPositiveDaysLT applies the LT predicate on the "retention_positive_days" field.
+func RetentionPositiveDaysLT(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldLT(FieldRetentionPositiveDays, v))
+}
+
+// RetentionPositiveDaysLTE applies the LTE predicate on the "retention_positive_days" field.
+func RetentionPositiveDaysLTE(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldLTE(FieldRetentionPositiveDays, v))
+}
+
+// RetentionPositiveDaysIsNil applies the IsNil predicate on the "retention_positive_days" field.
+func RetentionPositiveDaysIsNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIsNull(FieldRetentionPositiveDays))
+}
+
+// RetentionPositiveDaysNotNil applies the NotNil predicate on the "retention_positive_days" field.
+func RetentionPositiveDaysNotNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotNull(FieldRetentionPositiveDays))
+}
+
+// RetentionNegativeDaysEQ applies the EQ predicate on the "retention_negative_days" field.
+func RetentionNegativeDaysEQ(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldEQ(FieldRetentionNegativeDays, v))
+}
+
+// RetentionNegativeDaysNEQ applies the NEQ predicate on the "retention_negative_days" field.
+func RetentionNegativeDaysNEQ(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNEQ(FieldRetentionNegativeDays, v))
+}
+
+// RetentionNegativeDaysIn applies the In predicate on the "retention_negative_days" field.
+func RetentionNegativeDaysIn(vs ...int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIn(FieldRetentionNegativeDays, vs...))
+}
+
+// RetentionNegativeDaysNotIn applies the NotIn predicate on the "retention_negative_days" field.
+func RetentionNegativeDaysNotIn(vs ...int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotIn(FieldRetentionNegativeDays, vs...))
+}
+
+// RetentionNegativeDaysGT applies the GT predicate on the "retention_negative_days" field.
+func RetentionNegativeDaysGT(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldGT(FieldRetentionNegativeDays, v))
+}
+
+// RetentionNegativeDaysGTE applies the GTE predicate on the "retention_negative_days" field.
+func RetentionNegativeDaysGTE(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldGTE(FieldRetentionNegativeDays, v))
+}
+
+// RetentionNegativeDaysLT applies the LT predicate on the "retention_negative_days" field.
+func RetentionNegativeDaysLT(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldLT(FieldRetentionNegativeDays, v))
+}
+
+// RetentionNegativeDaysLTE applies the LTE predicate on the "retention_negative_days" field.
+func RetentionNegativeDaysLTE(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldLTE(FieldRetentionNegativeDays, v))
+}
+
+// RetentionNegativeDaysIsNil applies the IsNil predicate on the "retention_negative_days" field.
+func RetentionNegativeDaysIsNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIsNull(FieldRetentionNegativeDays))
+}
+
+// RetentionNegativeDaysNotNil applies the NotNil predicate on the "retention_negative_days" field.
+func RetentionNegativeDaysNotNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotNull(FieldRetentionNegativeDays))
+}
+
+// RetentionInconclusiveDaysEQ applies the EQ predicate on the "retention_inconclusive_days" field.
+func RetentionInconclusiveDaysEQ(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldEQ(FieldRetentionInconclusiveDays, v))
+}
+
+// RetentionInconclusiveDaysNEQ applies the NEQ predicate on the "retention_inconclusive_days" field.
+func RetentionInconclusiveDaysNEQ(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNEQ(FieldRetentionInconclusiveDays, v))
+}
+
+// RetentionInconclusiveDaysIn applies the In predicate on the "retention_inconclusive_days" field.
+func RetentionInconclusiveDaysIn(vs ...int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIn(FieldRetentionInconclusiveDays, vs...))
+}
+
+// RetentionInconclusiveDaysNotIn applies the NotIn predicate on the "retention_inconclusive_days" field.
+func RetentionInconclusiveDaysNotIn(vs ...int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotIn(FieldRetentionInconclusiveDays, vs...))
+}
+
+// RetentionInconclusiveDaysGT applies the GT predicate on the "retention_inconclusive_days" field.
+func RetentionInconclusiveDaysGT(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldGT(FieldRetentionInconclusiveDays, v))
+}
+
+// RetentionInconclusiveDaysGTE applies the GTE predicate on the "retention_inconclusive_days" field.
+func RetentionInconclusiveDaysGTE(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldGTE(FieldRetentionInconclusiveDays, v))
+}
+
+// RetentionInconclusiveDaysLT applies the LT predicate on the "retention_inconclusive_days" field.
+func RetentionInconclusiveDaysLT(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldLT(FieldRetentionInconclusiveDays, v))
+}
+
+// RetentionInconclusiveDaysLTE applies the LTE predicate on the "retention_inconclusive_days" field.
+func RetentionInconclusiveDaysLTE(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldLTE(FieldRetentionInconclusiveDays, v))
+}
+
+// RetentionInconclusiveDaysIsNil applies the IsNil predicate on the "retention_inconclusive_days" field.
+func RetentionInconclusiveDaysIsNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIsNull(FieldRetentionInconclusiveDays))
+}
+
+// RetentionInconclusiveDaysNotNil applies the NotNil predicate on the "retention_inconclusive_days" field.
+func RetentionInconclusiveDaysNotNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotNull(FieldRetentionInconclusiveDays))
+}
+
+// RetentionUnreviewedDaysEQ applies the EQ predicate on the "retention_unreviewed_days" field.
+func RetentionUnreviewedDaysEQ(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldEQ(FieldRetentionUnreviewedDays, v))
+}
+
+// RetentionUnreviewedDaysNEQ applies the NEQ predicate on the "retention_unreviewed_days" field.
+func RetentionUnreviewedDaysNEQ(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNEQ(FieldRetentionUnreviewedDays, v))
+}
+
+// RetentionUnreviewedDaysIn applies the In predicate on the "retention_unreviewed_days" field.
+func RetentionUnreviewedDaysIn(vs ...int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIn(FieldRetentionUnreviewedDays, vs...))
+}
+
+// RetentionUnreviewedDaysNotIn applies the NotIn predicate on the "retention_unreviewed_days" field.
+func RetentionUnreviewedDaysNotIn(vs ...int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotIn(FieldRetentionUnreviewedDays, vs...))
+}
+
+// RetentionUnreviewedDaysGT applies the GT predicate on the "retention_unreviewed_days" field.
+func RetentionUnreviewedDaysGT(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldGT(FieldRetentionUnreviewedDays, v))
+}
+
+// RetentionUnreviewedDaysGTE applies the GTE predicate on the "retention_unreviewed_days" field.
+func RetentionUnreviewedDaysGTE(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldGTE(FieldRetentionUnreviewedDays, v))
+}
+
+// RetentionUnreviewedDaysLT applies the LT predicate on the "retention_unreviewed_days" field.
+func RetentionUnreviewedDaysLT(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldLT(FieldRetentionUnreviewedDays, v))
+}
+
+// RetentionUnreviewedDaysLTE applies the LTE predicate on the "retention_unreviewed_days" field.
+func RetentionUnreviewedDaysLTE(v int) predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldLTE(FieldRetentionUnreviewedDays, v))
+}
+
+// RetentionUnreviewedDaysIsNil applies the IsNil predicate on the "retention_unreviewed_days" field.
+func RetentionUnreviewedDaysIsNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldIsNull(FieldRetentionUnreviewedDays))
+}
+
+// RetentionUnreviewedDaysNotNil applies the NotNil predicate on the "retention_unreviewed_days" field.
+func RetentionUnreviewedDaysNotNil() predicate.SystemSettings {
+	return predicate.SystemSettings(sql.FieldNotNull(FieldRetentionUnreviewedDays))
 }
 
 // And groups predicates with the AND operator between them.

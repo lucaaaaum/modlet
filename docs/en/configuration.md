@@ -14,6 +14,10 @@ modlet reads its settings from a configuration file, `modlet.toml`, and from env
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Whether reports get the [prompt injection guard](reports.md#the-prompt-injection-guard) when neither their registration nor their profile chooses. Also changes through the [API](#changing-settings-through-the-api). |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | How long running moderations get to finish when modlet stops, as a Go duration such as `60s` or `2m`.                            |
 | `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | How often modlet looks for reports whose moderation was given up on and marks them `failed`, as a Go duration such as `1m`. |
+| `MODLET_RETENTION_POSITIVE_DAYS` | `retention.positive_days` | `0` | Days reports whose latest review is `positive` are kept, from 0 to 3650; `0` keeps them forever. See [retention](reports.md#retention). Also changes through the [API](#changing-settings-through-the-api). |
+| `MODLET_RETENTION_NEGATIVE_DAYS` | `retention.negative_days` | `0` | The same, for reports whose latest review is `negative`. |
+| `MODLET_RETENTION_INCONCLUSIVE_DAYS` | `retention.inconclusive_days` | `0` | The same, for reports whose latest review is `inconclusive`. |
+| `MODLET_RETENTION_UNREVIEWED_DAYS` | `retention.unreviewed_days` | `0` | The same, for `failed` and `canceled` reports, which have no review. |
 
 ## The configuration file
 
@@ -40,6 +44,8 @@ curl -X PATCH http://localhost:8080/system/settings -H "Authorization: Bearer $M
 ```
 
 `GET` shows each setting with its `value` and whether it is `locked`. A setting the configuration file or the environment sets is locked: changing it answers `409 Conflict` and changes nothing, so a declarative deployment stays the source of truth. A report takes these settings when it is registered, if neither its registration nor its profile gives its own; reports already registered keep theirs.
+
+The [retention](reports.md#retention) periods change the same way, under `retention`, as in `{ "retention": { "negative_days": 30 } }`, and apply from the next hourly run.
 
 ## Stopping
 

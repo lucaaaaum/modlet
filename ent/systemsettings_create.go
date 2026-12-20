@@ -80,6 +80,62 @@ func (_c *SystemSettingsCreate) SetNillablePromptInjectionGuard(v *bool) *System
 	return _c
 }
 
+// SetRetentionPositiveDays sets the "retention_positive_days" field.
+func (_c *SystemSettingsCreate) SetRetentionPositiveDays(v int) *SystemSettingsCreate {
+	_c.mutation.SetRetentionPositiveDays(v)
+	return _c
+}
+
+// SetNillableRetentionPositiveDays sets the "retention_positive_days" field if the given value is not nil.
+func (_c *SystemSettingsCreate) SetNillableRetentionPositiveDays(v *int) *SystemSettingsCreate {
+	if v != nil {
+		_c.SetRetentionPositiveDays(*v)
+	}
+	return _c
+}
+
+// SetRetentionNegativeDays sets the "retention_negative_days" field.
+func (_c *SystemSettingsCreate) SetRetentionNegativeDays(v int) *SystemSettingsCreate {
+	_c.mutation.SetRetentionNegativeDays(v)
+	return _c
+}
+
+// SetNillableRetentionNegativeDays sets the "retention_negative_days" field if the given value is not nil.
+func (_c *SystemSettingsCreate) SetNillableRetentionNegativeDays(v *int) *SystemSettingsCreate {
+	if v != nil {
+		_c.SetRetentionNegativeDays(*v)
+	}
+	return _c
+}
+
+// SetRetentionInconclusiveDays sets the "retention_inconclusive_days" field.
+func (_c *SystemSettingsCreate) SetRetentionInconclusiveDays(v int) *SystemSettingsCreate {
+	_c.mutation.SetRetentionInconclusiveDays(v)
+	return _c
+}
+
+// SetNillableRetentionInconclusiveDays sets the "retention_inconclusive_days" field if the given value is not nil.
+func (_c *SystemSettingsCreate) SetNillableRetentionInconclusiveDays(v *int) *SystemSettingsCreate {
+	if v != nil {
+		_c.SetRetentionInconclusiveDays(*v)
+	}
+	return _c
+}
+
+// SetRetentionUnreviewedDays sets the "retention_unreviewed_days" field.
+func (_c *SystemSettingsCreate) SetRetentionUnreviewedDays(v int) *SystemSettingsCreate {
+	_c.mutation.SetRetentionUnreviewedDays(v)
+	return _c
+}
+
+// SetNillableRetentionUnreviewedDays sets the "retention_unreviewed_days" field if the given value is not nil.
+func (_c *SystemSettingsCreate) SetNillableRetentionUnreviewedDays(v *int) *SystemSettingsCreate {
+	if v != nil {
+		_c.SetRetentionUnreviewedDays(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *SystemSettingsCreate) SetID(v uuid.UUID) *SystemSettingsCreate {
 	_c.mutation.SetID(v)
@@ -156,6 +212,26 @@ func (_c *SystemSettingsCreate) check() error {
 			return &ValidationError{Name: "default_system_prompt", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.default_system_prompt": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.RetentionPositiveDays(); ok {
+		if err := systemsettings.RetentionPositiveDaysValidator(v); err != nil {
+			return &ValidationError{Name: "retention_positive_days", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.retention_positive_days": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.RetentionNegativeDays(); ok {
+		if err := systemsettings.RetentionNegativeDaysValidator(v); err != nil {
+			return &ValidationError{Name: "retention_negative_days", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.retention_negative_days": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.RetentionInconclusiveDays(); ok {
+		if err := systemsettings.RetentionInconclusiveDaysValidator(v); err != nil {
+			return &ValidationError{Name: "retention_inconclusive_days", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.retention_inconclusive_days": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.RetentionUnreviewedDays(); ok {
+		if err := systemsettings.RetentionUnreviewedDaysValidator(v); err != nil {
+			return &ValidationError{Name: "retention_unreviewed_days", err: fmt.Errorf(`ent: validator failed for field "SystemSettings.retention_unreviewed_days": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -207,6 +283,22 @@ func (_c *SystemSettingsCreate) createSpec() (*SystemSettings, *sqlgraph.CreateS
 	if value, ok := _c.mutation.PromptInjectionGuard(); ok {
 		_spec.SetField(systemsettings.FieldPromptInjectionGuard, field.TypeBool, value)
 		_node.PromptInjectionGuard = &value
+	}
+	if value, ok := _c.mutation.RetentionPositiveDays(); ok {
+		_spec.SetField(systemsettings.FieldRetentionPositiveDays, field.TypeInt, value)
+		_node.RetentionPositiveDays = &value
+	}
+	if value, ok := _c.mutation.RetentionNegativeDays(); ok {
+		_spec.SetField(systemsettings.FieldRetentionNegativeDays, field.TypeInt, value)
+		_node.RetentionNegativeDays = &value
+	}
+	if value, ok := _c.mutation.RetentionInconclusiveDays(); ok {
+		_spec.SetField(systemsettings.FieldRetentionInconclusiveDays, field.TypeInt, value)
+		_node.RetentionInconclusiveDays = &value
+	}
+	if value, ok := _c.mutation.RetentionUnreviewedDays(); ok {
+		_spec.SetField(systemsettings.FieldRetentionUnreviewedDays, field.TypeInt, value)
+		_node.RetentionUnreviewedDays = &value
 	}
 	return _node, _spec
 }
@@ -305,6 +397,102 @@ func (u *SystemSettingsUpsert) UpdatePromptInjectionGuard() *SystemSettingsUpser
 // ClearPromptInjectionGuard clears the value of the "prompt_injection_guard" field.
 func (u *SystemSettingsUpsert) ClearPromptInjectionGuard() *SystemSettingsUpsert {
 	u.SetNull(systemsettings.FieldPromptInjectionGuard)
+	return u
+}
+
+// SetRetentionPositiveDays sets the "retention_positive_days" field.
+func (u *SystemSettingsUpsert) SetRetentionPositiveDays(v int) *SystemSettingsUpsert {
+	u.Set(systemsettings.FieldRetentionPositiveDays, v)
+	return u
+}
+
+// UpdateRetentionPositiveDays sets the "retention_positive_days" field to the value that was provided on create.
+func (u *SystemSettingsUpsert) UpdateRetentionPositiveDays() *SystemSettingsUpsert {
+	u.SetExcluded(systemsettings.FieldRetentionPositiveDays)
+	return u
+}
+
+// AddRetentionPositiveDays adds v to the "retention_positive_days" field.
+func (u *SystemSettingsUpsert) AddRetentionPositiveDays(v int) *SystemSettingsUpsert {
+	u.Add(systemsettings.FieldRetentionPositiveDays, v)
+	return u
+}
+
+// ClearRetentionPositiveDays clears the value of the "retention_positive_days" field.
+func (u *SystemSettingsUpsert) ClearRetentionPositiveDays() *SystemSettingsUpsert {
+	u.SetNull(systemsettings.FieldRetentionPositiveDays)
+	return u
+}
+
+// SetRetentionNegativeDays sets the "retention_negative_days" field.
+func (u *SystemSettingsUpsert) SetRetentionNegativeDays(v int) *SystemSettingsUpsert {
+	u.Set(systemsettings.FieldRetentionNegativeDays, v)
+	return u
+}
+
+// UpdateRetentionNegativeDays sets the "retention_negative_days" field to the value that was provided on create.
+func (u *SystemSettingsUpsert) UpdateRetentionNegativeDays() *SystemSettingsUpsert {
+	u.SetExcluded(systemsettings.FieldRetentionNegativeDays)
+	return u
+}
+
+// AddRetentionNegativeDays adds v to the "retention_negative_days" field.
+func (u *SystemSettingsUpsert) AddRetentionNegativeDays(v int) *SystemSettingsUpsert {
+	u.Add(systemsettings.FieldRetentionNegativeDays, v)
+	return u
+}
+
+// ClearRetentionNegativeDays clears the value of the "retention_negative_days" field.
+func (u *SystemSettingsUpsert) ClearRetentionNegativeDays() *SystemSettingsUpsert {
+	u.SetNull(systemsettings.FieldRetentionNegativeDays)
+	return u
+}
+
+// SetRetentionInconclusiveDays sets the "retention_inconclusive_days" field.
+func (u *SystemSettingsUpsert) SetRetentionInconclusiveDays(v int) *SystemSettingsUpsert {
+	u.Set(systemsettings.FieldRetentionInconclusiveDays, v)
+	return u
+}
+
+// UpdateRetentionInconclusiveDays sets the "retention_inconclusive_days" field to the value that was provided on create.
+func (u *SystemSettingsUpsert) UpdateRetentionInconclusiveDays() *SystemSettingsUpsert {
+	u.SetExcluded(systemsettings.FieldRetentionInconclusiveDays)
+	return u
+}
+
+// AddRetentionInconclusiveDays adds v to the "retention_inconclusive_days" field.
+func (u *SystemSettingsUpsert) AddRetentionInconclusiveDays(v int) *SystemSettingsUpsert {
+	u.Add(systemsettings.FieldRetentionInconclusiveDays, v)
+	return u
+}
+
+// ClearRetentionInconclusiveDays clears the value of the "retention_inconclusive_days" field.
+func (u *SystemSettingsUpsert) ClearRetentionInconclusiveDays() *SystemSettingsUpsert {
+	u.SetNull(systemsettings.FieldRetentionInconclusiveDays)
+	return u
+}
+
+// SetRetentionUnreviewedDays sets the "retention_unreviewed_days" field.
+func (u *SystemSettingsUpsert) SetRetentionUnreviewedDays(v int) *SystemSettingsUpsert {
+	u.Set(systemsettings.FieldRetentionUnreviewedDays, v)
+	return u
+}
+
+// UpdateRetentionUnreviewedDays sets the "retention_unreviewed_days" field to the value that was provided on create.
+func (u *SystemSettingsUpsert) UpdateRetentionUnreviewedDays() *SystemSettingsUpsert {
+	u.SetExcluded(systemsettings.FieldRetentionUnreviewedDays)
+	return u
+}
+
+// AddRetentionUnreviewedDays adds v to the "retention_unreviewed_days" field.
+func (u *SystemSettingsUpsert) AddRetentionUnreviewedDays(v int) *SystemSettingsUpsert {
+	u.Add(systemsettings.FieldRetentionUnreviewedDays, v)
+	return u
+}
+
+// ClearRetentionUnreviewedDays clears the value of the "retention_unreviewed_days" field.
+func (u *SystemSettingsUpsert) ClearRetentionUnreviewedDays() *SystemSettingsUpsert {
+	u.SetNull(systemsettings.FieldRetentionUnreviewedDays)
 	return u
 }
 
@@ -412,6 +600,118 @@ func (u *SystemSettingsUpsertOne) UpdatePromptInjectionGuard() *SystemSettingsUp
 func (u *SystemSettingsUpsertOne) ClearPromptInjectionGuard() *SystemSettingsUpsertOne {
 	return u.Update(func(s *SystemSettingsUpsert) {
 		s.ClearPromptInjectionGuard()
+	})
+}
+
+// SetRetentionPositiveDays sets the "retention_positive_days" field.
+func (u *SystemSettingsUpsertOne) SetRetentionPositiveDays(v int) *SystemSettingsUpsertOne {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.SetRetentionPositiveDays(v)
+	})
+}
+
+// AddRetentionPositiveDays adds v to the "retention_positive_days" field.
+func (u *SystemSettingsUpsertOne) AddRetentionPositiveDays(v int) *SystemSettingsUpsertOne {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.AddRetentionPositiveDays(v)
+	})
+}
+
+// UpdateRetentionPositiveDays sets the "retention_positive_days" field to the value that was provided on create.
+func (u *SystemSettingsUpsertOne) UpdateRetentionPositiveDays() *SystemSettingsUpsertOne {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.UpdateRetentionPositiveDays()
+	})
+}
+
+// ClearRetentionPositiveDays clears the value of the "retention_positive_days" field.
+func (u *SystemSettingsUpsertOne) ClearRetentionPositiveDays() *SystemSettingsUpsertOne {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.ClearRetentionPositiveDays()
+	})
+}
+
+// SetRetentionNegativeDays sets the "retention_negative_days" field.
+func (u *SystemSettingsUpsertOne) SetRetentionNegativeDays(v int) *SystemSettingsUpsertOne {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.SetRetentionNegativeDays(v)
+	})
+}
+
+// AddRetentionNegativeDays adds v to the "retention_negative_days" field.
+func (u *SystemSettingsUpsertOne) AddRetentionNegativeDays(v int) *SystemSettingsUpsertOne {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.AddRetentionNegativeDays(v)
+	})
+}
+
+// UpdateRetentionNegativeDays sets the "retention_negative_days" field to the value that was provided on create.
+func (u *SystemSettingsUpsertOne) UpdateRetentionNegativeDays() *SystemSettingsUpsertOne {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.UpdateRetentionNegativeDays()
+	})
+}
+
+// ClearRetentionNegativeDays clears the value of the "retention_negative_days" field.
+func (u *SystemSettingsUpsertOne) ClearRetentionNegativeDays() *SystemSettingsUpsertOne {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.ClearRetentionNegativeDays()
+	})
+}
+
+// SetRetentionInconclusiveDays sets the "retention_inconclusive_days" field.
+func (u *SystemSettingsUpsertOne) SetRetentionInconclusiveDays(v int) *SystemSettingsUpsertOne {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.SetRetentionInconclusiveDays(v)
+	})
+}
+
+// AddRetentionInconclusiveDays adds v to the "retention_inconclusive_days" field.
+func (u *SystemSettingsUpsertOne) AddRetentionInconclusiveDays(v int) *SystemSettingsUpsertOne {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.AddRetentionInconclusiveDays(v)
+	})
+}
+
+// UpdateRetentionInconclusiveDays sets the "retention_inconclusive_days" field to the value that was provided on create.
+func (u *SystemSettingsUpsertOne) UpdateRetentionInconclusiveDays() *SystemSettingsUpsertOne {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.UpdateRetentionInconclusiveDays()
+	})
+}
+
+// ClearRetentionInconclusiveDays clears the value of the "retention_inconclusive_days" field.
+func (u *SystemSettingsUpsertOne) ClearRetentionInconclusiveDays() *SystemSettingsUpsertOne {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.ClearRetentionInconclusiveDays()
+	})
+}
+
+// SetRetentionUnreviewedDays sets the "retention_unreviewed_days" field.
+func (u *SystemSettingsUpsertOne) SetRetentionUnreviewedDays(v int) *SystemSettingsUpsertOne {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.SetRetentionUnreviewedDays(v)
+	})
+}
+
+// AddRetentionUnreviewedDays adds v to the "retention_unreviewed_days" field.
+func (u *SystemSettingsUpsertOne) AddRetentionUnreviewedDays(v int) *SystemSettingsUpsertOne {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.AddRetentionUnreviewedDays(v)
+	})
+}
+
+// UpdateRetentionUnreviewedDays sets the "retention_unreviewed_days" field to the value that was provided on create.
+func (u *SystemSettingsUpsertOne) UpdateRetentionUnreviewedDays() *SystemSettingsUpsertOne {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.UpdateRetentionUnreviewedDays()
+	})
+}
+
+// ClearRetentionUnreviewedDays clears the value of the "retention_unreviewed_days" field.
+func (u *SystemSettingsUpsertOne) ClearRetentionUnreviewedDays() *SystemSettingsUpsertOne {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.ClearRetentionUnreviewedDays()
 	})
 }
 
@@ -686,6 +986,118 @@ func (u *SystemSettingsUpsertBulk) UpdatePromptInjectionGuard() *SystemSettingsU
 func (u *SystemSettingsUpsertBulk) ClearPromptInjectionGuard() *SystemSettingsUpsertBulk {
 	return u.Update(func(s *SystemSettingsUpsert) {
 		s.ClearPromptInjectionGuard()
+	})
+}
+
+// SetRetentionPositiveDays sets the "retention_positive_days" field.
+func (u *SystemSettingsUpsertBulk) SetRetentionPositiveDays(v int) *SystemSettingsUpsertBulk {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.SetRetentionPositiveDays(v)
+	})
+}
+
+// AddRetentionPositiveDays adds v to the "retention_positive_days" field.
+func (u *SystemSettingsUpsertBulk) AddRetentionPositiveDays(v int) *SystemSettingsUpsertBulk {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.AddRetentionPositiveDays(v)
+	})
+}
+
+// UpdateRetentionPositiveDays sets the "retention_positive_days" field to the value that was provided on create.
+func (u *SystemSettingsUpsertBulk) UpdateRetentionPositiveDays() *SystemSettingsUpsertBulk {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.UpdateRetentionPositiveDays()
+	})
+}
+
+// ClearRetentionPositiveDays clears the value of the "retention_positive_days" field.
+func (u *SystemSettingsUpsertBulk) ClearRetentionPositiveDays() *SystemSettingsUpsertBulk {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.ClearRetentionPositiveDays()
+	})
+}
+
+// SetRetentionNegativeDays sets the "retention_negative_days" field.
+func (u *SystemSettingsUpsertBulk) SetRetentionNegativeDays(v int) *SystemSettingsUpsertBulk {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.SetRetentionNegativeDays(v)
+	})
+}
+
+// AddRetentionNegativeDays adds v to the "retention_negative_days" field.
+func (u *SystemSettingsUpsertBulk) AddRetentionNegativeDays(v int) *SystemSettingsUpsertBulk {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.AddRetentionNegativeDays(v)
+	})
+}
+
+// UpdateRetentionNegativeDays sets the "retention_negative_days" field to the value that was provided on create.
+func (u *SystemSettingsUpsertBulk) UpdateRetentionNegativeDays() *SystemSettingsUpsertBulk {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.UpdateRetentionNegativeDays()
+	})
+}
+
+// ClearRetentionNegativeDays clears the value of the "retention_negative_days" field.
+func (u *SystemSettingsUpsertBulk) ClearRetentionNegativeDays() *SystemSettingsUpsertBulk {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.ClearRetentionNegativeDays()
+	})
+}
+
+// SetRetentionInconclusiveDays sets the "retention_inconclusive_days" field.
+func (u *SystemSettingsUpsertBulk) SetRetentionInconclusiveDays(v int) *SystemSettingsUpsertBulk {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.SetRetentionInconclusiveDays(v)
+	})
+}
+
+// AddRetentionInconclusiveDays adds v to the "retention_inconclusive_days" field.
+func (u *SystemSettingsUpsertBulk) AddRetentionInconclusiveDays(v int) *SystemSettingsUpsertBulk {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.AddRetentionInconclusiveDays(v)
+	})
+}
+
+// UpdateRetentionInconclusiveDays sets the "retention_inconclusive_days" field to the value that was provided on create.
+func (u *SystemSettingsUpsertBulk) UpdateRetentionInconclusiveDays() *SystemSettingsUpsertBulk {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.UpdateRetentionInconclusiveDays()
+	})
+}
+
+// ClearRetentionInconclusiveDays clears the value of the "retention_inconclusive_days" field.
+func (u *SystemSettingsUpsertBulk) ClearRetentionInconclusiveDays() *SystemSettingsUpsertBulk {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.ClearRetentionInconclusiveDays()
+	})
+}
+
+// SetRetentionUnreviewedDays sets the "retention_unreviewed_days" field.
+func (u *SystemSettingsUpsertBulk) SetRetentionUnreviewedDays(v int) *SystemSettingsUpsertBulk {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.SetRetentionUnreviewedDays(v)
+	})
+}
+
+// AddRetentionUnreviewedDays adds v to the "retention_unreviewed_days" field.
+func (u *SystemSettingsUpsertBulk) AddRetentionUnreviewedDays(v int) *SystemSettingsUpsertBulk {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.AddRetentionUnreviewedDays(v)
+	})
+}
+
+// UpdateRetentionUnreviewedDays sets the "retention_unreviewed_days" field to the value that was provided on create.
+func (u *SystemSettingsUpsertBulk) UpdateRetentionUnreviewedDays() *SystemSettingsUpsertBulk {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.UpdateRetentionUnreviewedDays()
+	})
+}
+
+// ClearRetentionUnreviewedDays clears the value of the "retention_unreviewed_days" field.
+func (u *SystemSettingsUpsertBulk) ClearRetentionUnreviewedDays() *SystemSettingsUpsertBulk {
+	return u.Update(func(s *SystemSettingsUpsert) {
+		s.ClearRetentionUnreviewedDays()
 	})
 }
 

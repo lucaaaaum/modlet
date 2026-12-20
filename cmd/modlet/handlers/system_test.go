@@ -54,6 +54,45 @@ func TestSystemSettingsThroughTheAPI(t *testing.T) {
 	}
 }
 
+func TestRetentionSettingsThroughTheAPI(t *testing.T) {
+	_, manager, _ := newTestDatabase(t)
+	_, api := humatest.New(t)
+	configured := system.Configured{Locked: map[system.Key]bool{system.KeyRetentionUnreviewedDays: true}}
+	NewSystemHandler(manager, configured).MapEndpoints(api)
+
+	response := api.Patch("/system/settings", map[string]any{"retention": map[string]any{"positive_days": 365, "negative_days": 30}})
+	if response.Code != http.StatusOK {
+		t.Fatalf("PATCH /system/settings = %d: %s", response.Code, response.Body)
+	}
+	var settings system.SystemSettingsDto
+	json.Unmarshal(response.Body.Bytes(), &settings)
+	want := system.RetentionSettingsDto{
+		PositiveDays:   system.IntSettingDto{Value: 365},
+		NegativeDays:   system.IntSettingDto{Value: 30},
+		UnreviewedDays: system.IntSettingDto{Locked: true},
+	}
+	if settings.Retention != want {
+		t.Errorf("PATCH /system/settings = %+v, want %+v", settings.Retention, want)
+	}
+
+	tests := []struct {
+		name   string
+		body   map[string]any
+		status int
+	}{
+		{"a locked period", map[string]any{"unreviewed_days": 7}, http.StatusConflict},
+		{"over ten years", map[string]any{"inconclusive_days": 3651}, http.StatusUnprocessableEntity},
+		{"negative", map[string]any{"positive_days": -1}, http.StatusUnprocessableEntity},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if response := api.Patch("/system/settings", map[string]any{"retention": test.body}); response.Code != test.status {
+				t.Errorf("PATCH /system/settings = %d, want %d: %s", response.Code, test.status, response.Body)
+			}
+		})
+	}
+}
+
 func TestRegisteringAReportTakesWhatTheSettingsSay(t *testing.T) {
 	client, manager, db := newTestDatabase(t)
 	_, api := humatest.New(t)
