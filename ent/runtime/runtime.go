@@ -239,10 +239,6 @@ func init() {
 	providerDescBaseURL := providerFields[3].Descriptor()
 	// provider.BaseURLValidator is a validator for the "base_url" field. It is called by the builders before save.
 	provider.BaseURLValidator = providerDescBaseURL.Validators[0].(func(string) error)
-	// providerDescAPIKey is the schema descriptor for api_key field.
-	providerDescAPIKey := providerFields[4].Descriptor()
-	// provider.APIKeyValidator is a validator for the "api_key" field. It is called by the builders before save.
-	provider.APIKeyValidator = providerDescAPIKey.Validators[0].(func(string) error)
 	// providerDescID is the schema descriptor for id field.
 	providerDescID := providerMixinFields0[0].Descriptor()
 	// provider.DefaultID holds the default value on creation for the id field.
