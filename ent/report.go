@@ -49,9 +49,11 @@ type ReportEdges struct {
 	Profile *Profile `json:"profile,omitempty"`
 	// Configuration holds the value of the configuration edge.
 	Configuration *ReportConfiguration `json:"configuration,omitempty"`
+	// WebhookDeliveries holds the value of the webhook_deliveries edge.
+	WebhookDeliveries []*WebhookDelivery `json:"webhook_deliveries,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [5]bool
 }
 
 // ReviewsOrErr returns the Reviews value or an error if the edge
@@ -92,6 +94,15 @@ func (e ReportEdges) ConfigurationOrErr() (*ReportConfiguration, error) {
 		return nil, &NotFoundError{label: reportconfiguration.Label}
 	}
 	return nil, &NotLoadedError{edge: "configuration"}
+}
+
+// WebhookDeliveriesOrErr returns the WebhookDeliveries value or an error if the edge
+// was not loaded in eager-loading.
+func (e ReportEdges) WebhookDeliveriesOrErr() ([]*WebhookDelivery, error) {
+	if e.loadedTypes[4] {
+		return e.WebhookDeliveries, nil
+	}
+	return nil, &NotLoadedError{edge: "webhook_deliveries"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -201,6 +212,11 @@ func (_m *Report) QueryProfile() *ProfileQuery {
 // QueryConfiguration queries the "configuration" edge of the Report entity.
 func (_m *Report) QueryConfiguration() *ReportConfigurationQuery {
 	return NewReportClient(_m.config).QueryConfiguration(_m)
+}
+
+// QueryWebhookDeliveries queries the "webhook_deliveries" edge of the Report entity.
+func (_m *Report) QueryWebhookDeliveries() *WebhookDeliveryQuery {
+	return NewReportClient(_m.config).QueryWebhookDeliveries(_m)
 }
 
 // Update returns a builder for updating this Report.

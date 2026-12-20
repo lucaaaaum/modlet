@@ -1,4 +1,4 @@
-h1:5Iew9yArS6Hh2lggvp7+ybLhSCjsDBBb3heLaYoywRQ=
+h1:VYciVDy/vDETAaxmCMtFAhVEwU3hoCNBQ4GX5T60vIQ=
 20261027094356_init.up.sql h1:EPbUVhlozvypxOQzsTV7doTSa8EvlzcROGjv5+3rRHc=
 20261128185715_add_report_configurations.up.sql h1:E0pyOyBA6pjRhUm9FA1nSVUi482ws25+vIe6TD4hC/0=
 20261128190917_rename_foreign_keys.up.sql h1:vMYTgMFCSggPCnhOIGqmDvfM5uZ9wK6P0kdIVjwVWfQ=
@@ -16,3 +16,4 @@ h1:5Iew9yArS6Hh2lggvp7+ybLhSCjsDBBb3heLaYoywRQ=
 20261203225151_add_webhooks.up.sql h1:rd+dTb1q51kUJW85/vDjt51Hz0HwSepVzQduqZbHKBM=
 20261203225313_add_webhooks_to_profiles_and_report_configurations.up.sql h1:gjQZPT+YM5lI/YeLqldNYFIQyzvoV4DTW/7VjUZtYzc=
 20261220183706_add_webhook_events.up.sql h1:UNxqwYXLAkRLVKn8+M5tr2UJRA8fUXUsiXjiDKnqsiA=
+20261220185324_add_webhook_deliveries.up.sql h1:sJxlUQvNaVRnLdqzKH0i6lRzjxCpPfx8JecZYT1aFxQ=
