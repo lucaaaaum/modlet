@@ -212,7 +212,12 @@ func recordAttempt(ctx context.Context, client *ent.Client, current *attempt, fa
 		SetReportID(current.reportId).
 		SetStatus(reportattempt.StatusSucceeded).
 		SetStartedAt(current.startedAt).
-		SetFinishedAt(time.Now().UTC())
+		SetFinishedAt(time.Now().UTC()).
+		SetInputTokens(current.trace.Usage.InputTokens).
+		SetOutputTokens(current.trace.Usage.OutputTokens).
+		SetReasoningTokens(current.trace.Usage.ReasoningTokens).
+		SetCacheCreationTokens(current.trace.Usage.CacheCreationTokens).
+		SetCacheReadTokens(current.trace.Usage.CacheReadTokens)
 	if failure != nil {
 		create.SetStatus(reportattempt.StatusFailed).SetError(failure.Error())
 	}
