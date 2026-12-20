@@ -38,7 +38,7 @@ func main() {
 		return
 	}
 
-	cfg, err := config.Load()
+	cfg, err := config.Load(os.Getenv, os.ReadFile)
 	if err != nil {
 		log.Fatal("failed to load the configuration", "error", err)
 	}
