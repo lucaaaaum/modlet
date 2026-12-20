@@ -178,6 +178,11 @@ var (
 		{Name: "error", Type: field.TypeString, Nullable: true, Size: 2000, SchemaType: map[string]string{"postgres": "varchar(2000)"}},
 		{Name: "started_at", Type: field.TypeTime},
 		{Name: "finished_at", Type: field.TypeTime},
+		{Name: "input_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "output_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "reasoning_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "cache_creation_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "cache_read_tokens", Type: field.TypeInt64, Default: 0},
 		{Name: "report_id", Type: field.TypeUUID},
 	}
 	// ReportAttemptsTable holds the schema information for the "report_attempts" table.
@@ -188,7 +193,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "report_attempts_reports_attempts",
-				Columns:    []*schema.Column{ReportAttemptsColumns[7]},
+				Columns:    []*schema.Column{ReportAttemptsColumns[12]},
 				RefColumns: []*schema.Column{ReportsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
