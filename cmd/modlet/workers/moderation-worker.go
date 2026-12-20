@@ -14,6 +14,7 @@ import (
 	"modlet/internal/application/uow"
 	"modlet/internal/domain/moderation"
 	"modlet/internal/domain/notification"
+	"modlet/internal/infrastructure/encryption"
 	"time"
 
 	"charm.land/log/v2"
@@ -33,14 +34,16 @@ type ModerationWorker struct {
 	uow       *uow.Manager
 	moderator moderation.Moderator
 	inserter  JobInserter
+	cipher    *encryption.Cipher
 	river.WorkerDefaults[ModerationArgs]
 }
 
-func NewModerationWorker(uow *uow.Manager, moderator moderation.Moderator, inserter JobInserter) *ModerationWorker {
+func NewModerationWorker(uow *uow.Manager, moderator moderation.Moderator, inserter JobInserter, cipher *encryption.Cipher) *ModerationWorker {
 	return &ModerationWorker{
 		uow:       uow,
 		moderator: moderator,
 		inserter:  inserter,
+		cipher:    cipher,
 	}
 }
 
@@ -89,7 +92,11 @@ func (w *ModerationWorker) moderate(ctx context.Context, current *attempt) error
 	}
 	current.servers = reportEntity.Edges.Configuration.Edges.McpServers
 
-	response, trace, err := w.moderator.Moderate(ctx, moderationRequest(reportEntity))
+	request, err := w.moderationRequest(reportEntity)
+	if err != nil {
+		return err
+	}
+	response, trace, err := w.moderator.Moderate(ctx, request)
 	current.trace = trace
 	if err != nil {
 		return fmt.Errorf("moderating report %s: %w", reportEntity.ID, err)
@@ -134,9 +141,13 @@ func (w *ModerationWorker) load(ctx context.Context, reportId uuid.UUID) (*ent.R
 	return reportEntity, nil
 }
 
-func moderationRequest(reportEntity *ent.Report) moderation.ModerationRequest {
+func (w *ModerationWorker) moderationRequest(reportEntity *ent.Report) (moderation.ModerationRequest, error) {
 	configuration := reportEntity.Edges.Configuration
 	providerEntity := configuration.Edges.Provider
+	apiKey, err := w.apiKey(providerEntity)
+	if err != nil {
+		return moderation.ModerationRequest{}, err
+	}
 	mcpServers := make([]moderation.MCPServer, len(configuration.Edges.McpServers))
 	for i, mcpServer := range configuration.Edges.McpServers {
 		mcpServers[i] = moderation.MCPServer{Name: mcpServer.Name, URL: mcpServer.URL}
@@ -147,7 +158,7 @@ func moderationRequest(reportEntity *ent.Report) moderation.ModerationRequest {
 			Provider: moderation.Provider{
 				Kind:    providerEntity.Kind,
 				BaseURL: providerEntity.BaseURL,
-				APIKey:  providerEntity.APIKey,
+				APIKey:  apiKey,
 			},
 			Model:                configuration.Model,
 			Effort:               configuration.Effort,
@@ -158,7 +169,21 @@ func moderationRequest(reportEntity *ent.Report) moderation.ModerationRequest {
 			ExtraReviewSchema:    configuration.ExtraReviewSchema,
 		},
 		Payload: reportEntity.Payload,
+	}, nil
+}
+
+// apiKey fails permanently when the key can't be opened, which means
+// ENCRYPTION_KEY changed since it was sealed: retrying won't help until the
+// provider gets its key again.
+func (w *ModerationWorker) apiKey(providerEntity *ent.Provider) (string, error) {
+	if len(providerEntity.EncryptedAPIKey) == 0 {
+		return "", nil
 	}
+	apiKey, err := w.cipher.Open(providerEntity.EncryptedAPIKey)
+	if err != nil {
+		return "", fmt.Errorf("%w: the API key of provider %s: %w", moderation.ErrPermanent, providerEntity.Name, err)
+	}
+	return apiKey, nil
 }
 
 func (w *ModerationWorker) persist(ctx context.Context, current *attempt, response *moderation.ModerationResponse) error {
