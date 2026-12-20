@@ -88,7 +88,7 @@
 
 - [x] Unit tests: effort mapping, `ParseModelRef`, request validations.
 - [x] Integration test of the moderation worker, against PostgreSQL and a fake moderator.
-- [ ] Integration test of the `FantasyModerator` against a fake LLM server, covering the agent loop and the structured verdict.
+- [x] Integration test of the `FantasyModerator` against a fake LLM server, covering the agent loop and the structured verdict.
 
 ## Cleanup
 
