@@ -24,12 +24,14 @@ If you badly want to use another build system, the regular `go build ./cmd/modle
 
 modlet needs a PostgreSQL database. It creates and migrates its schema by itself at boot.
 
+Settings come from a `modlet.toml` (in the working directory, `~/.config/modlet/` or `/etc/modlet/`, or wherever `MODLET_CONFIG_FILE` points) and from `MODLET_` environment variables, which override the file's keys. `modlet.example.toml` lists every key with its default.
+
 | Variable                 | Description                                                                                                                                      |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DATABASE_URL`           | PostgreSQL connection string. Defaults to `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`.                                    |
-| `PORT`                   | Port the API listens on. Defaults to `8080`.                                                                                                     |
-| `PROMPT_INJECTION_GUARD` | `true` or `false`. Whether reports get the prompt injection guard when neither their registration nor their profile chooses. Defaults to `true`. |
-| `JOB_GRACE_PERIOD`       | How long running moderations get to finish when the API stops, as a Go duration such as `60s` or `2m`. Defaults to `60s`.                        |
+| `MODLET_DATABASE_URL`           | PostgreSQL connection string. Defaults to `postgresql://postgres:pass@localhost:5432/modlet?sslmode=disable`.                                    |
+| `MODLET_PORT`                   | Port the API listens on. Defaults to `8080`.                                                                                                     |
+| `MODLET_PROMPT_INJECTION_GUARD` | `true` or `false`. Whether reports get the prompt injection guard when neither their registration nor their profile chooses. Defaults to `true`. |
+| `MODLET_JOB_GRACE_PERIOD`       | How long running moderations get to finish when the API stops, as a Go duration such as `60s` or `2m`. Defaults to `60s`.                        |
 
 ### On NixOS
 
@@ -55,7 +57,7 @@ The flake exposes a NixOS module that runs the API as a systemd service:
 }
 ```
 
-The module's `port`, `promptInjectionGuard` and `jobGracePeriod` options set the variables of the same names. `secretsFile` is an environment file holding `DATABASE_URL`. systemd loads it when the service starts, so it never passes through the Nix store, and it works with secret managers such as sops-nix.
+The module's `port`, `promptInjectionGuard` and `jobGracePeriod` options set the matching `MODLET_` variables, and `settings` writes any other key to the `modlet.toml` the service reads. `secretsFile` is an environment file holding `MODLET_DATABASE_URL`. systemd loads it when the service starts, so it never passes through the Nix store, and it works with secret managers such as sops-nix.
 
 ## Using it
 
@@ -76,7 +78,7 @@ While the API runs, its reference lives at `/docs`, and the OpenAPI spec at `/op
 Every request but `/ping`, `/docs` and the OpenAPI spec needs an API token, sent as `Authorization: Bearer <token>`. The first one is issued by the `modlet` binary itself, against the same database as the API:
 
 ```sh
-DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
+MODLET_DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
 It prints the token once: store it, since modlet keeps only its hash. On NixOS, the module puts `modlet` on the system's `PATH`, and the database URL is the one in your `secretsFile`. Further tokens are issued and revoked through `/tokens`.
@@ -101,7 +103,7 @@ The schema is a subset of JSON Schema: `type` (`object`, `array`, `string`, `num
 
 We use nix flakes to provide dependencies across developers. The dev shell brings Go, ent, PostgreSQL, the golang-migrate CLI and Ollama. Use `nix develop .#cuda` or `nix develop .#rocm` for an Ollama with GPU acceleration.
 
-Settings for local runs, such as `DATABASE_URL`, go in a `.env` file at the repository root. It is gitignored, and the dev shell loads it.
+Settings for local runs, such as `MODLET_DATABASE_URL`, go in a `.env` file at the repository root, which the dev shell loads, or in a `modlet.toml`; both are gitignored.
 
 ### Branches and releases
 
@@ -152,4 +154,4 @@ go mod tidy && go mod vendor
 go run ./cmd/migrations <name>
 ```
 
-The last command compares the schema with the existing migrations and writes the next one to `internal/infrastructure/database/migrations`. It needs the PostgreSQL server in `DATABASE_URL`, where it creates and drops a throwaway database. Migrations only roll forward: to undo a change, write a new one.
+The last command compares the schema with the existing migrations and writes the next one to `internal/infrastructure/database/migrations`. It needs the PostgreSQL server in `MODLET_DATABASE_URL`, where it creates and drops a throwaway database. Migrations only roll forward: to undo a change, write a new one.
