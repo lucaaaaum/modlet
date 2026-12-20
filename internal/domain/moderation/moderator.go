@@ -55,16 +55,9 @@ type MCPServer struct {
 	URL  string
 }
 
-// SummaryMaxLen bounds each summary of a ModerationResponse. A moderator asks
-// for no more, but a longer one is cut when stored rather than rejected, since
-// asking again would pay for another LLM call.
-const SummaryMaxLen = 500
-
 type ModerationResponse struct {
-	ReportSummary string
-	ReviewSummary string
-	Verdict       Verdict
-	Extra         map[string]any
+	Verdict Verdict
+	Extra   map[string]any
 }
 
 // ModerationTrace is what the moderation did on the MCP servers: the tools
@@ -103,4 +96,4 @@ type MCPToolCall struct {
 
 // DefaultSystemPrompt is the system prompt of reports whose registration,
 // profile and server settings leave it unset.
-const DefaultSystemPrompt = "You are a content moderation assistant. You will be given a report and you will provide a summary of the report, a review of the report, and a status of the report. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."
+const DefaultSystemPrompt = "You are a content moderation assistant. You will be given a report to moderate. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."

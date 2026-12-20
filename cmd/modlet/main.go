@@ -145,7 +145,7 @@ func buildRiverClient(unitOfWorkManager *uow.Manager, jobInserter workers.JobIns
 			workers.WebhookQueue: {MaxWorkers: 10},
 		},
 		PeriodicJobs: []*river.PeriodicJob{
-			river.NewPeriodicJob(river.PeriodicInterval(time.Minute), func() (river.JobArgs, *river.InsertOpts) {
+			river.NewPeriodicJob(river.PeriodicInterval(cfg.SweepInterval), func() (river.JobArgs, *river.InsertOpts) {
 				return workers.ModerationSweepArgs{}, nil
 			}, &river.PeriodicJobOpts{RunOnStart: true}),
 		},

@@ -14,7 +14,7 @@
 [moderation]
 # Instructions the model gets before each report, when neither its registration
 # nor its profile gives any. Use a """multi-line string""" for a longer one.
-# default_system_prompt = "You are a content moderation assistant. You will be given a report and you will provide a summary of the report, a review of the report, and a status of the report. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."
+# default_system_prompt = "You are a content moderation assistant. You will be given a report to moderate. If you find the report to be a correct report, you will return a status of 'positive'. If you find the report to be an incorrect report, you will return a status of 'negative'. If you are unsure about the report, you will return a status of 'inconclusive'. If you need more information to make a decision, you will access the necessary tools to improve your certainty."
 
 # Whether reports get the prompt injection guard when neither their
 # registration nor their profile chooses.
@@ -24,3 +24,7 @@
 # How long running moderations get to finish when modlet stops, as a Go
 # duration such as "60s" or "2m".
 # grace_period = "60s"
+
+# How often modlet looks for reports whose moderation was given up on and
+# marks them failed, as a Go duration such as "1m".
+# sweep_interval = "1m"

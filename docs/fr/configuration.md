@@ -12,6 +12,7 @@ modlet lit ses réglages dans un fichier de configuration, `modlet.toml`, et dan
 | `MODLET_DEFAULT_SYSTEM_PROMPT` | `moderation.default_system_prompt` | prompt intégré | Le system prompt des signalements dont l’enregistrement et le profil n’en donnent aucun. Modifiable aussi par l’[API](#modifier-les-réglages-par-lapi). |
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Si les signalements reçoivent la [protection contre l’injection de prompt](reports.md#la-protection-contre-linjection-de-prompt) quand ni leur enregistrement ni leur profil ne choisissent. Modifiable aussi par l’[API](#modifier-les-réglages-par-lapi). |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | Le temps laissé aux modérations en cours pour finir quand modlet s’arrête, en durée Go comme `60s` ou `2m`.                      |
+| `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | La fréquence à laquelle modlet cherche les signalements dont la modération a été abandonnée et les marque `failed`, en durée Go comme `1m`. |
 
 ## Le fichier de configuration
 
@@ -72,6 +73,7 @@ Le flake expose un module NixOS qui fait tourner modlet comme service systemd :
 | `port`                 | `MODLET_PORT`                   |
 | `promptInjectionGuard` | `MODLET_PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `MODLET_JOB_GRACE_PERIOD`       |
+| `sweepInterval`        | `MODLET_SWEEP_INTERVAL`         |
 | `settings` | Les autres clés de `modlet.toml` |
 
 `settings` écrit les clés que les autres options ne couvrent pas dans le `modlet.toml` que lit le service, comme `settings.database.url = "…"`. Ce fichier va dans le Nix store : les secrets ont leur place dans `secretsFile`.

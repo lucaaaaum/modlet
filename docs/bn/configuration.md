@@ -12,6 +12,7 @@ modlet তার সেটিং একটি কনফিগারেশন ফ
 | `MODLET_DEFAULT_SYSTEM_PROMPT` | `moderation.default_system_prompt` | বিল্ট-ইন প্রম্পট | যেসব রিপোর্টের জমা ও প্রোফাইল কোনোটিই দেয় না, তাদের সিস্টেম প্রম্পট। [API](#api-দিয়ে-সেটিং-বদলানো) দিয়েও বদলায়। |
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | রিপোর্টের নিবন্ধন বা প্রোফাইল কোনোটিই বেছে না নিলে রিপোর্ট [প্রম্পট ইনজেকশন সুরক্ষা](reports.md#প্রম্পট-ইনজেকশন-সুরক্ষা) পাবে কি না। [API](#api-দিয়ে-সেটিং-বদলানো) দিয়েও বদলায়। |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | modlet থামার সময় চলমান মডারেশনগুলো শেষ করতে কতক্ষণ পাবে, Go সময়কাল হিসেবে, যেমন `60s` বা `2m`।                           |
+| `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | modlet কত পরপর সেই রিপোর্টগুলো খুঁজে `failed` চিহ্নিত করবে যাদের মডারেশন ছেড়ে দেওয়া হয়েছে, Go সময়কাল হিসেবে, যেমন `1m`। |
 
 ## কনফিগারেশন ফাইল
 
@@ -72,6 +73,7 @@ flake একটি NixOS মডিউল দেয় যা modlet-কে syste
 | `port`                 | `MODLET_PORT`                   |
 | `promptInjectionGuard` | `MODLET_PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `MODLET_JOB_GRACE_PERIOD`       |
+| `sweepInterval`        | `MODLET_SWEEP_INTERVAL`         |
 | `settings` | `modlet.toml`-এর বাকি কী |
 
 `settings` অন্য বিকল্পগুলো যে কী ঢাকে না সেগুলো সার্ভিস যে `modlet.toml` পড়ে তাতে লেখে, যেমন `settings.database.url = "…"`। ফাইলটি Nix store-এ যায়, তাই গোপন তথ্য `secretsFile`-এ রাখুন।

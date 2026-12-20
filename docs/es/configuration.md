@@ -12,6 +12,7 @@ modlet lee sus ajustes de un archivo de configuración, `modlet.toml`, y de vari
 | `MODLET_DEFAULT_SYSTEM_PROMPT` | `moderation.default_system_prompt` | prompt integrado | El system prompt de los reportes cuyo registro y perfil no dan ninguno. También cambia por la [API](#cambiar-ajustes-por-la-api). |
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | Si los reportes reciben la [protección contra prompt injection](reports.md#la-protección-contra-prompt-injection) cuando ni su registro ni su perfil lo eligen. También cambia por la [API](#cambiar-ajustes-por-la-api). |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | Cuánto tiempo tienen las moderaciones en curso para terminar cuando modlet se detiene, como duración de Go, por ejemplo `60s` o `2m`. |
+| `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | Cada cuánto busca modlet los reportes cuya moderación se abandonó y los marca como `failed`, como duración de Go, por ejemplo `1m`. |
 
 ## El archivo de configuración
 
@@ -72,6 +73,7 @@ El flake expone un módulo de NixOS que ejecuta modlet como servicio de systemd:
 | `port`                 | `MODLET_PORT`                   |
 | `promptInjectionGuard` | `MODLET_PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `MODLET_JOB_GRACE_PERIOD`       |
+| `sweepInterval`        | `MODLET_SWEEP_INTERVAL`         |
 | `settings` | Las demás claves de `modlet.toml` |
 
 `settings` escribe las claves que las demás opciones no cubren en el `modlet.toml` que lee el servicio, como en `settings.database.url = "…"`. Ese archivo va a la Nix store, así que los secretos van en `secretsFile`.

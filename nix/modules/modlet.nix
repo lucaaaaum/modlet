@@ -69,6 +69,14 @@ in
         cancelled and left for a retry. systemd waits 30 seconds more before killing the service.
       '';
     };
+
+    sweepInterval = mkOption {
+      type = types.ints.positive;
+      default = 60;
+      description = ''
+        Seconds between the sweeps that mark as failed the reports whose moderation was given up on.
+      '';
+    };
   };
 
   config = mkIf cfg.enable {
@@ -86,6 +94,7 @@ in
         MODLET_PORT = toString cfg.port;
         MODLET_PROMPT_INJECTION_GUARD = mkIf (cfg.promptInjectionGuard != null) (boolToString cfg.promptInjectionGuard);
         MODLET_JOB_GRACE_PERIOD = "${toString cfg.jobGracePeriod}s";
+        MODLET_SWEEP_INTERVAL = "${toString cfg.sweepInterval}s";
       };
 
       serviceConfig = {

@@ -36,6 +36,9 @@ type Config struct {
 	// JobGracePeriod is how long running moderations get to finish when the
 	// API stops, before River cancels them and retries them later.
 	JobGracePeriod time.Duration
+	// SweepInterval is how often reports whose moderation River gave up on are
+	// looked for and marked failed.
+	SweepInterval time.Duration
 }
 
 const envConfigFile = "MODLET_CONFIG_FILE"
@@ -85,6 +88,10 @@ var settings = []setting{
 		cfg.JobGracePeriod, err = parsePositiveDuration(source, v)
 		return err
 	}},
+	{env: "MODLET_SWEEP_INTERVAL", key: "jobs.sweep_interval", apply: func(cfg *Config, source, v string) (err error) {
+		cfg.SweepInterval, err = parsePositiveDuration(source, v)
+		return err
+	}},
 }
 
 // value is a setting as text, the form the environment gives it, with where it
@@ -104,6 +111,7 @@ func Load(getenv func(string) string, readFile func(string) ([]byte, error)) (Co
 		DefaultSystemPrompt:  moderation.DefaultSystemPrompt,
 		PromptInjectionGuard: true,
 		JobGracePeriod:       60 * time.Second,
+		SweepInterval:        time.Minute,
 	}
 	var errs []error
 
@@ -264,7 +272,8 @@ func parseBool(source, v string) (bool, error) {
 }
 
 // parsePositiveDuration rejects a zero or negative duration, which River would
-// take as waiting for running jobs forever.
+// take as waiting for running jobs forever, or as a periodic job that never
+// runs.
 func parsePositiveDuration(source, v string) (time.Duration, error) {
 	parsed, err := time.ParseDuration(v)
 	if err != nil || parsed <= 0 {

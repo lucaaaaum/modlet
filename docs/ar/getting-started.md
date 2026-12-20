@@ -55,14 +55,22 @@ curl http://localhost:8080/ai/providers \
 
 ## 5. سجّل بلاغًا
 
-يحمل البلاغ المحتوى المُبلَّغ عنه في `payload`، بأي شكل، والإعداد الذي يُشرف عليه به. هنا يُمرَّر الإعداد مضمّنًا في الطلب؛ ولما تسجّله أكثر من مرة، أنشئ [ملف إعداد](profiles.md) وأرسل معرّفه (Id).
+يحمل البلاغ المحتوى المُبلَّغ عنه في `payload`، بأي شكل، والإعداد الذي يُشرف عليه به. هنا يُمرَّر الإعداد مضمّنًا في الطلب، ويطلب من الوكيل أن يشرح حكمه في `explanation`؛ ولما تسجّله أكثر من مرة، أنشئ [ملف إعداد](profiles.md) وأرسل معرّفه (Id).
 
 ```sh
 curl http://localhost:8080/reports \
   -H "Authorization: Bearer $MODLET_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{
-    "configuration": { "model": "openai/gpt-5" },
+    "configuration": {
+      "model": "openai/gpt-5",
+      "extra_review_schema": {
+        "type": "object",
+        "properties": {
+          "explanation": { "type": "string", "description": "لماذا توصلت إلى هذا الحكم، في جملة أو جملتين" }
+        }
+      }
+    },
     "payload": {
       "type": "comment",
       "reason": "harassment",
@@ -92,12 +100,15 @@ curl "http://localhost:8080/reviews?report_id=019f3b01-f4e2-7c1a-9d4b-2a8e5c7b1e
   "items": [
     {
       "status": "positive",
-      "report_summary": "تعليق يطلب من مستخدم آخر أن يغادر ولا يعود أبدًا.",
-      "review_summary": "التعليق يستهدف مستخدمًا بعدائية ولا شيء غيرها، وهذا تحرّش.",
+      "extra": {
+        "explanation": "التعليق يستهدف مستخدمًا بعدائية ولا شيء غيرها، وهذا تحرّش."
+      },
       …
     }
   ]
 }
 ```
+
+الحكم موجود دائمًا؛ أما `explanation` فموجود لأن البلاغ طلبه. ويُطلب أي حقل تحتاجه منصتك بالطريقة نفسها؛ راجع [المراجعات](reviews.md#حقول-إضافية).
 
 الاستعلام الدوري يعمل، لكن المنصة تفضّل عادةً أن تُبلَّغ: سجّل [webhook](webhooks.md) وأضفه إلى `webhooks` الخاصة بالبلاغ.

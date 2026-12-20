@@ -12,6 +12,7 @@ modlet اپنی ترتیبات ایک کنفیگریشن فائل، `modlet.toml
 | `MODLET_DEFAULT_SYSTEM_PROMPT` | `moderation.default_system_prompt` | بلٹ اِن پرامپٹ | ان رپورٹس کا سسٹم پرامپٹ جن کی رجسٹریشن اور پروفائل کوئی نہیں دیتے۔ [API](#api-سے-ترتیبات-بدلنا) سے بھی بدلتا ہے۔ |
 | `MODLET_PROMPT_INJECTION_GUARD` | `moderation.prompt_injection_guard` | `true`                                                               | جب نہ رپورٹ کا اندراج اور نہ اس کا پروفائل یہ طے کرے، تو رپورٹوں کو [پرامپٹ انجیکشن سے تحفظ](reports.md#پرامپٹ-انجیکشن-سے-تحفظ) ملے یا نہیں۔ [API](#api-سے-ترتیبات-بدلنا) سے بھی بدلتا ہے۔ |
 | `MODLET_JOB_GRACE_PERIOD`       | `jobs.grace_period` | `60s`                                                                | modlet کے رکنے پر جاری نگرانیوں کو مکمل ہونے کے لیے کتنا وقت ملے، Go مدت کی شکل میں، جیسے `60s` یا `2m`۔     |
+| `MODLET_SWEEP_INTERVAL`         | `jobs.sweep_interval` | `1m`                                                                 | modlet کتنی بار ان رپورٹس کو تلاش کر کے `failed` نشان زد کرے جن کی نگرانی چھوڑ دی گئی، Go مدت کی شکل میں، جیسے `1m`۔ |
 
 ## کنفیگریشن فائل
 
@@ -72,6 +73,7 @@ flake ایک NixOS ماڈیول دیتا ہے جو modlet کو systemd سروس 
 | `port`                 | `MODLET_PORT`                   |
 | `promptInjectionGuard` | `MODLET_PROMPT_INJECTION_GUARD` |
 | `jobGracePeriod`       | `MODLET_JOB_GRACE_PERIOD`       |
+| `sweepInterval`        | `MODLET_SWEEP_INTERVAL`         |
 | `settings` | `modlet.toml` کی باقی کلیدیں |
 
 `settings` ان کلیدوں کو، جنہیں باقی آپشنز نہیں ڈھانپتے، اس `modlet.toml` میں لکھتا ہے جو سروس پڑھتی ہے، جیسے `settings.database.url = "…"`۔ یہ فائل Nix store میں جاتی ہے، اس لیے راز `secretsFile` میں رکھیں۔
