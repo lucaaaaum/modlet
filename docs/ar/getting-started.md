@@ -20,12 +20,12 @@ nix build github:lucaaaaum/modlet#modlet   # or, from a clone, go build ./cmd/mo
 يحتاج modlet إلى قاعدة بيانات PostgreSQL. ينشئ مخططه ويرحّله بنفسه عند الإقلاع.
 
 ```sh
-export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
-export ENCRYPTION_KEY='…'   # generated once: openssl rand -base64 32
+export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_ENCRYPTION_KEY='…'   # generated once: openssl rand -base64 32
 modlet
 ```
 
-يشفّر `ENCRYPTION_KEY` مفاتيح واجهات المزوّدين في قاعدة البيانات. أنشئه مرة واحدة بـ `openssl rand -base64 32` واحتفظ به: لا يمكن قراءة المفاتيح المشفّرة به بمفتاح آخر.
+يشفّر `MODLET_ENCRYPTION_KEY` مفاتيح واجهات المزوّدين في قاعدة البيانات. أنشئه مرة واحدة بـ `openssl rand -base64 32` واحتفظ به: لا يمكن قراءة المفاتيح المشفّرة به بمفتاح آخر.
 
 تستمع الواجهة على المنفذ `8080`. لا يحتاج `GET /ping` إلى رمز، ويخبرك بأنها تعمل. تسرد صفحة [الإعدادات](configuration.md) بقية الخيارات.
 

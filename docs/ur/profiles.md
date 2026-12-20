@@ -25,7 +25,7 @@ curl http://localhost:8080/ai/profiles \
 | `model`                  | `provider/model`؛ [فراہم کنندگان](providers.md) دیکھیں۔                                              |
 | `effort`                 | `none` … `max`؛ فراہم کنندہ کے ڈیفالٹ کے لیے چھوڑ دیں۔                                               |
 | `system_prompt`          | رپورٹ سے پہلے ماڈل کو کیا بتایا جاتا ہے۔ modlet کے اپنے نگرانی پرامپٹ کے لیے چھوڑ دیں۔                  |
-| `prompt_injection_guard` | `true` یا `false`؛ سرور کے `PROMPT_INJECTION_GUARD` پر چلنے کے لیے چھوڑ دیں۔ [رپورٹس](reports.md#پرامپٹ-انجیکشن-سے-تحفظ) دیکھیں۔ |
+| `prompt_injection_guard` | `true` یا `false`؛ سرور کے `MODLET_PROMPT_INJECTION_GUARD` پر چلنے کے لیے چھوڑ دیں۔ [رپورٹس](reports.md#پرامپٹ-انجیکشن-سے-تحفظ) دیکھیں۔ |
 | `max_steps`              | ایک نگرانی میں ایجنٹ ماڈل کو زیادہ سے زیادہ کتنی بار بلائے، 1 سے 50 تک۔ ڈیفالٹ 10۔                     |
 | `mcp_servers`            | وہ [MCP سرورز](mcp-servers.md) جن سے ایجنٹ پوچھ سکتا ہے، ہر ایک اپنے Id یا نام سے۔                        |
 | `webhooks`               | ان [ویب ہُکس](webhooks.md) کے Id جنہیں رپورٹ کا جائزہ ہونے یا ناکام ہونے پر بتایا جاتا ہے۔             |

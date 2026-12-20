@@ -25,7 +25,7 @@ curl http://localhost:8080/ai/profiles \
 | `model`                  | `provider/model`; veja [Provedores](providers.md).                                                  |
 | `effort`                 | `none` … `max`; deixe de fora para o padrão do provedor.                                           |
 | `system_prompt`          | O que o modelo ouve antes do report. Deixe de fora para o prompt de moderação embutido no modlet.   |
-| `prompt_injection_guard` | `true` ou `false`; deixe de fora para seguir o `PROMPT_INJECTION_GUARD` do servidor. Veja [Reports](reports.md#a-proteção-contra-prompt-injection). |
+| `prompt_injection_guard` | `true` ou `false`; deixe de fora para seguir o `MODLET_PROMPT_INJECTION_GUARD` do servidor. Veja [Reports](reports.md#a-proteção-contra-prompt-injection). |
 | `max_steps`              | Máximo de chamadas ao modelo que o agente faz numa moderação, de 1 a 50. Padrão: 10.                |
 | `mcp_servers`            | [Servidores MCP](mcp-servers.md) que o agente pode consultar, cada um pelo Id ou pelo nome.         |
 | `webhooks`               | Ids dos [webhooks](webhooks.md) avisados quando um report é revisado ou falha.                      |

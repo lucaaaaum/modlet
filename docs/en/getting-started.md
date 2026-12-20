@@ -20,12 +20,12 @@ On NixOS, use the module instead; see [Configuration](configuration.md#on-nixos)
 modlet needs a PostgreSQL database. It creates and migrates its schema by itself at boot.
 
 ```sh
-export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
-export ENCRYPTION_KEY='…'   # generated once: openssl rand -base64 32
+export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_ENCRYPTION_KEY='…'   # generated once: openssl rand -base64 32
 modlet
 ```
 
-`ENCRYPTION_KEY` encrypts the providers' API keys in the database. Generate it once, with `openssl rand -base64 32`, and keep it: keys encrypted with it can't be read with another.
+`MODLET_ENCRYPTION_KEY` encrypts the providers' API keys in the database. Generate it once, with `openssl rand -base64 32`, and keep it: keys encrypted with it can't be read with another.
 
 The API listens on port `8080`. `GET /ping` needs no token and tells you it is up. [Configuration](configuration.md) lists the other settings.
 

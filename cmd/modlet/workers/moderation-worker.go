@@ -183,8 +183,8 @@ func (w *ModerationWorker) moderationRequest(reportEntity *ent.Report) (moderati
 	}, nil
 }
 
-// apiKey fails permanently when the key can't be opened, which means
-// ENCRYPTION_KEY changed since it was sealed: retrying won't help until the
+// apiKey fails permanently when the key can't be opened, which means the
+// encryption key changed since it was sealed: retrying won't help until the
 // provider gets its key again.
 func (w *ModerationWorker) apiKey(providerEntity *ent.Provider) (string, error) {
 	if len(providerEntity.EncryptedAPIKey) == 0 {

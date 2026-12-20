@@ -20,12 +20,12 @@ nix build github:lucaaaaum/modlet#modlet   # or, from a clone, go build ./cmd/mo
 modlet нужна база данных PostgreSQL. Схему он создаёт и мигрирует сам при запуске.
 
 ```sh
-export DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
-export ENCRYPTION_KEY='…'   # generated once: openssl rand -base64 32
+export MODLET_DATABASE_URL='postgresql://modlet:secret@localhost:5432/modlet?sslmode=disable'
+export MODLET_ENCRYPTION_KEY='…'   # generated once: openssl rand -base64 32
 modlet
 ```
 
-`ENCRYPTION_KEY` шифрует ключи API провайдеров в базе данных. Создайте её один раз командой `openssl rand -base64 32` и сохраните: ключи, зашифрованные ею, нельзя прочитать другой.
+`MODLET_ENCRYPTION_KEY` шифрует ключи API провайдеров в базе данных. Создайте её один раз командой `openssl rand -base64 32` и сохраните: ключи, зашифрованные ею, нельзя прочитать другой.
 
 API слушает порт `8080`. `GET /ping` не требует токена и показывает, что сервис работает. Остальные параметры перечислены в разделе [Настройка](configuration.md).
 

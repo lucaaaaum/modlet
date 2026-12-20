@@ -39,12 +39,12 @@ func main() {
 		return
 	}
 
-	cfg, err := config.Load()
+	cfg, err := config.Load(os.Getenv, os.ReadFile)
 	if err != nil {
 		log.Fatal("failed to load the configuration", "error", err)
 	}
 	if cfg.EncryptionKey == nil {
-		log.Fatal("ENCRYPTION_KEY is required: set it to 32 random bytes in base64, such as the output of openssl rand -base64 32")
+		log.Fatal("MODLET_ENCRYPTION_KEY (or encryption.key in modlet.toml) is required: set it to 32 random bytes in base64, such as the output of openssl rand -base64 32")
 	}
 	cipher, err := encryption.NewCipher(cfg.EncryptionKey)
 	if err != nil {

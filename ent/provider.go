@@ -31,7 +31,7 @@ type Provider struct {
 	Description string `json:"description,omitempty"`
 	// BaseURL holds the value of the "base_url" field.
 	BaseURL string `json:"base_url,omitempty"`
-	// The API key sealed with ENCRYPTION_KEY: the API needs it back to call the provider, so it can't be hashed like a token.
+	// The API key sealed with the encryption key: the API needs it back to call the provider, so it can't be hashed like a token.
 	EncryptedAPIKey []byte `json:"-"`
 	// Status holds the value of the "status" field.
 	Status       provider.Status `json:"status,omitempty"`

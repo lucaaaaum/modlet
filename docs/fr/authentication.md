@@ -16,7 +16,7 @@ Un jeton absent, inconnu, expiré ou révoqué reçoit le même `401`.
 L’API ne peut pas émettre de jeton pour quelqu’un qui n’en a aucun, alors le premier vient du binaire `modlet`, sur la même base que l’API :
 
 ```sh
-DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
+MODLET_DATABASE_URL=… modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
 Utilisez la même commande si vous perdez un jour tous vos jetons.
