@@ -37,7 +37,7 @@ Every other request needs an API token. The API can't issue the first one withou
 modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
-It prints the token once. Store it: modlet keeps only its hash.
+It prints the token once. Store it: modlet keeps only its hash. It belongs to the `administrator` group, which may do everything; give your platforms tokens of narrower [groups](authentication.md#permission-groups).
 
 ```sh
 export MODLET_TOKEN='modlet_…'

@@ -1,4 +1,4 @@
-h1:Yu9kAucD3MDX790VknzGQsLPhD7uJ6au0HIOlWyH8GE=
+h1:JNXKmQJSmNpMuTUC6XEQ6yfSDayKHxdghDoBb5Yehis=
 20261027094356_init.up.sql h1:EPbUVhlozvypxOQzsTV7doTSa8EvlzcROGjv5+3rRHc=
 20261128185715_add_report_configurations.up.sql h1:E0pyOyBA6pjRhUm9FA1nSVUi482ws25+vIe6TD4hC/0=
 20261128190917_rename_foreign_keys.up.sql h1:vMYTgMFCSggPCnhOIGqmDvfM5uZ9wK6P0kdIVjwVWfQ=
@@ -22,3 +22,4 @@ h1:Yu9kAucD3MDX790VknzGQsLPhD7uJ6au0HIOlWyH8GE=
 20261220175143_add_system_settings.up.sql h1:uZh7WNvhkRpVUfrWjGRO7bZX+7HUAFAoHFTy1C2m/yk=
 20261220183706_add_webhook_events.up.sql h1:Nvsncd2TsIkr0OA7uTqBJ0UhROv9EXrEe7SEK9Rt9Ls=
 20261220185324_add_webhook_deliveries.up.sql h1:JL8O9wJQl1j2WPR4w6j4cvcQBkku+w94tq6SG9BvU/I=
+20261220192336_add_token_groups.up.sql h1:RYFQuysB5rDbx4R86Cw3d0Nvct/g7WXIbJCcWUCCwoI=

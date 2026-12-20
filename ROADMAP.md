@@ -61,7 +61,7 @@
 ## Access
 
 - [x] Authentication with API tokens (`Authorization: Bearer`), stored as SHA-256 hashes, expiring after a number of days or never, and revoked for good.
-- [ ] Two permission groups for tokens: administrators, who can do everything, and everyday tokens, which only register and read reports. Tokens without a group keep full access.
+- [x] Permission groups for tokens, made of `resource:read` and `resource:write` permissions: built-in ones (`administrator`, `moderation`, `read`, `maintenance`) and custom ones made through the API. Every token belongs to one, and no token can hand out a permission it lacks.
 - [ ] Record when each token was last used, gathered in memory and written once a minute (perhaps by a River job), so requests don't turn every read into a write.
 
 ## Platform

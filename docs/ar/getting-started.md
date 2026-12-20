@@ -37,7 +37,7 @@ modlet
 modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
-يُعرض الرمز مرة واحدة فقط. احفظه: لا يحتفظ modlet إلا بقيمته المُجزّأة (hash).
+يُعرض الرمز مرة واحدة فقط. احفظه: لا يحتفظ modlet إلا بقيمته المُجزّأة (hash). ينتمي إلى مجموعة `administrator`، التي يُسمح لها بكل شيء؛ أعطِ منصاتك رموزًا من [مجموعات](authentication.md#مجموعات-الصلاحيات) أضيق.
 
 ```sh
 export MODLET_TOKEN='modlet_…'

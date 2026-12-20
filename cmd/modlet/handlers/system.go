@@ -9,6 +9,7 @@ import (
 
 	"modlet/internal/application/system"
 	"modlet/internal/application/uow"
+	domainaccess "modlet/internal/domain/access"
 )
 
 type SystemHandler struct {
@@ -33,7 +34,7 @@ func (h *SystemHandler) MapEndpoints(api huma.API) {
 	systemGroup.UseSimpleModifier(func(o *huma.Operation) {
 		o.Tags = append(o.Tags, "System")
 	})
-	read, write := newReadWriteRouters(systemGroup, h.uow)
+	read, write := newReadWriteRouters(systemGroup, h.uow, domainaccess.ResourceSettings)
 	get(read, "/settings", h.GetSettings, func(o *huma.Operation) {
 		o.Summary = "Get the system settings"
 		o.Description = "Shows the settings in force, grouped as in the configuration file, each with whether the configuration file or the environment locks it."

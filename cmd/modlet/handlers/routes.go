@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"modlet/ent"
 	"modlet/internal/application/uow"
+	domainaccess "modlet/internal/domain/access"
 
 	"charm.land/log/v2"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -13,14 +14,17 @@ import (
 )
 
 type router struct {
-	group   *huma.Group
-	manager *uow.Manager
-	run     func(*uow.Manager, context.Context, func(context.Context) error) error
+	group      *huma.Group
+	manager    *uow.Manager
+	run        func(*uow.Manager, context.Context, func(context.Context) error) error
+	permission domainaccess.Permission
 }
 
-func newReadWriteRouters(group *huma.Group, manager *uow.Manager) (router, router) {
-	read := router{group, manager, (*uow.Manager).Read}
-	write := router{group, manager, (*uow.Manager).Write}
+// newReadWriteRouters ties writing to the resource's write permission, so an
+// operation can't be registered without the permission it needs.
+func newReadWriteRouters(group *huma.Group, manager *uow.Manager, resource domainaccess.Resource) (router, router) {
+	read := router{group, manager, (*uow.Manager).Read, domainaccess.NewPermission(resource, domainaccess.ActionRead)}
+	write := router{group, manager, (*uow.Manager).Write, domainaccess.NewPermission(resource, domainaccess.ActionWrite)}
 	return read, write
 }
 
@@ -44,7 +48,7 @@ func register[Input, Output any](router router, method method[Input, Output], pa
 			return nil, toStatusError(err)
 		}
 		return output, nil
-	}, modifiers...)
+	}, append([]func(*huma.Operation){requirePermission(router.permission)}, modifiers...)...)
 }
 
 func toStatusError(err error) error {

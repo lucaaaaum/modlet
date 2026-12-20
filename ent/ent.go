@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"modlet/ent/group"
 	"modlet/ent/mcpserver"
 	"modlet/ent/mcptool"
 	"modlet/ent/mcptoolcall"
@@ -86,6 +87,7 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
+			group.Table:                  group.ValidColumn,
 			mcpserver.Table:              mcpserver.ValidColumn,
 			mcptool.Table:                mcptool.ValidColumn,
 			mcptoolcall.Table:            mcptoolcall.ValidColumn,

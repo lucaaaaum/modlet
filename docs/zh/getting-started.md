@@ -37,7 +37,7 @@ API 监听 `8080` 端口。`GET /ping` 不需要令牌，可以用来确认服�
 modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
-令牌只显示一次。请妥善保存：modlet 只保留它的哈希值。
+令牌只显示一次。请妥善保存：modlet 只保留它的哈希值。 它属于 `administrator` 组，可以做任何事；请给你的平台签发权限更窄的[组](authentication.md#权限组)的令牌。
 
 ```sh
 export MODLET_TOKEN='modlet_…'

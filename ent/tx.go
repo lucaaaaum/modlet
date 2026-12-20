@@ -12,6 +12,8 @@ import (
 // Tx is a transactional client that is created by calling Client.Tx().
 type Tx struct {
 	config
+	// Group is the client for interacting with the Group builders.
+	Group *GroupClient
 	// MCPServer is the client for interacting with the MCPServer builders.
 	MCPServer *MCPServerClient
 	// MCPTool is the client for interacting with the MCPTool builders.
@@ -171,6 +173,7 @@ func (tx *Tx) Client() *Client {
 }
 
 func (tx *Tx) init() {
+	tx.Group = NewGroupClient(tx.config)
 	tx.MCPServer = NewMCPServerClient(tx.config)
 	tx.MCPTool = NewMCPToolClient(tx.config)
 	tx.MCPToolCall = NewMCPToolCallClient(tx.config)
@@ -194,7 +197,7 @@ func (tx *Tx) init() {
 // of them in order to commit or rollback the transaction.
 //
 // If a closed transaction is embedded in one of the generated entities, and the entity
-// applies a query, for example: MCPServer.QueryXXX(), the query will be executed
+// applies a query, for example: Group.QueryXXX(), the query will be executed
 // through the driver which created this transaction.
 //
 // Note that txDriver is not goroutine safe.

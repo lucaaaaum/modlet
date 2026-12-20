@@ -6,6 +6,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
+// Group is the predicate function for group builders.
+type Group func(*sql.Selector)
+
 // MCPServer is the predicate function for mcpserver builders.
 type MCPServer func(*sql.Selector)
 

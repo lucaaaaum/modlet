@@ -7,6 +7,7 @@ import (
 	"modlet/ent/provider"
 	appai "modlet/internal/application/ai"
 	"modlet/internal/application/uow"
+	domainaccess "modlet/internal/domain/access"
 	"modlet/internal/domain/ai"
 	"modlet/internal/infrastructure/encryption"
 	"net/http"
@@ -32,7 +33,7 @@ func (h *ProviderHandler) MapEndpoints(api huma.API) {
 	providers.UseSimpleModifier(func(o *huma.Operation) {
 		o.Tags = append(o.Tags, "Providers")
 	})
-	read, write := newReadWriteRouters(providers, h.uow)
+	read, write := newReadWriteRouters(providers, h.uow, domainaccess.ResourceProviders)
 	post(write, "", h.AddProvider, func(o *huma.Operation) {
 		o.Summary = "Add a new provider"
 		o.Description = "Registers an account on an LLM API. Its name prefixes the model references that use it, as in `openai/gpt-5`."

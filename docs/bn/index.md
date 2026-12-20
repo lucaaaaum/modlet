@@ -33,6 +33,7 @@ description: modlet কী, এবং একটি রিপোর্ট কী�
 | `/reviews`      | রায়গুলো                                              | [পর্যালোচনা](reviews.md)              |
 | `/webhooks`     | রিপোর্টের পর্যালোচনা হলে বা ব্যর্থ হলে যে এন্ডপয়েন্টগুলো খবর পায় | [ওয়েবহুক](webhooks.md) |
 | `/tokens`       | API টোকেন                                            | [প্রমাণীকরণ](authentication.md)       |
+| `/groups`       | টোকেনের অনুমতি গোষ্ঠী | [প্রমাণীকরণ](authentication.md#অনুমতি-গোষ্ঠী) |
 
 [শুরু করা](getting-started.md) থেকে শুরু করুন, যেখানে modlet চালিয়ে প্রথম রিপোর্ট মডারেট করা হয়। API চলার সময় তার পূর্ণ রেফারেন্স থাকে `/docs`-এ, আর OpenAPI স্পেসিফিকেশন `/openapi.json`-এ (বা `/openapi.yaml`-এ)।
 

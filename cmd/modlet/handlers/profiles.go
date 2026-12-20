@@ -6,6 +6,7 @@ import (
 	"modlet/ent/profile"
 	appai "modlet/internal/application/ai"
 	"modlet/internal/application/uow"
+	domainaccess "modlet/internal/domain/access"
 	"modlet/internal/domain/ai"
 	"net/http"
 
@@ -28,7 +29,7 @@ func (h *ProfileHandler) MapEndpoints(api huma.API) {
 	profiles.UseSimpleModifier(func(o *huma.Operation) {
 		o.Tags = append(o.Tags, "Profiles")
 	})
-	read, write := newReadWriteRouters(profiles, h.uow)
+	read, write := newReadWriteRouters(profiles, h.uow, domainaccess.ResourceProfiles)
 	post(write, "", h.AddProfile, func(o *huma.Operation) {
 		o.Summary = "Add a new profile"
 		o.Description = "Registers a named moderation setup that reports can use instead of choosing a model. " +

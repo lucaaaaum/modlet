@@ -33,6 +33,7 @@ description: modlet 是什么，以及一条举报如何变成裁决。
 | `/reviews`      | 裁决                                   | [审查](reviews.md)             |
 | `/webhooks`     | 举报被审查或失败时收到通知的端点       | [Webhook](webhooks.md)         |
 | `/tokens`       | API 令牌                               | [认证](authentication.md)      |
+| `/groups`       | 令牌的权限组 | [认证](authentication.md#权限组) |
 
 从[快速上手](getting-started.md)开始，它会运行 modlet 并审核第一条举报。API 运行时，完整的接口参考位于 `/docs`，OpenAPI 规范位于 `/openapi.json`（或 `/openapi.yaml`）。
 

@@ -9,6 +9,7 @@ import (
 	"modlet/ent/webhookdeliveryattempt"
 	appnotification "modlet/internal/application/notification"
 	"modlet/internal/application/uow"
+	domainaccess "modlet/internal/domain/access"
 	"modlet/internal/domain/notification"
 	"net/http"
 	"slices"
@@ -34,7 +35,7 @@ func (h *WebhookHandler) MapEndpoints(api huma.API) {
 	webhooks.UseSimpleModifier(func(o *huma.Operation) {
 		o.Tags = append(o.Tags, "Webhooks")
 	})
-	read, write := newReadWriteRouters(webhooks, h.uow)
+	read, write := newReadWriteRouters(webhooks, h.uow, domainaccess.ResourceWebhooks)
 	post(write, "", h.AddWebhook, func(o *huma.Operation) {
 		o.Summary = "Add a new webhook"
 		o.Description = "Registers an endpoint that profiles and reports can choose to be told about reviewed and failed reports. The response is the only one that shows the secret signing the deliveries."

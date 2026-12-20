@@ -37,7 +37,7 @@ Toutes les autres requêtes demandent un jeton d’API. L’API ne peut pas éme
 modlet token create -name admin -never-expires   # or -expires-in-days 90
 ```
 
-Il affiche le jeton une seule fois. Conservez-le : modlet n’en garde que le hash.
+Il affiche le jeton une seule fois. Conservez-le : modlet n’en garde que le hash. Il appartient au groupe `administrator`, qui peut tout faire ; donnez à vos plateformes des jetons de [groupes](authentication.md#groupes-de-permissions) plus restreints.
 
 ```sh
 export MODLET_TOKEN='modlet_…'

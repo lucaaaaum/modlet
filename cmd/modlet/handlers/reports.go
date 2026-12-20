@@ -19,6 +19,7 @@ import (
 	appnotification "modlet/internal/application/notification"
 	"modlet/internal/application/system"
 	"modlet/internal/application/uow"
+	domainaccess "modlet/internal/domain/access"
 	"modlet/internal/domain/ai"
 	"modlet/internal/domain/notification"
 	"net/http"
@@ -50,7 +51,7 @@ func (h *ReportHandler) MapEndpoints(api huma.API) {
 	reports.UseSimpleModifier(func(o *huma.Operation) {
 		o.Tags = append(o.Tags, "Reports")
 	})
-	read, write := newReadWriteRouters(reports, h.uow)
+	read, write := newReadWriteRouters(reports, h.uow, domainaccess.ResourceReports)
 	get(read, "", h.ListReports, func(o *huma.Operation) {
 		o.Summary = "List reports"
 		o.Description = "Lists reports, newest first, optionally filtered by status, profile and when they were registered."
