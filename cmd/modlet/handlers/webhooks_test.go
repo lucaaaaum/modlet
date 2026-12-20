@@ -208,3 +208,41 @@ func TestWebhookDeliveries(t *testing.T) {
 		}
 	}
 }
+
+func TestWebhooksThroughTheAPI(t *testing.T) {
+	_, api := newTestApi(t)
+
+	created := call(t, api, http.MethodPost, "/webhooks", map[string]any{"name": "hook", "url": "https://hook.test", "events": []string{"report.registered"}}, http.StatusCreated)
+	call(t, api, http.MethodPost, "/webhooks", map[string]any{"name": "hook", "url": "https://other.test"}, http.StatusConflict)
+	call(t, api, http.MethodPost, "/webhooks", map[string]any{"name": "plain", "url": "http://example.com"}, http.StatusUnprocessableEntity)
+	id := created["id"].(string)
+	secret := created["secret"]
+
+	if got := call(t, api, http.MethodGet, "/webhooks/"+id, nil, http.StatusOK); got["name"] != "hook" || got["secret"] != nil {
+		t.Errorf("GET /webhooks/%s = %v, want it without its secret", id, got)
+	}
+	call(t, api, http.MethodGet, "/webhooks/"+uuid.NewString(), nil, http.StatusNotFound)
+	if page := call(t, api, http.MethodGet, "/webhooks", nil, http.StatusOK); len(items(page)) != 1 {
+		t.Errorf("GET /webhooks = %v, want one webhook", page)
+	}
+
+	updated := call(t, api, http.MethodPatch, "/webhooks/"+id, map[string]any{
+		"url": "https://new.test", "description": "the forum", "status": "inactive", "global": true, "events": []string{},
+	}, http.StatusOK)
+	if updated["url"] != "https://new.test" || updated["status"] != "inactive" || updated["global"] != true {
+		t.Errorf("PATCH /webhooks/%s = %v", id, updated)
+	}
+	call(t, api, http.MethodPatch, "/webhooks/"+id, map[string]any{"url": "ftp://new.test"}, http.StatusUnprocessableEntity)
+	call(t, api, http.MethodPatch, "/webhooks/"+uuid.NewString(), map[string]any{"description": "x"}, http.StatusNotFound)
+
+	rotated := call(t, api, http.MethodPost, "/webhooks/"+id+"/rotate-secret", nil, http.StatusOK)
+	if rotated["secret"] == nil || rotated["secret"] == secret {
+		t.Errorf("rotated secret = %v, want a new one", rotated["secret"])
+	}
+	call(t, api, http.MethodPost, "/webhooks/"+uuid.NewString()+"/rotate-secret", nil, http.StatusNotFound)
+
+	if page := call(t, api, http.MethodGet, "/webhooks/"+id+"/deliveries", nil, http.StatusOK); len(items(page)) != 0 {
+		t.Errorf("GET deliveries = %v, want none", page)
+	}
+	call(t, api, http.MethodGet, "/webhooks/"+id+"/deliveries/"+uuid.NewString(), nil, http.StatusNotFound)
+}

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
+	"github.com/google/uuid"
 )
 
 func TestPermissionEnumsListEveryPermission(t *testing.T) {
@@ -210,4 +211,41 @@ func TestTokensShowTheirLastUse(t *testing.T) {
 	if after.LastUsedAt == nil || time.Since(*after.LastUsedAt) > time.Minute {
 		t.Errorf("last_used_at = %v, want the request just made", after.LastUsedAt)
 	}
+}
+
+func TestGroupsThroughTheAPI(t *testing.T) {
+	client, api, headers := groupsApi(t, domainaccess.GroupAdministrator, domainaccess.GroupRead)
+	admin, reader := headers[domainaccess.GroupAdministrator], headers[domainaccess.GroupRead]
+	do := func(method, path, header string, body any, status int) map[string]any {
+		t.Helper()
+		args := []any{header}
+		if body != nil {
+			args = append(args, body)
+		}
+		response := api.Do(method, path, args...)
+		if response.Code != status {
+			t.Fatalf("%s %s = %d, want %d: %s", method, path, response.Code, status, response.Body)
+		}
+		decoded := map[string]any{}
+		json.Unmarshal(response.Body.Bytes(), &decoded)
+		return decoded
+	}
+
+	created := do(http.MethodPost, "/groups", admin, map[string]any{"name": "auditors", "permissions": []string{"reports:read"}}, http.StatusCreated)
+	id := created["id"].(string)
+	if got := do(http.MethodGet, "/groups/"+id, reader, nil, http.StatusOK); got["name"] != "auditors" {
+		t.Errorf("GET /groups/%s = %v", id, got)
+	}
+	do(http.MethodGet, "/groups/"+uuid.NewString(), admin, nil, http.StatusNotFound)
+
+	updated := do(http.MethodPatch, "/groups/"+id, admin, map[string]any{"description": "read reports", "permissions": []string{"reports:read", "reviews:read"}}, http.StatusOK)
+	if updated["description"] != "read reports" {
+		t.Errorf("PATCH /groups/%s = %v", id, updated)
+	}
+	do(http.MethodPatch, "/groups/"+uuid.NewString(), admin, map[string]any{"description": "x"}, http.StatusNotFound)
+	builtin := client.Group.Query().Where(group.Name(domainaccess.GroupRead)).OnlyX(t.Context())
+	do(http.MethodPatch, "/groups/"+builtin.ID.String(), admin, map[string]any{"description": "x"}, http.StatusConflict)
+
+	do(http.MethodDelete, "/groups/"+id, admin, nil, http.StatusNoContent)
+	do(http.MethodDelete, "/groups/"+id, admin, nil, http.StatusNotFound)
 }

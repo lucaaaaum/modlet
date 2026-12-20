@@ -49,3 +49,16 @@ func TestResolveMcpServersRejectsUnknownReferences(t *testing.T) {
 		t.Errorf("error = %q, want it to name shop and %s, and only them", err, missing)
 	}
 }
+
+func TestMcpServersThroughTheAPI(t *testing.T) {
+	_, api := newTestApi(t)
+
+	call(t, api, http.MethodPost, "/ai/mcp", map[string]any{"name": "forum", "description": "Forum history", "url": "https://forum.test/mcp"}, http.StatusCreated)
+	call(t, api, http.MethodPost, "/ai/mcp", map[string]any{"name": "forum", "description": "", "url": "https://other.test/mcp"}, http.StatusConflict)
+	call(t, api, http.MethodPost, "/ai/mcp", map[string]any{"name": uuid.NewString(), "description": "", "url": "https://other.test/mcp"}, http.StatusUnprocessableEntity)
+
+	page := call(t, api, http.MethodGet, "/ai/mcp", nil, http.StatusOK)
+	if list := items(page); len(list) != 1 || list[0].(map[string]any)["name"] != "forum" {
+		t.Errorf("GET /ai/mcp = %v, want the forum server", page)
+	}
+}
